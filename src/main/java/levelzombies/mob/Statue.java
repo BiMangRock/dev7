@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
@@ -95,7 +96,7 @@ public class Statue extends Mob {
     }
 
     private void crumble() {
-        playSound(SoundEvents.STONE_BREAK, 1, 0.6F);
+        playSound(ModSounds.PETRIFY_SHATTER, 0.8F, 0.9F);
         dust(60);
         Stage.show(Scene.SHATTER, this);
         discard();

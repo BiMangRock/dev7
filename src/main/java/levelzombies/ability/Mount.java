@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
@@ -7,7 +8,6 @@ import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -93,7 +93,7 @@ public final class Mount {
         if (horse != null && horse.isAlive()) return;
         zombie.stopRiding();
         data.loseHorse(true);
-        zombie.playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 1.2F);
+        zombie.playSound(ModSounds.BERSERK, 2, 1);
         Stage.show(Scene.BERSERK, zombie);
         ZombieStats.refresh(zombie, data);
     }
@@ -163,7 +163,7 @@ public final class Mount {
     private static void rage(Zombie zombie, ZombieData data) {
         if (zombie.getTarget() != null && data.addRageTick() % RAGE_STAGE_TICKS == 0) {
             ZombieStats.refresh(zombie, data);
-            zombie.playSound(SoundEvents.RAVAGER_ROAR, 0.7F, 1.4F);
+            zombie.playSound(ModSounds.BERSERK, 0.8F, 1.25F);
         }
     }
 
@@ -183,6 +183,7 @@ public final class Mount {
         tag.putInt("Lonely", lonely);
         if (lonely < LONELY_TICKS) return;
         Stage.show(Scene.VANISH, horse, 0, 1);
+        horse.playSound(ModSounds.VANISH, 1, 0.7F);
         horse.discard();
     }
 

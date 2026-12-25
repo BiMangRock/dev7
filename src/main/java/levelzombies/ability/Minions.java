@@ -11,7 +11,6 @@ import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -55,9 +54,12 @@ public final class Minions {
         if (zombie.isRemoved()) return;
         smoke(zombie);
         zombie.discard();
-        if (data.decoy() < 3) return;
+        if (data.decoy() < 3) {
+            zombie.playSound(ModSounds.VANISH, 0.7F, 1);
+            return;
+        }
         Stage.showAt(Scene.EXPLODE, zombie, zombie.position(), 0, 3);
-        zombie.playSound(SoundEvents.GENERIC_EXPLODE, 0.8F, 1.2F);
+        zombie.playSound(ModSounds.EXPLODE, 0.8F, 1.2F);
         for (LivingEntity foe : Nearby.foes(zombie, zombie.position(), 3)) Sides.strike(zombie, foe, 6);
     }
 
@@ -65,6 +67,7 @@ public final class Minions {
 
     static void split(Zombie parent, int count) {
         ZombieData data = ZombieData.get(parent);
+        parent.playSound(ModSounds.SPLIT, 1, 1);
         double health = Math.max(4, Math.min(20, parent.getMaxHealth() * data.healthScale() * 0.1));
         Stage.showAt(Scene.SPLIT, parent, parent.position(), 0, 0);
         for (int i = 0; i < count; i++) {
@@ -103,6 +106,7 @@ public final class Minions {
         if (zombie == null) return;
         add(zombie, owner, place, owner.getUUID(), owner.level.getGameTime() + LIFE_TICKS);
         Stage.show(Scene.SUMMON, owner, null, 0, 0, List.of(place));
+        zombie.playSound(ModSounds.SUMMON, 1, 1);
     }
 
     // ---- 망자 소환 ----
@@ -214,6 +218,7 @@ public final class Minions {
         // 때린 상대가 없는 피해라서 가시 같은 반격이 발동하지 않는다.
         nearest[0].invulnerableTime = 0;
         nearest[0].hurt(SACRIFICE, moved);
+        ModSounds.playRarely(nearest[0], ModSounds.SACRIFICE, 10, 0.8F, 1);
         Stage.show(Scene.SACRIFICE, owner, nearest[0], 0, 0, List.of());
         return damage - moved;
     }
@@ -227,6 +232,7 @@ public final class Minions {
         int lv = ownerData.level(SpecialAbilities.SOUL_HARVEST);
         if (lv == 0 || !ownerData.useCooldown(SpecialAbilities.SOUL_HARVEST, owner.level.getGameTime(), 20)) return;
         float amount = owner.getMaxHealth() * ownerData.healthScale() * (0.02F + 0.02F * lv);
+        zombie.playSound(ModSounds.SOUL_HARVEST, 1, 1);
         Stage.show(Scene.HARVEST, zombie, owner, 0, 0, List.of());
         // 희생으로 대신 맞다 죽었을 때는 부른 좀비의 피해 계산이 끝난 뒤에 회복한다.
         TickEndQueue.add(() -> {
@@ -257,6 +263,7 @@ public final class Minions {
         twin.setTarget(zombie.getTarget());
         KeptZombies.get(zombie.getServer()).update(twin, twinData);
         Stage.show(Scene.TWIN, zombie, null, 0, 0, List.of(twin.position()));
+        twin.playSound(ModSounds.DECOY, 1, 0.8F);
     }
 
     /** 모습, 장비, 등급, 능력까지 똑같은 좀비. 아직 월드에는 없다. */
@@ -290,6 +297,7 @@ public final class Minions {
                 zombie.level.addFreshEntity(decoy);
                 decoy.setTarget(zombie.getTarget());
                 Stage.show(Scene.DECOY, zombie, null, 0, 0, List.of(decoy.position()));
+                if (i == 0) decoy.playSound(ModSounds.DECOY, 1, 1);
             }
         });
     }
@@ -303,6 +311,7 @@ public final class Minions {
         ZombieStats.refresh(twin, data);
         twin.setHealth(twin.getMaxHealth());
         Stage.show(Scene.TWIN_RAGE, twin, null, 0, 0, List.of(dead.position()));
+        twin.playSound(ModSounds.TWIN_RAGE, 1.5F, 1);
     }
 
     /** 물에 빠져 드라운드로 변하면 번호가 바뀌므로 짝에게 새 번호를 알려 준다. */

@@ -7,7 +7,6 @@ import levelzombies.growth.Growth;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
@@ -47,7 +46,7 @@ public final class SpecialAbilities {
             if (data.casting != this) return;
             cancel(data);
             Stage.show(Scene.STOP, zombie);
-            zombie.playSound(SoundEvents.FIRE_EXTINGUISH, 0.7F, 1.4F);
+            zombie.playSound(ModSounds.CAST_FAIL, 1, 1);
         }
 
         @Override
@@ -55,6 +54,7 @@ public final class SpecialAbilities {
             int count = Math.min(data.castPlaces.size(), raiseLimit(data, lv) - Minions.countOf(zombie));
             for (int i = 0; i < count && !Minions.isCrowded(zombie); i++) Minions.raise(zombie, data, data.castPlaces.get(i));
             Stage.show(Scene.RAISE, zombie, null, 0, 0, data.castPlaces);
+            if (count > 0) zombie.playSound(ModSounds.RAISE_DEAD, 1.5F, 1);
         }
 
         @Override
@@ -86,13 +86,14 @@ public final class SpecialAbilities {
             List<Vec3> places = new ArrayList<>();
             for (int i = 0; i < at(lv, 1, 1, 2, 2, 3); i++) places.add(Offerings.findPlace(zombie));
             cast(zombie, data, null, places, 20, (int) (20 * at(lv, 25, 22, 19, 16, 13)));
-            zombie.playSound(SoundEvents.EVOKER_PREPARE_WOLOLO, 1, 0.7F);
+            zombie.playSound(ModSounds.WARN_OFFERING, 1.2F, 1);
         }
 
         @Override
         void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv) {
             for (Vec3 place : data.castPlaces) Offerings.summon(zombie, place, at(lv, 10, 12, 14, 17, 20));
             Stage.show(Scene.OFFERING, zombie, null, 0, 0, data.castPlaces);
+            zombie.playSound(ModSounds.OFFERING, 1.5F, 1);
             Offerings.hunt(zombie);
         }
     });
@@ -141,7 +142,7 @@ public final class SpecialAbilities {
             int mass = data.level(MASS_HEAL);
             if (mass > 0) interval *= 1.6 - 0.1 * mass;
             cast(zombie, data, patient, 40, (int) interval);
-            zombie.playSound(SoundEvents.BEACON_POWER_SELECT, 0.6F, 1.6F);
+            zombie.playSound(ModSounds.WARN_HEAL, 0.8F, 1);
         }
 
         @Override
@@ -173,6 +174,7 @@ public final class SpecialAbilities {
         @Override
         public void onDeath(Zombie zombie, int lv) {
             Stage.show(Scene.PRAYER, zombie, 0, 5 + lv);
+            zombie.playSound(ModSounds.PRAYER, 1.2F, 1);
             Nearby.zombies(zombie, 5 + lv, (other, data) -> {
                 if (other == zombie || data.decoy() > 0) return;
                 other.heal(other.getMaxHealth() * data.healthScale() * (0.1F + 0.05F * lv));
@@ -188,6 +190,7 @@ public final class SpecialAbilities {
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 10 != 0 || !canCast(zombie, data) || countOthers(zombie, commandRange(data)) == 0) return;
             cast(zombie, data, null, 20, 200);
+            zombie.playSound(ModSounds.WARN_RALLY, 1.5F, 1);
         }
 
         @Override
@@ -199,7 +202,7 @@ public final class SpecialAbilities {
         void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv) {
             boostOthers(zombie, commandRange(data), Boost.BANNER, lv, 240);
             Stage.show(Scene.RALLY, zombie, 0, commandRange(data));
-            zombie.playSound(SoundEvents.RAID_HORN, 2, 1.2F);
+            zombie.playSound(ModSounds.RALLY, 2, 1);
         }
     });
 
@@ -215,6 +218,7 @@ public final class SpecialAbilities {
         public void onDeath(Zombie zombie, int lv) {
             boostOthers(zombie, 5 + lv, Boost.FURY, lv, 200);
             Stage.show(Scene.REVENGE, zombie, 0, 5 + lv);
+            zombie.playSound(ModSounds.AVENGE, 1.5F, 1);
         }
     });
 
@@ -236,7 +240,7 @@ public final class SpecialAbilities {
             LivingEntity target = zombie.getTarget();
             if (target == null || !zombie.hasLineOfSight(target) || !data.useCooldown(this, zombie.level.getGameTime(), 300)) return;
             boostOthers(zombie, commandRange(data), Boost.CRY, lv, 100);
-            zombie.playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 0.8F);
+            zombie.playSound(ModSounds.BATTLE_CRY, 2, 1);
         }
     });
     /** 피해 감소는 AbilityEvents.guard에서 수호자와 비교해 높은 쪽만 적용한다. */

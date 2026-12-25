@@ -80,7 +80,7 @@ public final class AbilityEvents {
             event.setAmount(0);
             return;
         }
-        event.setAmount(Healing.absorb(data, damage));
+        event.setAmount(Healing.absorb(zombie, data, damage));
         data.forEachAbility((ability, lv) -> ability.onHurt(zombie, data, event.getSource(), damage, lv));
         SpecialGoals.onHurt(zombie, data, event.getSource());
     }

@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
@@ -90,6 +91,7 @@ public final class Motion {
         zombie.setOnGround(false);
         data.flying = true;
         Stage.show(Scene.LEAP, zombie);
+        zombie.playSound(ModSounds.FLY, 1, 1);
     }
 
     /** 떠 있는 동안 표적 쪽으로 가면서 천천히 내려온다. */

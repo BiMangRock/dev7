@@ -1,11 +1,11 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -62,7 +62,7 @@ public final class HealingTotem {
         stand.getPersistentData().put(TOTEM, tag);
         stand.moveTo(place == null ? zombie.position() : place);
         zombie.level.addFreshEntity(stand);
-        stand.playSound(SoundEvents.TOTEM_USE, 0.5F, 1.5F);
+        stand.playSound(ModSounds.TOTEM, 1, 1);
     }
 
     @SubscribeEvent
@@ -87,7 +87,7 @@ public final class HealingTotem {
 
     private static void shatter(Entity stand) {
         Stage.show(Scene.TOTEM_BREAK, stand);
-        stand.playSound(SoundEvents.ARMOR_STAND_BREAK, 1, 1);
+        stand.playSound(ModSounds.TOTEM_BREAK, 1, 1);
         stand.discard();
     }
 

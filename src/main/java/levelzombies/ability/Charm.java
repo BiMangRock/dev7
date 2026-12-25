@@ -8,7 +8,6 @@ import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -273,7 +272,7 @@ public final class Charm {
         mob.getPersistentData().putLong(FREED, mob.level.getGameTime() + FREED_TICKS);
         release(mob);
         Stage.show(Scene.FREED, mob);
-        mob.playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.6F);
+        mob.playSound(ModSounds.CHARM_BREAK, 1, 1);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }

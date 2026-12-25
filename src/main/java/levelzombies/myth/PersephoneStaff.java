@@ -1,11 +1,11 @@
 package levelzombies.myth;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import levelzombies.myth.Potential.Option;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
@@ -66,7 +66,7 @@ public final class PersephoneStaff extends MythTool {
         BlockPos middle = player.blockPosition();
         Random random = new Random(player.getRandom().nextLong());
         Stage.show(Scene.BLOOM, player, lasting, radius);
-        player.level.playSound(null, middle, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 1.2F);
+        player.level.playSound(null, middle, ModSounds.PERSEPHONE_STAFF_RAISE, SoundSource.PLAYERS, 1.2F, 1);
         int reach = (int) Math.ceil(radius);
         for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, 0, -reach), middle.offset(reach, 0, reach))) {
             double far = Math.sqrt(pos.distSqr(middle));
@@ -75,7 +75,6 @@ public final class PersephoneStaff extends MythTool {
             Block flower = FLOWERS.get(random.nextInt(kinds));
             TickEndQueue.add(RAISE_TICKS + (int) (far / WAVE), () -> plant(player, column, flower));
         }
-        TickEndQueue.add(RAISE_TICKS, () -> player.level.playSound(null, middle, SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.PLAYERS, 1.5F, 0.8F));
         if (MythGear.level(stack) >= MAX_LEVEL) {
             for (int second = 2; second <= lasting; second++) TickEndQueue.add(second * 20, () -> heal(player.level, center, radius));
         }

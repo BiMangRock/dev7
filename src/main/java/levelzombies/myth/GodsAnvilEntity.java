@@ -95,7 +95,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         StarForce.Result result = StarForce.tryStar(made, level.random);
         if (result == StarForce.Result.BROKEN) made = BrokenWeapon.of(made);
         begin(Work.STAR, player, slot, made);
-        ending = result == StarForce.Result.SUCCESS ? ModSounds.PROMOTE : result == StarForce.Result.BROKEN ? SoundEvents.ITEM_BREAK : SoundEvents.GLASS_BREAK;
+        ending = result == StarForce.Result.SUCCESS ? ModSounds.ANVIL_STAR_SUCCESS : result == StarForce.Result.BROKEN ? ModSounds.ANVIL_STAR_BREAK : ModSounds.ANVIL_STAR_FAIL;
         show(Scene.ANVIL_STAR, player, before * 4 + result.ordinal(), gear);
     }
 
@@ -106,7 +106,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         ItemStack made = gear.copy();
         Potential.roll(made, level.random);
         begin(Work.CUBE, player, slot, made);
-        ending = ModSounds.EVOLVE;
+        ending = ModSounds.ANVIL_CUBE;
         show(Scene.ANVIL_CUBE, player, Potential.tier(made).ordinal(), gear);
     }
 
@@ -165,7 +165,8 @@ public final class GodsAnvilEntity extends BlockEntity {
             play(SoundEvents.ANVIL_LAND, 0.8F, 1.1F);
             if (work != Work.STAR) play(ModSounds.PROMOTE, 0.8F, 1.1F);
         }
-        if (ending != null && age == (work == Work.STAR ? 57 : 50)) play(ending, 1, 1);
+        // 큐브 소리는 0.6초 돌다가 울리므로 그만큼 먼저 낸다.
+        if (ending != null && age == (work == Work.STAR ? 57 : work == Work.CUBE ? 38 : 50)) play(ending, 1, 1);
         if (age >= work.end || age < 0) finish();
     }
 

@@ -288,7 +288,9 @@ public class EvolvedTests {
             List<Zombie> giants = raisedBy(helper, zombie).stream().filter(other -> ZombieData.get(other).mergedLevel() > 0).toList();
             near(giants.size(), 1, "거대한 좀비 하나");
             check(ZombieData.get(giants.get(0)).bodyScale() >= 1.6, "몸집");
-            check(giants.get(0).getMaxHealth() >= 60, "체력 " + giants.get(0).getMaxHealth());
+            // 소환수의 능력은 무작위라서, 체력이 절반인 [가벼운]이 나올 수 있다.
+            double least = ZombieData.get(giants.get(0)).level(Abilities.LIGHT) > 0 ? 50 : 60;
+            check(giants.get(0).getMaxHealth() >= least, "체력 " + giants.get(0).getMaxHealth());
             helper.succeed();
         });
     }

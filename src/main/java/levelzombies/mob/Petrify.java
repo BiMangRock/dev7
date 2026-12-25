@@ -9,8 +9,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -101,7 +99,7 @@ public final class Petrify {
         if (state.stage == stage) return;
         if (stage > state.stage) {
             if (stage == 3) ModSounds.playAt(victim.level, victim.position(), ModSounds.MEDUSA, 1.2F, 1);
-            else victim.level.playSound(null, victim.blockPosition(), stage == 1 ? SoundEvents.STONE_HIT : SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 1.2F, 0.6F);
+            else ModSounds.playAt(victim.level, victim.position(), ModSounds.PETRIFY_CRACK, 1.2F, stage == 1 ? 1.15F : 0.85F);
         }
         state.stage = stage;
         AttributeInstance speed = victim.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -117,7 +115,6 @@ public final class Petrify {
         setStage(victim, state, 0);
         CrowdControl.hold(victim, 0);
         if (victim instanceof ServerPlayer player) Network.stun(player, 0);
-        victim.level.playSound(null, victim.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 1, 0.8F);
         Stage.show(Scene.SHATTER, victim);
     }
 
@@ -147,7 +144,10 @@ public final class Petrify {
         long now = entity.level.getGameTime();
         if (state.statueLeft > 0) {
             state.statueAge++;
-            if (--state.statueLeft == 0) free(entity, state);
+            if (--state.statueLeft == 0) {
+                free(entity, state);
+                ModSounds.playAt(entity.level, entity.position(), ModSounds.PETRIFY_FREE, 1, 1);
+            }
         } else if (state.amount > 0 && now - state.gainedAt > KEEP_TICKS) {
             state.amount = Math.max(0, state.amount - FADE_PER_TICK);
             setStage(entity, state, state.amount >= 60 ? 2 : state.amount >= 30 ? 1 : 0);
@@ -174,7 +174,7 @@ public final class Petrify {
         event.setAmount(event.getAmount() * SHATTERED_DAMAGE);
         free(victim, state);
         dust(victim, 60);
-        victim.level.playSound(null, victim.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 0.6F, 1.8F);
+        ModSounds.playAt(victim.level, victim.position(), ModSounds.PETRIFY_SHATTER, 1.5F, 1);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
