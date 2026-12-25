@@ -17,6 +17,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -149,6 +150,18 @@ public class LordTests {
             if (lord.skill() != null) used.add(lord.skill());
         });
         helper.succeedWhen(() -> check(used.size() >= 3 && villager.getHealth() < villager.getMaxHealth(), "쓴 스킬 " + used));
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_climb", timeoutTicks = 400)
+    public static void spiderClimbsWalls(GameTestHelper helper) {
+        EvolvedTests.clean(helper);
+        for (int x = 1; x <= 5; x++) for (int y = 2; y <= 5; y++) helper.setBlock(x, y, 5, Blocks.STONE);
+        DeadLord lord = Lords.summon(helper.getLevel(), Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 2, 2))), 0, 6, List.of(Kind.NORMAL), Mutant.NONE);
+        sturdy(helper, new BlockPos(3, 6, 5));
+        // 뛰어올라 덮치지 못하게 한다.
+        helper.onEachTick(() -> lord.breathe(20));
+        double floor = lord.getY();
+        helper.succeedWhen(() -> check(lord.getY() > floor + 2.5, "벽을 오름 " + (lord.getY() - floor)));
     }
 
     @GameTest(template = FLOOR, batch = "levelzombies_lord_three", timeoutTicks = 1200)

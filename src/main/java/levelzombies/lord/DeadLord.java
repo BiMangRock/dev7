@@ -427,6 +427,11 @@ public class DeadLord extends Monster {
         breather = (int) ((form == Form.SPIDER ? 14 : 22) * (1 - 0.12 * rage())) + random.nextInt(14);
     }
 
+    /** 이 틱 동안은 새 스킬을 쓰지 않는다. */
+    public void breathe(int ticks) {
+        breather = ticks;
+    }
+
     void makeDizzy() {
         dizzy = DIZZY_TICKS;
     }
@@ -817,10 +822,15 @@ public class DeadLord extends Monster {
             LivingEntity target = getTarget();
             if (target == null) return;
             getLookControl().setLookAt(target, 30, 30);
-            if (distanceTo(target) < form.hitWidth / 2 + 1) getNavigation().stop();
-            else if (--again <= 0) {
+            if (distanceTo(target) < form.hitWidth / 2 + 1) {
+                getNavigation().stop();
+            } else if (--again <= 0) {
                 again = 8;
                 getNavigation().moveTo(target, 1);
+            }
+            // 길이 끊긴 높은 곳은 벽을 타고 곧장 오른다.
+            if (form == Form.SPIDER && getNavigation().isDone() && target.getY() > getY() + 1) {
+                getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1);
             }
         }
 

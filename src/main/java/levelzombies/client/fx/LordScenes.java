@@ -200,6 +200,10 @@ final class LordScenes {
                 path(8, 36, 2.1);
                 dust(0.7, 2.1, 3);
             }
+            case CHARGE -> {
+                path(8, 44, 2.2);
+                dust(0.8, 2.2, 4);
+            }
             case ROAR -> bits(0.8, 2.3, (b, u) -> {
                 for (int i = 0; i < 3; i++) {
                     double k = part(0.8 + i * 0.25, 1.7 + i * 0.25, u);
