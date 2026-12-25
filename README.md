@@ -15,7 +15,7 @@
   수호자, 치유 오라, 공포, 방어막, 삼지창의 복수, 포식, 영혼 흡수
 - 상급 능력: 분열, 쌍둥이, 소환사, 지휘관, 투명한, 은신, 순간이동, 비행, 땅꾼, 화살 면역,
   마법 면역, 끌어당기기, 중첩
-- 신화 능력: 제우스, 메두사, 하데스, 포세이돈, 미다스, 크로노스, 닉스, 아프로디테, 아이온, 아폴론, 티탄
+- 신화 능력: 제우스, 하데스, 포세이돈, 미다스, 크로노스, 닉스, 아프로디테, 아이온, 아폴론, 티탄
 - 상위 스킬: 망자의 군주, 피의 축제, 부활의 빛, 총공격 명령, 유령 기마대, 폭풍의 눈, 범위 매혹.
   기본 스킬을 5레벨(아프로디테는 3레벨)까지 키우면 얻고, 한 마리는 하나만 가진다.
 - 레벨업하면 능력 셋을 뽑아 가장 어울리는 하나를 고른다.
@@ -29,11 +29,15 @@
 - 3등급 이상에서 나오는 특수 좀비 네크로맨서, 살인자, 힐러와 4등급 이상의 지휘관.
   액티브 4종, 패시브 9종, 액티브 강화 10종을 서로 뽑는다.
 
+- 신화 몹 메두사: 밤에 늪지대에서 아주 드물게 한 마리씩 나타난다. 바라보면 돌이 되는 시선(방패로 반사),
+  쌓이는 뱀독, 발을 묶는 작은 뱀, 허물벗기. 체력이 줄수록 머리의 뱀이 더 깨어난다.
+- 크리에이티브의 "레벨업 좀비" 탭에 소환 알 15개: 0~5등급, 특수 좀비 7종, 메두사, 작은 뱀
+
 날짜가 지날수록 높은 등급이 더 나오는 규칙(설계 1번의 제안)은 넣지 않았다.
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.8.1)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.9.0)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
@@ -46,6 +50,7 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies levelup 대상 횟수` | 레벨 올리기 |
 | `/levelzombies ability 대상 능력 레벨` | 능력 주기. 0이면 지우기 |
 | `/levelzombies clear 대상` | 능력 모두 지우기 |
+| `/summon levelzombies:medusa` | 메두사 소환. 작은 뱀은 `levelzombies:small_snake` |
 
 예) `/levelzombies summon 3 10 horseman`, `/levelzombies ability @e[type=zombie,limit=1,sort=nearest] venom 5`
 
@@ -56,4 +61,5 @@ JDK 17로 실행한다.
 - `./gradlew build` : `build/libs`에 jar가 생긴다.
 - `./gradlew runClient` : 개발용 게임 실행
 - `./gradlew runGameTestServer` : 게임 안 자동 시험
-- `python3 art/draw_icons.py` : 능력 그림 다시 그리기 (Pillow 필요)
+- `python3 art/draw_icons.py` : 능력과 소환 알 그림 다시 그리기 (Pillow 필요)
+- `python3 art/mobs/medusa.py 폴더` : 메두사와 작은 뱀의 모델, 동작, 텍스처 다시 만들기

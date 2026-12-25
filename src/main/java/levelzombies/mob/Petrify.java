@@ -43,6 +43,8 @@ public final class Petrify {
     /** 굳기가 끝나기 전 이 시간 안에 이만한 공격을 맞으면 깨진다. */
     private static final int SHATTER_TICKS = 20;
     private static final float SHATTER_DAMAGE = 6;
+    private static final float STATUE_DAMAGE = 1.3F;
+    private static final float SHATTERED_DAMAGE = 1.5F;
     private static final UUID SPEED_ID = UUID.fromString("8c1b61b4-5c55-44a5-9b4f-3d1d6d0b7a11");
     private static final Map<LivingEntity, State> STATES = new WeakHashMap<>();
 
@@ -156,17 +158,17 @@ public final class Petrify {
         if (shown == 0 && now > state.immuneUntil) STATES.remove(entity);
     }
 
-    /** 석상은 덜 다치지만, 풀리기 직전의 강한 공격에는 깨져서 크게 다친다. */
+    /** 석상은 더 아프게 맞고, 풀리기 직전의 강한 공격에는 깨져서 크게 다친다. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide || !isStatue(victim) || event.getSource().isBypassInvul()) return;
         State state = STATES.get(victim);
         if (state.statueLeft > SHATTER_TICKS || event.getAmount() < SHATTER_DAMAGE) {
-            event.setAmount(event.getAmount() / 2);
+            event.setAmount(event.getAmount() * STATUE_DAMAGE);
             return;
         }
-        event.setAmount(event.getAmount() * 1.5F);
+        event.setAmount(event.getAmount() * SHATTERED_DAMAGE);
         free(victim, state);
         dust(victim, 60);
         victim.level.playSound(null, victim.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 0.6F, 1.8F);
