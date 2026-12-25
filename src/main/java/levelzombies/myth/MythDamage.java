@@ -17,7 +17,7 @@ public final class MythDamage extends EntityDamageSource {
         this.ultimate = ultimate;
     }
 
-    static boolean strike(Player player, ItemStack weapon, LivingEntity victim, float damage) {
+    public static boolean strike(Player player, ItemStack weapon, LivingEntity victim, float damage) {
         return strike(player, weapon, victim, damage, false);
     }
 

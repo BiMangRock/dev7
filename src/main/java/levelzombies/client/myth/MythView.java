@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -95,7 +96,10 @@ public final class MythView {
         int bottom = event.getWindow().getGuiScaledHeight() - 6;
         ItemStack main = game.player.getMainHandItem(), off = game.player.getOffhandItem();
         if (MythGear.is(main)) bottom -= draw(event.getMatrixStack(), main, left, bottom);
-        if (MythGear.is(off)) draw(event.getMatrixStack(), off, left, bottom);
+        if (MythGear.is(off)) bottom -= draw(event.getMatrixStack(), off, left, bottom);
+        // 머리에 쓴 왕관과 가면
+        ItemStack worn = game.player.getItemBySlot(EquipmentSlot.HEAD);
+        if (MythGear.is(worn)) draw(event.getMatrixStack(), worn, left, bottom);
     }
 
     /** 그린 높이를 돌려준다. */

@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.relic.Friend;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.IndirectEntityDamageSource;
 import net.minecraft.world.entity.Entity;
@@ -23,11 +24,12 @@ public final class Sides {
         return entity instanceof Enemy || Mount.isMount(entity);
     }
 
-    /** 마을 쪽 몹: 주민, 골렘, 길들인 동물 */
+    /** 마을 쪽 몹: 주민, 골렘, 길들인 동물, 플레이어의 부하 */
     public static boolean isVillageSide(LivingEntity entity) {
         return entity instanceof AbstractVillager || entity instanceof AbstractGolem
                 || entity instanceof TamableAnimal pet && pet.isTame()
-                || entity instanceof AbstractHorse horse && horse.isTamed();
+                || entity instanceof AbstractHorse horse && horse.isTamed()
+                || entity instanceof Friend;
     }
 
     /** 주변 전체에 쓰는 능력이 노리는 상대 */
@@ -50,7 +52,7 @@ public final class Sides {
 
     /** 잡으면 최대 체력을 빼앗을 수 있는 상대. 가축으로 쉽게 크지 못하게 한다. */
     public static boolean givesHealth(LivingEntity entity) {
-        return entity instanceof Player || isVillageSide(entity);
+        return entity instanceof Player || isVillageSide(entity) && !(entity instanceof Friend);
     }
 
     /** 때리거나 쏜 공격인가. 가시, 폭발, 마법은 아니다. */

@@ -6,6 +6,7 @@ import levelzombies.client.look.Looks;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Push;
 import levelzombies.net.ZombieSync;
+import levelzombies.relic.Follower;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Zombie;
@@ -95,9 +96,15 @@ public final class ClientZombies {
     @SubscribeEvent
     public static void onLeave(EntityLeaveWorldEvent event) {
         if (!event.getWorld().isClientSide) return;
-        KNOWN.remove(event.getEntity().getId());
-        Looks.forget(event.getEntity().getId());
-        Gauge.forget(event.getEntity().getId());
+        forget(event.getEntity().getId());
+        // 부하의 모습을 대신 그리던 몹은 세계에 없어서 함께 지워야 한다.
+        if (event.getEntity() instanceof Follower follower && follower.puppet != null) forget(follower.puppet.getId());
+    }
+
+    private static void forget(int entity) {
+        KNOWN.remove(entity);
+        Looks.forget(entity);
+        Gauge.forget(entity);
     }
 
     @SubscribeEvent

@@ -60,10 +60,10 @@ import static levelzombies.gametest.ZombieTests.near;
 @GameTestHolder(LevelZombies.ID)
 @PrefixGameTestTemplate(false)
 public class MythGearTests {
-    private static final BlockPos HERE = new BlockPos(3, 2, 1);
-    private static final BlockPos THERE = new BlockPos(3, 2, 5);
+    static final BlockPos HERE = new BlockPos(3, 2, 1);
+    static final BlockPos THERE = new BlockPos(3, 2, 5);
 
-    private static final class Tester extends FakePlayer {
+    static final class Tester extends FakePlayer {
         private Tester(ServerLevel level) {
             super(level, new GameProfile(UUID.randomUUID(), "tester"));
         }
@@ -87,7 +87,7 @@ public class MythGearTests {
     }
 
     /** 다른 것을 모두 치우고, 그 아이템을 든 채 남쪽(+Z)을 보는 플레이어 */
-    private static Tester join(GameTestHelper helper, Item item, int level) {
+    static Tester join(GameTestHelper helper, Item item, int level) {
         List.copyOf(helper.getLevel().players()).stream().filter(player -> player instanceof FakePlayer)
                 .forEach(player -> helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED));
         helper.getLevel().getEntitiesOfClass(LivingEntity.class, area(helper).inflate(80), entity -> !(entity instanceof Player)).forEach(LivingEntity::discard);
@@ -104,16 +104,16 @@ public class MythGearTests {
     }
 
     /** 좀비는 무작위 갑옷과 능력으로 피해를 줄이므로 다른 적을 세운다. */
-    private static LivingEntity foe(GameTestHelper helper, BlockPos pos) {
+    static LivingEntity foe(GameTestHelper helper, BlockPos pos) {
         return dummy(helper, EntityType.VINDICATOR, pos);
     }
 
-    private static void leave(GameTestHelper helper, Tester player) {
+    static void leave(GameTestHelper helper, Tester player) {
         player.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         helper.succeed();
     }
 
-    private static void tap(Tester player) {
+    static void tap(Tester player) {
         ItemStack stack = player.getMainHandItem();
         stack.use(player.level, player, InteractionHand.MAIN_HAND);
         if (player.isUsingItem()) player.releaseUsingItem();
@@ -126,7 +126,7 @@ public class MythGearTests {
         stack.onUseTick(player.level, player, stack.getUseDuration() - 20);
     }
 
-    private static float lost(LivingEntity entity) {
+    static float lost(LivingEntity entity) {
         return entity.getMaxHealth() - entity.getHealth();
     }
 

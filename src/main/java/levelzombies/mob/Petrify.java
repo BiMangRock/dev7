@@ -117,6 +117,14 @@ public final class Petrify {
         Stage.show(Scene.PETRIFIED, victim);
     }
 
+    /** 굳은 몹이 이만큼 더 오래 굳어 있게 한다. */
+    public static void harden(LivingEntity victim, int ticks) {
+        State state = STATES.get(victim);
+        if (state == null || state.statueLeft <= 0) return;
+        state.statueLeft = Math.max(state.statueLeft, ticks);
+        CrowdControl.hold(victim, state.statueLeft);
+    }
+
     private static void setStage(LivingEntity victim, State state, int stage) {
         if (state.stage == stage) return;
         if (stage > state.stage) {
