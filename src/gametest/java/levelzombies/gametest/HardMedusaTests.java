@@ -1,5 +1,7 @@
 package levelzombies.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import levelzombies.LevelZombies;
 import levelzombies.gametest.MedusaTests.Tester;
 import levelzombies.mob.GardenStatue;
@@ -38,9 +40,15 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static levelzombies.gametest.HighTests.dummy;
 import static levelzombies.gametest.MedusaTests.HERE;
@@ -217,6 +225,22 @@ public class HardMedusaTests {
             check(golem.getHealth() < golem.getMaxHealth(), "덤빔");
             helper.succeed();
         });
+    }
+
+    /** 동작이 없는 뼈를 움직이면 게임이 꺼진다. */
+    @GameTest(template = FLOOR)
+    public static void clipsMoveOnlyExistingBones(GameTestHelper helper) throws IOException {
+        for (String name : List.of("medusa_hard", "head_snake", "statue_hunter", "statue_bride", "statue_veteran", "statue_groom", "relic",
+                "stone_soldier", "stone_golem", "stone_boar", "medusa_tear")) {
+            try (InputStream file = LevelZombies.class.getResourceAsStream("/assets/levelzombies/mob_models/" + name + ".json")) {
+                JsonObject model = JsonParser.parseReader(new InputStreamReader(file, StandardCharsets.UTF_8)).getAsJsonObject();
+                Set<String> bones = new HashSet<>();
+                model.getAsJsonArray("groups").forEach(group -> bones.add(group.getAsJsonObject().get("name").getAsString()));
+                model.getAsJsonObject("anim").entrySet().forEach(clip -> clip.getValue().getAsJsonObject().getAsJsonObject("tracks").keySet()
+                        .forEach(bone -> check(bones.contains(bone), name + " " + clip.getKey() + "의 뼈 " + bone)));
+            }
+        }
+        helper.succeed();
     }
 
     // ---- 석화 ----

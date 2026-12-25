@@ -18,6 +18,9 @@ for name in NAMES:
     for key in('tex','glow'): m.pop(key,None)
     for c in m['cubes']:
         if BARE.search(c['group']): c['bare']=True
+    # 없는 뼈를 움직이는 동작(신부의 다리)은 게임에서 오류가 난다
+    bones={g['name'] for g in m['groups']}
+    for clip in m['anim'].values(): clip['tracks']={b:t for b,t in clip['tracks'].items() if b in bones}
     json.dump(tidy(m),open(f'{ASSETS}/mob_models/{name}.json','w'),separators=(',',':'))
     # _glow는 빛나는 곳, _stone, _chip1~4, _crack1~4는 석상의 모습
     for png in glob.glob(f'{OUT}/{name}.png')+glob.glob(f'{OUT}/{name}_*.png'):
