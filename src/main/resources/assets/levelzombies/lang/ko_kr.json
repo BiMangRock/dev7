@@ -30,5 +30,18 @@
   "levelzombies.ability.barrier": "방어막",
   "levelzombies.ability.trident_revenge": "삼지창의 복수",
   "levelzombies.ability.gluttony": "포식",
-  "levelzombies.ability.soul_siphon": "영혼 흡수"
+  "levelzombies.ability.soul_siphon": "영혼 흡수",
+  "levelzombies.ability.splitting": "분열",
+  "levelzombies.ability.twin": "쌍둥이",
+  "levelzombies.ability.summoner": "소환사",
+  "levelzombies.ability.commander": "지휘관",
+  "levelzombies.ability.invisible": "투명한",
+  "levelzombies.ability.stealth": "은신",
+  "levelzombies.ability.blink": "순간이동",
+  "levelzombies.ability.flying": "비행",
+  "levelzombies.ability.digger": "땅꾼",
+  "levelzombies.ability.arrow_proof": "화살 면역",
+  "levelzombies.ability.magic_proof": "마법 면역",
+  "levelzombies.ability.magnet_pull": "끌어당기기",
+  "levelzombies.ability.stacking": "중첩"
 }

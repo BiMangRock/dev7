@@ -46,11 +46,11 @@ import java.util.UUID;
 @GameTestHolder(LevelZombies.ID)
 @PrefixGameTestTemplate(false)
 public class ZombieTests {
-    private static final String FLOOR = "floor";
+    static final String FLOOR = "floor";
     /** 시험장 바닥은 높이 1에 있다. */
-    private static final BlockPos MIDDLE = new BlockPos(3, 2, 3);
+    static final BlockPos MIDDLE = new BlockPos(3, 2, 3);
 
-    private static Zombie spawn(GameTestHelper helper, int grade) {
+    static Zombie spawn(GameTestHelper helper, int grade) {
         Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
         BlockPos at = helper.absolutePos(MIDDLE);
         zombie.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
@@ -62,29 +62,29 @@ public class ZombieTests {
     }
 
     /** 시작 능력을 지워서 수치를 정확히 비교할 수 있게 한다. */
-    private static Zombie plain(GameTestHelper helper, int grade) {
+    static Zombie plain(GameTestHelper helper, int grade) {
         Zombie zombie = spawn(helper, grade);
         clear(zombie);
         zombie.setHealth(zombie.getMaxHealth());
         return zombie;
     }
 
-    private static void clear(Zombie zombie) {
+    static void clear(Zombie zombie) {
         ZombieData data = ZombieData.get(zombie);
         Set.copyOf(data.abilities().keySet()).forEach(ability -> data.setAbility(ability, 0));
         ZombieStats.refresh(zombie, data);
     }
 
-    private static void give(Zombie zombie, Ability ability, int lv) {
+    static void give(Zombie zombie, Ability ability, int lv) {
         ZombieData.get(zombie).setAbility(ability, lv);
         ZombieStats.refresh(zombie, ZombieData.get(zombie));
     }
 
-    private static void check(boolean ok, String message) {
+    static void check(boolean ok, String message) {
         if (!ok) throw new GameTestAssertException(message);
     }
 
-    private static void near(double actual, double wanted, String what) {
+    static void near(double actual, double wanted, String what) {
         check(Math.abs(actual - wanted) < 0.01, what + ": " + wanted + "이어야 하는데 " + actual);
     }
 
@@ -572,7 +572,7 @@ public class ZombieTests {
         helper.succeedWhen(() -> check(zombie.getX() > wall + 1, "벽을 넘어야 함"));
     }
 
-    private static AABB area(GameTestHelper helper) {
+    static AABB area(GameTestHelper helper) {
         return new AABB(helper.absolutePos(MIDDLE)).inflate(4);
     }
 }

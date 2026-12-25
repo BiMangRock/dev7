@@ -13,7 +13,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 import static levelzombies.ability.Abilities.add;
@@ -93,13 +92,15 @@ public final class MidAbilities {
         }
     });
 
+    static final int FUSE_TICKS = 10;
+
     public static final Ability EXPLOSIVE = add(new Ability("explosive", Tier.MID, 5) {
         @Override
         public void onDeath(Zombie zombie, int lv) {
             zombie.playSound(SoundEvents.CREEPER_PRIMED, 1, 1);
             ServerLevel level = (ServerLevel) zombie.level;
             level.sendParticles(ParticleTypes.LARGE_SMOKE, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 15, 0.3, 0.5, 0.3, 0.02);
-            TickEndQueue.add(10, () -> HarmlessToAllies.explode(zombie, (float) at(lv, 1, 1.5, 2, 2.5, 3)));
+            TickEndQueue.add(FUSE_TICKS, () -> HarmlessToAllies.explode(zombie, (float) at(lv, 1, 1.5, 2, 2.5, 3)));
         }
     });
 
@@ -130,29 +131,16 @@ public final class MidAbilities {
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             LivingEntity target = zombie.getTarget();
             if (zombie.tickCount % 5 != 0 || target == null || !zombie.isOnGround() || zombie.isPassenger()) return;
-            Path path = zombie.getNavigation().getPath();
-            boolean blocked = zombie.horizontalCollision || path == null || path.isDone() || !path.canReach();
-            if (!blocked || zombie.distanceToSqr(target) > 256 || zombie.distanceToSqr(target) < 4) return;
+            if (!Motion.isBlocked(zombie) || zombie.distanceToSqr(target) > 256 || zombie.distanceToSqr(target) < 4) return;
             double height = at(lv, 2, 2.5, 3, 3.5, 4);
             // 천장이 있으면 뛰지 않는다.
             if (!zombie.level.noCollision(zombie, zombie.getBoundingBox().expandTowards(0, height, 0))) return;
             long now = zombie.level.getGameTime();
             if (!data.useCooldown(this, now, (int) at(lv, 120, 100, 80, 70, 60))) return;
             Vec3 toward = target.position().subtract(zombie.position()).multiply(1, 0, 1).normalize().scale(0.3);
-            zombie.setDeltaMovement(toward.x, jumpSpeed(height), toward.z);
+            zombie.setDeltaMovement(toward.x, Motion.jumpSpeed(height), toward.z);
             zombie.hasImpulse = true;
             data.safeFallUntil = now + 100;
-        }
-
-        /** 중력 0.08, 공기 저항 0.98에서 그 높이까지 올라가는 속도 */
-        private double jumpSpeed(double height) {
-            double speed = 0.4;
-            while (true) {
-                double top = 0;
-                for (double v = speed; v > 0; v = (v - 0.08) * 0.98) top += v;
-                if (top >= height) return speed;
-                speed += 0.01;
-            }
         }
     });
 

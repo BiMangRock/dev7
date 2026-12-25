@@ -1,10 +1,14 @@
 package levelzombies.net;
 
 import levelzombies.LevelZombies;
+import levelzombies.ability.Ability;
+import levelzombies.ability.HighAbilities;
 import levelzombies.client.ClientZombies;
 import levelzombies.data.ZombieData;
+import levelzombies.growth.Gear;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
@@ -12,11 +16,12 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -28,6 +33,15 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientZombies.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(1, Push.class, Push::write, Push::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientZombies.push(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** 플레이어를 그 방향으로 민다. 플레이어가 움직이던 속도에 더해진다. */
+    public static void push(ServerPlayer player, Vec3 speed) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Push(speed));
     }
 
     public static void sendToTracking(Zombie zombie, ZombieData data) {
@@ -39,7 +53,10 @@ public final class Network {
     }
 
     private static ZombieSync message(Zombie zombie, ZombieData data) {
+        Map<Ability, Integer> abilities = new HashMap<>(data.abilities());
+        // 중첩은 레벨이 없으므로 대신 마법부여 수를 보여 준다.
+        abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.grade(), data.level(), data.healthScale(),
-                data.bodyScale(), data.barrier(), Map.copyOf(data.abilities()));
+                data.bodyScale(), data.barrier(), data.revealed, abilities);
     }
 }

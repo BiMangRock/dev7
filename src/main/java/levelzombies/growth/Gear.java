@@ -12,6 +12,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -70,19 +72,57 @@ public final class Gear {
         }
     }
 
+    public static boolean hasEnchantedGear(Zombie zombie) {
+        for (EquipmentSlot slot : SLOTS) {
+            if (zombie.getItemBySlot(slot).isEnchanted()) return true;
+        }
+        return false;
+    }
+
+    public static int countEnchantments(Zombie zombie) {
+        int count = 0;
+        for (EquipmentSlot slot : SLOTS) count += EnchantmentHelper.getEnchantments(zombie.getItemBySlot(slot)).size();
+        return count;
+    }
+
+    /** [중첩] 장비 하나를 골라 마법부여를 하나 붙이거나 한 단계 올린다. */
+    public static void addEnchantment(Zombie zombie) {
+        List<EquipmentSlot> slots = new ArrayList<>(List.of(SLOTS));
+        Collections.shuffle(slots, zombie.getRandom());
+        for (EquipmentSlot slot : slots) {
+            ItemStack stack = zombie.getItemBySlot(slot);
+            if (stack.isEmpty()) continue;
+            Map<Enchantment, Integer> owned = EnchantmentHelper.getEnchantments(stack);
+            List<Enchantment> open = pool(stack, slot).stream()
+                    .filter(enchantment -> owned.getOrDefault(enchantment, 0) < maxLevel(enchantment)).toList();
+            if (open.isEmpty()) continue;
+            owned.merge(open.get(zombie.getRandom().nextInt(open.size())), 1, Integer::sum);
+            EnchantmentHelper.setEnchantments(owned, stack);
+            return;
+        }
+    }
+
+    /** 중첩은 5단계까지 올린다. 발화, 밀어내기, 화염은 게임의 최대에서 멈춘다. */
+    private static int maxLevel(Enchantment enchantment) {
+        return enchantment.getMaxLevel() <= 2 ? enchantment.getMaxLevel() : 5;
+    }
+
+    /** 그 장비에 붙을 수 있는 마법부여 */
+    private static List<Enchantment> pool(ItemStack stack, EquipmentSlot slot) {
+        if (slot != EquipmentSlot.MAINHAND) {
+            return List.of(Enchantments.ALL_DAMAGE_PROTECTION, Enchantments.PROJECTILE_PROTECTION, Enchantments.BLAST_PROTECTION);
+        }
+        if (stack.getItem() instanceof TridentItem) return List.of(Enchantments.IMPALING);
+        if (stack.getItem() instanceof BowItem) {
+            return List.of(Enchantments.POWER_ARROWS, Enchantments.FLAMING_ARROWS, Enchantments.PUNCH_ARROWS);
+        }
+        return List.of(Enchantments.SHARPNESS, Enchantments.FIRE_ASPECT);
+    }
+
     /** 장비마다 기본 마법부여 하나, 2~4단계 */
     private static void enchant(ItemStack stack, EquipmentSlot slot, Random random) {
         if (stack.isEmpty() || stack.isEnchanted()) return;
-        List<Enchantment> pool;
-        if (slot != EquipmentSlot.MAINHAND) {
-            pool = List.of(Enchantments.ALL_DAMAGE_PROTECTION, Enchantments.PROJECTILE_PROTECTION, Enchantments.BLAST_PROTECTION);
-        } else if (stack.getItem() instanceof TridentItem) {
-            pool = List.of(Enchantments.IMPALING);
-        } else if (stack.getItem() instanceof BowItem) {
-            pool = List.of(Enchantments.POWER_ARROWS, Enchantments.FLAMING_ARROWS, Enchantments.PUNCH_ARROWS);
-        } else {
-            pool = List.of(Enchantments.SHARPNESS, Enchantments.FIRE_ASPECT);
-        }
+        List<Enchantment> pool = pool(stack, slot);
         Enchantment enchantment = pool.get(random.nextInt(pool.size()));
         int level = Math.min(2 + random.nextInt(3), enchantment.getMaxLevel());
         EnchantmentHelper.setEnchantments(Map.of(enchantment, level), stack);

@@ -3,6 +3,7 @@ package levelzombies.data;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Zombie;
@@ -15,6 +16,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /** 좀비 한 마리의 등급, 레벨, 능력. 좀비와 함께 저장된다. */
@@ -44,7 +46,39 @@ public class ZombieData {
     private float barrier;
     private long barrierUntil;
 
+    /** 소환수나 분열로 나온 아기. 레벨업하지 않는다. */
+    private boolean minion;
+    /** 잡아도 아무것도 주지 않는다. */
+    private boolean rewardless;
+    /** 소환수가 사라지는 시각. 0이면 사라지지 않는다. */
+    private long expiresAt;
+    /** 소환한 좀비 */
+    @Nullable
+    private UUID owner;
+    /** [쌍둥이]의 짝 */
+    @Nullable
+    private UUID twin;
+    private boolean twinRage;
+
     // ---- 아래는 저장하지 않는다 ----
+
+    /** 불러온 뒤 수치를 다시 계산했는가 */
+    public boolean refreshed;
+    /** 받고 있는 [지휘관]의 레벨과, 이번 1초 동안 새로 받은 레벨 */
+    public int command;
+    public int nextCommand;
+    /** [비행] 중인가 */
+    public boolean flying;
+    /** [투명한]이 풀려 보이는 시각까지 */
+    public long revealedUntil;
+    public boolean revealed;
+    /** [땅꾼]이 부수고 있는 블록 */
+    @Nullable
+    public BlockPos digging;
+    public int digTicks;
+    /** [끌어당기기]의 시작 시각과 끝나는 시각 */
+    public long pullFrom;
+    public long pullUntil;
 
     /** 능력별로 다시 쓸 수 있는 시각 */
     private final Map<Ability, Long> cooldowns = new HashMap<>();
@@ -134,6 +168,51 @@ public class ZombieData {
         dirty = true;
     }
 
+    public boolean isMinion() {
+        return minion;
+    }
+
+    public void makeMinion(@Nullable UUID owner, long expiresAt) {
+        this.minion = true;
+        this.rewardless = true;
+        this.owner = owner;
+        this.expiresAt = expiresAt;
+    }
+
+    public boolean isRewardless() {
+        return rewardless;
+    }
+
+    public void makeRewardless() {
+        rewardless = true;
+    }
+
+    public long expiresAt() {
+        return expiresAt;
+    }
+
+    @Nullable
+    public UUID owner() {
+        return owner;
+    }
+
+    @Nullable
+    public UUID twin() {
+        return twin;
+    }
+
+    public void setTwin(@Nullable UUID twin) {
+        this.twin = twin;
+    }
+
+    public boolean twinRage() {
+        return twinRage;
+    }
+
+    public void startTwinRage() {
+        twinRage = true;
+    }
+
     public double absorbedHealth() {
         return absorbedHealth;
     }
@@ -213,6 +292,12 @@ public class ZombieData {
         tag.putFloat("BodyScale", bodyScale);
         tag.putFloat("Barrier", barrier);
         tag.putLong("BarrierUntil", barrierUntil);
+        tag.putBoolean("Minion", minion);
+        tag.putBoolean("Rewardless", rewardless);
+        tag.putLong("ExpiresAt", expiresAt);
+        if (owner != null) tag.putUUID("Owner", owner);
+        if (twin != null) tag.putUUID("Twin", twin);
+        tag.putBoolean("TwinRage", twinRage);
         CompoundTag list = new CompoundTag();
         abilities.forEach((ability, lv) -> list.putInt(ability.id, lv));
         tag.put("Abilities", list);
@@ -232,6 +317,12 @@ public class ZombieData {
         bodyScale = Math.max(1, tag.getFloat("BodyScale"));
         barrier = tag.getFloat("Barrier");
         barrierUntil = tag.getLong("BarrierUntil");
+        minion = tag.getBoolean("Minion");
+        rewardless = tag.getBoolean("Rewardless");
+        expiresAt = tag.getLong("ExpiresAt");
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
+        twinRage = tag.getBoolean("TwinRage");
         abilities.clear();
         CompoundTag list = tag.getCompound("Abilities");
         for (String id : list.getAllKeys()) {

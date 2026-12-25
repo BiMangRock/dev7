@@ -39,7 +39,7 @@ public final class HeadLabel {
         ZombieSync info = ClientZombies.get(entity);
         Minecraft game = Minecraft.getInstance();
         if (info == null || !entity.isAlive() || !Minecraft.renderNames() || entity.isInvisibleTo(game.player)
-                || game.getEntityRenderDispatcher().distanceToSqr(entity) > RANGE * RANGE) return;
+                || !isInRange(entity, info)) return;
 
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
@@ -68,9 +68,14 @@ public final class HeadLabel {
     @SubscribeEvent
     public static void onNameplate(RenderNameplateEvent event) {
         if (event.getEntity() instanceof Zombie zombie && ClientZombies.get(zombie) != null
-                && Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(zombie) <= RANGE * RANGE) {
+                && isInRange(zombie, ClientZombies.get(zombie))) {
             event.setResult(Event.Result.DENY);
         }
+    }
+
+    private static boolean isInRange(LivingEntity zombie, ZombieSync info) {
+        double range = ClientZombies.labelRange(info);
+        return Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(zombie) <= range * range;
     }
 
     private static void drawBar(Matrix4f matrix, float ratio, float barrier) {

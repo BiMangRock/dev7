@@ -30,5 +30,18 @@
   "levelzombies.ability.barrier": "Barrier",
   "levelzombies.ability.trident_revenge": "Trident Revenge",
   "levelzombies.ability.gluttony": "Gluttony",
-  "levelzombies.ability.soul_siphon": "Soul Siphon"
+  "levelzombies.ability.soul_siphon": "Soul Siphon",
+  "levelzombies.ability.splitting": "Splitting",
+  "levelzombies.ability.twin": "Twin",
+  "levelzombies.ability.summoner": "Summoner",
+  "levelzombies.ability.commander": "Commander",
+  "levelzombies.ability.invisible": "Invisible",
+  "levelzombies.ability.stealth": "Stealth",
+  "levelzombies.ability.blink": "Blink",
+  "levelzombies.ability.flying": "Flying",
+  "levelzombies.ability.digger": "Digger",
+  "levelzombies.ability.arrow_proof": "Arrow Proof",
+  "levelzombies.ability.magic_proof": "Magic Proof",
+  "levelzombies.ability.magnet_pull": "Magnet Pull",
+  "levelzombies.ability.stacking": "Stacking"
 }

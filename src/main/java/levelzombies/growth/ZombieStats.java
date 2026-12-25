@@ -29,6 +29,11 @@ public final class ZombieStats {
         Stats stats = new Stats();
         data.forEachAbility((ability, lv) -> ability.addStats(stats, data, lv));
 
+        if (data.command > 0) {
+            stats.attack += data.command;
+            stats.speedPercent += 0.05 + 0.05 * data.command;
+        }
+
         set(zombie, Attributes.ATTACK_DAMAGE, ID, stats.attack, Operation.ADDITION);
         set(zombie, Attributes.ATTACK_DAMAGE, PERCENT_ID, Math.min(stats.attackPercent, ATTACK_LIMIT), Operation.MULTIPLY_BASE);
         set(zombie, Attributes.MOVEMENT_SPEED, PERCENT_ID, Math.min(stats.speedPercent, SPEED_LIMIT), Operation.MULTIPLY_BASE);

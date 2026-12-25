@@ -2,6 +2,9 @@ package levelzombies.growth;
 
 import levelzombies.LevelZombies;
 import levelzombies.ability.Healing;
+import levelzombies.ability.HighAbilities;
+import levelzombies.ability.Minions;
+import levelzombies.ability.Motion;
 import levelzombies.ability.Sides;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
@@ -48,11 +51,19 @@ public final class GrowthEvents {
             if (!ZombieData.isTarget(zombie)) return;
             Growth.initialize(zombie, data);
         }
+        if (!data.refreshed) {
+            // 저장된 수치에 최후의 발악이나 지휘관처럼 잠깐인 효과가 남아 있을 수 있다.
+            data.refreshed = true;
+            ZombieStats.refresh(zombie, data);
+        }
         data.forEachAbility((ability, lv) -> ability.onTick(zombie, data, lv));
         if (zombie.tickCount % 20 == 0) {
             data.forEachAbility((ability, lv) -> ability.onSecond(zombie, data, lv));
             Healing.onSecond(zombie, data);
+            HighAbilities.updateCommand(zombie, data);
+            Minions.onSecond(zombie, data);
         }
+        Motion.onTick(zombie, data);
         if (data.dirty) {
             data.dirty = false;
             Network.sendToTracking(zombie, data);
@@ -124,6 +135,7 @@ public final class GrowthEvents {
         data.load(from.save());
         ZombieStats.refresh(to, data);
         to.setHealth(to.getMaxHealth() * ratio);
+        Minions.relinkTwin(to, data);
         KeptZombies.get(to.getServer()).update(to, data);
     }
 

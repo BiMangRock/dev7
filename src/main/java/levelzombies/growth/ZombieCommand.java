@@ -80,7 +80,7 @@ public final class ZombieCommand {
         int count = 0;
         for (Entity entity : EntityArgument.getEntities(context, "targets")) {
             ZombieData data = ZombieData.ready(entity);
-            if (data == null) continue;
+            if (data == null || data.isMinion()) continue;
             for (int i = 0; i < IntegerArgumentType.getInteger(context, "times"); i++) Growth.levelUp((Zombie) entity, data);
             count++;
         }
@@ -95,7 +95,9 @@ public final class ZombieCommand {
         for (Entity entity : EntityArgument.getEntities(context, "targets")) {
             ZombieData data = ZombieData.ready(entity);
             if (data == null) continue;
+            int before = data.level(ability);
             data.setAbility(ability, IntegerArgumentType.getInteger(context, "level"));
+            if (data.level(ability) > before) ability.onGain((Zombie) entity, data, data.level(ability));
             ZombieStats.refresh((Zombie) entity, data);
             count++;
         }

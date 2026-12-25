@@ -3,9 +3,12 @@ package levelzombies.ability;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -26,14 +29,17 @@ public final class AbilityEvents {
     public static void beforeArmor(LivingHurtEvent event) {
         LivingEntity victim = event.getEntityLiving();
         if (event.getSource().getEntity() instanceof Zombie attacker && Sides.isDirectHit(event.getSource(), attacker)) {
-            ZombieData data = ZombieData.ready(attacker);
-            if (data != null) {
-                data.forEachAbility((ability, lv) ->
+            ZombieData attackerData = ZombieData.ready(attacker);
+            if (attackerData != null) {
+                attackerData.forEachAbility((ability, lv) ->
                         event.setAmount(event.getAmount() * ability.damageMultiplier(victim, lv)));
             }
         }
-        if (victim instanceof Zombie zombie && ZombieData.ready(zombie) != null && !event.getSource().isBypassInvul()) {
-            event.setAmount(event.getAmount() * (1 - Math.min(MAX_REDUCTION, guard(zombie))));
+        ZombieData data = ZombieData.ready(victim);
+        if (data != null && !event.getSource().isBypassInvul()) {
+            float[] taken = {1 - guard((Zombie) victim)};
+            data.forEachAbility((ability, lv) -> taken[0] *= ability.hurtMultiplier(event.getSource(), lv));
+            event.setAmount(event.getAmount() * Math.max(1 - MAX_REDUCTION, taken[0]));
         }
     }
 
@@ -67,6 +73,16 @@ public final class AbilityEvents {
     @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
-        if (data != null && event.getEntity().level.getGameTime() < data.safeFallUntil) event.setCanceled(true);
+        if (data == null) return;
+        boolean safe = event.getEntity().level.getGameTime() < data.safeFallUntil || data.level(HighAbilities.FLYING) > 0;
+        if (safe) event.setCanceled(true);
+    }
+
+    /** 철골렘이 [투명한], [은신] 좀비를 늦게 알아챈다. */
+    @SubscribeEvent
+    public static void onSight(LivingEvent.LivingVisibilityEvent event) {
+        if (!(event.getLookingEntity() instanceof AbstractGolem golem)) return;
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data != null) event.modifyVisibility(HighAbilities.golemSight(data, golem.getAttributeValue(Attributes.FOLLOW_RANGE)));
     }
 }

@@ -137,6 +137,7 @@ public final class Abilities {
     /** 목록을 미리 불러온다. */
     public static void init() {
         MidAbilities.init();
+        HighAbilities.init();
     }
 
     public static Collection<Ability> all() {

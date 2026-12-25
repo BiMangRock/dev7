@@ -1,9 +1,14 @@
 package levelzombies.client;
 
 import levelzombies.LevelZombies;
+import levelzombies.ability.HighAbilities;
 import levelzombies.data.ZombieData;
+import levelzombies.net.Push;
 import levelzombies.net.ZombieSync;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.entity.EntityLeaveWorldEvent;
@@ -31,6 +36,26 @@ public final class ClientZombies {
     @Nullable
     public static ZombieSync get(Entity entity) {
         return KNOWN.get(entity.getId());
+    }
+
+    public static void push(Push message) {
+        Player player = Minecraft.getInstance().player;
+        if (player != null) player.push(message.speed().x, message.speed().y, message.speed().z);
+    }
+
+    /** [투명한] 때문에 이 거리에서는 안 보이는가 */
+    public static boolean isHidden(Entity entity) {
+        ZombieSync info = entity instanceof Zombie ? get(entity) : null;
+        Player player = Minecraft.getInstance().player;
+        if (info == null || info.revealed() || player == null || player.isSpectator()) return false;
+        int lv = info.abilities().getOrDefault(HighAbilities.INVISIBLE, 0);
+        return lv > 0 && entity.distanceToSqr(player) > HighAbilities.sightRange(lv) * HighAbilities.sightRange(lv);
+    }
+
+    /** 머리 위 글과 능력 목록이 보이는 거리 */
+    static double labelRange(ZombieSync info) {
+        int stealth = info.abilities().getOrDefault(HighAbilities.STEALTH, 0);
+        return stealth > 0 ? HighAbilities.sightRange(stealth) : HeadLabel.RANGE;
     }
 
     /** 조준과 그리기가 커진 몸을 알 수 있게 한다. */

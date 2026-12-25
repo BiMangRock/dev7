@@ -4,6 +4,15 @@
   "package": "levelzombies.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "levelzombies.refmap.json",
-  "mixins": ["MobAccess", "ProjectileUtilMixin", "ZombieMixin"],
-  "injectors": {"defaultRequire": 1}
+  "mixins": [
+    "MobAccess",
+    "ProjectileUtilMixin",
+    "ZombieMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "EntityRenderDispatcherMixin"
+  ]
 }

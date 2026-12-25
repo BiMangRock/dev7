@@ -62,6 +62,9 @@ public final class LookPanel {
                 || game.options.hideGui || game.options.renderDebug) return;
         ZombieSync info = ClientZombies.get(target);
         if (info == null) return;
+        double distance = game.player == null ? 0 : target.distanceToSqr(game.player);
+        double range = ClientZombies.labelRange(info);
+        if (distance > range * range || ClientZombies.isHidden(target)) return;
 
         Font font = game.font;
         int maxWidth = event.getWindow().getGuiScaledWidth() * 2 / 5;

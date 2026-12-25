@@ -50,6 +50,15 @@ public abstract class Ability {
         return 1;
     }
 
+    /** 받는 피해에 곱하는 값. 방어구 계산 전 */
+    public float hurtMultiplier(DamageSource source, int lv) {
+        return 1;
+    }
+
+    /** 뽑아서 얻거나 레벨이 올랐을 때. 좀비가 아직 월드에 없을 수 있다. */
+    public void onGain(Zombie zombie, ZombieData data, int lv) {
+    }
+
     /** 피해를 입었을 때. damage는 방어구까지 계산한 값 */
     public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
     }

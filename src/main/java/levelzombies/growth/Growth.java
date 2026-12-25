@@ -2,6 +2,7 @@ package levelzombies.growth;
 
 import levelzombies.ability.Ability;
 import levelzombies.ability.AbilityDraw;
+import levelzombies.ability.HighAbilities;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.particles.ParticleOptions;
@@ -41,7 +42,7 @@ public final class Growth {
     }
 
     public static void addExperience(Zombie zombie, ZombieData data, float amount) {
-        if (amount <= 0 || !zombie.isAlive()) return;
+        if (amount <= 0 || !zombie.isAlive() || data.isMinion()) return;
         data.setExperience(data.experience() + amount);
         while (data.experience() >= data.experienceToNext()) {
             data.setExperience(data.experience() - data.experienceToNext());
@@ -50,6 +51,7 @@ public final class Growth {
     }
 
     public static void levelUp(Zombie zombie, ZombieData data) {
+        boolean stacking = data.level(HighAbilities.STACKING) > 0;
         data.addLevel();
         // 승급을 먼저 하고 새 등급의 확률표로 뽑는다.
         int newGrade = Math.min(ZombieData.MAX_GRADE, data.level() / 5);
@@ -59,6 +61,8 @@ public final class Growth {
             Gear.equip(zombie, newGrade);
         }
         drawAbility(zombie, data);
+        // 중첩을 뽑은 레벨업에서는 얻지 않고 다음 레벨업부터 얻는다.
+        if (stacking) Gear.addEnchantment(zombie);
         ZombieStats.refresh(zombie, data);
         KeptZombies.get(zombie.getServer()).update(zombie, data);
         showEffect(zombie, promoted);
@@ -68,6 +72,7 @@ public final class Growth {
         Ability ability = AbilityDraw.draw(zombie, data);
         if (ability == null) return;
         data.setAbility(ability, data.level(ability) + 1);
+        ability.onGain(zombie, data, data.level(ability));
         // 다음 뽑기가 새 수치(넉백 저항 등)를 보고 고르게 한다.
         ZombieStats.refresh(zombie, data);
     }
