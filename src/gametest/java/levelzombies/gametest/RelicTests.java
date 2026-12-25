@@ -322,7 +322,9 @@ public class RelicTests {
             for (Zombie rest : all(helper, Zombie.class)) rest.discard();
             Zombie healer = plain(helper, 3);
             ZombieData.get(healer).setKind(Kind.HEALER);
-            kill(minion, healer);
+            // 죽음을 막는 장비를 무작위로 입고 있을 수 있다.
+            for (int i = 0; i < 10 && healer.isAlive(); i++) kill(minion, healer);
+            check(!healer.isAlive(), "힐러가 쓰러진다");
             check(drops(helper, RelicItems.soul(Soul.HEALER)) == 1, "힐러의 영혼");
         } finally {
             MythConfig.RELIC_CHANCE.set(relic);

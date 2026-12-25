@@ -254,8 +254,9 @@ public class HardChlorisTests {
         LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
         golem.moveTo(Vec3.atBottomCenterOf(high));
         chloris.moveTo(Vec3.atBottomCenterOf(high.north(5)));
-        PollenCloud.release(helper.getLevel(), golem.position(), Powder.MIRAGE, chloris);
-        helper.runAfterDelay(10, () -> {
+        // 갓 켜진 세계는 새로 부른 몹이 몇 틱 뒤에야 움직인다.
+        helper.runAfterDelay(20, () -> PollenCloud.release(helper.getLevel(), golem.position(), Powder.MIRAGE, chloris));
+        helper.runAfterDelay(30, () -> {
             List<ChlorisMirage> fakes = helper.getLevel().getEntitiesOfClass(ChlorisMirage.class, chloris.getBoundingBox().inflate(24));
             near(fakes.size(), 2, "가짜 둘");
             for (ChlorisMirage fake : fakes) near(Math.round(fake.distanceTo(golem)), 5, "상대 둘레에 섬");

@@ -112,9 +112,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             if (spread > 0.02F) fly(chloris, seconds, spread, partial);
             else now.play("walk", walk * 0.11F, true, walkAmount);
             if (action.clip.isEmpty()) {
-                BoneModel.Bone head = now.bone("head");
-                head.rotation[0] -= headPitch;
-                head.rotation[1] -= headYaw;
+                look(headYaw, headPitch);
                 return;
             }
             float time = (chloris.tickCount - chloris.actionStart() + partial) / 20;
@@ -129,6 +127,14 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
                     || action == Chloris.Action.TIRED;
             now.play(action.clip, time, false, follows ? 1 : Mth.clamp(time * 8, 0, 1));
             if (action == Chloris.Action.GUARD || action == Chloris.Action.BURST) tearPetals(chloris, partial);
+            // 온몸으로 하는 동작이 아니면 스킬을 쓰는 동안에도 상대를 본다.
+            if (!follows && action != Chloris.Action.GUARD && action != Chloris.Action.SPIN) look(headYaw, headPitch);
+        }
+
+        private void look(float yaw, float pitch) {
+            BoneModel.Bone head = now.bone("head");
+            head.rotation[0] -= pitch;
+            head.rotation[1] -= yaw;
         }
 
         /** 꽃으로 오그라들었다가 검은 몸으로 다시 피어난다. */

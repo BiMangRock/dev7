@@ -29,6 +29,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -107,7 +108,11 @@ public class Chloris extends Monster {
         }
 
         private boolean turnsToTarget() {
-            return this == RAISE || this == THROW || this == POWDER || this == STOMP || this == WHIP || this == SKY || this == TAKEOFF;
+            return switch (this) {
+                // 꽃봉오리는 뜯던 꽃잎이 돌아가지 않게, 비틀거릴 때는 틈을 주려고 돌지 않는다.
+                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DASH -> false;
+                default -> true;
+            };
         }
     }
 
@@ -150,6 +155,8 @@ public class Chloris extends Monster {
     private static final int ALL_TORN = (1 << PETALS) - 1;
     private static final float PETAL_HEALTH = 8;
 
+    /** 몸이 고개를 따라 한 틱에 도는 각도 */
+    private static final float BODY_TURN = 24;
     private static final double WAKE_RANGE = 5;
     private static final int SLEEP_AFTER = 600;
     private static final float SLEEP_HEAL = 0.1F;
@@ -195,6 +202,7 @@ public class Chloris extends Monster {
     private static final int DASH_COOLDOWN = 170;
     private static final double DASH_RANGE = 18;
     private static final double DASH_PAST = 7;
+    private static final double DASH_CLIMB = 5;
     private static final double DASH_SPEED = 1;
     private static final float DASH_DAMAGE = 6;
     private static final double DASH_WIDTH = 1.3;
@@ -277,6 +285,22 @@ public class Chloris extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    /** 몸이 늘 고개를 따라 돌아서, 걷거나 서서 싸울 때도 상대를 마주 본다. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                yBodyRot = Mth.approachDegrees(yBodyRot, yHeadRot, BODY_TURN);
+            }
+        };
+    }
+
+    @Override
+    public int getMaxHeadXRot() {
+        return 60;
     }
 
     // ---- 동작 ----
@@ -820,7 +844,8 @@ public class Chloris extends Monster {
             }
             return;
         }
-        if (left.horizontalDistance() < 0.8) {
+        // 높은 벽에 막히면 끝없이 타고 오르지 않고 그만둔다.
+        if (left.horizontalDistance() < 0.8 || left.y < -DASH_CLIMB) {
             start(Action.NONE);
             return;
         }
@@ -863,6 +888,13 @@ public class Chloris extends Monster {
 
     public float lean(float partial) {
         return Mth.lerp(partial, oldLean, lean);
+    }
+
+    /** 옮겨 선 자리에서 바로 상대를 마주 본다. */
+    void faceTo(LivingEntity target) {
+        Vec3 gap = target.position().subtract(position());
+        setYRot((float) Math.toDegrees(Math.atan2(-gap.x, gap.z)));
+        yBodyRot = yHeadRot = getYRot();
     }
 
     // ---- 근접 공격 ----
@@ -1033,13 +1065,16 @@ public class Chloris extends Monster {
             LivingEntity target = getTarget();
             Action action = action();
             // 채찍은 휘두르기 전까지만 따라 돌아서 옆으로 피할 수 있다.
-            boolean aims = target != null && (action.turnsToTarget() || action == Action.NONE) && (action != Action.WHIP || tickCount - actionStart < WHIP_AT - 6);
+            boolean aims = target != null && action.turnsToTarget() && (action != Action.WHIP || tickCount - actionStart < WHIP_AT - 6);
             if (aims) {
                 Vec3 gap = target.position().subtract(position());
-                setYRot(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)), 12));
+                setYRot(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)), action == Action.WHIP ? 12 : 24));
+                // 날 때는 고개를 숙여 아래에 있는 상대를 본다.
+                getLookControl().setLookAt(target, 20, getMaxHeadXRot());
+            } else {
+                yHeadRot = getYRot();
             }
             yBodyRot = getYRot();
-            yHeadRot = getYRot();
         }
     }
 
