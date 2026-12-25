@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.Path;
@@ -51,14 +52,14 @@ public final class Motion {
 
     /** 그 자리의 위아래 3블록에서 안전하게 설 수 있는 곳. 물, 용암, 벽 속, 허공은 고르지 않는다. */
     @Nullable
-    static Vec3 findFloor(Zombie zombie, double x, double z) {
+    public static Vec3 findFloor(Mob mob, double x, double z) {
         for (int step = 0; step <= 6; step++) {
             int up = step % 2 == 0 ? -step / 2 : (step + 1) / 2;
-            BlockPos pos = new BlockPos(x, zombie.getY() + up, z);
-            if (!zombie.level.isLoaded(pos)) return null;
-            if (WalkNodeEvaluator.getBlockPathTypeStatic(zombie.level, pos.mutable()) != BlockPathTypes.WALKABLE) continue;
+            BlockPos pos = new BlockPos(x, mob.getY() + up, z);
+            if (!mob.level.isLoaded(pos)) return null;
+            if (WalkNodeEvaluator.getBlockPathTypeStatic(mob.level, pos.mutable()) != BlockPathTypes.WALKABLE) continue;
             Vec3 place = new Vec3(x, pos.getY(), z);
-            if (zombie.level.noCollision(zombie, zombie.getDimensions(zombie.getPose()).makeBoundingBox(place))) return place;
+            if (mob.level.noCollision(mob, mob.getDimensions(mob.getPose()).makeBoundingBox(place))) return place;
         }
         return null;
     }
