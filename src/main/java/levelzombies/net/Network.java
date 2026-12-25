@@ -64,7 +64,7 @@ public final class Network {
     }
 
     static void show(Entity source, Show show) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> source), show);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> source), show);
     }
 
     public static void stun(ServerPlayer player, int ticks) {
