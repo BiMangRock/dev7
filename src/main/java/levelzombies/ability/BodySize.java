@@ -9,8 +9,8 @@ import net.minecraft.world.phys.AABB;
  * 걷기와 벽에 부딪히는 크기는 바꾸지 않아서 문을 지나갈 수 있다.
  */
 public final class BodySize {
-    /** 가장 큰 배율(1.95)에서 원래 상자보다 커지는 길이보다 큰 값 */
-    public static final double MAX_GROWTH = 2;
+    /** 가장 큰 배율(합쳐진 몸 1.6 x 거대한 1.5 x 티탄 1.3)에서 원래 상자보다 커지는 길이보다 큰 값 */
+    public static final double MAX_GROWTH = 4.2;
 
     private BodySize() {
     }

@@ -201,7 +201,7 @@ public final class Charm {
             }
             if (player != null) tag.putUUID("Player", player.getUUID());
         }
-        // 원래 하던 행동을 멈춘다. 게임이 몇 틱마다 다시 켜므로 끝나면 저절로 돌아온다.
+        // 원래 하던 행동을 멈춘다. 게임은 움직임만 다시 켜고 상대를 찾는 일은 켜지 않으므로 풀릴 때 직접 켠다.
         for (Goal.Flag flag : Goal.Flag.values()) {
             mob.goalSelector.disableControlFlag(flag);
             mob.targetSelector.disableControlFlag(flag);
@@ -312,6 +312,10 @@ public final class Charm {
 
     private static void release(Mob mob) {
         mob.getPersistentData().remove(CHARM);
+        for (Goal.Flag flag : Goal.Flag.values()) {
+            mob.goalSelector.enableControlFlag(flag);
+            mob.targetSelector.enableControlFlag(flag);
+        }
         mob.getNavigation().stop();
         mob.setTarget(null);
         if (mob instanceof NeutralMob neutral) neutral.stopBeingAngry();

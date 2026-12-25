@@ -348,6 +348,38 @@ public class EvolvedTests {
         });
     }
 
+    @GameTest(template = FLOOR, batch = "levelzombies_revival_fall", timeoutTicks = 200)
+    public static void fallenZombieStaysAlive(GameTestHelper helper) {
+        Zombie healer = evolved(helper, Kind.HEALER, 3, EvolvedAbilities.REVIVAL_LIGHT, 5);
+        Zombie fallen = born(helper, Kind.NORMAL, 0, CORNER);
+        fallen.fallDistance = 60;
+        fallen.hurt(DamageSource.FALL, 10000);
+        helper.runAfterDelay(100, () -> {
+            check(helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper).inflate(4), zombie -> zombie != healer && zombie.isAlive()).size() == 1,
+                    "떨어져 죽었어도 되살아난 뒤 살아 있음");
+            helper.succeed();
+        });
+    }
+
+    /** 홀렸다 풀린 철골렘은 다시 좀비와 싸운다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_charm_after", timeoutTicks = 600)
+    public static void freedGolemFightsAgain(GameTestHelper helper) {
+        Zombie zombie = evolved(helper, Kind.NORMAL, 3, MythicAbilities.APHRODITE, 1);
+        LivingEntity golem = animal(helper, EntityType.IRON_GOLEM, FAR);
+        FakePlayer player = join(helper, CORNER);
+        MythicAbilities.APHRODITE.onHit(zombie, ZombieData.get(zombie), player, 1, 1);
+        check(isCharmed(golem), "홀림");
+        helper.runAfterDelay(10, () -> {
+            leave(player);
+            zombie.discard();
+        });
+        helper.runAfterDelay(20, () -> {
+            check(!isCharmed(golem), "풀림");
+            born(helper, Kind.NORMAL, 0, new BlockPos(3, 2, 5));
+        });
+        helper.succeedWhen(() -> check(!isCharmed(golem) && ((Mob) golem).getTarget() instanceof Zombie, "다시 좀비를 노림"));
+    }
+
     @GameTest(template = FLOOR, batch = "levelzombies_all_out", timeoutTicks = 200)
     public static void allOutAttackSharesTarget(GameTestHelper helper) {
         Zombie commander = evolved(helper, Kind.COMMANDER, 5, EvolvedAbilities.ALL_OUT_ATTACK, 1);

@@ -68,6 +68,8 @@ public final class Corpses {
         tag.remove("Leash");
         tag.remove("DeathTime");
         tag.putShort("Fire", (short) 0);
+        // 떨어져 죽은 좀비가 되살아나자마자 같은 높이만큼 다시 다치지 않게 한다.
+        tag.putFloat("FallDistance", 0);
         if (!(corpse.type.create(healer.level) instanceof Zombie zombie)) return;
         zombie.load(tag);
         zombie.setDeltaMovement(Vec3.ZERO);

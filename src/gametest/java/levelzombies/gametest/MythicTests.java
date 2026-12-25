@@ -150,6 +150,10 @@ public class MythicTests {
         near(chest.getDamageValue(), Math.round(chest.getMaxDamage() * 0.06), "최대 내구도의 6%");
         for (int i = 0; i < 16; i++) hit(zombie, wearer);
         check(wearer.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "17번이면 부서짐");
+        ItemStack wings = new ItemStack(Items.ELYTRA);
+        wearer.setItemSlot(EquipmentSlot.CHEST, wings);
+        hit(zombie, wearer);
+        near(wings.getDamageValue(), 0, "겉날개는 갑옷이 아님");
         helper.succeed();
     }
 
