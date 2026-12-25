@@ -1312,5 +1312,359 @@
         "stream": true
       }
     ]
+  },
+  "sky_flower_warn": {
+    "subtitle": "levelzombies.subtitle.sky_flower_warn",
+    "sounds": [
+      "levelzombies:sky_flower_warn"
+    ]
+  },
+  "warn_slash": {
+    "subtitle": "levelzombies.subtitle.warn_slash",
+    "sounds": [
+      "levelzombies:warn_slash"
+    ]
+  },
+  "warn_summon": {
+    "subtitle": "levelzombies.subtitle.warn_summon",
+    "sounds": [
+      "levelzombies:warn_summon"
+    ]
+  },
+  "chloris_takeoff": {
+    "subtitle": "levelzombies.subtitle.chloris_takeoff",
+    "sounds": [
+      "levelzombies:chloris_takeoff"
+    ]
+  },
+  "chloris_flap": {
+    "subtitle": "levelzombies.subtitle.chloris_flap",
+    "sounds": [
+      "levelzombies:chloris_flap"
+    ]
+  },
+  "chloris_dash": {
+    "subtitle": "levelzombies.subtitle.chloris_dash",
+    "sounds": [
+      "levelzombies:chloris_dash"
+    ]
+  },
+  "chloris_sky": {
+    "subtitle": "levelzombies.subtitle.chloris_sky",
+    "sounds": [
+      "levelzombies:chloris_sky"
+    ]
+  },
+  "petal_rain": {
+    "subtitle": "levelzombies.subtitle.petal_rain",
+    "sounds": [
+      "levelzombies:petal_rain"
+    ]
+  },
+  "chloris_flowers": {
+    "subtitle": "levelzombies.subtitle.chloris_flowers",
+    "sounds": [
+      "levelzombies:chloris_flowers"
+    ]
+  },
+  "path_flower": {
+    "subtitle": "levelzombies.subtitle.path_flower",
+    "sounds": [
+      "levelzombies:path_flower"
+    ]
+  },
+  "path_flower_burst": {
+    "subtitle": "levelzombies.subtitle.path_flower_burst",
+    "sounds": [
+      "levelzombies:path_flower_burst"
+    ]
+  },
+  "flower_hit": {
+    "subtitle": "levelzombies.subtitle.flower_hit",
+    "sounds": [
+      "levelzombies:flower_hit"
+    ]
+  },
+  "chloris_rise": {
+    "subtitle": "levelzombies.subtitle.chloris_rise",
+    "sounds": [
+      "levelzombies:chloris_rise"
+    ]
+  },
+  "chloris_wither": {
+    "subtitle": "levelzombies.subtitle.chloris_wither",
+    "sounds": [
+      "levelzombies:chloris_wither"
+    ]
+  },
+  "chloris_drain": {
+    "subtitle": "levelzombies.subtitle.chloris_drain",
+    "sounds": [
+      "levelzombies:chloris_drain"
+    ]
+  },
+  "seed_drop": {
+    "subtitle": "levelzombies.subtitle.seed_drop",
+    "sounds": [
+      "levelzombies:seed_drop"
+    ]
+  },
+  "petal_hit": {
+    "subtitle": "levelzombies.subtitle.petal_hit",
+    "sounds": [
+      "levelzombies:petal_hit"
+    ]
+  },
+  "bud_deflect": {
+    "subtitle": "levelzombies.subtitle.bud_deflect",
+    "sounds": [
+      "levelzombies:bud_deflect"
+    ]
+  },
+  "pollen_blast": {
+    "subtitle": "levelzombies.subtitle.pollen_blast",
+    "sounds": [
+      "levelzombies:pollen_blast"
+    ]
+  },
+  "mirage_split": {
+    "subtitle": "levelzombies.subtitle.mirage_split",
+    "sounds": [
+      "levelzombies:mirage_split"
+    ]
+  },
+  "mirage_vanish": {
+    "subtitle": "levelzombies.subtitle.mirage_vanish",
+    "sounds": [
+      "levelzombies:mirage_vanish"
+    ]
+  },
+  "black_seed_plant": {
+    "subtitle": "levelzombies.subtitle.black_seed_plant",
+    "sounds": [
+      "levelzombies:black_seed_plant"
+    ]
+  },
+  "lord_bolt": {
+    "subtitle": "levelzombies.subtitle.lord_bolt",
+    "sounds": [
+      "levelzombies:lord_bolt"
+    ]
+  },
+  "lord_skull_burst": {
+    "subtitle": "levelzombies.subtitle.lord_skull_burst",
+    "sounds": [
+      "levelzombies:lord_skull_burst"
+    ]
+  },
+  "lord_prop_crack": {
+    "subtitle": "levelzombies.subtitle.lord_prop_crack",
+    "sounds": [
+      "levelzombies:lord_prop_crack"
+    ]
+  },
+  "lord_prop_break": {
+    "subtitle": "levelzombies.subtitle.lord_prop_break",
+    "sounds": [
+      "levelzombies:lord_prop_break"
+    ]
+  },
+  "merge_fail": {
+    "subtitle": "levelzombies.subtitle.merge_fail",
+    "sounds": [
+      "levelzombies:merge_fail"
+    ]
+  },
+  "jack_boom": {
+    "subtitle": "levelzombies.subtitle.jack_boom",
+    "sounds": [
+      "levelzombies:jack_boom"
+    ]
+  },
+  "jack_tent_door": {
+    "subtitle": "levelzombies.subtitle.jack_tent_door",
+    "sounds": [
+      "levelzombies:jack_tent_door"
+    ]
+  },
+  "trick_box_break": {
+    "subtitle": "levelzombies.subtitle.trick_box_break",
+    "sounds": [
+      "levelzombies:trick_box_break"
+    ]
+  },
+  "trick_box_open": {
+    "subtitle": "levelzombies.subtitle.trick_box_open",
+    "sounds": [
+      "levelzombies:trick_box_open"
+    ]
+  },
+  "jack_chicken": {
+    "subtitle": "levelzombies.subtitle.jack_chicken",
+    "sounds": [
+      "levelzombies:jack_chicken"
+    ]
+  },
+  "reap": {
+    "subtitle": "levelzombies.subtitle.reap",
+    "sounds": [
+      "levelzombies:reap"
+    ]
+  },
+  "myth_level_up": {
+    "subtitle": "levelzombies.subtitle.myth_level_up",
+    "sounds": [
+      "levelzombies:myth_level_up"
+    ]
+  },
+  "pan_call": {
+    "subtitle": "levelzombies.subtitle.pan_call",
+    "sounds": [
+      "levelzombies:pan_call"
+    ]
+  },
+  "shield_immune": {
+    "subtitle": "levelzombies.subtitle.shield_immune",
+    "sounds": [
+      "levelzombies:shield_immune"
+    ]
+  },
+  "revenant": {
+    "subtitle": "levelzombies.subtitle.revenant",
+    "sounds": [
+      "levelzombies:revenant"
+    ]
+  },
+  "revenant_leave": {
+    "subtitle": "levelzombies.subtitle.revenant_leave",
+    "sounds": [
+      "levelzombies:revenant_leave"
+    ]
+  },
+  "god_hammer": {
+    "subtitle": "levelzombies.subtitle.god_hammer",
+    "sounds": [
+      "levelzombies:god_hammer"
+    ]
+  },
+  "drain": {
+    "subtitle": "levelzombies.subtitle.drain",
+    "sounds": [
+      "levelzombies:drain"
+    ]
+  },
+  "cower": {
+    "subtitle": "levelzombies.subtitle.cower",
+    "sounds": [
+      "levelzombies:cower"
+    ]
+  },
+  "wreck": {
+    "subtitle": "levelzombies.subtitle.wreck",
+    "sounds": [
+      "levelzombies:wreck"
+    ]
+  },
+  "thorns": {
+    "subtitle": "levelzombies.subtitle.thorns",
+    "sounds": [
+      "levelzombies:thorns"
+    ]
+  },
+  "mend": {
+    "subtitle": "levelzombies.subtitle.mend",
+    "sounds": [
+      "levelzombies:mend"
+    ]
+  },
+  "guard": {
+    "subtitle": "levelzombies.subtitle.guard",
+    "sounds": [
+      "levelzombies:guard"
+    ]
+  },
+  "soft_land": {
+    "subtitle": "levelzombies.subtitle.soft_land",
+    "sounds": [
+      "levelzombies:soft_land"
+    ]
+  },
+  "taunt": {
+    "subtitle": "levelzombies.subtitle.taunt",
+    "sounds": [
+      "levelzombies:taunt"
+    ]
+  },
+  "resist": {
+    "subtitle": "levelzombies.subtitle.resist",
+    "sounds": [
+      "levelzombies:resist"
+    ]
+  },
+  "shimmer_hide": {
+    "subtitle": "levelzombies.subtitle.shimmer_hide",
+    "sounds": [
+      "levelzombies:shimmer_hide"
+    ]
+  },
+  "stun": {
+    "subtitle": "levelzombies.subtitle.stun",
+    "sounds": [
+      "levelzombies:stun"
+    ]
+  },
+  "purify": {
+    "subtitle": "levelzombies.subtitle.purify",
+    "sounds": [
+      "levelzombies:purify"
+    ]
+  },
+  "scent": {
+    "subtitle": "levelzombies.subtitle.scent",
+    "sounds": [
+      "levelzombies:scent"
+    ]
+  },
+  "venom": {
+    "subtitle": "levelzombies.subtitle.venom",
+    "sounds": [
+      "levelzombies:venom"
+    ]
+  },
+  "coil": {
+    "subtitle": "levelzombies.subtitle.coil",
+    "sounds": [
+      "levelzombies:coil"
+    ]
+  },
+  "trample": {
+    "subtitle": "levelzombies.subtitle.trample",
+    "sounds": [
+      "levelzombies:trample"
+    ]
+  },
+  "enthrall": {
+    "subtitle": "levelzombies.subtitle.enthrall",
+    "sounds": [
+      "levelzombies:enthrall"
+    ]
+  },
+  "trident_land": {
+    "subtitle": "levelzombies.subtitle.trident_land",
+    "sounds": [
+      "levelzombies:trident_land"
+    ]
+  },
+  "static_hit": {
+    "subtitle": "levelzombies.subtitle.static_hit",
+    "sounds": [
+      "levelzombies:static_hit"
+    ]
+  },
+  "rallied": {
+    "subtitle": "levelzombies.subtitle.rallied",
+    "sounds": [
+      "levelzombies:rallied"
+    ]
   }
 }

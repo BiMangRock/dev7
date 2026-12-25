@@ -43,6 +43,7 @@ public final class MidAbilities {
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             Healing.healSelf(zombie, data, damage * 0.1F * lv);
             Stage.show(Scene.DRAIN, zombie, victim, 0, 0, List.of());
+            ModSounds.playRarely(zombie, ModSounds.DRAIN, 20, 0.6F, 1);
         }
     });
 
@@ -92,7 +93,9 @@ public final class MidAbilities {
 
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
-            if (Sides.isVillageSide(victim)) Stage.show(Scene.WRECK, victim);
+            if (!Sides.isVillageSide(victim)) return;
+            Stage.show(Scene.WRECK, victim);
+            ModSounds.playRarely(victim, ModSounds.WRECK, 15, 0.8F, 1);
         }
     });
 
@@ -103,6 +106,7 @@ public final class MidAbilities {
                     || attacker != source.getEntity()) return;
             attacker.hurt(DamageSource.thorns(zombie), Math.max(1, damage * 0.1F * lv));
             Stage.show(Scene.THORNS, zombie, attacker, 0, 0, List.of());
+            ModSounds.playRarely(attacker, ModSounds.THORNS, 10, 0.7F, 1);
         }
     });
 
@@ -176,7 +180,9 @@ public final class MidAbilities {
                 otherData.auraHeal = amount;
                 otherData.auraHealer = zombie;
             });
-            if (needed[0] && data.useCooldown(this, zombie.level.getGameTime(), 40)) Stage.show(Scene.MEND, zombie, 0, 3 + lv);
+            if (!needed[0] || !data.useCooldown(this, zombie.level.getGameTime(), 40)) return;
+            Stage.show(Scene.MEND, zombie, 0, 3 + lv);
+            ModSounds.playRarely(zombie, ModSounds.MEND, 120, 0.5F, 1);
         }
     });
 

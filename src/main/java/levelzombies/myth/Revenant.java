@@ -1,5 +1,6 @@
 package levelzombies.myth;
 
+import levelzombies.ModSounds;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,6 +62,7 @@ public final class Revenant extends Zombie {
         }
         owner.level.addFreshEntity(revenant);
         Stage.show(Scene.REVENANT, revenant, ticks / 20.0, 0);
+        revenant.playSound(ModSounds.REVENANT, 1, 1);
     }
 
     @Nullable
@@ -101,6 +103,7 @@ public final class Revenant extends Zombie {
 
     private void leave() {
         Stage.showAt(Scene.REVENANT_LEAVE, this, position(), 0, 0);
+        playSound(ModSounds.REVENANT_LEAVE, 0.8F, 1);
         ((ServerLevel) level).sendParticles(ParticleTypes.SOUL, getX(), getY(0.5), getZ(), 8, 0.3, 0.5, 0.3, 0.02);
         discard();
     }

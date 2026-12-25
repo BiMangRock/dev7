@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Scene;
@@ -22,6 +23,7 @@ public final class Purify {
 
     static void cleanse(Zombie zombie, ZombieData data, int lv) {
         Stage.show(Scene.PURIFIED, zombie);
+        ModSounds.playRarely(zombie, ModSounds.PURIFY, 40, 0.8F, 1);
         zombie.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         if (lv >= 2) zombie.removeEffect(MobEffects.WEAKNESS);
         if (lv >= 3) zombie.removeEffect(MobEffects.WITHER);

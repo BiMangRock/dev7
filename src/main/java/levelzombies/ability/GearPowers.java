@@ -126,6 +126,7 @@ public final class GearPowers {
                 if (taunted && !Charm.isCharmed(golem) && golem.distanceToSqr(zombie) <= range * range) {
                     golem.setTarget(zombie);
                     Stage.show(Scene.TAUNT, zombie, golem, 0, 0, List.of());
+                    ModSounds.playRarely(zombie, ModSounds.TAUNT, 60, 1, 1);
                 }
             }
         }

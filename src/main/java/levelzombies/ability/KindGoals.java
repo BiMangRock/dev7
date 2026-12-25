@@ -124,6 +124,7 @@ public final class KindGoals {
             zombie.getNavigation().stop();
             direction = Mount.flat(zombie.getTarget().position().subtract(zombie.position()));
             Stage.show(Scene.SLASH_READY, zombie, zombie.getTarget(), WIND_UP / 20.0, 0, List.of());
+            zombie.playSound(ModSounds.WARN_SLASH, 1, 1);
         }
 
         @Override

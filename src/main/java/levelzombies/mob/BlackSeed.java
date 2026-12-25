@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.client.mob.TearRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,7 @@ public class BlackSeed extends Item {
         chloris.yBodyRot = chloris.yHeadRot = chloris.getYRot();
         world.addFreshEntity(chloris);
         chloris.wakeUp();
+        ModSounds.playAt(world, place, ModSounds.BLACK_SEED_PLANT, 1.5F, 1);
         if (player == null || !player.getAbilities().instabuild) context.getItemInHand().shrink(1);
         return InteractionResult.CONSUME;
     }

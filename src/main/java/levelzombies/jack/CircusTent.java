@@ -17,7 +17,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
@@ -242,8 +241,8 @@ public final class CircusTent extends SavedData {
                 level.setBlock(center.offset(x, y, DOOR_Z), open ? Blocks.AIR.defaultBlockState() : (x == 0 ? Blocks.WHITE_WOOL : Blocks.RED_WOOL).defaultBlockState(), UPDATE);
             }
         }
-        level.playSound(null, center.offset(0, 0, DOOR_Z), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
-                SoundSource.BLOCKS, 2, 0.6F);
+        level.playSound(null, center.offset(0, 0, DOOR_Z), ModSounds.JACK_TENT_DOOR,
+                SoundSource.BLOCKS, 2, open ? 1.1F : 0.9F);
     }
 
     Vec3 stage() {

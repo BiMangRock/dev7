@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -56,6 +57,7 @@ public class ChlorisMirage extends HardChloris {
 
     void vanish() {
         burstOfPetals(30);
+        playSound(ModSounds.MIRAGE_VANISH, 1, 1);
         discard();
     }
 

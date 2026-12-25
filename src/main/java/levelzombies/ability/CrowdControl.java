@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.net.Network;
 import net.minecraft.nbt.CompoundTag;
@@ -61,6 +62,7 @@ public final class CrowdControl {
         hold(victim, ticks);
         victim.stopUsingItem();
         Stage.show(Scene.STUNNED, victim, ticks / 20.0, 0);
+        victim.playSound(ModSounds.STUN, 1, 1);
         if (victim instanceof ServerPlayer player) Network.stun(player, ticks);
         return true;
     }

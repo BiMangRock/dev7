@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -391,7 +390,7 @@ public class JackProp extends Entity {
         ServerLevel world = (ServerLevel) level;
         world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.4, getZ(), 6, range / 3, 0.4, range / 3, 0);
         world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4, getZ(), 24, 0.4, 0.3, 0.4, 0.12);
-        playSound(SoundEvents.GENERIC_EXPLODE, 1.6F, 1.3F);
+        playSound(ModSounds.JACK_BOOM, 1.6F, 1);
         for (LivingEntity victim : owner.foes(position(), range)) {
             if (owner.strike(victim, damage, this)) {
                 Vec3 way = victim.position().subtract(position()).multiply(1, 0, 1);

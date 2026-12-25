@@ -70,6 +70,7 @@ public final class HighAbilities {
             Vec3 place = Motion.randomFloor(zombie, 1.5, 4);
             if (place == null || !data.useCooldown(this, zombie.level.getGameTime(), 200)) return;
             Stage.show(Scene.SUMMON_READY, zombie, null, READY_TICKS / 20.0, 0, List.of(place));
+            ModSounds.playAt(zombie.level, place, ModSounds.WARN_SUMMON, 0.8F, 1);
             TickEndQueue.add(READY_TICKS, () -> {
                 if (zombie.isAlive()) Minions.summon(zombie, place);
             });
@@ -105,6 +106,7 @@ public final class HighAbilities {
             if (data.revealed && zombie.level.getGameTime() >= data.revealedUntil) {
                 data.revealed = false;
                 Stage.show(Scene.SHIMMER, zombie);
+                ModSounds.playRarely(zombie, ModSounds.SHIMMER_HIDE, 40, 0.6F, 1);
                 data.dirty = true;
             }
         }
@@ -170,7 +172,9 @@ public final class HighAbilities {
 
         @Override
         public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
-            if (source.isProjectile()) Stage.show(Scene.RESISTED, zombie, source.getEntity(), 0, 0, List.of());
+            if (!source.isProjectile()) return;
+            Stage.show(Scene.RESISTED, zombie, source.getEntity(), 0, 0, List.of());
+            ModSounds.playRarely(zombie, ModSounds.RESIST, 10, 0.7F, 1);
         }
     });
 
@@ -182,7 +186,9 @@ public final class HighAbilities {
 
         @Override
         public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
-            if (isMagic(source)) Stage.show(Scene.RESISTED, zombie, source.getEntity(), 0, 1, List.of());
+            if (!isMagic(source)) return;
+            Stage.show(Scene.RESISTED, zombie, source.getEntity(), 0, 1, List.of());
+            ModSounds.playRarely(zombie, ModSounds.RESIST, 10, 0.7F, 1.2F);
         }
 
         private boolean isMagic(DamageSource source) {

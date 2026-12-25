@@ -51,6 +51,12 @@ public final class ModSounds {
     public static final SoundEvent WARN_VOLLEY = add("warn_volley");
     /** 삼지창 던지기 준비 */
     public static final SoundEvent WARN_THROW = add("warn_throw");
+    /** 클로리스의 하늘 꽃: 빛이 쏟아지기 직전 1.5초 */
+    public static final SoundEvent SKY_FLOWER_WARN = add("sky_flower_warn");
+    /** 크게 베기를 준비하는 0.8초 */
+    public static final SoundEvent WARN_SLASH = add("warn_slash");
+    /** 졸개를 부르기 직전 1초 */
+    public static final SoundEvent WARN_SUMMON = add("warn_summon");
 
     // ---- 스킬 소리 ----
 
@@ -487,6 +493,130 @@ public final class ModSounds {
     public static final SoundEvent JACK_BITE = add("jack_bite");
     /** 무대 음악, 8.4초마다 이어서 튼다. */
     public static final SoundEvent JACK_MUSIC = add("jack_music");
+
+    // ---- 클로리스가 새로 내는 소리 ----
+
+    /** 클로리스가 날아오름. 1.3초에 발이 뜬다. */
+    public static final SoundEvent CHLORIS_TAKEOFF = add("chloris_takeoff");
+    /** 클로리스의 날갯짓 */
+    public static final SoundEvent CHLORIS_FLAP = add("chloris_flap");
+    /** 클로리스의 꽃길 돌진. 0.8초에 달려든다. */
+    public static final SoundEvent CHLORIS_DASH = add("chloris_dash");
+    /** 클로리스의 하늘 꽃. 1.2초에 꽃이 핀다. */
+    public static final SoundEvent CHLORIS_SKY = add("chloris_sky");
+    /** 하늘 꽃이 빛을 쏟음 */
+    public static final SoundEvent PETAL_RAIN = add("petal_rain");
+    /** 클로리스를 도는 꽃이 다시 핌 */
+    public static final SoundEvent CHLORIS_FLOWERS = add("chloris_flowers");
+    /** 꽃길에 꽃이 돋음 */
+    public static final SoundEvent PATH_FLOWER = add("path_flower");
+    /** 꽃길의 꽃이 터짐 */
+    public static final SoundEvent PATH_FLOWER_BURST = add("path_flower_burst");
+    /** 클로리스가 쏜 꽃이 부딪힘 */
+    public static final SoundEvent FLOWER_HIT = add("flower_hit");
+    /** 하드 클로리스가 처음 쓰러져 꽃으로 오그라듦. 3초 */
+    public static final SoundEvent CHLORIS_RISE = add("chloris_rise");
+    /** 클로리스가 검게 시든 채 다시 피어남 */
+    public static final SoundEvent CHLORIS_WITHER = add("chloris_wither");
+    /** 시든 클로리스가 식물의 생명력을 빨아들임. 3초 */
+    public static final SoundEvent CHLORIS_DRAIN = add("chloris_drain");
+    /** 클로리스의 씨앗이 땅에 떨어짐 */
+    public static final SoundEvent SEED_DROP = add("seed_drop");
+    /** 꽃봉오리를 때림 */
+    public static final SoundEvent PETAL_HIT = add("petal_hit");
+    /** 꽃봉오리가 화살을 튕김 */
+    public static final SoundEvent BUD_DEFLECT = add("bud_deflect");
+    /** 불씨가루가 터짐 */
+    public static final SoundEvent POLLEN_BLAST = add("pollen_blast");
+    /** 환각가루로 클로리스가 셋으로 갈라짐 */
+    public static final SoundEvent MIRAGE_SPLIT = add("mirage_split");
+    /** 가짜 클로리스가 사라짐 */
+    public static final SoundEvent MIRAGE_VANISH = add("mirage_vanish");
+    /** 검은 꽃씨를 심음 */
+    public static final SoundEvent BLACK_SEED_PLANT = add("black_seed_plant");
+
+    // ---- 망자의 군주와 잭이 새로 내는 소리 ----
+
+    /** 망자의 군주가 떨어뜨리는 영혼 벼락 */
+    public static final SoundEvent LORD_BOLT = add("lord_bolt");
+    /** 망자의 군주가 쏜 해골이 터짐 */
+    public static final SoundEvent LORD_SKULL_BURST = add("lord_skull_burst");
+    /** 망자의 군주가 세운 뼈에 금이 감 */
+    public static final SoundEvent LORD_PROP_CRACK = add("lord_prop_crack");
+    /** 망자의 군주가 세운 뼈가 부서짐 */
+    public static final SoundEvent LORD_PROP_BREAK = add("lord_prop_break");
+    /** 졸개가 모자라 망자의 군주를 부르지 못함 */
+    public static final SoundEvent MERGE_FAIL = add("merge_fail");
+    /** 잭의 폭탄과 공이 터짐 */
+    public static final SoundEvent JACK_BOOM = add("jack_boom");
+    /** 서커스 천막의 문이 여닫힘 */
+    public static final SoundEvent JACK_TENT_DOOR = add("jack_tent_door");
+    /** 깜짝 상자가 망가짐 */
+    public static final SoundEvent TRICK_BOX_BREAK = add("trick_box_break");
+    /** 깜짝 상자가 보물 상자로 열림 */
+    public static final SoundEvent TRICK_BOX_OPEN = add("trick_box_open");
+    /** 잭이 사람을 닭으로 바꿈 */
+    public static final SoundEvent JACK_CHICKEN = add("jack_chicken");
+
+    // ---- 신화 무기가 새로 내는 소리 ----
+
+    /** 데메테르의 지팡이: 한꺼번에 거두기 */
+    public static final SoundEvent REAP = add("reap");
+    /** 신화 무기의 레벨이 오름 */
+    public static final SoundEvent MYTH_LEVEL_UP = add("myth_level_up");
+    /** 판의 낫: 동물이 튀어나옴 */
+    public static final SoundEvent PAN_CALL = add("pan_call");
+    /** 메두사의 방패가 독과 석화를 막음 */
+    public static final SoundEvent SHIELD_IMMUNE = add("shield_immune");
+    /** 하데스의 낫: 망령이 일어남 */
+    public static final SoundEvent REVENANT = add("revenant");
+    /** 하데스의 낫: 망령이 떠남 */
+    public static final SoundEvent REVENANT_LEAVE = add("revenant_leave");
+    /** 신들의 모루를 내리침 */
+    public static final SoundEvent GOD_HAMMER = add("god_hammer");
+
+    // ---- 비어 있던 능력 소리 ----
+
+    /** 때린 만큼 회복함 */
+    public static final SoundEvent DRAIN = add("drain");
+    /** 공포에 질려 약해짐 */
+    public static final SoundEvent COWER = add("cower");
+    /** 철골렘과 주민을 더 아프게 때림 */
+    public static final SoundEvent WRECK = add("wreck");
+    /** 가시가 때린 이를 찌름 */
+    public static final SoundEvent THORNS = add("thorns");
+    /** 둘레의 좀비를 천천히 치유함 */
+    public static final SoundEvent MEND = add("mend");
+    /** 수호자가 대신 막아 줌 */
+    public static final SoundEvent GUARD = add("guard");
+    /** 높은 데서 사뿐히 내려섬 */
+    public static final SoundEvent SOFT_LAND = add("soft_land");
+    /** 철골렘을 도발함 */
+    public static final SoundEvent TAUNT = add("taunt");
+    /** 화살이나 마법을 버텨 냄 */
+    public static final SoundEvent RESIST = add("resist");
+    /** 투명한 좀비가 다시 사라짐 */
+    public static final SoundEvent SHIMMER_HIDE = add("shimmer_hide");
+    /** 기절함 */
+    public static final SoundEvent STUN = add("stun");
+    /** 좀비가 나쁜 효과를 씻어 냄 */
+    public static final SoundEvent PURIFY = add("purify");
+    /** 피 냄새를 맡음 */
+    public static final SoundEvent SCENT = add("scent");
+    /** 독이 퍼짐 */
+    public static final SoundEvent VENOM = add("venom");
+    /** 뱀이 발을 휘감음 */
+    public static final SoundEvent COIL = add("coil");
+    /** 기마병의 말이 짓밟음 */
+    public static final SoundEvent TRAMPLE = add("trample");
+    /** 사람이 매혹되어 약해짐 */
+    public static final SoundEvent ENTHRALL = add("enthrall");
+    /** 좀비의 삼지창이 꽂힘 */
+    public static final SoundEvent TRIDENT_LAND = add("trident_land");
+    /** 제우스의 힘: 때릴 때마다 튀는 번개 */
+    public static final SoundEvent STATIC_HIT = add("static_hit");
+    /** 지휘를 받아 힘이 솟음 */
+    public static final SoundEvent RALLIED = add("rallied");
 
     private ModSounds() {
     }

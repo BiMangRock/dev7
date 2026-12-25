@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import java.util.List;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
@@ -39,6 +40,7 @@ public final class Weakening {
             victim.getPersistentData().put(COWERED, tag);
         }
         Stage.show(Scene.COWER, victim);
+        ModSounds.playRarely(victim, ModSounds.COWER, 60, 0.8F, 1);
         if (lv >= 3) {
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks), zombie);
             CrowdControl.markSlowed(victim, ticks);
@@ -74,6 +76,7 @@ public final class Weakening {
             if (!zombie.isAlive()) return;
             Healing.healSelf((Zombie) zombie, data, amount);
             Stage.show(Scene.DRAIN, zombie, attacker, 0, 0, List.of());
+            ModSounds.playRarely(zombie, ModSounds.DRAIN, 20, 0.6F, 1);
         });
     }
 }

@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -8,7 +9,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -127,7 +127,7 @@ public class PollenCloud extends Entity {
     /** 땅은 부수지 않고, 옆의 불씨가루까지 이어서 터진다. */
     private void explode() {
         discard();
-        playSound(SoundEvents.GENERIC_EXPLODE, 2, 1.2F);
+        playSound(ModSounds.POLLEN_BLAST, 2, 1);
         ServerLevel world = (ServerLevel) level;
         world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.8, getZ(), 6, 1.2, 0.6, 1.2, 0);
         world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.8, getZ(), 60, 1, 0.6, 1, 0.12);

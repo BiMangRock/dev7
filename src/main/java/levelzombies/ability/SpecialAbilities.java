@@ -111,7 +111,10 @@ public final class SpecialAbilities {
             boolean smells = target != null && target.isAlive() && target.getHealth() <= target.getMaxHealth() * 0.5F;
             if (smells == data.smellsBlood) return;
             data.smellsBlood = smells;
-            if (smells) Stage.show(Scene.SCENT, zombie, target, 0, 0, List.of());
+            if (smells) {
+                Stage.show(Scene.SCENT, zombie, target, 0, 0, List.of());
+                ModSounds.playRarely(zombie, ModSounds.SCENT, 200, 0.8F, 1);
+            }
             ZombieStats.refresh(zombie, data);
         }
 
@@ -337,6 +340,7 @@ public final class SpecialAbilities {
             if (zombie == giver || !data.boost(boost, lv, until, giver.getUUID())) return;
             ZombieStats.refresh(zombie, data);
             Stage.show(Scene.RALLIED, zombie);
+            ModSounds.playRarely(zombie, ModSounds.RALLIED, 40, 0.6F, 0.9F + 0.2F * zombie.getRandom().nextFloat());
         });
     }
 

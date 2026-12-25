@@ -96,7 +96,7 @@ public final class DemeterStaff extends MythTool {
             TickEndQueue.add(RAISE_TICKS + REAP_TICKS, () -> {
                 if (player.isRemoved()) return;
                 for (BlockPos pos : crops) reap(level, player, pos, extra, golden);
-                level.playSound(null, player.blockPosition(), SoundEvents.CROP_BREAK, SoundSource.PLAYERS, 1.5F, 0.8F);
+                level.playSound(null, player.blockPosition(), ModSounds.REAP, SoundSource.PLAYERS, 1.5F, 1);
                 level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8F, 1);
             });
         }

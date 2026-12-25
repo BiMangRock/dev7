@@ -97,6 +97,7 @@ public final class Charm {
         tag.putFloat("Reduction", 0.25F + 0.05F * lv);
         player.getPersistentData().put(WEAKENED, tag);
         Stage.show(Scene.ENTHRALLED, player, zombie, WEAKEN_TICKS / 20.0, 1, List.of());
+        ModSounds.playAt(player.level, player.position(), ModSounds.ENTHRALL, 1, 1);
     }
 
     /** [범위 매혹] 원 안의 몹을 모두 */

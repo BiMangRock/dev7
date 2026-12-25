@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -93,6 +94,7 @@ public final class Abilities {
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             victim.addEffect(new MobEffectInstance(MobEffects.POISON, (1 + 2 * lv) * 20), zombie);
             Stage.show(Scene.VENOM, victim);
+            ModSounds.playRarely(victim, ModSounds.VENOM, 40, 0.6F, 1);
         }
     });
 

@@ -9,7 +9,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -162,7 +161,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         long age = level.getGameTime() - startedAt;
         for (int hit : work.hits) {
             if (age != hit) continue;
-            play(SoundEvents.ANVIL_LAND, 0.8F, 1.1F);
+            play(ModSounds.GOD_HAMMER, 1, 1);
             if (work != Work.STAR) play(ModSounds.PROMOTE, 0.8F, 1.1F);
         }
         // 큐브 소리는 0.6초 돌다가 울리므로 그만큼 먼저 낸다.

@@ -143,6 +143,7 @@ public final class Shots {
         ZombieData data = ZombieData.ready(shot.owner);
         if (!(arrow instanceof ThrownTrident) || data == null) return;
         Stage.showAt(Scene.TRIDENT_LANDED, shot.owner, place, 0, data.kind() == Kind.STORM_TRIDENT ? 1 : 0);
+        ModSounds.playAt(shot.owner.level, place, ModSounds.TRIDENT_LAND, 0.8F, 1);
     }
 
     /** 같은 편은 그냥 지나간다. 잔혹함으로 노린 좀비는 맞는다. */

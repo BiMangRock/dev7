@@ -185,6 +185,7 @@ public final class MedusaShield extends ShieldItem implements MythWeapon {
         if (now < entity.getPersistentData().getLong("LevelZombiesDodge")) return;
         entity.getPersistentData().putLong("LevelZombiesDodge", now + 60);
         Stage.show(Scene.SHIELD_IMMUNE, entity);
+        entity.level.playSound(null, entity.blockPosition(), ModSounds.SHIELD_IMMUNE, SoundSource.PLAYERS, 0.8F, 1);
     }
 
     /** 석화를 막았으면 true */

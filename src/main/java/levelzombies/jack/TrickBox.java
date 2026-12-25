@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -165,7 +164,7 @@ public class TrickBox extends Entity {
         readyAt = tickCount + RELOAD;
         near.stream().limit(ZOMBIE_COUNT).forEach(mob -> Tricks.scare(mob, position(), ZOMBIE_SCARED));
         if (--usesLeft > 0) return;
-        playSound(SoundEvents.ITEM_BREAK, 1, 0.8F);
+        playSound(ModSounds.TRICK_BOX_BREAK, 1, 0.9F);
         vanish();
     }
 
@@ -210,7 +209,7 @@ public class TrickBox extends Entity {
     }
 
     private void open() {
-        playSound(SoundEvents.CHEST_OPEN, 1, 1);
+        playSound(ModSounds.TRICK_BOX_OPEN, 1, 1);
         spawnAtLocation(new ItemStack(Items.EMERALD, 1 + random.nextInt(3)));
         spawnAtLocation(new ItemStack(MythItems.ESSENCE.get(), 1 + random.nextInt(2)));
         if (random.nextInt(3) == 0) spawnAtLocation(new ItemStack(Items.GOLDEN_APPLE));
@@ -232,7 +231,7 @@ public class TrickBox extends Entity {
             vanish();
         } else if (treasure) open();
         else if (popAt < 0) {
-            playSound(SoundEvents.WOOD_BREAK, 1, 1);
+            playSound(ModSounds.TRICK_BOX_BREAK, 1, 1.1F);
             vanish();
         }
         return true;

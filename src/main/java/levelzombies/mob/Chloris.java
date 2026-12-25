@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -338,7 +337,10 @@ public class Chloris extends Monster {
             case WHIP -> ModSounds.CHLORIS_WHIP;
             case SPIN -> ModSounds.CHLORIS_SPIN;
             case STOMP -> ModSounds.CHLORIS_STOMP;
-            case RISE -> ModSounds.CHLORIS_HIDE;
+            case TAKEOFF -> ModSounds.CHLORIS_TAKEOFF;
+            case DASH -> ModSounds.CHLORIS_DASH;
+            case RISE -> ModSounds.CHLORIS_RISE;
+            case DRAIN -> ModSounds.CHLORIS_DRAIN;
             default -> null;
         };
     }
@@ -447,7 +449,6 @@ public class Chloris extends Monster {
             case TAKEOFF -> {
                 if (age == LIFT_AT) {
                     burstOfPetals(60);
-                    playSound(SoundEvents.ENDER_DRAGON_FLAP, 2, 1.2F);
                     entityData.set(FLOWERS, ALL_FLOWERS);
                 }
             }
@@ -554,7 +555,7 @@ public class Chloris extends Monster {
         seed.plant(this, plant, 20 + 20 * (1 - getHealth() / getMaxHealth()));
         prepare(seed);
         level.addFreshEntity(seed);
-        playSound(SoundEvents.ROOTED_DIRT_PLACE, 0.8F, 1.4F);
+        playSound(ModSounds.SEED_DROP, 0.8F, 1);
         return seed;
     }
 
@@ -646,7 +647,7 @@ public class Chloris extends Monster {
             playSound(ModSounds.CHLORIS_PETAL_TEAR, 1.5F, 0.8F + 0.1F * Integer.bitCount(torn));
         }
         entityData.set(TORN, torn);
-        playSound(SoundEvents.AZALEA_HIT, 1.2F, 0.8F);
+        playSound(ModSounds.PETAL_HIT, 1.2F, 1);
     }
 
     /** 몸이 보는 쪽에서 잰 꽃잎의 방향. 모델의 꽃잎 자리와 같다. */
@@ -723,7 +724,6 @@ public class Chloris extends Monster {
     private void takeOff() {
         entityData.set(FLYING, true);
         start(Action.TAKEOFF);
-        playSound(ModSounds.CHARM_WIDE, 2, 1.4F);
     }
 
     void land() {
@@ -780,7 +780,7 @@ public class Chloris extends Monster {
             if (tickCount >= flowersBackAt) {
                 flowersBackAt = 0;
                 entityData.set(FLOWERS, ALL_FLOWERS);
-                playSound(ModSounds.CHARM_WIDE, 1.5F, 1.4F);
+                playSound(ModSounds.CHLORIS_FLOWERS, 1.5F, 1);
                 burstOfPetals(30);
             }
         }
@@ -789,13 +789,12 @@ public class Chloris extends Monster {
         if (skyCooldown <= 0 && distance < DASH_RANGE && level.canSeeSky(target.blockPosition().above())) {
             skyCooldown = SKY_COOLDOWN;
             start(Action.SKY);
-            playSound(ModSounds.CHARM_WIDE, 3, 0.6F);
+            playSound(ModSounds.CHLORIS_SKY, 3, 1);
         } else if (dashCooldown <= 0 && distance < DASH_RANGE) {
             dashCooldown = DASH_COOLDOWN;
             Vec3 way = target.position().subtract(position()).multiply(1, 0, 1).normalize();
             dashEnd = target.position().add(way.scale(DASH_PAST)).add(0, 0.3, 0);
             start(Action.DASH);
-            playSound(SoundEvents.ENDER_DRAGON_FLAP, 2, 1.6F);
         } else if (powderCooldown <= 0 && distance < POWDER_RANGE) {
             powderCooldown = POWDER_COOLDOWN;
             start(Action.POWDER);
@@ -840,7 +839,6 @@ public class Chloris extends Monster {
                 trampled.clear();
                 pathFlowers = 0;
                 lastPath = Vec3.ZERO;
-                playSound(SoundEvents.ENDER_DRAGON_FLAP, 2, 0.9F);
             }
             return;
         }
@@ -938,7 +936,7 @@ public class Chloris extends Monster {
         if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE) return false;
         if (action == Action.GUARD) {
             Entity direct = source.getDirectEntity();
-            if (direct instanceof Projectile) playSound(SoundEvents.SHIELD_BLOCK, 1, 1.3F);
+            if (direct instanceof Projectile) playSound(ModSounds.BUD_DEFLECT, 1.2F, 1);
             else if (direct instanceof LivingEntity && !(direct instanceof Enemy) && !source.isMagic()) tear(direct.position(), amount);
             return false;
         }

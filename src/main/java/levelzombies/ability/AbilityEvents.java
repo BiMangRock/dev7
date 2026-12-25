@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import java.util.List;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
@@ -64,7 +65,10 @@ public final class AbilityEvents {
                 guardian[0] = other;
             }
         });
-        if (guardian[0] != null) Stage.show(Scene.GUARDED, zombie, guardian[0], 0, 0, List.of());
+        if (guardian[0] != null) {
+            Stage.show(Scene.GUARDED, zombie, guardian[0], 0, 0, List.of());
+            ModSounds.playRarely(guardian[0], ModSounds.GUARD, 20, 0.7F, 1);
+        }
         return best[0];
     }
 
@@ -128,7 +132,9 @@ public final class AbilityEvents {
         boolean safe = event.getEntity().level.getGameTime() < data.safeFallUntil || data.level(HighAbilities.FLYING) > 0;
         if (!safe) return;
         event.setCanceled(true);
-        if (event.getDistance() > 1.5F) Stage.show(Scene.LANDED, event.getEntity());
+        if (event.getDistance() <= 1.5F) return;
+        Stage.show(Scene.LANDED, event.getEntity());
+        ModSounds.playRarely(event.getEntity(), ModSounds.SOFT_LAND, 20, 0.7F, 1);
     }
 
     /** 철골렘이 [투명한], [은신] 좀비를 늦게 알아챈다. */

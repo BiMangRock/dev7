@@ -7,7 +7,6 @@ import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -247,7 +246,7 @@ final class LordSkills {
             case RAIN -> {
                 for (int i = 0; i < places.size(); i++) {
                     if (t != 20 + (int) Math.round(i * 2.6)) continue;
-                    ModSounds.playAt(lord.level, places.get(i), SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8F, 1.3F);
+                    ModSounds.playAt(lord.level, places.get(i), ModSounds.LORD_BOLT, 0.8F, 1.1F);
                     for (LivingEntity foe : lord.foes(places.get(i), 1)) if (again(foe, t, 6)) lord.strike(foe, 0.6);
                 }
             }
@@ -266,7 +265,7 @@ final class LordSkills {
                 for (int i = 0; i < places.size(); i++) {
                     if (t != 20 + i * 6) continue;
                     Vec3 place = lord.position().add(places.get(i));
-                    ModSounds.playAt(lord.level, place, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8F, 1.2F);
+                    ModSounds.playAt(lord.level, place, ModSounds.LORD_BOLT, 0.8F, 1);
                     for (LivingEntity foe : lord.foes(place, 1.1)) lord.strike(foe, 0.6);
                 }
             }
@@ -518,7 +517,7 @@ final class LordSkills {
             ModSounds.playAt(lord.level, places.get(0), ModSounds.LORD_ROD, 2, 1);
         }
         if (t < 36 || t > 66 || t % 10 != 6 || props.stream().anyMatch(Entity::isRemoved)) return;
-        ModSounds.playAt(lord.level, places.get(0), SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2F, 1.4F);
+        ModSounds.playAt(lord.level, places.get(0), ModSounds.LORD_BOLT, 1.2F, 1.2F);
         for (LivingEntity foe : lord.level.getEntitiesOfClass(LivingEntity.class, new AABB(places.get(0), places.get(0)).inflate(2.3, 2.5, 2.3), lord::isFoe)) {
             lord.strike(foe, 0.45);
         }

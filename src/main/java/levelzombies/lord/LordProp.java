@@ -20,7 +20,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -233,7 +232,7 @@ public class LordProp extends Entity {
         playSound(ModSounds.LORD_SKULL_SHOT, 1.5F, 1);
         TickEndQueue.add(SHOT_TICKS, () -> {
             if (lord == null || lord.isRemoved()) return;
-            ModSounds.playAt(lord.level, place, SoundEvents.GENERIC_EXPLODE, 0.8F, 1.2F);
+            ModSounds.playAt(lord.level, place, ModSounds.LORD_SKULL_BURST, 1, 1);
             for (LivingEntity foe : lord.foes(place, 1.3)) lord.strike(foe, 0.7);
         });
     }
@@ -273,9 +272,9 @@ public class LordProp extends Entity {
     public boolean hurt(DamageSource source, float amount) {
         if (level.isClientSide || isRemoved() || source.getEntity() instanceof Enemy || source.getEntity() == null && !source.isBypassInvul()) return false;
         health -= amount;
-        playSound(SoundEvents.BONE_BLOCK_HIT, 1, 0.8F);
+        playSound(ModSounds.LORD_PROP_CRACK, 1, 1);
         if (health > 0) return true;
-        playSound(SoundEvents.BONE_BLOCK_BREAK, 1.5F, 0.7F);
+        playSound(ModSounds.LORD_PROP_BREAK, 1.5F, 1);
         shatter();
         return true;
     }

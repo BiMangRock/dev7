@@ -12,7 +12,6 @@ import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -183,7 +182,7 @@ public final class Minions {
         List<Zombie> minions = mergeable(owner).stream()
                 .filter(zombie -> zombie.position().distanceToSqr(ownerData.lordPlace) <= GATHER_RANGE * GATHER_RANGE).toList();
         if (Lords.merge(owner, minions, ownerData.lordPlace, lv) == null) {
-            owner.playSound(SoundEvents.FIRE_EXTINGUISH, 1, 0.8F);
+            owner.playSound(ModSounds.MERGE_FAIL, 1.2F, 1);
             return;
         }
         Stage.show(Scene.OVERLORD, owner, null, 0, 0, List.of(ownerData.lordPlace));

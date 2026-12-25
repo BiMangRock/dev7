@@ -1,5 +1,6 @@
 package levelzombies.myth;
 
+import levelzombies.ModSounds;
 import levelzombies.client.myth.GearRenderer;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
@@ -9,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -78,7 +78,7 @@ public interface MythGear {
         tag.putFloat("Exp", level == MAX_LEVEL ? 0 : total);
         if (level == before) return;
         Stage.show(Scene.MYTH_LEVEL_UP, player);
-        player.level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.2F);
+        player.level.playSound(null, player.blockPosition(), ModSounds.MYTH_LEVEL_UP, SoundSource.PLAYERS, 1, 1);
         if (!(player instanceof ServerPlayer server)) return;
         server.displayClientMessage(new TranslatableComponent("levelzombies.myth.level_up", stack.getHoverName(), level).withStyle(ChatFormatting.GOLD), true);
         for (int unlock : gear.unlocks()) {

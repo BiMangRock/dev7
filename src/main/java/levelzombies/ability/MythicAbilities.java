@@ -41,6 +41,7 @@ public final class MythicAbilities {
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             ServerLevel level = (ServerLevel) zombie.level;
             Stage.showAt(Scene.ZEUS_HIT, zombie, victim.position(), 0, 0);
+            ModSounds.playRarely(victim, ModSounds.STATIC_HIT, 10, 0.6F, 1);
             if (data.countHit(victim.getUUID(), level.getGameTime()) < 5) return;
             data.resetHits(victim.getUUID());
             warn(zombie, victim, lv);

@@ -9,7 +9,6 @@ import levelzombies.myth.Potential.Option;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -110,7 +109,7 @@ public final class PanSickle extends MythTool {
         if (flock) join(animal, player);
         level.addFreshEntity(animal);
         Stage.show(Scene.CALLED, animal);
-        level.playSound(null, animal.blockPosition(), SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 1, 0.8F);
+        level.playSound(null, animal.blockPosition(), ModSounds.PAN_CALL, SoundSource.PLAYERS, 1, 1);
     }
 
     /** 벽 속이나 낭떠러지가 아닌 가까운 자리 */

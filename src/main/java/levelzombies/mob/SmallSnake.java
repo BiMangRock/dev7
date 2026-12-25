@@ -169,6 +169,7 @@ public class SmallSnake extends Monster {
             coilAge = 0;
             entityData.set(COILED, victim.getId());
             Stage.show(Scene.COILED, this, COIL_TICKS / 20.0, 0);
+            playSound(ModSounds.COIL, 1, 1);
         }
         return true;
     }

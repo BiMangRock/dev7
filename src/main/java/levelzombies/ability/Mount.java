@@ -153,6 +153,7 @@ public final class Mount {
             victim.getPersistentData().putLong(TRAMPLED, now + 20);
             Sides.strike(zombie, victim, damage, "trample");
             Stage.showAt(Scene.TRAMPLE, zombie, victim.position(), 0, 0);
+            ModSounds.playRarely(victim, ModSounds.TRAMPLE, 10, 1, 1);
             victim.knockback(1, horse.getX() - victim.getX(), horse.getZ() - victim.getZ());
             victim.hurtMarked = true;
         }

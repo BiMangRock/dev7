@@ -164,7 +164,6 @@ public class HardChloris extends Chloris {
         if (isWithered() && drainCooldown <= 0 && getHealth() < getMaxHealth() * 0.9F && drainable().size() >= DRAIN_PLANTS) {
             drainCooldown = DRAIN_COOLDOWN;
             start(Action.DRAIN);
-            playSound(ModSounds.CHLORIS_RAISE, 2, 0.6F);
             return;
         }
         super.choose(target);
@@ -205,6 +204,7 @@ public class HardChloris extends Chloris {
         teleportTo(own.x, own.y, own.z);
         faceTo(victim);
         burstOfPetals(40);
+        playSound(ModSounds.MIRAGE_SPLIT, 2, 1);
         for (Vec3 place : places) {
             ChlorisMirage mirage = ModMobs.CHLORIS_MIRAGE.get().create(level);
             if (mirage == null) return;
@@ -255,7 +255,7 @@ public class HardChloris extends Chloris {
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getAttribute(Attributes.ATTACK_DAMAGE).getBaseValue() * WITHERED_ATTACK);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(WITHERED_SPEED);
         showWithered();
-        playSound(ModSounds.CHLORIS_BLOOM, 2, 0.6F);
+        playSound(ModSounds.CHLORIS_WITHER, 2, 1);
         ((ServerLevel) level).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.4), getZ(), 50, 1.2, 0.6, 1.2, 0.02);
     }
 

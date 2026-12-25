@@ -8,7 +8,6 @@ import levelzombies.net.Trick;
 import levelzombies.net.Trick.Kind;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -85,7 +84,7 @@ public final class Tricks {
         player.stopUsingItem();
         set(player, Kind.CHICKEN, CHICKEN_TICKS, player.position());
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CHICKEN_TICKS, 1, false, false));
-        player.level.playSound(null, player, SoundEvents.CHICKEN_HURT, player.getSoundSource(), 1.5F, 1);
+        player.level.playSound(null, player, ModSounds.JACK_CHICKEN, player.getSoundSource(), 1.5F, 1);
         Jack.puff(player.level, player.position().add(0, 0.8, 0), 20);
     }
 

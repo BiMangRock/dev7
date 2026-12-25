@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -87,7 +86,7 @@ public class ChlorisFlower extends Entity {
         if (flower == null) return;
         flower.fuse = PATH_FUSE + order;
         chloris.level.addFreshEntity(flower);
-        flower.playSound(SoundEvents.FLOWERING_AZALEA_PLACE, 0.8F, 1.2F);
+        flower.playSound(ModSounds.PATH_FLOWER, 0.8F, 1 + 0.03F * order);
     }
 
     static void openSky(Chloris chloris, Vec3 ground) {
@@ -145,7 +144,7 @@ public class ChlorisFlower extends Entity {
     }
 
     private void explode(Chloris chloris) {
-        playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 1.3F);
+        playSound(ModSounds.PATH_FLOWER_BURST, 1, 1);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(PATH_RANGE), chloris::isFoe)) {
             if (victim.distanceToSqr(this) < PATH_RANGE * PATH_RANGE) victim.hurt(damage(chloris), PATH_DAMAGE);
         }
@@ -162,10 +161,10 @@ public class ChlorisFlower extends Entity {
                 world.sendParticles(ParticleTypes.END_ROD, ground.x + Mth.cos(angle) * SKY_RANGE, ground.y + 0.3, ground.z + Mth.sin(angle) * SKY_RANGE, 1, 0, 0.1, 0, 0);
             }
         }
-        if (tickCount == RAIN_FROM - 30) level.playSound(null, new BlockPos(ground), ModSounds.CHARM_WIDE, getSoundSource(), 3, 1.6F);
+        if (tickCount == RAIN_FROM - 30) level.playSound(null, new BlockPos(ground), ModSounds.SKY_FLOWER_WARN, getSoundSource(), 3, 1);
         if (tickCount >= SKY_LIFE) discard();
         if (tickCount < RAIN_FROM || tickCount > RAIN_TO || (tickCount - RAIN_FROM) % 10 != 0) return;
-        level.playSound(null, new BlockPos(ground), SoundEvents.AMETHYST_CLUSTER_BREAK, getSoundSource(), 3, 1.5F);
+        level.playSound(null, new BlockPos(ground), ModSounds.PETAL_RAIN, getSoundSource(), 2, 1);
         AABB area = new AABB(ground, ground).inflate(SKY_RANGE, 0, SKY_RANGE).expandTowards(0, SKY_ABOVE, 0).expandTowards(0, -SKY_ABOVE, 0);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, area, chloris::isFoe)) {
             if (victim.position().subtract(ground).horizontalDistance() < SKY_RANGE && !isSheltered(victim)) victim.hurt(damage(chloris), RAIN_DAMAGE);
@@ -181,7 +180,7 @@ public class ChlorisFlower extends Entity {
 
     private void pop() {
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TULIP.defaultBlockState()), getX(), getY() + 0.3, getZ(), 20, 0.4, 0.3, 0.4, 0.1);
-        if (form() == Form.SHOT) playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 1, 1.5F);
+        if (form() == Form.SHOT) playSound(ModSounds.FLOWER_HIT, 1, 1);
         discard();
     }
 
