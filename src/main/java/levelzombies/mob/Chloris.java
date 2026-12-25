@@ -61,7 +61,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 보스 꽃의 여신 클로리스(이지). 걸어간 자리에 씨앗을 떨어뜨리고, 멀리서 쏘면 꽃봉오리로 막고, 붙으면 덩굴로 휩쓴다.
+ * 보스 꽃의 여신 클로리스. 이 클래스는 이지이고 하드는 {@link HardChloris}다. 걸어간 자리에 씨앗을 떨어뜨리고, 멀리서 쏘면 꽃봉오리로 막고, 붙으면 덩굴로 휩쓴다.
  * 꽃 숲에서는 체력이 절반 아래로 내려가면 날아올라 도는 꽃, 꽃길 돌진, 하늘 꽃을 쓴다.
  */
 public class Chloris extends Monster {
@@ -74,7 +74,7 @@ public class Chloris extends Monster {
         HIDE(68, "hide"),
         RAISE(88, "raise"),
         THROW(36, "throw"),
-        /** 수면가루 주머니를 던진다. */
+        /** 꽃가루 주머니를 던진다. */
         POWDER(36, "throw"),
         /** 꽃잎 다섯 장이 몸을 감싼다. */
         GUARD(100, "guard"),
@@ -92,7 +92,11 @@ public class Chloris extends Monster {
         /** 꽃길 돌진 */
         DASH(48, ""),
         /** 하늘 꽃을 피운다. */
-        SKY(200, "");
+        SKY(200, ""),
+        /** 하드: 체력이 다한 몸이 꽃으로 오그라들었다가 검게 시든 채 다시 피어난다. */
+        RISE(128, ""),
+        /** 하드: 식물의 생명력을 빨아들인다. */
+        DRAIN(60, "drain");
 
         public final int ticks;
         public final String clip;
@@ -199,7 +203,7 @@ public class Chloris extends Monster {
     private static final int SKY_COOLDOWN = 700;
     private static final double SKY_HEIGHT = 8;
 
-    private final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS);
+    final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS);
     private final float[] petals = new float[PETALS];
     /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
     private int actionStart;
@@ -289,7 +293,7 @@ public class Chloris extends Monster {
         entityData.set(ACTION, action.ordinal());
         actionStart = tickCount;
         if (action == Action.GUARD) {
-            Arrays.fill(petals, PETAL_HEALTH * soil().power);
+            Arrays.fill(petals, petalHealth() * soil().power);
             entityData.set(TORN, 0);
         }
         SoundEvent sound = soundOf(action);
@@ -310,6 +314,7 @@ public class Chloris extends Monster {
             case WHIP -> ModSounds.CHLORIS_WHIP;
             case SPIN -> ModSounds.CHLORIS_SPIN;
             case STOMP -> ModSounds.CHLORIS_STOMP;
+            case RISE -> ModSounds.CHLORIS_HIDE;
             default -> null;
         };
     }
@@ -382,11 +387,11 @@ public class Chloris extends Monster {
         if (action != Action.NONE) act(action, tickCount - actionStart);
         else if (lonely > SLEEP_AFTER) hide();
         else if (isFlying()) chooseInAir(target);
-        else if (soil() == Soil.LUSH && getHealth() < getMaxHealth() / 2) takeOff();
+        else if (canFly() && getHealth() < getMaxHealth() / 2) takeOff();
         else if (target != null && target.isAlive()) choose(target);
     }
 
-    private void act(Action action, int age) {
+    void act(Action action, int age) {
         switch (action) {
             case BLOOM -> {
                 if (age == 22) burstOfPetals(30);
@@ -433,7 +438,7 @@ public class Chloris extends Monster {
         start(action == Action.GUARD ? Action.BURST : action == Action.HIDE ? Action.DISGUISE : Action.NONE);
     }
 
-    private void choose(LivingEntity target) {
+    void choose(LivingEntity target) {
         double distance = distanceTo(target);
         // 잠든 상대는 깨우지 않고 씨앗으로 둘러싼 채 기다린다.
         if (!hasLineOfSight(target) || Drowsiness.isAsleep(target)) return;
@@ -482,7 +487,7 @@ public class Chloris extends Monster {
         seeds().forEach(ChlorisSeed::wither);
     }
 
-    private void burstOfPetals(int count) {
+    void burstOfPetals(int count) {
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TULIP.defaultBlockState()),
                 getX(), getY(0.5), getZ(), count, 0.8, 0.8, 0.8, 0.1);
         ((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(0.5), getZ(), count / 2, 1, 0.8, 1, 0);
@@ -523,13 +528,18 @@ public class Chloris extends Monster {
                         .thenComparingInt(type -> Math.floorMod(type.ordinal() - start, ChlorisSeed.Plant.values().length))).orElseThrow();
         seed.moveTo(place.x, place.y, place.z, random.nextFloat() * 360, 0);
         seed.plant(this, plant, 20 + 20 * (1 - getHealth() / getMaxHealth()));
+        prepare(seed);
         level.addFreshEntity(seed);
         playSound(SoundEvents.ROOTED_DIRT_PLACE, 0.8F, 1.4F);
         return seed;
     }
 
+    /** 막 떨어진 씨앗에 손을 댈 기회 */
+    void prepare(ChlorisSeed seed) {
+    }
+
     /** 만개. 범위 안의 자는 씨앗을 한꺼번에 깨운다. */
-    private void wakeAllSeeds() {
+    void wakeAllSeeds() {
         playSound(ModSounds.CHARM_WIDE, 2, 0.8F);
         burstOfPetals(40);
         sleepingSeeds(RAISE_RANGE).forEach(ChlorisSeed::wake);
@@ -547,13 +557,17 @@ public class Chloris extends Monster {
         }
     }
 
-    // ---- 수면가루 ----
+    // ---- 꽃가루 ----
 
     private void throwPowder() {
         PollenPouch pouch = getTarget() == null ? null : ModMobs.POLLEN_POUCH.get().create(level);
         if (pouch == null) return;
-        pouch.throwAt(this, getTarget().position());
+        pouch.throwAt(this, getTarget().position(), pickPowder());
         level.addFreshEntity(pouch);
+    }
+
+    Powder pickPowder() {
+        return Powder.SLEEP;
     }
 
     /** 자기 위에서 터진 가루를 뒤집어쓰고 비틀거린다. */
@@ -627,10 +641,31 @@ public class Chloris extends Monster {
         settled = true;
         entityData.set(SOIL, soil.ordinal());
         float left = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(MAX_HEALTH * soil.health);
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(ATTACK * soil.power);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(baseHealth() * soil.health);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(baseAttack() * soil.power);
         setHealth(getMaxHealth() * left);
-        xpReward = Math.round(XP * soil.reward);
+        xpReward = Math.round(baseXp() * soil.reward);
+    }
+
+    double baseHealth() {
+        return MAX_HEALTH;
+    }
+
+    double baseAttack() {
+        return ATTACK;
+    }
+
+    int baseXp() {
+        return XP;
+    }
+
+    float petalHealth() {
+        return PETAL_HEALTH;
+    }
+
+    /** 검게 시들어 다시 일어난 모습인가. 하드에만 있다. */
+    public boolean isWithered() {
+        return false;
     }
 
     public int maxSeeds() {
@@ -657,13 +692,17 @@ public class Chloris extends Monster {
         return (entityData.get(FLOWERS) & 1 << index) != 0;
     }
 
+    boolean canFly() {
+        return soil() == Soil.LUSH;
+    }
+
     private void takeOff() {
         entityData.set(FLYING, true);
         start(Action.TAKEOFF);
         playSound(ModSounds.CHARM_WIDE, 2, 1.4F);
     }
 
-    private void land() {
+    void land() {
         entityData.set(FLYING, false);
         entityData.set(FLOWERS, 0);
         setNoGravity(false);
@@ -706,7 +745,7 @@ public class Chloris extends Monster {
         return false;
     }
 
-    private void chooseInAir(@Nullable LivingEntity target) {
+    void chooseInAir(@Nullable LivingEntity target) {
         if (flowers() == 0) {
             if (flowersBackAt == 0) {
                 // 꽃을 다 잃었다.
@@ -803,7 +842,7 @@ public class Chloris extends Monster {
     }
 
     @Nullable
-    private Vec3 groundBelow(Vec3 from) {
+    Vec3 groundBelow(Vec3 from) {
         HitResult hit = level.clip(new ClipContext(from.add(0, 0.5, 0), from.add(0, -16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation();
     }
@@ -864,7 +903,7 @@ public class Chloris extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         if (level.isClientSide || source.isBypassInvul()) return super.hurt(source, amount);
         Action action = action();
-        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF) return false;
+        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE) return false;
         if (action == Action.GUARD) {
             Entity direct = source.getDirectEntity();
             if (direct instanceof Projectile) playSound(SoundEvents.SHIELD_BLOCK, 1, 1.3F);
@@ -938,7 +977,7 @@ public class Chloris extends Monster {
             if (!soil.name().equals(tag.getString("Soil"))) continue;
             entityData.set(SOIL, soil.ordinal());
             settled = true;
-            xpReward = Math.round(XP * soil.reward);
+            xpReward = Math.round(baseXp() * soil.reward);
         }
         setNoGravity(false);
         if (hasCustomName()) bossBar.setName(getDisplayName());

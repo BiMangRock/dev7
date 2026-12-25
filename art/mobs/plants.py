@@ -183,6 +183,13 @@ def black():
     for i in range(6):
         a=60*i; r=math.radians(a); at=(-3*math.sin(r),10,-3*math.cos(r)); m.G(f'p{i}','seed',at,(-58-(i%2)*24,a,0)); m.C(f'p{i}',f'p{i}',(at[0]-3,10,at[2]),(6,10,0),lambda f,x,y,w,h: None if abs(x-2.5)>(1,2,2.6,3,3,3,3,2.6,2,1)[y] or (x*3+y*5)%13==0 else cl(RD,.4) if abs(x-2.5)<.6 else cl(BK,3.6-y*.25),.08,share='p'); an[f'p{i}']={R:[[0,0,0,0],[1.5,6,0,0],[3,0,0,0]]}
     an['seed']={P:[[0,0,0,0],[1.5,0,1.6,0],[3,0,0,0]],R:[[0,0,0,0],[3,0,360,0]]}; m.anim=dict(idle=dict(length=3,tracks=an)); m.save(OUT)
+    # 가방 안의 그림
+    from PIL import Image
+    im=Image.new('RGBA',(16,16)); px={'k':'0e0914','d':'241a30','m':'443052','l':'644a70','r':'b0145c','p':'ff3c8c','w':'ffb0d4'}
+    for y,row in enumerate(['.......w........','..k....p....k...','..kmk..r..kmk...','...kmk.k.kmk....','.kk.kmkmkmk.kk..','.klmkkmlmkkmlk..','..kkkddmddkkk...','...kdmmpmmdk....','..kdmlmpmdmdk...','..kmlmmrmmpdk...','..kmmpmpmmddk...','..kdmmmpmrmdk...','...kdpmrmddk....','....kddpddk.....','.....kkkkk......','................']):
+        for x,c in enumerate(row):
+            if c!='.': im.putpixel((x,y),tuple(int(px[c][i:i+2],16) for i in(0,2,4))+(255,))
+    im.save(f'{OUT}/blackseed_icon.png')
 def steve():
     """크기 비교용 사람 (이쪽은 보통 픽셀 크기)"""
     m=Model('person',64,64,seed=3); SKN=ramp('8a5a3c b07a54 cc9670 e0b08a'); BL=ramp('7a4a10 b4761c dc9a30 f0bc58'); NV=ramp('1c2444 2a3868 3c5090 5a72b4'); BRN=ramp('2a160c 442612 5e381c 7a4c28')
