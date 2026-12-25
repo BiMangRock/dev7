@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.growth.ZombieStats;
@@ -130,7 +131,10 @@ public final class GearPowers {
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             boolean fighting = zombie.getTarget() != null;
             long now = zombie.level.getGameTime();
-            if (lv >= 5 && fighting && !data.wasFighting && data.useCooldown(this, now, 1200)) data.rallyUntil = now + 200;
+            if (lv >= 5 && fighting && !data.wasFighting && data.useCooldown(this, now, 1200)) {
+                data.rallyUntil = now + 200;
+                zombie.playSound(ModSounds.BATTLE_CRY, 1.2F, 1.1F);
+            }
             data.wasFighting = fighting;
         }
 

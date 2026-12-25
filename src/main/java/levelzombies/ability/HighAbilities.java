@@ -9,7 +9,6 @@ import levelzombies.net.Network;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -122,7 +121,7 @@ public final class HighAbilities {
                 zombie.teleportTo(place.x, place.y, place.z);
                 zombie.setDeltaMovement(Vec3.ZERO);
                 zombie.getNavigation().stop();
-                zombie.playSound(SoundEvents.ENDERMAN_TELEPORT, 1, 1);
+                zombie.playSound(ModSounds.BLINK, 1, 1);
                 portal(zombie);
             });
         }

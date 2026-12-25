@@ -4,7 +4,6 @@ import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -147,7 +146,7 @@ public final class KindGoals {
                 shown = foe;
             }
             Stage.show(Scene.SLASH, zombie, shown, 0, 0, List.of(zombie.position().add(direction)));
-            zombie.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.8F);
+            zombie.playSound(ModSounds.SLASH, 1, 1);
         }
     }
 
@@ -285,6 +284,7 @@ public final class KindGoals {
             if (!drawing && shootWait <= DRAW_TICKS && sees) {
                 drawing = true;
                 shootWait = DRAW_TICKS;
+                zombie.playSound(ModSounds.WARN_VOLLEY, 1.2F, 1);
                 Stage.show(Scene.VOLLEY_READY, zombie, target, DRAW_TICKS / 20.0, 0, List.of(target.position()));
             }
             if (shootWait == 0 && drawing) {

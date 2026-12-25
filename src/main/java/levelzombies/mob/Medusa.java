@@ -163,6 +163,9 @@ public class Medusa extends Monster {
     public void start(Action action) {
         entityData.set(ACTION, action.ordinal());
         actionStart = tickCount;
+        if (action == Action.GAZE_READY) playSound(ModSounds.WARN_GAZE, 2, 1);
+        else if (action == Action.GAZE) playSound(ModSounds.GAZE, 2, 1);
+        else if (action == Action.MOLT) playSound(ModSounds.MEDUSA_MOLT, 2, 1);
     }
 
     @Override
@@ -193,9 +196,6 @@ public class Medusa extends Monster {
 
     private void act(Action action, int age) {
         switch (action) {
-            case GAZE_READY -> {
-                if (age % 5 == 0) hiss(0.8F + age * 0.01F);
-            }
             case GAZE -> {
                 if (age >= GAZE_START && age < GAZE_END) gaze();
                 if (action() == Action.GAZE && age == GAZE_END) finishGaze();
@@ -232,10 +232,6 @@ public class Medusa extends Monster {
             biteCooldown = awakeSnakes() == 3 ? 40 : 28;
             start(Action.BITE);
         }
-    }
-
-    private void hiss(float pitch) {
-        playSound(SoundEvents.CAT_HISS, 1.5F, pitch);
     }
 
     // ---- 석화의 시선 ----
@@ -275,8 +271,7 @@ public class Medusa extends Monster {
         reflectReadyAt = level.getGameTime() + REFLECT_COOLDOWN;
         finishGaze();
         start(Action.STONED);
-        playSound(SoundEvents.SHIELD_BLOCK, 2, 0.6F);
-        playSound(ModSounds.MEDUSA, 1.5F, 0.8F);
+        playSound(ModSounds.GAZE_REFLECT, 2, 1);
         Vec3 from = player.getEyePosition();
         Vec3 gap = getEyePosition().subtract(from);
         for (double at = 0.25; at < 1; at += 0.05) {
@@ -293,7 +288,7 @@ public class Medusa extends Monster {
             if (shield.isEmpty()) continue;
             player.getCooldowns().addCooldown(shield.getItem(), SHIELD_STONE_TICKS);
             shield.hurtAndBreak(SHIELD_WEAR, player, broken -> broken.playSound(SoundEvents.SHIELD_BREAK, 1, 1));
-            level.playSound(null, player.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1, 0.6F);
+            level.playSound(null, player.blockPosition(), ModSounds.SHIELD_STONE, SoundSource.PLAYERS, 1, 1);
         }
         shielded.clear();
     }
@@ -314,7 +309,7 @@ public class Medusa extends Monster {
     private void bite() {
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive() || distanceTo(target) > biteRange() + 0.5 || !hasLineOfSight(target)) return;
-        playSound(SoundEvents.FOX_BITE, 1, 0.8F);
+        playSound(ModSounds.SNAKE_BITE, 1, 0.8F);
         // 방금 할퀸 상대도 물 수 있어야 한다.
         target.invulnerableTime = 0;
         if (target.hurt(DamageSource.mobAttack(this), BITE_DAMAGE)) VenomEffect.bite(target, awakeSnakes() == 9 ? 2 : 1);
@@ -330,7 +325,7 @@ public class Medusa extends Monster {
     // ---- 뱀 풀기 ----
 
     private void releaseSnakes() {
-        hiss(1.4F);
+        playSound(ModSounds.MEDUSA_RELEASE, 1.5F, 1);
         for (int i = 0; i < SNAKES; i++) {
             SmallSnake snake = ModMobs.SNAKE.get().create(level);
             if (snake == null) return;
@@ -348,7 +343,6 @@ public class Medusa extends Monster {
     private void startMolt() {
         molted = true;
         start(Action.MOLT);
-        hiss(0.6F);
     }
 
     private void molt(int age) {
@@ -358,7 +352,6 @@ public class Medusa extends Monster {
             Statue.shell(this);
             clearFire();
             removeAllEffects();
-            playSound(SoundEvents.WET_GRASS_BREAK, 2, 0.5F);
         }
         if (age < MOLT_AT || age > MOLT_END) return;
         Vec3 place = moltFrom.lerp(moltTo, (age - MOLT_AT) / (double) (MOLT_END - MOLT_AT));
@@ -453,17 +446,17 @@ public class Medusa extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.CAT_HISS;
+        return ModSounds.MEDUSA_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WITCH_HURT;
+        return ModSounds.MEDUSA_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WITCH_DEATH;
+        return ModSounds.MEDUSA_DEATH;
     }
 
     @Override

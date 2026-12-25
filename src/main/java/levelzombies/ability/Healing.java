@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.world.entity.monster.Zombie;
 
@@ -26,6 +27,7 @@ public final class Healing {
         if (amount <= 0 || before >= limit) return 0;
         long until = Math.max(data.barrierUntil(), zombie.level.getGameTime() + ticks);
         data.setBarrier(Math.min(limit, before + amount), until);
+        if (before <= 0) ModSounds.playRarely(zombie, ModSounds.BARRIER, 100, 0.7F, 1);
         return data.barrier() - before;
     }
 
@@ -52,10 +54,11 @@ public final class Healing {
     }
 
     /** 방어막이 먼저 막고 남은 피해를 돌려준다. */
-    static float absorb(ZombieData data, float damage) {
+    static float absorb(Zombie zombie, ZombieData data, float damage) {
         if (data.barrier() <= 0) return damage;
         float blocked = Math.min(damage, data.barrier());
         data.setBarrier(data.barrier() - blocked, data.barrierUntil());
+        if (data.barrier() <= 0) ModSounds.playRarely(zombie, ModSounds.BARRIER_BREAK, 40, 1, 1);
         return damage - blocked;
     }
 
