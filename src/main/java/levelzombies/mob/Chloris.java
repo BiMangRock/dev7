@@ -306,7 +306,7 @@ public class Chloris extends Monster {
             case RAISE -> ModSounds.CHLORIS_RAISE;
             case THROW, POWDER -> ModSounds.CHLORIS_THROW;
             case GUARD -> ModSounds.CHLORIS_GUARD;
-            case STAGGER -> ModSounds.CHLORIS_STAGGER;
+            case STAGGER, TIRED -> ModSounds.CHLORIS_STAGGER;
             case WHIP -> ModSounds.CHLORIS_WHIP;
             case SPIN -> ModSounds.CHLORIS_SPIN;
             case STOMP -> ModSounds.CHLORIS_STOMP;
@@ -711,7 +711,6 @@ public class Chloris extends Monster {
             if (flowersBackAt == 0) {
                 // 꽃을 다 잃었다.
                 flowersBackAt = tickCount + FLOWER_REGROW;
-                playSound(SoundEvents.WITCH_HURT, 1.5F, 0.8F);
                 start(Action.TIRED);
                 return;
             }
@@ -759,7 +758,7 @@ public class Chloris extends Monster {
         entityData.set(FLOWERS, entityData.get(FLOWERS) & ~(1 << index));
         Vec3 place = position().add(flowerPlace(index, tickCount));
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TULIP.defaultBlockState()), place.x, place.y, place.z, 10, 0.2, 0.2, 0.2, 0.05);
-        playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 1.2F, 1.4F);
+        playSound(ModSounds.CHLORIS_PETAL_TEAR, 1.2F, 1.2F);
         return place;
     }
 
