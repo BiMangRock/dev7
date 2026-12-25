@@ -101,6 +101,18 @@ public class HighTests {
         });
     }
 
+    /** 뽑자마자 지운 쌍둥이는 나타나지 않는다. */
+    @GameTest(template = FLOOR)
+    public static void removedTwinNeverAppears(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 4);
+        gain(zombie, HighAbilities.TWIN, 1);
+        ZombieTests.clear(zombie);
+        helper.runAfterDelay(3, () -> {
+            check(ZombieData.get(zombie).twin() == null, "짝이 없음");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = FLOOR)
     public static void twinAppearsOnceAndRages(GameTestHelper helper) {
         Zombie zombie = plain(helper, 4);

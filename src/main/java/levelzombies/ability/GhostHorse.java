@@ -3,6 +3,8 @@ package levelzombies.ability;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,7 +23,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -32,7 +36,7 @@ public class GhostHorse extends SkeletonHorse {
             () -> EntityType.Builder.<GhostHorse>of(GhostHorse::new, MobCategory.MISC).sized(1.4F, 1.6F).noSave().noSummon().fireImmune()
                     .clientTrackingRange(8).updateInterval(1).build("ghost_horse"));
 
-    static final int WARNING_TICKS = 30;
+    public static final int WARNING_TICKS = 30;
     /** 한 틱에 달리는 거리 */
     static final double SPEED = 0.9;
     private static final double LENGTH = 20;
@@ -70,12 +74,15 @@ public class GhostHorse extends SkeletonHorse {
         Vec3 start = body.position().subtract(direction.scale(2));
         int lanes = (data.isRaging() ? 7 : 5) + 1;
         int gap = owner.getRandom().nextInt(lanes);
+        // 화면에 보여 줄 길. 시작과 끝을 번갈아 적고, 맨 앞은 기마병 자신의 길이다.
+        List<Vec3> paths = new ArrayList<>(List.of(body.position(), body.position().add(direction.scale(LENGTH))));
         Cavalry cavalry = new Cavalry(owner, direction, new HashSet<>());
         for (int lane = 0; lane < lanes; lane++) {
             if (lane == gap) continue;
             GhostHorse horse = TYPE.get().create(level);
             if (horse == null) return;
             Vec3 place = start.add(side.scale((lane - (lanes - 1) / 2.0) * SPACING));
+            paths.addAll(List.of(place, place.add(direction.scale(LENGTH))));
             float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
             horse.moveTo(place.x, place.y, place.z, yaw, 0);
             horse.yBodyRot = yaw;
@@ -83,6 +90,7 @@ public class GhostHorse extends SkeletonHorse {
             horse.cavalry = cavalry;
             level.addFreshEntity(horse);
         }
+        Stage.show(Scene.CAVALRY_READY, owner, null, WARNING_TICKS / 20.0, 0, paths);
         data.chargeFrom = level.getGameTime() + WARNING_TICKS;
         data.chargeUntil = data.chargeFrom + RUN_TICKS;
         data.chargeDirection = direction;
@@ -102,23 +110,12 @@ public class GhostHorse extends SkeletonHorse {
             vanish();
             return;
         }
-        if (age <= WARNING_TICKS) {
-            if (age % 5 == 1) showLane();
-            return;
-        }
+        if (age <= WARNING_TICKS) return;
         setPos(position().add(cavalry.direction.scale(SPEED)));
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.1), Sides::isFoe)) {
             if (!cavalry.hit.add(victim.getUUID())) continue;
             Sides.strike(cavalry.owner, victim, DAMAGE, "trample");
             CrowdControl.stun(victim, STUN_TICKS);
-        }
-        if (age % 2 == 0) ((ServerLevel) level).sendParticles(ParticleTypes.SOUL, getX(), getY(0.3), getZ(), 2, 0.4, 0.3, 0.4, 0.01);
-    }
-
-    private void showLane() {
-        for (double at = 1; at <= LENGTH; at += 1) {
-            Vec3 place = position().add(cavalry.direction.scale(at));
-            ((ServerLevel) level).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, place.x, place.y + 0.1, place.z, 1, 0, 0, 0, 0);
         }
     }
 

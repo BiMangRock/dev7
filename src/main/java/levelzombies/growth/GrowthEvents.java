@@ -19,6 +19,7 @@ import levelzombies.data.ZombieData;
 import levelzombies.data.ZombieDataProvider;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.net.Network;
+import levelzombies.net.State;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -37,6 +38,8 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class GrowthEvents {
@@ -87,6 +90,14 @@ public final class GrowthEvents {
     }
 
     private static void sync(Zombie zombie, ZombieData data) {
+        if (zombie.tickCount % 2 == 0) {
+            Set<State> states = State.of(data);
+            boolean counting = data.kind() == Kind.NECROMANCER && zombie.tickCount % 20 == 0;
+            int minions = counting ? Minions.countOf(zombie) : data.minionCount;
+            data.dirty |= !states.equals(data.states) || minions != data.minionCount;
+            data.states = states;
+            data.minionCount = minions;
+        }
         if (!data.dirty) return;
         data.dirty = false;
         Network.sendToTracking(zombie, data);

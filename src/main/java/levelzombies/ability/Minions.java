@@ -7,6 +7,8 @@ import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -79,7 +81,7 @@ public final class Minions {
 
     // ---- 소환사 ----
 
-    static int countOf(Zombie owner) {
+    public static int countOf(Zombie owner) {
         return count(owner, owner.getUUID());
     }
 
@@ -122,7 +124,6 @@ public final class Minions {
         zombie.setHealth(zombie.getMaxHealth());
         owner.level.addFreshEntity(zombie);
         zombie.setTarget(owner.getTarget());
-        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.SOUL, zombie.getX(), zombie.getY(0.3), zombie.getZ(), 15, 0.3, 0.6, 0.3, 0.03);
     }
 
     private static void eachRaised(Zombie owner, BiConsumer<Zombie, ZombieData> action) {
@@ -166,7 +167,7 @@ public final class Minions {
         ZombieStats.refresh(giant, data);
         giant.setHealth(giant.getMaxHealth());
         giant.playSound(ModSounds.NECRO_LORD, 2, 1);
-        ((ServerLevel) giant.level).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, giant.getX(), giant.getY(0.8), giant.getZ(), 60, 0.8, 1, 0.8, 0.05);
+        Stage.show(Scene.OVERLORD, owner, null, 0, 0, List.of(giant.position()));
     }
 
     /** 부른 쪽이 레벨업하면 소환수도 능력을 하나씩 얻는다. */
@@ -213,6 +214,7 @@ public final class Minions {
         // 때린 상대가 없는 피해라서 가시 같은 반격이 발동하지 않는다.
         nearest[0].invulnerableTime = 0;
         nearest[0].hurt(SACRIFICE, moved);
+        Stage.show(Scene.SACRIFICE, owner, nearest[0], 0, 0, List.of());
         return damage - moved;
     }
 
@@ -225,6 +227,7 @@ public final class Minions {
         int lv = ownerData.level(SpecialAbilities.SOUL_HARVEST);
         if (lv == 0 || !ownerData.useCooldown(SpecialAbilities.SOUL_HARVEST, owner.level.getGameTime(), 20)) return;
         float amount = owner.getMaxHealth() * ownerData.healthScale() * (0.02F + 0.02F * lv);
+        Stage.show(Scene.HARVEST, zombie, owner, 0, 0, List.of());
         // 희생으로 대신 맞다 죽었을 때는 부른 좀비의 피해 계산이 끝난 뒤에 회복한다.
         TickEndQueue.add(() -> {
             if (owner.isAlive()) Healing.healSelf(owner, ownerData, amount);

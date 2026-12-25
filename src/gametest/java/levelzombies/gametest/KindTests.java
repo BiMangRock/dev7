@@ -164,6 +164,58 @@ public class KindTests {
         });
     }
 
+    /** 떨어질 자리를 표시한 뒤에 비키면 맞지 않는다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_trident_mark", timeoutTicks = 200)
+    public static void tridentLandsWhereMarked(GameTestHelper helper) {
+        // 옆 시험장에서 빗나간 화살과 삼지창이 섞이지 않게 따로 한다.
+        EvolvedTests.clean(helper);
+        Zombie zombie = kind(helper, Kind.TRIDENT, 3);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, FAR);
+        zombie.setNoAi(false);
+        zombie.setTarget(golem);
+        // 삼지창이 시험장 끝을 넘어 떨어질 수 있어서 날아가는 동안 센다. 지난 시험에서 남은 것은 세지 않는다.
+        int[] most = {0};
+        helper.onEachTick(() -> most[0] = Math.max(most[0], helper.getLevel().getEntitiesOfClass(ThrownTrident.class,
+                area(helper).inflate(3), trident -> trident.getOwner() == zombie).size()));
+        // 처음 20틱을 기다린 뒤 0.9초 동안 겨눈다.
+        helper.runAfterDelay(30, () -> {
+            near(most[0], 0, "아직 겨누는 중");
+            Vec3 aside = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 5)));
+            golem.moveTo(aside.x, aside.y, aside.z);
+        });
+        helper.runAfterDelay(50, () -> {
+            zombie.setNoAi(true);
+            near(most[0], 1, "던짐");
+            near(lost(golem), 0, "비켜서 맞지 않음");
+            helper.succeed();
+        });
+    }
+
+    /** 칼을 들어 올린 0.8초 뒤에 앞에 있는 적만 맞는다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_slash", timeoutTicks = 200)
+    public static void killerSlashHitsFront(GameTestHelper helper) {
+        // 옆 시험장에서 빗나간 화살과 삼지창이 섞이지 않게 따로 한다.
+        EvolvedTests.clean(helper);
+        Zombie killer = kind(helper, Kind.KILLER, 3);
+        Vec3 middle = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 2, 3)));
+        killer.moveTo(middle.x, middle.y, middle.z);
+        // 다가가서 평소처럼 때리지 못하게 세워 둔다.
+        killer.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        LivingEntity front = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(5, 2, 3));
+        LivingEntity behind = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 3));
+        killer.setNoAi(false);
+        // 뒤의 골렘으로 바꿔 노리지 않게 한다.
+        killer.targetSelector.removeAllGoals();
+        killer.setTarget(front);
+        helper.runAfterDelay(10, () -> near(lost(front), 0, "아직 들어 올리는 중"));
+        helper.runAfterDelay(24, () -> {
+            killer.setNoAi(true);
+            check(lost(front) > 0, "앞은 맞음");
+            near(lost(behind), 0, "뒤는 맞지 않음");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = FLOOR, batch = BATCH)
     public static void stormThrowsFan(GameTestHelper helper) {
         Zombie zombie = kind(helper, Kind.STORM_TRIDENT, 3);

@@ -17,7 +17,7 @@ public final class Healing {
         if (missing > 0) zombie.heal(Math.min(amount, missing));
 
         int lv = data.level(MidAbilities.BARRIER);
-        if (lv > 0) addBarrier(zombie, data, amount - Math.max(0, missing), maxHealth(zombie, data) * (0.05F + 0.05F * lv), BARRIER_TICKS);
+        if (lv > 0 && addBarrier(zombie, data, amount - Math.max(0, missing), maxHealth(zombie, data) * (0.05F + 0.05F * lv), BARRIER_TICKS) > 0) data.overhealed = false;
     }
 
     /** 한도까지 더하고 실제로 늘어난 양을 돌려준다. 다른 능력으로 더 많이 쌓인 것을 줄이지는 않는다. */
@@ -45,6 +45,7 @@ public final class Healing {
         int overheal = healerData.level(SpecialAbilities.OVERHEAL);
         float shield = overheal == 0 ? 0
                 : addBarrier(zombie, data, amount - healed, overhealLimit(zombie, data, overheal), OVERHEAL_TICKS);
+        if (shield > 0) data.overhealed = true;
         // [나눔]은 가장 많이 회복시킨 한 마리만 센다.
         if (zombie != healer) healerData.shareHeal = Math.max(healerData.shareHeal, healed);
         return healed + shield / 2;

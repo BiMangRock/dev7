@@ -234,6 +234,7 @@ public class SpecialTests {
         Zombie other = normal(helper, FAR);
         // 시험장에는 진짜 플레이어가 없어서 시전이 끝난 순간부터 확인한다.
         ZombieData data = ZombieData.get(killer);
+        data.castPlaces = List.of(killer.position());
         data.casting = SpecialAbilities.OFFERING;
         helper.runAfterDelay(2, () -> {
             List<Villager> villagers = helper.getLevel().getEntitiesOfClass(Villager.class, area(helper).inflate(4));

@@ -58,7 +58,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         }
 
         @Override
-        void animate(ChlorisSeed seed, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
+        public void animate(ChlorisSeed seed, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             now = models.get(seed.plant());
             now.reset();
             float time = (seed.tickCount - seed.stageStart() + partial) / 20;

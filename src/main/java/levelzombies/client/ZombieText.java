@@ -27,16 +27,21 @@ final class ZombieText {
 
     /** ★★★ 일반 좀비 Lv.7 */
     static Component title(LivingEntity zombie, ZombieSync info) {
-        Component name = zombie.hasCustomName() ? zombie.getCustomName()
-                : zombie.getType() == EntityType.ZOMBIE ? info.kind().displayName()
-                : zombie.getType().getDescription();
         MutableComponent text = new TextComponent("");
         if (info.grade() > 0) text.append(new TextComponent("★".repeat(info.grade()) + " ").withStyle(ChatFormatting.GOLD));
-        text.append(name).append(new TextComponent(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
+        text.append(name(zombie, info));
         // 아직 되살아날 수 있다는 표시
         if (info.canRevive()) text.append(new TextComponent(" ☠").withStyle(ChatFormatting.DARK_AQUA));
         if (info.raging()) text.append(new TextComponent(" ")).append(new TranslatableComponent("levelzombies.raging").withStyle(ChatFormatting.RED));
         return text;
+    }
+
+    /** 일반 좀비 Lv.7 */
+    static Component name(LivingEntity zombie, ZombieSync info) {
+        Component name = zombie.hasCustomName() ? zombie.getCustomName()
+                : zombie.getType() == EntityType.ZOMBIE ? info.kind().displayName()
+                : zombie.getType().getDescription();
+        return new TextComponent("").append(name).append(new TextComponent(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
     }
 
     /** 신화, 상위 스킬, 그다음은 레벨이 높은 순서 */

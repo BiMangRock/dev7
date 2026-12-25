@@ -64,7 +64,7 @@ public class EvolvedTests {
             SpecialAbilities.HEAL, EvolvedAbilities.REVIVAL_LIGHT, SpecialAbilities.BANNER, EvolvedAbilities.ALL_OUT_ATTACK,
             KindAbilities.RAPID_VOLLEY, EvolvedAbilities.GHOST_CAVALRY, KindAbilities.LIGHTNING, EvolvedAbilities.STORM_EYE);
 
-    private static void clean(GameTestHelper helper) {
+    static void clean(GameTestHelper helper) {
         helper.getLevel().getEntitiesOfClass(LivingEntity.class, area(helper).inflate(80), entity -> !(entity instanceof Player))
                 .forEach(LivingEntity::discard);
     }

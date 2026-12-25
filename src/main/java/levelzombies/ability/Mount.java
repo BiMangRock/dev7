@@ -3,7 +3,8 @@ package levelzombies.ability;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
-import net.minecraft.core.particles.DustParticleOptions;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -94,6 +95,7 @@ public final class Mount {
         zombie.stopRiding();
         data.loseHorse(true);
         zombie.playSound(SoundEvents.RAVAGER_ROAR, 1.5F, 1.2F);
+        Stage.show(Scene.BERSERK, zombie);
         ZombieStats.refresh(zombie, data);
     }
 
@@ -151,6 +153,7 @@ public final class Mount {
             if (now < victim.getPersistentData().getLong(TRAMPLED)) continue;
             victim.getPersistentData().putLong(TRAMPLED, now + 20);
             Sides.strike(zombie, victim, damage, "trample");
+            Stage.showAt(Scene.TRAMPLE, zombie, victim.position(), 0, 0);
             victim.knockback(1, horse.getX() - victim.getX(), horse.getZ() - victim.getZ());
             victim.hurtMarked = true;
         }
@@ -163,9 +166,6 @@ public final class Mount {
             ZombieStats.refresh(zombie, data);
             zombie.playSound(SoundEvents.RAVAGER_ROAR, 0.7F, 1.4F);
         }
-        if (zombie.tickCount % 4 != 0) return;
-        ((ServerLevel) zombie.level).sendParticles(DustParticleOptions.REDSTONE, zombie.getX(), zombie.getY(0.7), zombie.getZ(),
-                Math.min(10, 1 + data.rageStage()), 0.3, 0.5, 0.3, 0);
     }
 
     /** 주인을 잃은 말은 잠시 뒤 사라진다. 스켈레톤 말은 저절로 사라지지 않아서 계속 쌓이기 때문이다. */

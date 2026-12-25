@@ -5,8 +5,8 @@ import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.growth.ZombieStats;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,6 +14,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 import static levelzombies.ability.Abilities.add;
 
@@ -24,12 +26,18 @@ public final class SpecialAbilities {
 
     // ---- 네크로맨서 ----
 
-    public static final Ability RAISE_DEAD = add(new Active("raise_dead", Tier.CROSS, ParticleTypes.SOUL, "summoner") {
+    public static final Ability RAISE_DEAD = add(new Active("raise_dead", Tier.CROSS, Scene.RAISE_READY, "summoner") {
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 10 != 0 || zombie.getTarget() == null || !canCast(zombie, data)) return;
             if (Minions.countOf(zombie) >= raiseLimit(data, lv) || Minions.isCrowded(zombie)) return;
-            cast(zombie, data, null, 40, (int) (20 * at(data.level(FAST_RAISE) + 1, 20, 18, 16, 14, 12, 10)));
+            // 마법진이 뜬 자리에서 나온다.
+            List<Vec3> places = new ArrayList<>();
+            for (int i = Minions.countOf(zombie); i < raiseLimit(data, lv); i++) {
+                Vec3 place = Motion.randomFloor(zombie, 1.5, 5);
+                places.add(place == null ? zombie.position() : place);
+            }
+            cast(zombie, data, null, places, 40, (int) (20 * at(data.level(FAST_RAISE) + 1, 20, 18, 16, 14, 12, 10)));
             zombie.playSound(ModSounds.WARN_NECRO, 1.5F, 1);
         }
 
@@ -38,16 +46,15 @@ public final class SpecialAbilities {
         public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
             if (data.casting != this) return;
             cancel(data);
+            Stage.show(Scene.STOP, zombie);
             zombie.playSound(SoundEvents.FIRE_EXTINGUISH, 0.7F, 1.4F);
         }
 
         @Override
         void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv) {
-            int count = raiseLimit(data, lv) - Minions.countOf(zombie);
-            for (int i = 0; i < count && !Minions.isCrowded(zombie); i++) {
-                Vec3 place = Motion.randomFloor(zombie, 1.5, 5);
-                Minions.raise(zombie, data, place == null ? zombie.position() : place);
-            }
+            int count = Math.min(data.castPlaces.size(), raiseLimit(data, lv) - Minions.countOf(zombie));
+            for (int i = 0; i < count && !Minions.isCrowded(zombie); i++) Minions.raise(zombie, data, data.castPlaces.get(i));
+            Stage.show(Scene.RAISE, zombie, null, 0, 0, data.castPlaces);
         }
 
         @Override
@@ -63,7 +70,7 @@ public final class SpecialAbilities {
 
     // ---- 살인자 ----
 
-    public static final Ability OFFERING = add(new Active("offering", Tier.CROSS, ParticleTypes.CRIMSON_SPORE) {
+    public static final Ability OFFERING = add(new Active("offering", Tier.CROSS, Scene.OFFERING_READY) {
         private static final double PLAYER_RANGE = 32;
 
         @Override
@@ -76,13 +83,16 @@ public final class SpecialAbilities {
             if (zombie.tickCount % 10 != 0 || data.isMinion() || data.feastUntil > 0) return;
             Offerings.hunt(zombie);
             if (!canCast(zombie, data) || !zombie.level.hasNearbyAlivePlayer(zombie.getX(), zombie.getY(), zombie.getZ(), PLAYER_RANGE)) return;
-            cast(zombie, data, null, 20, (int) (20 * at(lv, 25, 22, 19, 16, 13)));
+            List<Vec3> places = new ArrayList<>();
+            for (int i = 0; i < at(lv, 1, 1, 2, 2, 3); i++) places.add(Offerings.findPlace(zombie));
+            cast(zombie, data, null, places, 20, (int) (20 * at(lv, 25, 22, 19, 16, 13)));
             zombie.playSound(SoundEvents.EVOKER_PREPARE_WOLOLO, 1, 0.7F);
         }
 
         @Override
         void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv) {
-            for (int i = 0; i < at(lv, 1, 1, 2, 2, 3); i++) Offerings.summon(zombie, at(lv, 10, 12, 14, 17, 20));
+            for (Vec3 place : data.castPlaces) Offerings.summon(zombie, place, at(lv, 10, 12, 14, 17, 20));
+            Stage.show(Scene.OFFERING, zombie, null, 0, 0, data.castPlaces);
             Offerings.hunt(zombie);
         }
     });
@@ -112,7 +122,7 @@ public final class SpecialAbilities {
     // ---- 힐러 ----
 
     /** 멀리 있는 환자에게 다가가는 일은 SpecialGoals에 있다. */
-    public static final Ability HEAL = add(new Active("heal", Tier.CROSS, ParticleTypes.HAPPY_VILLAGER) {
+    public static final Ability HEAL = add(new Active("heal", Tier.CROSS, Scene.HEAL_READY) {
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 5 != 0) return;
@@ -142,12 +152,13 @@ public final class SpecialAbilities {
             if (mass > 0) amount[0] *= 0.4F + 0.1F * mass;
             float[] experience = {0};
             patient.playSound(ModSounds.HEAL, 0.8F, 1);
+            Stage.show(Scene.HEAL, zombie, patient, 0, mass > 0 ? 2 + mass : 0, List.of());
             Nearby.zombies(patient, mass > 0 ? 2 + mass : 0.1, (other, otherData) -> {
                 if (mass == 0 && other != patient) return;
                 experience[0] += Healing.healOther(zombie, data, other, otherData, amount[0]);
                 int purify = data.level(PURIFY);
                 if (purify > 0) Purify.cleanse(other, otherData, purify);
-                ((ServerLevel) other.level).sendParticles(ParticleTypes.HEART, other.getX(), other.getY(1), other.getZ(), 4, 0.3, 0.3, 0.3, 0);
+                Stage.show(Scene.HEALED, other);
             });
             Growth.addExperience(zombie, data, experience[0]);
         }
@@ -160,17 +171,18 @@ public final class SpecialAbilities {
     public static final Ability LAST_PRAYER = add(new Passive("last_prayer") {
         @Override
         public void onDeath(Zombie zombie, int lv) {
+            Stage.show(Scene.PRAYER, zombie, 0, 5 + lv);
             Nearby.zombies(zombie, 5 + lv, (other, data) -> {
                 if (other == zombie || data.decoy() > 0) return;
                 other.heal(other.getMaxHealth() * data.healthScale() * (0.1F + 0.05F * lv));
-                ((ServerLevel) other.level).sendParticles(ParticleTypes.HEART, other.getX(), other.getY(1), other.getZ(), 6, 0.4, 0.4, 0.4, 0);
+                Stage.show(Scene.HEALED, other);
             });
         }
     });
 
     // ---- 지휘관 ----
 
-    public static final Ability BANNER = add(new Active("banner", Tier.CROSS, ParticleTypes.FLAME) {
+    public static final Ability BANNER = add(new Active("banner", Tier.CROSS, Scene.RALLY_READY) {
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 10 != 0 || !canCast(zombie, data) || countOthers(zombie, commandRange(data)) == 0) return;
@@ -178,8 +190,14 @@ public final class SpecialAbilities {
         }
 
         @Override
+        double reach(ZombieData data) {
+            return commandRange(data);
+        }
+
+        @Override
         void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv) {
             boostOthers(zombie, commandRange(data), Boost.BANNER, lv, 240);
+            Stage.show(Scene.RALLY, zombie, 0, commandRange(data));
             zombie.playSound(SoundEvents.RAID_HORN, 2, 1.2F);
         }
     });
@@ -195,6 +213,7 @@ public final class SpecialAbilities {
         @Override
         public void onDeath(Zombie zombie, int lv) {
             boostOthers(zombie, 5 + lv, Boost.FURY, lv, 200);
+            Stage.show(Scene.REVENGE, zombie, 0, 5 + lv);
         }
     });
 
@@ -256,7 +275,12 @@ public final class SpecialAbilities {
 
     /** 함께 있을 수 있는 소환수의 수. 네크로맨서로 태어나면 등급과 레벨에 따라 더 많다. */
     static int raiseLimit(ZombieData data, int lv) {
-        int bonus = data.kind() == Kind.NECROMANCER ? Math.max(0, data.grade() - 2) + data.level() / 3 : 0;
+        return raiseLimit(data.kind(), data.grade(), data.level(), lv);
+    }
+
+    /** 한 번에 거느리는 소환수의 수 */
+    public static int raiseLimit(Kind kind, int grade, int level, int lv) {
+        int bonus = kind == Kind.NECROMANCER ? Math.max(0, grade - 2) + level / 3 : 0;
         return Math.min(MAX_RAISED, lv + bonus);
     }
 
@@ -305,7 +329,7 @@ public final class SpecialAbilities {
         Nearby.zombies(giver, range, (zombie, data) -> {
             if (zombie == giver || !data.boost(boost, lv, until, giver.getUUID())) return;
             ZombieStats.refresh(zombie, data);
-            ((ServerLevel) zombie.level).sendParticles(ParticleTypes.FLAME, zombie.getX(), zombie.getY(1.1), zombie.getZ(), 5, 0.2, 0.1, 0.2, 0.02);
+            Stage.show(Scene.RALLIED, zombie);
         });
     }
 

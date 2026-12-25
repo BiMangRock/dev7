@@ -50,7 +50,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         }
 
         @Override
-        void animate(Chloris chloris, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
+        public void animate(Chloris chloris, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             Chloris.Action action = chloris.action();
             float seconds = age / 20;
             bones.play("idle", seconds, true, 1);

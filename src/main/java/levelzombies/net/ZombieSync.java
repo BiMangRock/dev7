@@ -12,7 +12,7 @@ import java.util.Set;
 
 /** 화면에 보여 줄 좀비 정보. 서버에서 플레이어에게 보낸다. */
 public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
-                         boolean canRevive, Map<Ability, Integer> abilities, Set<Ability> night) {
+                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night) {
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
@@ -26,6 +26,8 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
         buffer.writeFloat(barrier);
         buffer.writeBoolean(revealed);
         buffer.writeBoolean(canRevive);
+        buffer.writeByte(State.toBits(states));
+        buffer.writeByte(minions);
         buffer.writeVarInt(abilities.size());
         abilities.forEach((ability, lv) -> {
             buffer.writeUtf(ability.id);
@@ -46,6 +48,8 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
         float barrier = buffer.readFloat();
         boolean revealed = buffer.readBoolean();
         boolean canRevive = buffer.readBoolean();
+        Set<State> states = State.fromBits(buffer.readByte());
+        int minions = buffer.readByte();
         Map<Ability, Integer> abilities = new LinkedHashMap<>();
         Set<Ability> night = new HashSet<>();
         int count = buffer.readVarInt();
@@ -57,6 +61,6 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
             abilities.put(ability, lv);
             if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, kind, raging, feasting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, abilities, night);
+        return new ZombieSync(entityId, kind, raging, feasting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night);
     }
 }
