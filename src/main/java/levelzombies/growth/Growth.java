@@ -114,7 +114,8 @@ public final class Growth {
         if (stacking) Gear.addEnchantment(zombie);
         ZombieStats.refresh(zombie, data);
         KeptZombies.get(zombie.getServer()).update(zombie, data);
-        Stage.show(promoted ? Scene.PROMOTE : Scene.LEVEL_UP, zombie, 0, data.grade());
+        // 명령어나 소환 알로 레벨을 올려 부르는 동안에는 장면을 보이지 않는다.
+        if (zombie.tickCount > 0) Stage.show(promoted ? Scene.PROMOTE : Scene.LEVEL_UP, zombie, 0, data.grade());
         cue(zombie, data, promoted ? ModSounds.PROMOTE : ModSounds.LEVELUP_A);
     }
 
@@ -125,7 +126,7 @@ public final class Growth {
         ability.onGain(zombie, data, data.ownLevel(ability));
         if (data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) {
             if (ability.tier == Tier.EVOLVED) {
-                Stage.show(Scene.EVOLVE, zombie);
+                if (zombie.tickCount > 0) Stage.show(Scene.EVOLVE, zombie);
                 cue(zombie, data, ModSounds.EVOLVE);
             } else if (ability.tier == Tier.MYTHIC) {
                 cue(zombie, data, ModSounds.MYTHIC);

@@ -2,6 +2,7 @@ package levelzombies.client;
 
 import levelzombies.LevelZombies;
 import levelzombies.ability.HighAbilities;
+import levelzombies.client.look.Looks;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Push;
 import levelzombies.net.ZombieSync;
@@ -93,11 +94,16 @@ public final class ClientZombies {
 
     @SubscribeEvent
     public static void onLeave(EntityLeaveWorldEvent event) {
-        if (event.getWorld().isClientSide) KNOWN.remove(event.getEntity().getId());
+        if (!event.getWorld().isClientSide) return;
+        KNOWN.remove(event.getEntity().getId());
+        Looks.forget(event.getEntity().getId());
+        Gauge.forget(event.getEntity().getId());
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent event) {
         KNOWN.clear();
+        Looks.clear();
+        Gauge.clear();
     }
 }

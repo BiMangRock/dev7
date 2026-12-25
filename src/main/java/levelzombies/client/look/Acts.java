@@ -1,6 +1,7 @@
 package levelzombies.client.look;
 
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.mob.BoneModel;
 import net.minecraft.world.entity.Entity;
 
 import javax.annotation.Nullable;
@@ -18,12 +19,25 @@ public final class Acts {
     public record Act(String clip, double start, double skip, double ready) {
         /** 준비가 끝났는데 발동 소식이 늦을 때 기다리는 시간 */
         private static final double WAIT = 0.3;
+        private static final double BLEND = 0.15;
 
         /** 지금 보여 줄 동작 안의 시각. 끝났으면 음수 */
         public double time(double length) {
             double age = EffectScreen.now() - start;
             if (ready > 0) return age > ready + WAIT ? -1 : Math.min(1, age / ready) * length * 0.999;
             return age + skip >= length ? -1 : age + skip;
+        }
+
+        /** 지금 자세 위에 동작을 덮는다. 끝났거나 이 모델에 없는 동작이면 false */
+        boolean show(BoneModel bones) {
+            if (!bones.has(clip)) return false;
+            float length = bones.length(clip);
+            double time = time(length);
+            if (time < 0) return false;
+            // 준비 자세는 천천히 잡고, 발동한 뒤에는 천천히 푼다. 준비에서 발동으로는 바로 이어진다.
+            double weight = ready > 0 ? (EffectScreen.now() - start) / BLEND : (length - time) / BLEND;
+            bones.play(clip, (float) time, false, (float) Math.min(1, weight));
+            return true;
         }
     }
 

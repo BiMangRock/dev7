@@ -36,7 +36,7 @@ public class GhostHorse extends SkeletonHorse {
             () -> EntityType.Builder.<GhostHorse>of(GhostHorse::new, MobCategory.MISC).sized(1.4F, 1.6F).noSave().noSummon().fireImmune()
                     .clientTrackingRange(8).updateInterval(1).build("ghost_horse"));
 
-    static final int WARNING_TICKS = 30;
+    public static final int WARNING_TICKS = 30;
     /** 한 틱에 달리는 거리 */
     static final double SPEED = 0.9;
     private static final double LENGTH = 20;

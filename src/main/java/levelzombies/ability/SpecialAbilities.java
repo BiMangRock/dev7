@@ -275,7 +275,12 @@ public final class SpecialAbilities {
 
     /** 함께 있을 수 있는 소환수의 수. 네크로맨서로 태어나면 등급과 레벨에 따라 더 많다. */
     static int raiseLimit(ZombieData data, int lv) {
-        int bonus = data.kind() == Kind.NECROMANCER ? Math.max(0, data.grade() - 2) + data.level() / 3 : 0;
+        return raiseLimit(data.kind(), data.grade(), data.level(), lv);
+    }
+
+    /** 한 번에 거느리는 소환수의 수 */
+    public static int raiseLimit(Kind kind, int grade, int level, int lv) {
+        int bonus = kind == Kind.NECROMANCER ? Math.max(0, grade - 2) + level / 3 : 0;
         return Math.min(MAX_RAISED, lv + bonus);
     }
 
