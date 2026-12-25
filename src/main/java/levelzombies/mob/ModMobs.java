@@ -44,6 +44,11 @@ public final class ModMobs {
             () -> EntityType.Builder.of(Statue::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).build("statue"));
     public static final RegistryObject<EntityType<Chloris>> CHLORIS = TYPES.register("chloris",
             () -> EntityType.Builder.of(Chloris::new, MobCategory.MONSTER).sized(1, 2.4F).clientTrackingRange(10).build("chloris"));
+    public static final RegistryObject<EntityType<HardChloris>> HARD_CHLORIS = TYPES.register("chloris_hard",
+            () -> EntityType.Builder.<HardChloris>of(HardChloris::new, MobCategory.MONSTER).sized(1, 2.4F).clientTrackingRange(10).build("chloris_hard"));
+    /** 환각가루가 보여 주는 가짜 클로리스 */
+    public static final RegistryObject<EntityType<ChlorisMirage>> CHLORIS_MIRAGE = TYPES.register("chloris_mirage",
+            () -> EntityType.Builder.<ChlorisMirage>of(ChlorisMirage::new, MobCategory.MONSTER).sized(1, 2.4F).noSave().noSummon().clientTrackingRange(10).build("chloris_mirage"));
     public static final RegistryObject<EntityType<ChlorisSeed>> CHLORIS_SEED = TYPES.register("chloris_seed",
             () -> EntityType.Builder.of(ChlorisSeed::new, MobCategory.MONSTER).sized(0.6F, 0.6F).noSummon().clientTrackingRange(8).build("chloris_seed"));
     public static final RegistryObject<EntityType<PollenPouch>> POLLEN_POUCH = TYPES.register("pollen_pouch",
@@ -101,6 +106,10 @@ public final class ModMobs {
 
     public static final RegistryObject<Item> CHLORIS_EGG = ITEMS.register("chloris_spawn_egg",
             () -> new ForgeSpawnEggItem(CHLORIS, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> HARD_CHLORIS_EGG = ITEMS.register("chloris_hard_spawn_egg",
+            () -> new ForgeSpawnEggItem(HARD_CHLORIS, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> BLACK_SEED = ITEMS.register("black_flower_seed",
+            () -> new BlackSeed(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> HARD_MEDUSA_EGG = ITEMS.register("medusa_hard_spawn_egg",
             () -> new ForgeSpawnEggItem(HARD_MEDUSA, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
     public static final RegistryObject<Item> HEAD_SNAKE_EGG = ITEMS.register("head_snake_spawn_egg",
@@ -147,6 +156,8 @@ public final class ModMobs {
             event.put(DEAD_LORD.get(), DeadLord.attributes().build());
             event.put(SNAKE.get(), SmallSnake.attributes().build());
             event.put(CHLORIS.get(), Chloris.attributes().build());
+            event.put(HARD_CHLORIS.get(), HardChloris.attributes().build());
+            event.put(CHLORIS_MIRAGE.get(), HardChloris.attributes().build());
             event.put(CHLORIS_SEED.get(), ChlorisSeed.attributes().build());
             event.put(STATUE.get(), Statue.attributes().build());
             event.put(HARD_MEDUSA.get(), HardMedusa.attributes().build());

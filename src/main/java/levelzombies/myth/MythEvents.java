@@ -6,6 +6,7 @@ import levelzombies.jack.HardJack;
 import levelzombies.jack.Jack;
 import levelzombies.jack.JackClone;
 import levelzombies.mob.Chloris;
+import levelzombies.mob.HardChloris;
 import levelzombies.mob.HardMedusa;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
@@ -169,12 +170,21 @@ public final class MythEvents {
             drop(victim, drops, MythItems.CUBE.get(), 1);
             return;
         }
+        if (victim instanceof HardChloris chloris) {
+            float share = chloris.soil().reward;
+            drop(victim, drops, MythItems.fragment(God.APHRODITE), roll(random, share * (10 + random.nextInt(5) + random.nextInt(looting + 1))));
+            drop(victim, drops, MythItems.ESSENCE.get(), roll(random, share * (14 + random.nextInt(7))));
+            drop(victim, drops, MythItems.CUBE.get(), roll(random, share * 3));
+            return;
+        }
         if (victim instanceof Chloris chloris) {
             float share = chloris.soil().reward;
             // 꽃과 사랑의 신의 조각. 생활 도구의 재료다.
             drop(victim, drops, MythItems.fragment(God.APHRODITE), roll(random, share * (3 + random.nextInt(3) + random.nextInt(looting + 1))));
             drop(victim, drops, MythItems.ESSENCE.get(), roll(random, share * (5 + random.nextInt(4))));
             drop(victim, drops, MythItems.CUBE.get(), roll(random, share));
+            // 심으면 하드가 피어난다.
+            drop(victim, drops, ModMobs.BLACK_SEED.get(), 1);
             return;
         }
         if (victim instanceof JackClone) return;

@@ -18,11 +18,17 @@ def model(name,to):
     m=json.load(open(f'{OUT}/{name}.json'))
     for key in('tex','glow'): m.pop(key,None)
     json.dump(m,open(f'{ASSETS}/mob_models/{to}.json','w'),separators=(',',':'))
+POWDERS=('sleep','tickle','ember','mirage')
 model('chloris2','chloris')
 for s in('spring','summer','autumn'): shine(f'chloris2_{s}',f'chloris_{s}',SHINE)
-for name in[f'plant_{p}' for p in('vine','poison','charm','melon','tree','sun','trap')]+['pouch_sleep']:
+for name in[f'plant_{p}' for p in('vine','poison','charm','melon','tree','sun','trap')]+[f'pouch_{p}' for p in POWDERS]:
     model(name,name)
     for end in('','_glow'): shutil.copyfile(f'{OUT}/{name}{end}.png',f'{TEX}/{name}{end}.png')
+for p in POWDERS: shutil.copyfile(f'{OUT}/powder_{p}.png',f'{TEX}/powder_{p}.png')
+# 하드에서 쓰는 것
+for name,to in(('chloris3','chloris_withered'),('rootlegs','plant_legs'),('blackseed','black_flower_seed'))+tuple((n,n) for n in('seed_vine_poison','seed_charm_trap','seed_sun_melon')):
+    model(name,to); shine(name,to,SHINE if name=='chloris3' else 0)
+shutil.copyfile(f'{OUT}/blackseed_icon.png',f'{ASSETS}/textures/item/black_flower_seed.png')
 # 꽃 숲에서 날 때 쓰는 것. 아래에서 올려다보므로 더 밝게 한다.
 for name,to,much in(('wings','chloris_wings',.3),('bloom','chloris_bloom',.5),('skyflower','chloris_sky_flower',.6)):
     model(name,to); shine(name,to,much)

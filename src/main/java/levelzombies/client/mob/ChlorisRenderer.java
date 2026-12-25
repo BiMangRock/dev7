@@ -1,7 +1,10 @@
 package levelzombies.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import levelzombies.mob.Chloris;
+import levelzombies.mob.ChlorisMirage;
+import levelzombies.mob.HardChloris;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,14 +18,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** 체력이 줄면 봄, 여름, 가을 색으로 바뀐다. 다른 몹보다 픽셀이 두 배 촘촘해서 절반 크기로 그린다. */
+/** 체력이 줄면 봄, 여름, 가을 색으로 바뀌고, 시들면 모델이 바뀐다. 다른 몹보다 픽셀이 두 배 촘촘해서 절반 크기로 그린다. */
 class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
-    private static final String[] SEASONS = {"spring", "summer", "autumn"};
+    private static final String[] SEASONS = {"spring", "summer", "autumn", "withered"};
+
+    private static final float SHADOW = 0.7F;
 
     private final BoneModel flower;
 
     ChlorisRenderer(EntityRendererProvider.Context context) {
-        super(context, new Model(context.getResourceManager()), 0.7F);
+        super(context, new Model(context.getResourceManager()), SHADOW);
         addLayer(new Glow(this));
         addLayer(new Wings(this, context.getResourceManager()));
         flower = new BoneModel(context.getResourceManager(), "chloris_bloom");
@@ -31,6 +36,8 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
     /** 나는 동안 둘레를 도는 꽃 */
     @Override
     public void render(Chloris chloris, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        // 환각은 그림자가 없다.
+        shadowRadius = chloris instanceof ChlorisMirage ? 0 : SHADOW;
         super.render(chloris, yaw, partial, pose, buffers, light);
         if (chloris.flowers() == 0) return;
         float time = chloris.tickCount + partial;
@@ -45,6 +52,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
     }
 
     private static int season(Chloris chloris) {
+        if (chloris.isWithered()) return 3;
         // 메마른 땅에서는 처음부터 시들어 있다.
         if (chloris.soil() == Chloris.Soil.BARREN) return 2;
         float left = chloris.getHealth() / chloris.getMaxHealth();
@@ -71,24 +79,40 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         private static final int ROOTS = 8;
         private static final int JOINTS = 5;
 
+        private final BoneModel withered;
+        private BoneModel now;
+
         Model(ResourceManager resources) {
             super(resources, "chloris");
+            withered = new BoneModel(resources, "chloris_withered");
+            now = bones;
+        }
+
+        @Override
+        public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            now.render(pose, buffer, light, overlay, red, green, blue, alpha);
         }
 
         @Override
         public void animate(Chloris chloris, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             Chloris.Action action = chloris.action();
             float seconds = age / 20;
-            bones.play("idle", seconds, true, 1);
+            now = chloris.isWithered() ? withered : bones;
+            now.reset();
+            now.play("idle", seconds, true, 1);
             if (action == Chloris.Action.DISGUISE) {
-                bones.play("disguise", seconds, true, 1);
+                now.play("disguise", seconds, true, 1);
+                return;
+            }
+            if (action == Chloris.Action.RISE) {
+                rise(chloris, partial);
                 return;
             }
             float spread = chloris.spread(partial);
             if (spread > 0.02F) fly(chloris, seconds, spread, partial);
-            else bones.play("walk", walk * 0.11F, true, walkAmount);
+            else now.play("walk", walk * 0.11F, true, walkAmount);
             if (action.clip.isEmpty()) {
-                BoneModel.Bone head = bones.bone("head");
+                BoneModel.Bone head = now.bone("head");
                 head.rotation[0] -= headPitch;
                 head.rotation[1] -= headYaw;
                 return;
@@ -103,19 +127,27 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             }
             boolean follows = action == Chloris.Action.BLOOM || action == Chloris.Action.HIDE || action == Chloris.Action.BURST || action == Chloris.Action.STAGGER
                     || action == Chloris.Action.TIRED;
-            bones.play(action.clip, time, false, follows ? 1 : Mth.clamp(time * 8, 0, 1));
+            now.play(action.clip, time, false, follows ? 1 : Mth.clamp(time * 8, 0, 1));
             if (action == Chloris.Action.GUARD || action == Chloris.Action.BURST) tearPetals(chloris, partial);
+        }
+
+        /** 꽃으로 오그라들었다가 검은 몸으로 다시 피어난다. */
+        private void rise(Chloris chloris, float partial) {
+            float time = (chloris.tickCount - chloris.actionStart() + partial) / 20;
+            float middle = HardChloris.WITHER_AT / 20F;
+            if (chloris.isWithered()) now.play("bloom", Math.max(0, time - middle), false, 1);
+            else now.play("hide", time * now.length("hide") / middle, false, 1);
         }
 
         /** 뿌리를 아래로 늘어뜨리고, 돌진할 때는 몸을 앞으로 숙인다. */
         private void fly(Chloris chloris, float seconds, float spread, float partial) {
             float lean = chloris.lean(partial);
             float air = chloris.isAirborne() || chloris.action() == Chloris.Action.TAKEOFF ? spread : 0;
-            bones.bone("wings").scale[0] = 1 - Math.min(1, spread * 1.2F);
-            bones.bone("fig").rotation[0] = -4 * air - 46 * lean;
+            now.bone("wings").scale[0] = 1 - Math.min(1, spread * 1.2F);
+            now.bone("fig").rotation[0] = -4 * air - 46 * lean;
             for (int i = 0; i < ROOTS; i++) {
                 for (int joint = 1; joint <= JOINTS; joint++) {
-                    BoneModel.Bone root = bones.bone("root" + i + (joint == 1 ? "" : "_" + joint));
+                    BoneModel.Bone root = now.bone("root" + i + (joint == 1 ? "" : "_" + joint));
                     float wave = Mth.sin(seconds * 2.4F - joint * 0.8F + i) * 5 * air;
                     root.rotation[0] += joint == 1 ? -44 * air + wave * 0.6F - lean * 12 : -0.72F * air * root.rest(0) + wave;
                 }
@@ -124,7 +156,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             float side = chloris.action() == Chloris.Action.TAKEOFF ? 50 : 28;
             up += 130 * lean;
             for (String name : new String[]{"right", "left"}) {
-                BoneModel.Bone arm = bones.bone(name + "_arm");
+                BoneModel.Bone arm = now.bone(name + "_arm");
                 arm.rotation[0] += up * air;
                 arm.rotation[2] += (name.equals("right") ? side : -side) * air * (1 - lean);
             }
@@ -135,7 +167,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             for (int i = 0; i < Chloris.PETALS; i++) {
                 if (!chloris.isTorn(i)) continue;
                 float part = Mth.clamp((chloris.tickCount - chloris.tornAt(i) + partial) / TEAR_TICKS, 0, 1);
-                BoneModel.Bone petal = bones.bone("bud" + i);
+                BoneModel.Bone petal = now.bone("bud" + i);
                 petal.rotation[0] -= 62 * part;
                 petal.rotation[2] += 20 * part;
                 float size = part < 0.5F ? 1 : 2 - 2 * part;
@@ -174,7 +206,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
                 }
             }
             pose.pushPose();
-            getParentModel().bones.follow("body", pose);
+            getParentModel().now.follow("body", pose);
             pose.translate(0, 1.5 + 11 / 16F, -1 / 16F);
             pose.scale(SIZE, SIZE, SIZE);
             pose.translate(0, -1.5, 0);
@@ -185,7 +217,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
     }
 
     private static final class Glow extends RenderLayer<Chloris, Model> {
-        private static final RenderType[] TYPES = {glow(0), glow(1), glow(2)};
+        private static final RenderType[] TYPES = {glow(0), glow(1), glow(2), glow(3)};
 
         private Glow(ChlorisRenderer parent) {
             super(parent);

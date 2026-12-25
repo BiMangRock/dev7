@@ -65,6 +65,20 @@ public class ChlorisSeed extends Mob implements Enemy {
         public String id() {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
+
+        /** 두 색 씨앗에서 함께 자라는 식물. 나무는 짝이 없다. */
+        @Nullable
+        public Plant partner() {
+            return switch (this) {
+                case VINE -> POISON;
+                case POISON -> VINE;
+                case CHARM -> TRAP;
+                case TRAP -> CHARM;
+                case SUN -> MELON;
+                case MELON -> SUN;
+                case TREE -> null;
+            };
+        }
     }
 
     public enum Stage {SLEEP, GROWING, GROWN}
@@ -73,6 +87,11 @@ public class ChlorisSeed extends Mob implements Enemy {
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.INT);
     /** 묶거나 물고 있는 상대의 엔티티 번호, 없으면 -1 */
     private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.INT);
+
+    /** 하드의 식물. 다 자라면 뿌리를 뽑고 걸어 다닌다. */
+    private static final EntityDataAccessor<Boolean> ROAMS = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.BOOLEAN);
+    /** 두 색이 섞인 씨앗 */
+    private static final EntityDataAccessor<Boolean> MIXED = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.BOOLEAN);
 
     public static final int GROW_TICKS = 40;
     /** 자란 식물은 20초 뒤에 시든다. */
@@ -85,6 +104,10 @@ public class ChlorisSeed extends Mob implements Enemy {
     private static final double CHARM_RANGE = 5;
     private static final int CHARM_TICKS = 40;
     private static final int MELON_FUSE = 60;
+    private static final int ROLLING_MELON_FUSE = 110;
+    /** 다 자란 뒤 뿌리를 뽑기까지 */
+    public static final int UPROOT_TICKS = 24;
+    private static final double ROAM_RANGE = 16;
     private static final double MELON_RANGE = 3.5;
     private static final float MELON_DAMAGE = 9;
     private static final double TREE_RANGE = 1.6;
@@ -126,6 +149,8 @@ public class ChlorisSeed extends Mob implements Enemy {
         entityData.define(PLANT, 0);
         entityData.define(STAGE, 0);
         entityData.define(HELD, -1);
+        entityData.define(ROAMS, false);
+        entityData.define(MIXED, false);
     }
 
     public void plant(Chloris chloris, Plant plant, float health) {
@@ -133,6 +158,61 @@ public class ChlorisSeed extends Mob implements Enemy {
         entityData.set(PLANT, plant.ordinal());
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
         setHealth(health);
+    }
+
+    /** 하드의 씨앗으로 만든다. */
+    public void harden(boolean mixed) {
+        entityData.set(ROAMS, true);
+        entityData.set(MIXED, mixed && plant().partner() != null);
+        maxUpStep = 1;
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(roamSpeed());
+    }
+
+    public boolean isMixed() {
+        return entityData.get(MIXED);
+    }
+
+    /** 다 자라면 걸어 다니는 하드의 식물인가 */
+    public boolean canRoam() {
+        return entityData.get(ROAMS);
+    }
+
+    /** 뿌리를 뽑고 걷는 중인가. 무언가를 붙잡고 있으면 멈춘다. */
+    public boolean isRoaming() {
+        return canRoam() && stage() == Stage.GROWN && tickCount - stageStart > UPROOT_TICKS && !isHolding();
+    }
+
+    private double roamSpeed() {
+        return switch (plant()) {
+            case TRAP -> 0.27;
+            case MELON -> 0.25;
+            case TREE -> 0.12;
+            default -> 0.17;
+        };
+    }
+
+    /** 어디까지 다가가면 멈추는가 */
+    private double roamStop() {
+        return switch (plant()) {
+            case TRAP, MELON -> 0.8;
+            case VINE -> 1.2;
+            case POISON -> 1.6;
+            case TREE -> 2.5;
+            default -> 3.5;
+        };
+    }
+
+    /** 해바라기는 클로리스를 따라가고, 나머지는 가까운 상대를 쫓아간다. */
+    private void roam(Chloris chloris) {
+        if (!isRoaming()) {
+            getNavigation().stop();
+            return;
+        }
+        if (tickCount % 5 != 0) return;
+        LivingEntity goal = plant() == Plant.SUN ? chloris
+                : foes(ROAM_RANGE).stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (goal == null || goal.distanceToSqr(this) < roamStop() * roamStop()) getNavigation().stop();
+        else getNavigation().moveTo(goal, 1);
     }
 
     /** 그만큼 떨어진 곳에 포물선으로 던진다. 떨어지면 깨어난다. */
@@ -214,6 +294,27 @@ public class ChlorisSeed extends Mob implements Enemy {
         setStage(Stage.GROWN);
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRASS_BLOCK.defaultBlockState()), getX(), getY(), getZ(), 15, 0.4, 0.1, 0.4, 0);
         if (plant() == Plant.TREE) lift();
+        if (isMixed()) growPartner();
+    }
+
+    private void growPartner() {
+        entityData.set(MIXED, false);
+        Chloris chloris = chloris();
+        ChlorisSeed partner = chloris == null ? null : ModMobs.CHLORIS_SEED.get().create(level);
+        if (partner == null) return;
+        // 놓을 자리가 없으면 같은 자리에 겹쳐 자란다.
+        Vec3 place = position();
+        for (int i = 0; i < 8; i++) {
+            Vec3 beside = position().add(Vec3.directionFromRotation(0, getYRot() + 45 * i).scale(1.3));
+            if (!canGrowAt(level, beside)) continue;
+            place = beside;
+            break;
+        }
+        partner.moveTo(place.x, place.y, place.z, getYRot(), 0);
+        partner.plant(chloris, plant().partner(), getMaxHealth());
+        partner.harden(false);
+        level.addFreshEntity(partner);
+        partner.grow();
     }
 
     /** 잡힌 것이 아니라 스스로 사라진다. */
@@ -256,6 +357,7 @@ public class ChlorisSeed extends Mob implements Enemy {
             case GROWN -> {
                 if (age > LIFE_TICKS) wither();
                 else act(age, chloris);
+                if (chloris != null && isAlive() && canRoam()) roam(chloris);
             }
         }
     }
@@ -294,7 +396,8 @@ public class ChlorisSeed extends Mob implements Enemy {
             }
             case MELON -> {
                 if (age == 1) playSound(ModSounds.MELON_FUSE, 1.5F, 1);
-                if (age >= MELON_FUSE) explode();
+                boolean touching = isRoaming() && !foes(1.3).isEmpty();
+                if (touching || age >= (canRoam() ? ROLLING_MELON_FUSE : MELON_FUSE)) explode();
             }
             case SUN -> {
                 if (age % 20 == 0 && chloris.isAwake() && chloris.getHealth() < chloris.getMaxHealth() && chloris.distanceToSqr(this) < SUN_RANGE * SUN_RANGE) heal(chloris);
@@ -374,7 +477,12 @@ public class ChlorisSeed extends Mob implements Enemy {
     private void heal(Chloris chloris) {
         chloris.heal(SUN_HEAL);
         playSound(ModSounds.SUNFLOWER_HEAL, 0.8F, 1);
-        Vec3 from = position().add(0, 1.8, 0);
+        flowTo(chloris);
+    }
+
+    /** 생명력이 클로리스에게 흘러가는 빛줄기 */
+    void flowTo(Chloris chloris) {
+        Vec3 from = position().add(0, getBbHeight() * 0.8, 0);
         Vec3 gap = chloris.position().add(0, 1.2, 0).subtract(from);
         for (int i = 0; i <= 12; i++) {
             Vec3 place = from.add(gap.scale(i / 12.0));
@@ -461,6 +569,8 @@ public class ChlorisSeed extends Mob implements Enemy {
         super.addAdditionalSaveData(tag);
         tag.putInt("Plant", plant().ordinal());
         tag.putInt("Stage", stage().ordinal());
+        tag.putBoolean("Roams", canRoam());
+        tag.putBoolean("Mixed", isMixed());
         if (owner != null) tag.putUUID("Owner", owner);
     }
 
@@ -469,6 +579,7 @@ public class ChlorisSeed extends Mob implements Enemy {
         super.readAdditionalSaveData(tag);
         entityData.set(PLANT, Math.floorMod(tag.getInt("Plant"), Plant.values().length));
         setStage(Stage.values()[Math.floorMod(tag.getInt("Stage"), Stage.values().length)]);
+        if (tag.getBoolean("Roams")) harden(tag.getBoolean("Mixed"));
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
     }
 

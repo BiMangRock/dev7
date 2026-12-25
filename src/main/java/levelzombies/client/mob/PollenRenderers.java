@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
 import levelzombies.mob.PollenCloud;
 import levelzombies.mob.PollenPouch;
+import levelzombies.mob.Powder;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -14,6 +15,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Random;
 
 /** 날아가는 꽃가루 주머니와 터진 구름 */
@@ -22,37 +25,36 @@ final class PollenRenderers {
     }
 
     static final class Pouch extends EntityRenderer<PollenPouch> {
-        private static final ResourceLocation TEXTURE = MobModels.texture("pouch_sleep");
-        private final BoneModel model;
+        private final Map<Powder, BoneModel> models = new EnumMap<>(Powder.class);
 
         Pouch(EntityRendererProvider.Context context) {
             super(context);
-            model = new BoneModel(context.getResourceManager(), "pouch_sleep");
+            for (Powder powder : Powder.values()) models.put(powder, new BoneModel(context.getResourceManager(), "pouch_" + powder.id()));
             shadowRadius = 0.25F;
         }
 
         @Override
         public ResourceLocation getTextureLocation(PollenPouch pouch) {
-            return TEXTURE;
+            return MobModels.texture("pouch_" + pouch.powder().id());
         }
 
         @Override
         public void render(PollenPouch pouch, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            BoneModel model = models.get(pouch.powder());
             model.reset();
             model.play("fly", (pouch.tickCount + partial) / 20, true, 1);
             pose.pushPose();
             pose.scale(-0.5F, -0.5F, 0.5F);
             pose.translate(0, -1.5, 0);
-            model.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-            model.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture("pouch_sleep_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            model.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(pouch))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            model.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture("pouch_" + pouch.powder().id() + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             pose.popPose();
             super.render(pouch, yaw, partial, pose, buffers, light);
         }
     }
 
-    /** 그림 네 칸: 큰 뭉치, 작은 뭉치, 달 무늬, 티끌 */
+    /** 그림 네 칸: 큰 뭉치, 작은 뭉치, 무늬, 티끌 */
     static final class Cloud extends EntityRenderer<PollenCloud> {
-        private static final ResourceLocation TEXTURE = MobModels.texture("powder_sleep");
         private static final int GRAINS = 84;
 
         Cloud(EntityRendererProvider.Context context) {
@@ -61,7 +63,7 @@ final class PollenRenderers {
 
         @Override
         public ResourceLocation getTextureLocation(PollenCloud cloud) {
-            return TEXTURE;
+            return MobModels.texture("powder_" + cloud.powder().id());
         }
 
         @Override
@@ -69,7 +71,7 @@ final class PollenRenderers {
             float age = cloud.tickCount + partial;
             float open = Mth.clamp(0.15F + age / 14, 0, 1);
             float fade = Mth.clamp((PollenCloud.LIFE_TICKS - age) / 20, 0, 1);
-            VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(TEXTURE));
+            VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(cloud)));
             // 같은 구름은 늘 같은 자리에 알갱이가 있어야 한다.
             Random random = new Random(cloud.getId());
             for (int i = 0; i < GRAINS; i++) {

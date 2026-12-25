@@ -365,6 +365,7 @@ public class HardMedusaTests {
             level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
         });
         Holder<Biome> old = level.getBiome(center);
+        MedusaTests.paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.DESERT));
         Vec3 place = Vec3.atCenterOf(center);
         ItemEntity tear = new ItemEntity(level, place.x, place.y, place.z, new ItemStack(ModMobs.MEDUSA_TEAR.get()), 0, 0, 0);
         level.addFreshEntity(tear);
