@@ -5,6 +5,7 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.MythicAbilities;
 import levelzombies.mob.Petrify;
 import levelzombies.myth.AnvilRecipe;
+import levelzombies.myth.BrokenWeapon;
 import levelzombies.myth.God;
 import levelzombies.myth.GodsAnvilEntity;
 import levelzombies.myth.MedusaShield;
@@ -12,7 +13,9 @@ import levelzombies.myth.MythEvents;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.MythItems;
 import levelzombies.myth.MythWeapon;
+import levelzombies.myth.Potential;
 import levelzombies.myth.Revenant;
+import levelzombies.myth.StarForce;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +46,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -370,6 +374,86 @@ public class MythGearTests {
             check(anvil.work() == GodsAnvilEntity.Work.CRAFT, "도구는 조각을 섞어 씀");
             helper.destroyBlock(place);
             near(player.getInventory().countItem(MythItems.PAN_SICKLE.get()), 1, "도중에 부서져도 받음");
+            leave(helper, player);
+        });
+    }
+
+    /** 그 별에서 주사위를 바꿔 가며 붙여 본 결과의 백분율 */
+    private static int[] tryAll(ItemStack stack, int stars) {
+        int[] counts = new int[StarForce.Result.values().length];
+        for (int dice = 0; dice < 100; dice++) {
+            ItemStack copy = stack.copy();
+            MythGear.edit(copy).putInt("Stars", stars);
+            counts[StarForce.tryStar(copy, dice).ordinal()]++;
+        }
+        return counts;
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_myth_stars")
+    public static void starForce(GameTestHelper helper) {
+        ItemStack sword = new ItemStack(MythItems.ZEUS_SWORD.get()), cup = new ItemStack(MythItems.DIONYSUS_CUP.get());
+        check(Arrays.equals(tryAll(sword, 0), new int[]{95, 5, 0, 0}), "1성은 95%, 실패해도 그대로");
+        check(Arrays.equals(tryAll(sword, 5), new int[]{70, 0, 30, 0}), "6성부터 내려감");
+        check(Arrays.equals(tryAll(sword, 14), new int[]{30, 0, 65, 5}), "11성부터 5% 파괴");
+        check(Arrays.equals(tryAll(cup, 14), new int[]{30, 0, 70, 0}), "도구는 안 부서짐");
+        MythGear.edit(sword).putInt("Fails", 2);
+        check(Arrays.equals(tryAll(sword, 14), new int[]{100, 0, 0, 0}), "두 번 실패하면 반드시 성공");
+
+        float plain = MythWeapon.damage(sword);
+        MythGear.edit(sword).putInt("Stars", 15);
+        near(MythWeapon.damage(sword), plain + 6, "별 하나에 공격력 0.4");
+        MythGear.setLevel(sword, 25);
+        for (int i = 0; i < 400; i++) {
+            Potential.roll(sword, helper.getLevel().random);
+            near(Potential.lines(sword).size(), 3, "세 줄");
+            check(MythWeapon.damage(sword) <= 24, "공격력은 네더라이트의 세 배까지");
+            check(Potential.sum(sword, Potential.Option.FREE) == 0, "무기에 도구 옵션이 안 나옴");
+            Potential.roll(cup, helper.getLevel().random);
+            check(Potential.sum(cup, Potential.Option.ATTACK) == 0 && Potential.sum(cup, Potential.Option.HARVEST) == 0, "잔에 맞는 옵션만");
+        }
+        check(Potential.tier(sword) == Potential.Tier.LEGEND, "많이 돌리면 레전드리");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_myth_upgrade", timeoutTicks = 500)
+    public static void anvilUpgrades(GameTestHelper helper) {
+        Tester player = join(helper, MythItems.HADES_SCYTHE.get(), 12);
+        BlockPos place = HERE.south(2);
+        helper.setBlock(place, MythItems.GODS_ANVIL.get());
+        GodsAnvilEntity anvil = (GodsAnvilEntity) helper.getBlockEntity(place);
+        int slot = player.getInventory().selected;
+        player.getInventory().add(new ItemStack(MythItems.ESSENCE.get(), 11));
+        player.getInventory().add(new ItemStack(MythItems.CUBE.get(), 1));
+        // 두 번 실패한 뒤라 반드시 성공한다.
+        MythGear.edit(player.getMainHandItem()).putInt("Stars", 10);
+        MythGear.edit(player.getMainHandItem()).putInt("Fails", 2);
+        anvil.star(player, slot);
+        check(player.getInventory().getItem(slot).isEmpty(), "모루에 올라감");
+        near(player.getInventory().countItem(MythItems.ESSENCE.get()), 0, "11성에는 정수 열한 개");
+        anvil.cube(player, slot);
+        near(player.getInventory().countItem(MythItems.CUBE.get()), 1, "일하는 중에는 큐브를 안 씀");
+        helper.runAfterDelay(90, () -> {
+            near(StarForce.stars(player.getInventory().getItem(slot)), 11, "쓰던 칸으로 돌아옴");
+            anvil.star(player, slot);
+            check(anvil.work() == GodsAnvilEntity.Work.NONE, "정수가 없으면 안 함");
+            anvil.cube(player, slot);
+            near(player.getInventory().countItem(MythItems.CUBE.get()), 0, "큐브 하나를 씀");
+        });
+        helper.runAfterDelay(180, () -> {
+            ItemStack scythe = player.getInventory().getItem(slot);
+            check(Potential.tier(scythe) == Potential.Tier.RARE, "처음은 레어");
+            player.getInventory().setItem(slot, BrokenWeapon.of(scythe));
+            anvil.repair(player, slot);
+            check(anvil.work() == GodsAnvilEntity.Work.NONE, "조각이 없으면 못 고침");
+            player.getInventory().add(new ItemStack(MythItems.fragment(God.HADES), 5));
+            anvil.repair(player, slot);
+            near(player.getInventory().countItem(MythItems.fragment(God.HADES)), 0, "조각 다섯 개");
+        });
+        helper.runAfterDelay(270, () -> {
+            ItemStack scythe = player.getInventory().getItem(slot);
+            check(scythe.is(MythItems.HADES_SCYTHE.get()), "고쳐짐");
+            check(MythGear.level(scythe) == 12 && Potential.lines(scythe).size() == 3, "레벨과 잠재능력은 그대로");
+            near(StarForce.stars(scythe), 0, "별은 0성부터");
             leave(helper, player);
         });
     }

@@ -3,6 +3,7 @@ package levelzombies.myth;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.myth.Potential.Option;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -53,12 +54,12 @@ public final class DemeterStaff extends MythTool {
     }
 
     static double radius(ItemStack stack) {
-        return 3 + MythGear.level(stack) / 5;
+        return 3 + power(stack) / 5 + Potential.sum(stack, Option.RANGE);
     }
 
     /** 하나를 거둘 때 수확물이 하나 더 나올 확률 */
     static double extra(ItemStack stack) {
-        return 0.02 * MythGear.level(stack);
+        return 0.02 * power(stack) + Potential.sum(stack, Option.HARVEST) / 100.0;
     }
 
     @Override

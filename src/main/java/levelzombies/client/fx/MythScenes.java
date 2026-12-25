@@ -4,8 +4,10 @@ import levelzombies.client.myth.Poses;
 import levelzombies.client.myth.Poses.Act;
 import levelzombies.client.myth.SkyView;
 import levelzombies.myth.AnvilRecipe;
+import levelzombies.myth.StarForce;
 import levelzombies.net.Show;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -89,6 +91,9 @@ final class MythScenes {
                 add(ring("ring_wine", 0, 60, 0.7), parts("grape", 10).at(0, 6, 0).spread(9, 4, 9).speed(0, 28, 0).size(8).life(1).time(0, 1.4));
             }
             case ANVIL_CRAFT -> craft();
+            case ANVIL_STAR -> star();
+            case ANVIL_CUBE -> cube();
+            case ANVIL_REPAIR -> repair();
             default -> { }
         }
     }
@@ -391,7 +396,7 @@ final class MythScenes {
         add(decal("circle_forge").size(96).time(0, 4).spin(36));
         for (int i = 0; i < recipe.fragments(); i++) {
             int index = i;
-            String fragment = recipe.fragmentIcon(i).getItem().getRegistryName().getPath();
+            String fragment = path(recipe.fragmentIcon(i));
             add(sheet("it_" + fragment).size(10).frame(0).time(i * 0.06, hit).at(time -> {
                 double k = clamp((time - 0.9) / 1.1);
                 return around(index * CIRCLE / recipe.fragments() + time * 1.6 + k * k * 5, 38 * (1 - k * k), lerp(44 + Math.sin(time * 3 + index) * 3, 27, k * k));
@@ -399,9 +404,120 @@ final class MythScenes {
         }
         add(sheet("hammer_spark").at(top).size(46).time(hit, hit + 0.25), parts("spark_gold", 40).at(top).jitter(80, 40, 80).speed(0, 34, 0).gravity(110).size(8).life(0.9).burst(hit),
                 ring("ring_gold", top, hit, 110, 0.4), pillar("gold", Vec3.ZERO, 40, 110).time(hit, hit + 1.5));
-        String model = recipe.result().getItem().getRegistryName().getPath();
+        String model = path(recipe.result());
         add(new ModelEffect(model).play(0, "loop", true).time(hit + 0.05, 3.75)
                 .at(path(new double[]{hit, 0, 26, 0}, new double[]{hit + 0.9, 0, 44, 0})).turn(time -> new Vec3(0, (time - hit) * 160, 0))
                 .scale(new double[]{hit, 0.2}, new double[]{hit + 0.35, 1.1}, new double[]{hit + 0.55, 1}, new double[]{3.6, 1}, new double[]{3.75, 0.1}));
+    }
+
+    /** 아래 두 자리에 적힌 무기 */
+    private String modelOnAnvil() {
+        int kind = (int) show.number() % 100;
+        return path(AnvilRecipe.values()[kind / 2].result()) + (kind % 2 == 1 ? "_25" : "");
+    }
+
+    private static String path(ItemStack stack) {
+        return stack.getItem().getRegistryName().getPath();
+    }
+
+    /** 모루 위에 뉘어 놓은 무기 */
+    private void lay(double from, double to) {
+        add(new ModelEffect(modelOnAnvil()).play(0, "loop", true).at(time -> new Vec3(10, 23.4, 0)).turn(time -> new Vec3(0, 0, 90)).scale(new double[]{0, 0.82}).time(from, to));
+    }
+
+    private void hammer(double at, boolean big) {
+        add(sheet("hammer_spark").at(4, 26, -5).size(big ? 46 : 28).time(at, at + 0.25),
+                parts("spark_gold", big ? 26 : 12).at(4, 25, 0).jitter(big ? 70 : 46, 24, 40).speed(0, 34, 0).gravity(130).size(7).life(0.6).burst(at),
+                ring("ring_gold", at, big ? 110 : 66, 0.4));
+    }
+
+    private void say(String text, double from, double height, double size) {
+        add(sheet(text).at(time -> new Vec3(0, height + 5 * clamp((time - from) * 4), -12)).size(size).time(from, from + 2.2).frame(0).throughWalls());
+    }
+
+    /** 별 열다섯 개. at초에 before개에서 after개로 바뀐다. 앞에서 보면 왼쪽부터 찬다. */
+    private void stars(int before, int after, double at, double to) {
+        for (int i = 0; i < 15; i++) {
+            Vec3 place = new Vec3((7 - i) * 6.6, 64, 0);
+            add(sheet("sf_off").at(place).size(6.4).time(0, to).frame(0));
+            double from = i < before ? 0 : at, until = i < after ? to : at;
+            if (until <= from) continue;
+            Vec3 front = place.add(0, 0, -0.4);
+            boolean fresh = i >= before;
+            add(sheet("sf_on").at(front).size(6.4).time(from, until).frame(0).scale(fresh ? new double[][]{{at, 3}, {at + 0.25, 1}} : new double[][]{{0, 1}}));
+        }
+    }
+
+    private void star() {
+        int packed = (int) show.number() / 100, before = packed / 4;
+        StarForce.Result result = StarForce.Result.values()[packed % 4];
+        double last = 2.8;
+        boolean broken = result == StarForce.Result.BROKEN, success = result == StarForce.Result.SUCCESS;
+        lay(0, broken ? last : 4.2);
+        hammer(1, false);
+        hammer(1.8, false);
+        if (success || broken) hammer(last, true);
+        stars(before, success ? before + 1 : broken ? 0 : result == StarForce.Result.DROPPED ? before - 1 : before, success ? last + 0.25 : last, 5);
+        if (success) {
+            add(decal("circle_forge").size(104).time(last, 5).spin(60), pillar("gold", Vec3.ZERO, 60, 130).time(last, last + 2.2), burst("spark_gold", last, new Vec3(0, 30, 0), 34, 90, 10, 30, 1));
+            for (int i = 0; i < 3; i++) add(ring("ring_gold", last + i * 0.25, 150, 0.7));
+            say("tx_success", last + 0.3, 42, 34);
+            return;
+        }
+        add(parts("smoke", 26).at(0, 25, 0).spread(13, 1, 4).speed(0, 18, 0).jitter(6, 5, 6).size(14).life(1.1).time(last, last + 1.8), decal("crack").size(broken ? 120 : 90).time(last, 5).grow(0.06),
+                parts("stone_chip", broken ? 40 : 14).at(0, 26, 0).spread(12, 1, 3).jitter(broken ? 70 : 34, 20, broken ? 60 : 30).speed(0, broken ? 60 : 36, 0).gravity(155).size(6).life(1).burst(last),
+                sheet("impact").at(0, 27, -5).size(broken ? 70 : 26).time(last, last + 0.24));
+        if (result == StarForce.Result.DROPPED) {
+            double x = (7 - (before - 1)) * 6.6;
+            add(sheet("sf_on").size(6.4).frame(0).time(last, last + 1.1).at(time -> {
+                double age = time - last;
+                return new Vec3(x - age * 12, Math.max(4, 64 + age * 22 - 95 * age * age), -4 - age * 14);
+            }));
+        }
+        if (broken) add(ring("ring_red", last, 160, 0.6), burst("spark_yellow", last, new Vec3(0, 26, 0), 30, 90, 8, 30, 0.9),
+                sheet("it_broken").at(-13, 38, -12).size(20).frame(0).time(3.3, 5).scale(new double[]{3.3, 0.2}, new double[]{3.5, 1.1}, new double[]{3.6, 1}));
+        say(broken ? "tx_broken" : "tx_fail", last + 0.2, 42, broken ? 44 : 24);
+    }
+
+    private void cube() {
+        String[] tiers = {"rare", "epic", "unique", "legend"};
+        int tier = (int) show.number() / 100;
+        double open = 2.5;
+        lay(0, 3.8);
+        double[][] spin = new double[25][];
+        for (int i = 0; i < spin.length; i++) spin[i] = new double[]{open * Math.sqrt(i / 24.0), i % 4};
+        add(decal("circle_evolve").size(96).time(0, open).spin(90), decal("circle_forge").size(96).time(open, 5).spin(40),
+                sheet("cube_" + tiers[tier]).size(20).time(0, open).frames(spin).scale(new double[]{0, 0.3}, new double[]{0.3, 1}, new double[]{2.2, 1.1}, new double[]{open, 1.7})
+                        .at(time -> new Vec3(Math.sin(time * time * 9) * clamp(time - 1) * 1.6, 46 + Math.sin(time * 4) * 2, 0)),
+                parts("spark_purple", 70).path((index, age) -> around(index * 0.8 + age * 5, 32 * (1 - age), 46 + Math.cos(index * 1.7) * 14 * (1 - age))).size(7).life(0.7).time(0.2, open),
+                burst("spark_gold", open, new Vec3(0, 46, 0), 34, 90, 10, 0, 0.9), burst("spark_purple", open, new Vec3(0, 46, 0), 22, 60, 9, 0, 0.8),
+                pillar(new String[]{"cyan", "purple", "gold", "green"}[tier], Vec3.ZERO, 50, 120).time(open, open + 1.8), ring("ring_gold", open, 140, 0.6), ring("ring_gold", open + 0.3, 140, 0.6));
+        for (int i = 0; i < 3; i++) {
+            double side = (i - 1) * -16, from = open + 0.1 + i * 0.15;
+            int index = i;
+            add(sheet("star_" + (tier + 2)).size(10).frame(0).time(from, 5).at(time -> {
+                double k = clamp((time - from) / 0.4);
+                return new Vec3(side * k, 46 + Math.sin(k * Math.PI) * 10 + Math.sin(time * 2 + index) * 1.4, 0);
+            }));
+        }
+        say("tx_" + tiers[tier], open + 0.5, 52, 34);
+    }
+
+    private void repair() {
+        double hit = 2.2;
+        AnvilRecipe recipe = AnvilRecipe.values()[(int) show.number() % 100 / 2];
+        add(sheet("it_broken").at(0, 34, -2).size(20).frame(0).time(0, hit), decal("circle_heal").size(90).time(0, 4.4).spin(40));
+        for (int i = 0; i < 5; i++) {
+            int index = i;
+            add(sheet("it_" + path(recipe.fragmentIcon(i))).size(10).frame(0).time(i * 0.1, 2).at(time -> {
+                double k = clamp((time - 0.8) / 1.1);
+                return around(index * CIRCLE / 5 + time * 1.8, 32 * (1 - k * k), lerp(48, 34, k));
+            }));
+        }
+        hammer(hit, true);
+        add(pillar("green", Vec3.ZERO, 40, 100).time(hit, hit + 1.5), burst("plus_heal", hit, new Vec3(0, 32, 0), 22, 60, 9, 26, 1),
+                new ModelEffect(modelOnAnvil()).play(0, "loop", true).time(hit + 0.05, 3.75).at(path(new double[]{hit, 0, 26, 0}, new double[]{hit + 0.9, 0, 44, 0}))
+                        .turn(time -> new Vec3(0, (time - hit) * 160, 0)).scale(new double[]{hit, 0.3}, new double[]{hit + 0.4, 1.1}, new double[]{hit + 0.6, 1}));
+        say("tx_repair", hit + 0.4, 64, 40);
     }
 }

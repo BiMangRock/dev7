@@ -3,6 +3,7 @@ package levelzombies.myth;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.myth.Potential.Option;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -45,16 +46,16 @@ public final class PersephoneStaff extends MythTool {
     }
 
     static double radius(ItemStack stack) {
-        return Math.min(8, 4 + MythGear.level(stack) / 5);
+        return Math.min(8, 4 + MythGear.level(stack) / 5) + StarForce.stars(stack) / 5 + Potential.sum(stack, Option.RANGE);
     }
 
     static int kinds(ItemStack stack) {
-        return Math.min(FLOWERS.size(), 3 + MythGear.level(stack) / 2);
+        return Math.min(FLOWERS.size(), 3 + power(stack) / 2);
     }
 
     /** 꽃밭의 기운이 남는 초 */
     static int lasting(ItemStack stack) {
-        return 10 + 2 * MythGear.level(stack);
+        return (int) ((10 + 2 * power(stack)) * Potential.more(stack, Option.LASTING));
     }
 
     @Override

@@ -1,5 +1,6 @@
 package levelzombies.myth;
 
+import levelzombies.myth.Potential.Option;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +20,17 @@ abstract class MythTool extends MythGear.Base {
 
     /** 지금 레벨에서 다시 쓸 때까지의 초 */
     int cooldown(ItemStack stack) {
-        return seconds();
+        return (int) Math.ceil(seconds() * (1 - 0.02 * StarForce.stars(stack)) * shorter(stack));
+    }
+
+    /** 잠재능력으로 줄어드는 쿨타임의 배율 */
+    static double shorter(ItemStack stack) {
+        return Math.max(0.5, 1 - Potential.sum(stack, Option.COOLDOWN) / 100.0);
+    }
+
+    /** 하는 일의 크기를 정하는 값. 별 하나가 한 레벨과 같다. */
+    static int power(ItemStack stack) {
+        return MythGear.level(stack) + StarForce.stars(stack);
     }
 
     /** 할 일이 없었으면 false. 그때는 다시 바로 쓸 수 있다. */
@@ -49,9 +60,10 @@ abstract class MythTool extends MythGear.Base {
 
     final void run(Player player, ItemStack stack) {
         if (!work(player, stack)) return;
-        int ticks = player.isCreative() ? 20 : cooldown(stack) * 20;
+        boolean free = player.getRandom().nextInt(100) < Potential.sum(stack, Option.FREE);
+        int ticks = player.isCreative() || free ? 20 : cooldown(stack) * 20;
         MythGear.edit(stack).putLong(READY, player.level.getGameTime() + ticks);
         player.getCooldowns().addCooldown(this, ticks);
-        MythGear.addExperience(player, stack, seconds());
+        MythGear.addExperience(player, stack, seconds() * Potential.more(stack, Option.STUDY));
     }
 }

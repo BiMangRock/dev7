@@ -6,6 +6,7 @@ import levelzombies.net.Stage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -97,10 +98,18 @@ public interface MythGear {
         int level = level(stack);
         lines.add(level == MAX_LEVEL ? new TranslatableComponent("levelzombies.myth.max_level", level).withStyle(ChatFormatting.GOLD)
                 : new TranslatableComponent("levelzombies.myth.level", level, (int) (100 * experience(stack) / gear.experienceToNext(level))).withStyle(ChatFormatting.GOLD));
+        int stars = StarForce.stars(stack);
+        if (stars > 0) lines.add(new TextComponent("★".repeat(stars)).withStyle(ChatFormatting.YELLOW));
         for (int unlock : gear.unlocks()) {
             Component text = new TranslatableComponent(stack.getDescriptionId() + ".at" + unlock);
             lines.add(level >= unlock ? new TranslatableComponent("levelzombies.myth.open", text).withStyle(ChatFormatting.GRAY)
                     : new TranslatableComponent("levelzombies.myth.locked", unlock, text).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        Potential.Tier tier = Potential.tier(stack);
+        if (tier == null) return;
+        lines.add(new TranslatableComponent("levelzombies.myth.potential", tier.title()).withStyle(style -> style.withColor(tier.color)));
+        for (Potential.Line line : Potential.lines(stack)) {
+            lines.add(new TextComponent(" ").append(line.text()).withStyle(style -> style.withColor(line.tier().color)));
         }
     }
 
