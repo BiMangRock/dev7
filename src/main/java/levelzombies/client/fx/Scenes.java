@@ -26,18 +26,18 @@ import static levelzombies.client.fx.Effect.sheet;
  * 발동하는 장면은 발동한 순간이 0초다.
  */
 final class Scenes {
-    private static final double CIRCLE = Math.PI * 2;
+    static final double CIRCLE = Math.PI * 2;
     /** 갈라진 땅과 그을린 자국이 남는 시간 */
-    private static final double MARK = 5;
+    static final double MARK = 5;
 
-    private final SceneView view;
-    private final Show show;
-    private final Entity source;
-    private final Entity target;
+    final SceneView view;
+    final Show show;
+    final Entity source;
+    final Entity target;
     /** 준비 시간 */
-    private final double end;
+    final double end;
     private final double scale;
-    private final List<Vec3> places;
+    final List<Vec3> places;
 
     private Scenes(Show show) {
         this.show = show;
@@ -49,10 +49,13 @@ final class Scenes {
         places = show.places().stream().map(view::local).toList();
     }
 
-    /** 시전하던 좀비가 멈추거나 죽으면 사라지는 준비 표시인가. 번개와 매혹은 표시한 뒤에는 막을 수 없다. */
+    /** 시전하던 좀비가 멈추거나 죽으면 사라지는 준비 표시인가. 번개, 매혹, 폭발은 표시한 뒤에는 막을 수 없다. */
     private static boolean isCast(Scene scene) {
-        if (scene == Scene.GAZE) return true;
-        return scene.name().endsWith("_READY") && scene != Scene.ZEUS_READY && scene != Scene.CHARM_READY;
+        return switch (scene) {
+            case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
+            case GAZE, PULL, TOTEM, COILED -> true;
+            default -> scene.name().endsWith("_READY");
+        };
     }
 
     /** 땅의 한 자리가 아니라 몹에게서 벌어지는 장면만 몸 크기를 따른다. */
@@ -66,20 +69,20 @@ final class Scenes {
         return scenes.view;
     }
 
-    private void add(Effect... effects) {
+    void add(Effect... effects) {
         view.add(effects);
     }
 
     /** 블록 수를 장면의 길이로 */
-    private double blocks(double count) {
+    double blocks(double count) {
         return count * 16 / scale;
     }
 
-    private Vec3 place(int index) {
+    Vec3 place(int index) {
         return index < places.size() ? places.get(index) : Vec3.ZERO;
     }
 
-    private Effect.Place targetPlace(double height) {
+    Effect.Place targetPlace(double height) {
         if (target != null) return view.on(target, height);
         Vec3 place = place(0).add(0, 32 * height, 0);
         return time -> place;
@@ -89,7 +92,6 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
-            default -> new MythScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", end);
@@ -235,6 +237,7 @@ final class Scenes {
             case ZEUS_HIT -> add(sheet("bolt").at(0, 32, 0).size(13).standing().time(0, 0.2),
                     parts("spark_yellow", 6).at(0, 18, 0).jitter(40, 30, 40).size(7).life(0.4).burst(0));
             case ZEUS_READY -> {
+                Acts.pose(id, "call", end);
                 add(decal("circle_zeus").size(blocks(show.number() * 2)).time(0, end + 0.3).spin(90));
                 target("yellow", Vec3.ZERO, end, 26);
             }
@@ -259,17 +262,22 @@ final class Scenes {
                         parts("spark_purple", 60).at(0, 30, 0).spread(22, 6, 8).speed(0, -14, 0).size(8).life(1).time(0, 4));
             }
             case APOLLO_READY -> {
+                Acts.pose(id, "aim", end);
                 Effect.Place goal = beyond(targetPlace(0.6));
                 add(lane("aim_yellow", time -> new Vec3(0, 0, -8), goal, 2).time(0, end).speed(1), ray("aim_yellow", eye(), goal, 1.5).time(0, end).speed(1),
                         parts("sun_flame", 16).path((index, age) -> new Vec3(Math.sin(index * 2.4) * 30 * (1 - age), 30 + Math.cos(index * 2.4) * 30 * (1 - age), -8))
                                 .size(7).life(0.5).time(0.2, end + 0.5));
             }
-            case APOLLO_LOCKED -> add(lane("aim_yellow", new Vec3(0, 0, -8), place(0), 9).time(0, end).grow(0.01).speed(3),
-                    ray("aim_yellow", eye(), time -> place(0), 5).time(0, end).speed(3));
+            case APOLLO_LOCKED -> {
+                Acts.pose(id, "aim", end);
+                add(lane("aim_yellow", new Vec3(0, 0, -8), place(0), 9).time(0, end).grow(0.01).speed(3),
+                        ray("aim_yellow", eye(), time -> place(0), 5).time(0, end).speed(3));
+            }
             case APOLLO -> apollo();
             case TITAN -> titan();
             case AION -> aion();
             case CHARM_READY -> {
+                Acts.pose(id, "call", end);
                 double size = blocks(show.number() * 2);
                 add(decal("circle_charm").size(size).time(0, end + 0.9).spin(16),
                         decal("circle_charm").size(size).time(0, end + 0.1).spin(-40).alpha(0.7).scale(new double[]{0.1, 0.05}, new double[]{end, 1}));
@@ -279,21 +287,28 @@ final class Scenes {
             case LEVEL_UP -> levelUp();
             case PROMOTE -> promote((int) show.number());
             case EVOLVE -> evolve();
+
+            // 신화 무기, 생활 도구, 신들의 모루
+            case MYTH_LEVEL_UP, CHAIN, DASH, JUDGE, JUDGE_BOLT, SOUL_TAKEN, SOUL_SHOT, SOUL_BURST, GATE, REVENANT,
+                 REVENANT_LEAVE, ENDURE, BLOCKED, GAZE, GARDEN, SHIELD_IMMUNE, PIPES, CALLED, BLOOM, RIPEN, WINE,
+                 WINE_FRIEND, ANVIL_CRAFT, ANVIL_STAR, ANVIL_CUBE, ANVIL_REPAIR
+                    -> new MythScenes(view, show, source, target).fill();
+            default -> new CommonScenes(this).fill();
         }
     }
 
     // ---- 여럿이 함께 쓰는 것 ----
 
-    private Effect warning(String sprite, double height) {
+    Effect.Sheet warning(String sprite, double height) {
         return sheet(sprite).at(0, height + 8, 0).size(13).time(0.05, end).loop(8);
     }
 
-    private static Effect impact(double height, double size, double from) {
+    static Effect impact(double height, double size, double from) {
         return sheet("impact").at(0, height, 0).size(size).time(from, from + 0.28);
     }
 
     /** 바깥 괄호가 줄어들다가 hit초에 안쪽 표적과 겹친다. */
-    private void target(String color, Vec3 place, double hit, double size) {
+    void target(String color, Vec3 place, double hit, double size) {
         add(decal("target_" + color).at(place).size(size).time(0, hit + 0.12).pulse(0.03),
                 decal("bracket_" + color).at(place).size(size * 1.12).time(0, hit + 0.12).scale(new double[]{0, 2.6}, new double[]{hit, 1}));
     }
@@ -304,16 +319,16 @@ final class Scenes {
                 parts("spark_yellow", 16).at(0, 6, 0).jitter(70, 50, 70).size(10).life(0.5).burst(0));
     }
 
-    private static Effect blood(Vec3 place, double from) {
+    static Effect blood(Vec3 place, double from) {
         return parts("blood_drop", 16).at(place).jitter(36, 24, 30).speed(0, 26, 0).gravity(150).size(7).life(0.7).burst(from);
     }
 
     /** 바깥에서 돌며 모여드는 길 */
-    private static Effect.Path gather(double radius, double bottom, double height, double turn) {
+    static Effect.Path gather(double radius, double bottom, double height, double turn) {
         return (index, age) -> around(index * 2.4 + age * turn, radius * (1 - age), bottom + age * height);
     }
 
-    private static Vec3 around(double angle, double radius, double height) {
+    static Vec3 around(double angle, double radius, double height) {
         return new Vec3(Math.sin(angle) * radius, height, Math.cos(angle) * radius);
     }
 

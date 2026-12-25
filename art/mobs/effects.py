@@ -402,6 +402,58 @@ def boss(name,M,D,icon,seed):
         f=q if ox==0 else q.transpose(0); p.im.paste(f,(ox+2,5),f); 
     add(name,[p],'화면')
 boss('boss_necro',ramp('2a2433 5a4f66 9d967f d2cdb8 f4f1e4'),ramp('0b0712 1b1028'),'hades',1); boss('boss_medusa',ramp('3a2408 94601a dc9c2a ffd866 fff6c4'),ramp('08120a 12231a'),'medusa',2)
+# 기본, 중급, 상급 능력과 장비 마법부여
+FI=ramp('4a1204 a8330a ff7a1a ffc64a fff6c8'); WH=ramp('5a6b7a 8fa3b4 c4d4e0 e8f2f8 ffffff'); IC=ramp('1c3f6e 3f86c4 7cc8f4 c4ecff ffffff')
+FLAME=["....k.....","....kk....","..k.kkk...","..kkkkk.k.",".kkkkkkkk.",".kkk.kkkk.","kkk...kkkk","kkk.k..kkk",".kkkkkkkk.","..kkkkkk.."]; SPIRAL=["..kkkkk...",".k.....k..","k..kkk..k.","k.k...k..k","k.k.k.k..k","k.k.kk...k","k..k....k.",".k..kkkk..","..k.......","...kkkkk.."]; HAND=["....k.....",".k..k..k..",".k..k..k.k",".k..k..k.k",".kkkkkkk.k",".kkkkkkkkk","kkkkkkkkk.","kkkkkkkk..",".kkkkkk...","..kkkk...."]
+circle('circle_blast',FI,64,FLAME,(8,3),seed=61); circle('circle_pull',PU,128,SPIRAL,(7,2),32,62); circle('circle_summon',PO,48,HAND,None,12,63); circle('circle_totem',GO,96,PLUS,(8,3),24,64)
+ring('ring_fire',FI); ring('ring_blue',BLU); ring('ring_white',WH); splat('frost_floor',ramp('3f86c4 7cc8f4 e4f8ff'),48,13,12)
+for n,C in(('blue',IC),('white',WH)): spr('spark_'+n,[st3,st2,star,st2,st3],C)
+spr('snow',[["....4....",".4..3..4.","..4.3.4..","...434...","433343334","...434...","..4.3.4..",".4..3..4.","....4...."],[".........","...4.4...","....3....",".4..3..4.","..33433..",".4..3..4.","....3....","...4.4...","........."]],IC)
+spr('ice_shard',[["...44...","...43...","..4433..","..4332..","..4332..",".443322.",".433322.",".433221.",".433221.","..3321..","..3221..","...21..."]],IC)
+spr('thorn',[["...4....","...43...","...43...","..4432..","..4332..","..4332..",".443322.",".433322.",".433221.","44332211","43322211","33222111"]],ramp('1f1408 4a3116 7d5626 b88a48 ecd09a'))
+def gust():
+    fs=[]
+    for i in range(5):
+        p=P(24,12)
+        for q,(y0,l,o) in enumerate(((3,17,0),(6,21,3),(9,14,5))):
+            for x in range(l):
+                k=x/l
+                if k<i*.24-.25 or k>i*.3+.3: continue
+                y=y0+math.sin(k*4+q)*1.2-(3*(k-.8)*4 if k>.8 and q!=1 else 0); p.set(o+x,y,WH[4 if q==1 else 3],235); p.set(o+x,y+1,WH[1],120)
+        fs.append(p)
+    add('gust',fs,'입자')
+gust()
+def orb():
+    fs=[]
+    for i in range(4):
+        p=P(16,16)
+        def f(x,y,d,a):
+            w=6.6+math.sin(a*3+i*math.pi/2)*.9
+            if d<w: p.set(x,y,PIE[4 if d<2.4 else 3 if d<3.8 else 2 if d<5.4 else 1],255 if d<5.4 else 200)
+            elif d<7.8 and (int(a*4)+i)%4==0: p.set(x,y,PIE[3],170)
+        polar(p,f); fs.append(p)
+    add('orb',fs,'입자')
+orb()
+def fear():
+    """어둠 속에서 뜨이는 눈"""
+    fs=[]
+    for i,o in enumerate((.12,.5,1,1,.6)):
+        p=P(32,20)
+        def f(x,y,d,a):
+            dx,dy=(x-15.5)/15.5,(y-9.5)/(9.5*o); e=abs(dy)+dx*dx
+            if e<1: 
+                c=RD[1]
+                q=math.hypot((x-15.5),(y-9.5)*.9)
+                if q<6.4: c=RD[2 if q>4.6 else 3]
+                if abs(x-15.5)<1.6 and abs(y-9.5)<7*o: c=(8,4,10)
+                p.set(x,y,c)
+            elif e<1.35: p.set(x,y,(14,6,16),235)
+        polar(p,f); fs.append(p)
+    add('fear_eye',fs,'판')
+fear()
+sk=[".33333..","3444443.","4004004.","4004004.",".44044..",".34343..",".3.3.3..","........"]; spr('hex_skull',[["........"]+sk[:7],sk],ramp('150b26 371c5e 8a5bd0 c49cf4 f4ecff'))
+spr('arrow_down',[us[0][::-1],(["........"]+us[0][:7])[::-1]],PU); spr('smoke_dark',[["."*8]]*0 or [["..222...",".23322..","2332222.","2322221.","2222211.",".222211.","..1111..","........"],["........","..222...",".22221..",".22211..","..2111..","...11...","........","........"]],ramp('15131a 2b2830 45414d 625d6b 8a8492'))
+spr('guard',[["2222222222","2443443342","2433333332","2433443332","2434444332","2333443322",".23333332.",".23333322.","..233322..","...2222..."]],BLU)
 json.dump(FX,open(f'{OUT}/effects.json','w'),separators=(',',':'),ensure_ascii=False); print(len(FX),'textures',os.path.getsize(f'{OUT}/effects.json'))
 # 전체 그림 한 장
 S=3;W=1980;x=y=10;row=0;sh=Image.new('RGB',(W,2600),'#2a2b30')

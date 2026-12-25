@@ -1,8 +1,11 @@
 package levelzombies.ability;
 
+import java.util.List;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.AbstractGolem;
@@ -53,10 +56,15 @@ public final class AbilityEvents {
         ZombieData own = ZombieData.ready(zombie);
         // [철벽 대형]과 겹치지 않고 높은 쪽만
         float[] best = {own == null ? 0 : 0.05F * own.formation};
+        Zombie[] guardian = {null};
         Nearby.zombies(zombie, MAX_GUARD_RANGE, (other, data) -> {
             int lv = data.level(MidAbilities.GUARDIAN);
-            if (lv > 0 && other.distanceToSqr(zombie) <= (3 + lv) * (3 + lv)) best[0] = Math.max(best[0], 0.05F + 0.05F * lv);
+            if (lv > 0 && other.distanceToSqr(zombie) <= (3 + lv) * (3 + lv) && 0.05F + 0.05F * lv > best[0]) {
+                best[0] = 0.05F + 0.05F * lv;
+                guardian[0] = other;
+            }
         });
+        if (guardian[0] != null) Stage.show(Scene.GUARDED, zombie, guardian[0], 0, 0, List.of());
         return best[0];
     }
 
@@ -118,7 +126,9 @@ public final class AbilityEvents {
         ZombieData data = ZombieData.ready(event.getEntity());
         if (data == null) return;
         boolean safe = event.getEntity().level.getGameTime() < data.safeFallUntil || data.level(HighAbilities.FLYING) > 0;
-        if (safe) event.setCanceled(true);
+        if (!safe) return;
+        event.setCanceled(true);
+        if (event.getDistance() > 1.5F) Stage.show(Scene.LANDED, event.getEntity());
     }
 
     /** 철골렘이 [투명한], [은신] 좀비를 늦게 알아챈다. */
