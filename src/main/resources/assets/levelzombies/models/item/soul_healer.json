@@ -1,0 +1,19 @@
+{
+  "parent": "forge:item/default",
+  "loader": "forge:separate-perspective",
+  "gui_light": "front",
+  "base": {
+    "parent": "levelzombies:item/held_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "levelzombies:item/soul_healer_icon"
+    },
+    "ground": {
+      "parent": "levelzombies:item/soul_healer_icon"
+    },
+    "fixed": {
+      "parent": "levelzombies:item/soul_healer_icon"
+    }
+  }
+}

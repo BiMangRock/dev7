@@ -64,6 +64,7 @@ public final class EffectScreen {
         ticks++;
         States.onTick();
         MythGlow.onTick();
+        RelicLight.onTick();
         SCENES.removeIf(scene -> scene.isOver(ticks / 20.0));
     }
 
@@ -95,6 +96,7 @@ public final class EffectScreen {
         SCENES.clear();
         States.clear();
         MythGlow.clear();
+        RelicLight.clear();
         MythView.clear();
         Acts.clear();
     }

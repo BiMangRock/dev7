@@ -4,12 +4,14 @@ import levelzombies.client.myth.Held;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.MythItems;
 import levelzombies.myth.MythWeapon;
+import levelzombies.relic.Soul;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -30,7 +32,7 @@ final class MythGlow {
     private static final double CLOSE = 0.35;
 
     /** stage는 0, 10, 20, 25레벨 중 지금 모습. close는 1인칭으로 보는 내 것 */
-    private record Key(int player, String item, int stage, boolean close) {
+    private record Key(int player, String item, int stage, @Nullable Soul soul, boolean close) {
     }
 
     private static final Map<Key, SceneView> SHOWN = new HashMap<>();
@@ -59,7 +61,7 @@ final class MythGlow {
                 if (!MythGear.is(stack)) continue;
                 int level = MythGear.level(stack);
                 int stage = level >= 25 ? 25 : level >= 20 ? 20 : level >= 10 ? 10 : 0;
-                wanted.add(new Key(player.getId(), stack.getItem().getRegistryName().getPath(), stage, firstPerson && player == viewer));
+                wanted.add(new Key(player.getId(), stack.getItem().getRegistryName().getPath(), stage, Soul.in(stack), firstPerson && player == viewer));
                 if (stage == 25 && stack.getItem() instanceof MythWeapon) footprint(player, stack);
             }
         }
@@ -93,6 +95,7 @@ final class MythGlow {
         SceneView view = new SceneView(new Spot(player.position(), 0, key.close ? CLOSE : 1), player.position(), key.player, false, EffectScreen.now()).follow(key.player).forever();
         // 몸 둘레의 것은 1인칭에서 눈앞을 가리므로 뺀다.
         boolean strong = key.stage >= 20, body = !key.close;
+        if (key.soul != null) twinkle(view, player, key.soul.spark, 3, 7, 4);
         switch (key.item) {
             case "zeus_sword" -> {
                 twinkle(view, player, "spark_yellow", key.stage < 10 ? 2 : 4, 6, 2);

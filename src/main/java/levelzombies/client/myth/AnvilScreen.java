@@ -119,7 +119,7 @@ public final class AnvilScreen extends Screen {
     // ---- 가방에서 고르기 ----
 
     private boolean fits(ItemStack stack) {
-        return tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.is(stack);
+        return tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.isForged(stack);
     }
 
     private ItemStack gear() {

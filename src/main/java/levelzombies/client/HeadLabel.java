@@ -48,7 +48,8 @@ public final class HeadLabel {
     @SubscribeEvent
     public static void onRender(RenderLivingEvent.Post<?, ?> event) {
         LivingEntity entity = event.getEntity();
-        if (!(entity instanceof Zombie)) return;
+        // 번호가 음수인 것은 부하의 모습을 대신 그리는 몹이다.
+        if (!(entity instanceof Zombie) || entity.getId() < 0) return;
         ZombieSync info = ClientZombies.get(entity);
         Minecraft game = Minecraft.getInstance();
         if (info == null || !entity.isAlive() || !Minecraft.renderNames() || entity.isInvisibleTo(game.player)
@@ -60,7 +61,7 @@ public final class HeadLabel {
         pose.mulPose(game.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
 
-        drawBar(pose.last().pose(), entity, info);
+        drawBar(pose.last().pose(), entity, info.barrier() / (entity.getMaxHealth() * info.healthScale()), 0xFF5C0F1C, 0xFFC92A35, 0xFFFF7A6A);
         MultiBufferSource buffers = event.getMultiBufferSource();
         drawTitle(pose, buffers, entity, info);
         int stars = drawStars(pose.last().pose(), buffers, info);
@@ -129,9 +130,8 @@ public final class HeadLabel {
     }
 
     /** 체력 뒤에 방어막을 잇는다. 둘을 더한 것이 최대 체력을 넘으면 그 길이가 막대를 채운다. */
-    private static void drawBar(Matrix4f matrix, LivingEntity entity, ZombieSync info) {
+    public static void drawBar(Matrix4f matrix, LivingEntity entity, float shield, int dark, int middle, int bright) {
         float health = Math.max(0, entity.getHealth() / entity.getMaxHealth());
-        float shield = info.barrier() / (entity.getMaxHealth() * info.healthScale());
         Gauge gauge = Gauge.of(entity.getId(), health);
         float whole = Math.max(1, health + shield);
         float left = -BAR_WIDTH / 2F, right = left + BAR_WIDTH, top = BAR_TOP, bottom = top + BAR_HEIGHT;
@@ -150,7 +150,7 @@ public final class HeadLabel {
         quad(buffer, matrix, left - 1, top - 1, right + 1, top, -0.05F, 0xFF8B8896);
         quad(buffer, matrix, left, top, right, bottom, -0.05F, 0xFF3A3448);
         quad(buffer, matrix, left, top, left + BAR_WIDTH * (float) gauge.trail() / whole, bottom, -0.1F, 0xFFFFF0D0);
-        fill(buffer, matrix, left, filled, 0xFF5C0F1C, 0xFFC92A35, 0xFFFF7A6A);
+        fill(buffer, matrix, left, filled, dark, middle, bright);
         if (shield > 0) {
             fill(buffer, matrix, filled, filled + BAR_WIDTH * shield / whole, 0xFF2659A8, 0xFF4A9CF0, 0xFFC8ECFF);
             quad(buffer, matrix, filled, top, filled + 1, bottom, -0.25F, 0xFFF0FAFF);

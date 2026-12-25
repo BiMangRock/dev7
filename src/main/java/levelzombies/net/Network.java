@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -76,6 +76,15 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> message.run(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(20, RelicAction.class, RelicAction::write, RelicAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public static void act(RelicAction action) {
+        CHANNEL.sendToServer(action);
     }
 
     public static void act(MythAction action) {

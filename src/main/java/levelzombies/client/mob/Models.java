@@ -45,12 +45,17 @@ public final class Models {
 
     /** 지금 자세 그대로, 빛나는 부분까지 그린다. pose는 Y가 위이고 앞이 -Z인 좌표여야 한다. */
     public static void render(String name, PoseStack pose, MultiBufferSource buffers, int light) {
+        render(name, name, pose, buffers, light);
+    }
+
+    /** 색만 다른 그림이 여럿인 모델. skin은 입힐 그림의 이름 */
+    public static void render(String name, String skin, PoseStack pose, MultiBufferSource buffers, int light) {
         BoneModel model = get(name);
         pose.pushPose();
         pose.scale(-1, -1, 1);
         pose.translate(0, -1.5, 0);
-        model.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-        model.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        model.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(skin))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        model.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(skin + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         pose.popPose();
     }
 }
