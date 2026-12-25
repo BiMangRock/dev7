@@ -618,6 +618,125 @@ public final class ModSounds {
     /** 지휘를 받아 힘이 솟음 */
     public static final SoundEvent RALLIED = add("rallied");
 
+    // ---- 여명 교단 ----
+
+    /** 제단이 내려앉음 */
+    public static final SoundEvent DAWN_ALTAR = add("dawn_altar");
+    /** 신이 하늘로 올라감 */
+    public static final SoundEvent DAWN_ASCEND = add("dawn_ascend");
+    /** 대성당의 종이 울림 */
+    public static final SoundEvent DAWN_BELL = add("dawn_bell");
+    /** 눈부신 빛이 번짐 */
+    public static final SoundEvent DAWN_BLIND = add("dawn_blind");
+    /** 죄악의 낙인이 찍힘 */
+    public static final SoundEvent DAWN_BRAND = add("dawn_brand");
+    /** 촛불이 상처를 어루만짐 */
+    public static final SoundEvent DAWN_CANDLE = add("dawn_candle");
+    /** 성가대가 노래함 */
+    public static final SoundEvent DAWN_CHOIR = add("dawn_choir");
+    /** 고해가 씻겨 내려감 */
+    public static final SoundEvent DAWN_CONFESS = add("dawn_confess");
+    /** 교주가 하늘에서 내려옴 */
+    public static final SoundEvent DAWN_DESCEND = add("dawn_descend");
+    /** 심판경이 솟아남 */
+    public static final SoundEvent DAWN_ECHO_MIRROR = add("dawn_echo_mirror");
+    /** 죄의 메아리가 돌아옴 */
+    public static final SoundEvent DAWN_ECHO_RETURN = add("dawn_echo_return");
+    /** 신도의 영혼이 올라감 */
+    public static final SoundEvent DAWN_FOLLOWER_ASCEND = add("dawn_follower_ascend");
+    /** 신도를 밀쳐냄 */
+    public static final SoundEvent DAWN_FOLLOWER_PUSH = add("dawn_follower_push");
+    /** 천지개벽 */
+    public static final SoundEvent DAWN_GENESIS = add("dawn_genesis");
+    /** 하늘에 빛이 모임 */
+    public static final SoundEvent DAWN_GENESIS_CHARGE = add("dawn_genesis_charge");
+    /** 빛의 유리가 내리꽂힘 */
+    public static final SoundEvent DAWN_GLASS_FALL = add("dawn_glass_fall");
+    /** 바닥이 색유리로 물듦 */
+    public static final SoundEvent DAWN_GLASS_FLOOR = add("dawn_glass_floor");
+    /** 종지기가 종을 흔듦 */
+    public static final SoundEvent DAWN_HANDBELL = add("dawn_handbell");
+    /** 백자에 금이 감 */
+    public static final SoundEvent DAWN_HURT = add("dawn_hurt");
+    /** 신이 낮게 울림 */
+    public static final SoundEvent DAWN_IDLE = add("dawn_idle");
+    /** 심판의 문양이 새겨짐 */
+    public static final SoundEvent DAWN_JUDGE = add("dawn_judge");
+    /** 빛의 방패가 막아섬 */
+    public static final SoundEvent DAWN_KNIGHT = add("dawn_knight");
+    /** 빛의 길이 타오름 */
+    public static final SoundEvent DAWN_LANE = add("dawn_lane");
+    /** 순교자가 빛으로 흩어짐 */
+    public static final SoundEvent DAWN_MARTYR = add("dawn_martyr");
+    /** 가면이 갈라짐 */
+    public static final SoundEvent DAWN_MASK_CRACK = add("dawn_mask_crack");
+    /** 거울이 깨짐 */
+    public static final SoundEvent DAWN_MIRROR_BREAK = add("dawn_mirror_break");
+    /** 거울들이 떠오름 */
+    public static final SoundEvent DAWN_MIRRORS = add("dawn_mirrors");
+    /** 따라오는 빛이 날아옴 */
+    public static final SoundEvent DAWN_ORB = add("dawn_orb");
+    /** 빛이 몸에 닿음 */
+    public static final SoundEvent DAWN_ORB_HIT = add("dawn_orb_hit");
+    /** 광선을 되받아침 */
+    public static final SoundEvent DAWN_PARRY = add("dawn_parry");
+    /** 심판의 벼락이 떨어짐 */
+    public static final SoundEvent DAWN_PILLAR = add("dawn_pillar");
+    /** 햇빛이 내리꽂힘 */
+    public static final SoundEvent DAWN_PRISM_BEAM = add("dawn_prism_beam");
+    /** 프리즘 기둥이 솟음 */
+    public static final SoundEvent DAWN_PRISM_RISE = add("dawn_prism_rise");
+    /** 프리즘이 돌아감 */
+    public static final SoundEvent DAWN_PRISM_TURN = add("dawn_prism_turn");
+    /** 광선이 꺾임 */
+    public static final SoundEvent DAWN_RAY = add("dawn_ray");
+    /** 영혼이 안식을 찾음 */
+    public static final SoundEvent DAWN_REST = add("dawn_rest");
+    /** 황금 천칭이 기욺 */
+    public static final SoundEvent DAWN_SCALES = add("dawn_scales");
+    /** 결백의 파편이 반짝임 */
+    public static final SoundEvent DAWN_SHARD = add("dawn_shard");
+    /** 신의 보호막이 깨짐 */
+    public static final SoundEvent DAWN_SHIELD_BREAK = add("dawn_shield_break");
+    /** 짐승의 영혼들이 다가옴 */
+    public static final SoundEvent DAWN_SOULS = add("dawn_souls");
+    /** 영혼들이 떠나감 */
+    public static final SoundEvent DAWN_SOULS_FREE = add("dawn_souls_free");
+    /** 빛의 창이 꽂힘 */
+    public static final SoundEvent DAWN_SPEAR_HIT = add("dawn_spear_hit");
+    /** 빛의 창이 날아감 */
+    public static final SoundEvent DAWN_SPEAR_THROW = add("dawn_spear_throw");
+    /** 빛의 창들이 떠오름 */
+    public static final SoundEvent DAWN_SPEARS = add("dawn_spears");
+    /** 제단에서 검을 뽑음 */
+    public static final SoundEvent DAWN_SWORD_DRAW = add("dawn_sword_draw");
+    /** 제단에 검을 꽂음 */
+    public static final SoundEvent DAWN_SWORD_PLANT = add("dawn_sword_plant");
+    /** 빛의 거신이 일어남 */
+    public static final SoundEvent DAWN_TITAN = add("dawn_titan");
+    /** 토템이 하얗게 타오름 */
+    public static final SoundEvent DAWN_TOTEM_BURN = add("dawn_totem_burn");
+    /** 토템이 식음 */
+    public static final SoundEvent DAWN_TOTEM_SAFE = add("dawn_totem_safe");
+    /** 신이 가면을 벗음 */
+    public static final SoundEvent DAWN_UNMASK = add("dawn_unmask");
+    /** 날개가 공기를 가름 */
+    public static final SoundEvent DAWN_WINGS = add("dawn_wings");
+    /** 여명의 성가가 시작됨 */
+    public static final SoundEvent DAWN_MUSIC_OPEN = add("dawn_music_open");
+    /** 계율의 성가가 흐름 */
+    public static final SoundEvent DAWN_MUSIC_LAW = add("dawn_music_law");
+    /** 가면을 벗는 성가가 흐름 */
+    public static final SoundEvent DAWN_MUSIC_UNMASK = add("dawn_music_unmask");
+    /** 정화의 성가가 흐름 */
+    public static final SoundEvent DAWN_MUSIC_PURGE = add("dawn_music_purge");
+    /** 천지개벽의 성가가 흐름 */
+    public static final SoundEvent DAWN_MUSIC_GENESIS = add("dawn_music_genesis");
+    /** 안식의 성가가 흐름 */
+    public static final SoundEvent DAWN_MUSIC_REST = add("dawn_music_rest");
+    /** 마지막 성가가 흐름 */
+    public static final SoundEvent DAWN_MUSIC_END = add("dawn_music_end");
+
     private ModSounds() {
     }
 

@@ -1,0 +1,84 @@
+package levelzombies.net;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * 여명 교단의 싸움에서 화면에 보일 일 하나.
+ *
+ * @param boss    일을 일으킨 교주. 없으면 -1
+ * @param subject 일을 당한 몸. 없으면 -1
+ * @param number  반지름이나 각도, 남은 시간. 뜻은 종류마다 다르다.
+ * @param places  벼락이 떨어질 자리처럼 가리키는 곳들
+ */
+public record Vision(Kind kind, int boss, int subject, Vec3 origin, float number, List<Vec3> places) {
+    private static final int MAX_PLACES = 64;
+
+    public enum Kind {
+        /** 교주가 하늘에서 내려온다. origin은 무대의 가운데다. */
+        OPEN,
+        HUBRIS,
+        /** number는 길의 각도(라디안) */
+        LANE,
+        TOTEM, TOTEM_SAFE, VOW,
+        /** 차례로 네 줄기씩 떨어진다. */
+        BOLTS,
+        /** 정수리에 내리꽂히는 황금 벼락 */
+        SMITE,
+        /** number는 반지름 */
+        PILLAR,
+        SOULS, SOULS_FREE, SPEARS,
+        /** number는 몇 번째 창인지 */
+        SPEAR,
+        /** places는 하얀 칸 */
+        GLASS,
+        BLIND,
+        /** places는 거울 여섯의 자리 */
+        MIRRORS, AIM, PARRY, PRISMS, PRISM_DONE, PRISM_FAIL,
+        /** number는 화살의 세기 */
+        ECHO, ECHO_AIM, GENESIS, RISE, END,
+        /** 백자에 금이 간다. */
+        CUT, PUSHED,
+        /** 예배당으로 올려 주는 빛기둥 */
+        LIFT,
+        /** 하던 스킬이 끊긴다. */
+        STOP,
+
+        // ---- 몸의 상태. number는 남은 시간(틱) ----
+        /** 몸이 무겁다. places의 x가 걸음의 빠르기다. */
+        WEIGHED, BOUND,
+        /** 죄악. number는 쌓인 수 */
+        SIN,
+        /** 대사. number는 몇 번째 대사인지 */
+        SAY
+    }
+
+    public static Vision at(Kind kind, int boss, Vec3 origin, float number) {
+        return new Vision(kind, boss, -1, origin, number, List.of());
+    }
+
+    void write(FriendlyByteBuf buffer) {
+        buffer.writeEnum(kind);
+        buffer.writeVarInt(boss + 1);
+        buffer.writeVarInt(subject + 1);
+        writePlace(buffer, origin);
+        buffer.writeFloat(number);
+        buffer.writeCollection(places.subList(0, Math.min(MAX_PLACES, places.size())), Vision::writePlace);
+    }
+
+    static Vision read(FriendlyByteBuf buffer) {
+        return new Vision(buffer.readEnum(Kind.class), buffer.readVarInt() - 1, buffer.readVarInt() - 1, readPlace(buffer), buffer.readFloat(), buffer.readList(Vision::readPlace));
+    }
+
+    private static void writePlace(FriendlyByteBuf buffer, Vec3 place) {
+        buffer.writeDouble(place.x);
+        buffer.writeDouble(place.y);
+        buffer.writeDouble(place.z);
+    }
+
+    private static Vec3 readPlace(FriendlyByteBuf buffer) {
+        return new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+    }
+}
