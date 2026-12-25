@@ -65,6 +65,27 @@ def venom():
     def g(f,x,y,w,h): return lit(PO[4]) if f=='north' and x==1 and 0<y<4 else lit(PO[1 if y==h-1 and h>3 or f=='down' else 2 if (x*3+y*5)%7 else 3])
     m.C('a','d',(-3,-3,-3),(6,5,6),g); m.C('a2','d',(-2,-4,-2),(4,7,4),g); m.C('b','d',(-1.5,2,-1.5),(3,3,3),g); m.C('c','d',(-.5,5,-.5),(1,3,1),lambda f,x,y,w,h: lit(PO[3]))
     m.anim=dict(idle=dict(length=.6,tracks={'d':{S:keys((0,1,1,1),(.3,.88,1.15,.88),(.6,1,1,1))}})); m.save(OUT)
+def thornpatch():
+    """클로리스가 지나간 자리에 남는 가시 한 무더기"""
+    global TH; old=TH; TH=ramp('1c1226 3a2438 6e4458 b88a8c f4dccc')
+    m=Model('thornpatch',64,64,seed=9); m.G('root',None,(0,0,0)); m.G('b','root',(0,0,0)); an={}
+    m.C('knot','b',(-4,-1,-4),(8,3,8),bark(m,1.8))
+    for i,(L,t) in enumerate(((30,4),(21,30),(24,26),(19,34),(23,28))):
+        a=90*i+20; r=math.radians(a); d=0 if i==0 else 4; prick(m,f't{i}','b',(-d*math.sin(r),-1,-d*math.cos(r)),(-t,a,0),L,4 if i==0 else 3)
+    m.anim=dict(grow=dict(length=.6,tracks={'b':{S:keys((0,.6,.01,.6),(.12,.8,1.3,.8),(.25,1.05,.9,1.05),(.36,1,1,1),(.6,1,1,1))}}),idle=dict(length=1,tracks={})); m.save(OUT); TH=old
+def darkwings():
+    """시든 클로리스의 날개. 가장자리가 해지고 구멍이 났다"""
+    old=sky.PK,sky.GD,sky.MT,sky.Model; sky.PK=ramp('0c0812 24162e 40284c 5e4268 846484'); sky.MT=ramp('14101c 262030 3a2c44 e02c78 ff70a8'); sky.GD=ramp('4c0828 98104c e02c78 ff70a8')
+    def make(n,*a,**k):
+        m=old[3]('darkwings',*a,**k); C=m.C
+        def cut(name,g,org,size,paint,infl=0,share=None):
+            def q(f,x,y,w,h):
+                v=paint(f,x,y,w,h); X=w-1-x if f=='south' else x
+                near=any(paint(f,x+i,y+j,w,h) is None for i in(-2,0,2) for j in(-2,0,2) if 0<=x+i<w and 0<=y+j<h)
+                return None if v is None or (near and (X*5+y*3)%11<5) or math.sin(X*.55+1)*math.sin(y*.5)>.86 else v
+            C(name,g,org,size,q,infl,share)
+        m.C=cut; return m
+    sky.Model=make; sky.wings(); sky.PK,sky.GD,sky.MT,sky.Model=old
 def fake_eyes():
     """가짜 시든 클로리스의 눈: 분홍 대신 청록으로 빛난다"""
     old={rgb('#'+a):rgb('#'+b) for a,b in zip('c0143c ff4468 ffc0c8'.split(),'1488a0 4ce8e0 d0fff8'.split())}
@@ -78,4 +99,4 @@ def fake_eyes():
                 if q[3] and q[:3] in old: im.putpixel((x,y),old[q[:3]]+(255,)); n+=1
         im.save(f'{OUT}/{f.replace("chloris3","chloris3_fake")}.png')
     assert n,'눈 색을 찾지 못함'; print('fake eyes',n)
-if __name__=='__main__': thorn(); briar(); rootcage(); darkflower(); venom(); fake_eyes()
+if __name__=='__main__': thorn(); briar(); rootcage(); darkflower(); venom(); thornpatch(); darkwings(); fake_eyes()

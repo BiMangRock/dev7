@@ -18,6 +18,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
@@ -175,6 +176,8 @@ public class ChlorisTests {
     @GameTest(template = FLOOR, batch = "levelzombies_chloris_plants", timeoutTicks = 200)
     public static void poisonMelonAndSun(GameTestHelper helper) {
         Chloris chloris = chloris(helper);
+        // 시험 세계의 땅은 매번 달라서 꽃 숲이나 사막일 수도 있다.
+        chloris.settle(Chloris.Soil.PLAIN);
         chloris.setHealth(100);
         LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
         LivingEntity villager = dummy(helper, EntityType.VILLAGER, new BlockPos(1, 2, 5));
@@ -359,6 +362,29 @@ public class ChlorisTests {
         });
     }
 
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_face", timeoutTicks = 200)
+    public static void facesTargetWhileFighting(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        chloris.moveTo(at(helper, new BlockPos(3, 2, 3)));
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(3, 2, 6));
+        chloris.setTarget(golem);
+        helper.runAfterDelay(20, () -> {
+            golem.moveTo(at(helper, new BlockPos(3, 2, 0)));
+            chloris.start(Chloris.Action.RAISE);
+        });
+        helper.runAfterDelay(32, () -> {
+            check(Mth.degreesDifferenceAbs(chloris.yBodyRot, 180) < 25, "스킬을 쓰면서 뒤로 돌아섬 " + chloris.yBodyRot);
+            // 화면 쪽처럼 고개만 돌아간 때에도 몸이 따라온다.
+            chloris.goalSelector.removeAllGoals();
+            chloris.yBodyRot = 100;
+            chloris.yHeadRot = 180;
+        });
+        helper.runAfterDelay(38, () -> {
+            check(Mth.degreesDifferenceAbs(chloris.yBodyRot, chloris.yHeadRot) < 5, "몸이 고개를 따라감 " + chloris.yBodyRot + " " + chloris.yHeadRot);
+            helper.succeed();
+        });
+    }
+
     /** 꽃 숲에서 날아올라 있는 클로리스 */
     private static Chloris flying(GameTestHelper helper) {
         Chloris chloris = chloris(helper);
@@ -384,6 +410,7 @@ public class ChlorisTests {
             chloris.setTarget(golem);
         });
         helper.runAfterDelay(125, () -> {
+            check(chloris.getXRot() > 10, "아래의 상대를 내려다봄 " + chloris.getXRot());
             check(chloris.flowers() < 5, "한 송이씩 날림 " + chloris.flowers());
             check(golem.getHealth() < 1000, "날아가 맞음");
         });

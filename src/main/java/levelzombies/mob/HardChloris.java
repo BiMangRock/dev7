@@ -203,12 +203,14 @@ public class HardChloris extends Chloris {
         burstOfPetals(40);
         Vec3 own = places.remove(0);
         teleportTo(own.x, own.y, own.z);
+        faceTo(victim);
         burstOfPetals(40);
         for (Vec3 place : places) {
             ChlorisMirage mirage = ModMobs.CHLORIS_MIRAGE.get().create(level);
             if (mirage == null) return;
             mirage.moveTo(place.x, place.y, place.z, getYRot(), 0);
             mirage.copy(this);
+            mirage.faceTo(victim);
             level.addFreshEntity(mirage);
             mirage.burstOfPetals(40);
         }
