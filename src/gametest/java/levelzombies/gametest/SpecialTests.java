@@ -123,8 +123,11 @@ public class SpecialTests {
             near(after, before + 1, "함께 성장");
             // 무작위로 뽑힌 능력이 최대 체력 계산에 섞이지 않게 비운다.
             ZombieTests.clear(minion);
-            double health = minion.getMaxHealth();
             Ability bone = SpecialAbilities.HARD_BONE;
+            // 레벨업에서 단단한 뼈를 이미 뽑았을 수 있다.
+            ZombieData.get(zombie).setAbility(bone, 0);
+            bone.onGain(zombie, ZombieData.get(zombie), 0);
+            double health = minion.getMaxHealth();
             ZombieData.get(zombie).setAbility(bone, 5);
             bone.onGain(zombie, ZombieData.get(zombie), 5);
             near(minion.getMaxHealth(), health * 1.5, "단단한 뼈");
