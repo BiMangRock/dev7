@@ -2,8 +2,8 @@ package levelzombies.ability;
 
 import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Zombie;
 
@@ -45,7 +45,7 @@ public final class Nyx {
             changed = true;
         }
         if (first && changed) {
-            ((ServerLevel) zombie.level).sendParticles(ParticleTypes.PORTAL, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 60, 0.4, 0.8, 0.4, 0.5);
+            Stage.show(Scene.NYX, zombie);
             zombie.playSound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1, 0.7F);
         }
         return changed;

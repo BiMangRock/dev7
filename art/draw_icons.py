@@ -462,23 +462,6 @@ VENOM = Icon().poly('#7bd63a', (8, 1), (12, 8), (11, 13), (5, 13), (4, 8))
 VENOM.dots('#14301c', (6, 8), (10, 8), (6, 9), (10, 9)).dots('#f4ffd0', (7, 11), (9, 11), (7, 12), (9, 12)).dots('#d8ff9a', (7, 4), (6, 6))
 
 
-def ghost_horse():
-    """말 모형 전체를 옅은 푸른색으로 칠하고, 갈기와 꼬리는 밝게, 눈은 희게 한다."""
-    rng = random.Random(7)
-    image = Image.new('RGBA', (64, 64))
-    for x in range(64):
-        for y in range(64):
-            shade = rng.randint(-14, 14)
-            image.putpixel((x, y), (120 + shade, 215 + shade, 235 + shade, 120))
-    for x in list(range(42, 64)):
-        for y in range(36, 64):
-            red, green, blue, _ = image.getpixel((x, y))
-            image.putpixel((x, y), (min(255, red + 70), min(255, green + 25), min(255, blue + 15), 150))
-    for point in ((3, 21), (4, 21), (15, 21), (16, 21)):
-        image.putpixel(point, (255, 255, 255, 255))
-    return image
-
-
 def main():
     for old in (TEXTURES / 'ability').glob('*.png'):
         old.unlink()
@@ -487,7 +470,6 @@ def main():
     for name, made in EGGS.items():
         made.image('#14181c').save(TEXTURES / 'item' / f'{name}.png')
     VENOM.image('#14301c').save(TEXTURES / 'mob_effect/snake_venom.png')
-    ghost_horse().save(TEXTURES / 'entity/ghost_horse.png')
     if len(sys.argv) > 1:
         sheet = Image.new('RGB', (12 * 76, 10 * 76), '#34373d')
         for n, (made, outline) in enumerate([*ICONS.values(), *((egg, '#14181c') for egg in EGGS.values()), (VENOM, '#14301c')]):

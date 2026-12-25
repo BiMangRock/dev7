@@ -1,0 +1,44 @@
+package levelzombies.net;
+
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/** 서버에서 장면을 시작하는 곳. 보고 있는 플레이어 모두에게 알린다. */
+public final class Stage {
+    private Stage() {
+    }
+
+    public static void show(Scene scene, Entity source) {
+        show(scene, source, 0, 0);
+    }
+
+    public static void show(Scene scene, Entity source, double seconds, double number) {
+        show(scene, source, null, seconds, number, List.of());
+    }
+
+    /** 자리나 상대가 있으면 그쪽이 장면의 앞이 된다. */
+    public static void show(Scene scene, Entity source, @Nullable Entity target, double seconds, double number, List<Vec3> places) {
+        Vec3 toward = !places.isEmpty() ? places.get(places.size() / 2) : target != null ? target.position() : null;
+        float yaw = source instanceof LivingEntity living ? living.yBodyRot : source.getYRot();
+        if (toward != null && toward.subtract(source.position()).multiply(1, 0, 1).lengthSqr() > 0.01) yaw = yawTo(source.position(), toward);
+        send(scene, source, target, source.position(), yaw, seconds, number, places);
+    }
+
+    /** 몹이 아니라 땅의 한 자리에서 벌어지는 장면 */
+    public static void showAt(Scene scene, Entity source, Vec3 place, double seconds, double number) {
+        send(scene, source, null, place, 0, seconds, number, List.of());
+    }
+
+    private static void send(Scene scene, Entity source, @Nullable Entity target, Vec3 origin, float yaw, double seconds, double number, List<Vec3> places) {
+        if (source.level.isClientSide) return;
+        Network.show(source, new Show(scene, source.getId(), target == null ? -1 : target.getId(), origin, yaw, (float) seconds, (float) number, places));
+    }
+
+    public static float yawTo(Vec3 from, Vec3 to) {
+        return (float) Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z));
+    }
+}

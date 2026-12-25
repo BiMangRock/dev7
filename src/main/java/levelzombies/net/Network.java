@@ -7,10 +7,12 @@ import levelzombies.ability.MythicAbilities;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.PetrifyView;
 import levelzombies.client.StunView;
+import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
 import levelzombies.mob.Petrify;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "7";
+    private static final String VERSION = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -55,6 +57,14 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> Petrify.struggle(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(5, Show.class, Show::write, Show::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> EffectScreen.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    static void show(Entity source, Show show) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> source), show);
     }
 
     public static void stun(ServerPlayer player, int ticks) {
@@ -87,7 +97,7 @@ public final class Network {
         // 중첩은 레벨이 없으므로 대신 마법부여 수를 보여 준다.
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.grade(), data.level(), data.healthScale(),
-                data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(),
+                data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
                 abilities, data.night().keySet());
     }
 }

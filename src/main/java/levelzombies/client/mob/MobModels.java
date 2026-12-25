@@ -23,20 +23,20 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /** 메두사와 작은 뱀이 상태에 따라 취하는 자세 */
-final class MobModels {
+public final class MobModels {
     private MobModels() {
     }
 
-    abstract static class Animated<T extends LivingEntity> extends EntityModel<T> {
-        final BoneModel bones;
+    public abstract static class Animated<T extends LivingEntity> extends EntityModel<T> {
+        public final BoneModel bones;
         private float partial;
 
-        Animated(ResourceManager resources, String name) {
+        protected Animated(ResourceManager resources, String name) {
             super(RenderType::entityCutoutNoCull);
             bones = new BoneModel(resources, name);
         }
 
-        abstract void animate(T entity, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch);
+        protected abstract void animate(T entity, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch);
 
         @Override
         public void prepareMobModel(T entity, float walk, float walkAmount, float partial) {
@@ -61,7 +61,7 @@ final class MobModels {
         }
 
         @Override
-        void animate(Medusa medusa, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
+        protected void animate(Medusa medusa, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             Medusa.Action action = medusa.action();
             float seconds = age / 20;
             boolean stoned = action == Medusa.Action.STONED;
@@ -89,7 +89,7 @@ final class MobModels {
         }
 
         @Override
-        void animate(SmallSnake snake, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
+        protected void animate(SmallSnake snake, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             bones.play("idle", age / 20, true, 1);
             if (snake.isCoiled()) {
                 float time = (snake.tickCount - snake.coilStart + partial) / 20;
@@ -107,10 +107,10 @@ final class MobModels {
     }
 
     /** 어두운 곳에서도 빛나는 눈과 보석 */
-    static final class Glow<T extends LivingEntity, M extends Animated<T>> extends RenderLayer<T, M> {
+    public static final class Glow<T extends LivingEntity, M extends Animated<T>> extends RenderLayer<T, M> {
         private final RenderType type;
 
-        Glow(RenderLayerParent<T, M> parent, String texture) {
+        public Glow(RenderLayerParent<T, M> parent, String texture) {
             super(parent);
             type = RenderType.eyes(texture(texture));
         }
@@ -124,7 +124,7 @@ final class MobModels {
         }
     }
 
-    static ResourceLocation texture(String name) {
+    public static ResourceLocation texture(String name) {
         return LevelZombies.id("textures/entity/" + name + ".png");
     }
 

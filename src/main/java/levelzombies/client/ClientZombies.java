@@ -2,6 +2,7 @@ package levelzombies.client;
 
 import levelzombies.LevelZombies;
 import levelzombies.ability.HighAbilities;
+import levelzombies.client.look.Looks;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Push;
 import levelzombies.net.ZombieSync;
@@ -17,6 +18,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,6 +40,11 @@ public final class ClientZombies {
     @Nullable
     public static ZombieSync get(Entity entity) {
         return KNOWN.get(entity.getId());
+    }
+
+    /** 정보를 받은 좀비 모두. 아직 화면에 없는 것도 있다. */
+    public static Collection<ZombieSync> all() {
+        return KNOWN.values();
     }
 
     public static void push(Push message) {
@@ -87,11 +94,16 @@ public final class ClientZombies {
 
     @SubscribeEvent
     public static void onLeave(EntityLeaveWorldEvent event) {
-        if (event.getWorld().isClientSide) KNOWN.remove(event.getEntity().getId());
+        if (!event.getWorld().isClientSide) return;
+        KNOWN.remove(event.getEntity().getId());
+        Looks.forget(event.getEntity().getId());
+        Gauge.forget(event.getEntity().getId());
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent event) {
         KNOWN.clear();
+        Looks.clear();
+        Gauge.clear();
     }
 }

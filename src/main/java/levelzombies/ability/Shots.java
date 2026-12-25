@@ -1,11 +1,13 @@
 package levelzombies.ability;
 
 import levelzombies.LevelZombies;
+import levelzombies.data.Kind;
+import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -117,8 +119,10 @@ public final class Shots {
         if (event.getRayTraceResult().getType() == HitResult.Type.BLOCK) {
             // 박힌 채로 오래 남으면 렉이 생기므로 곧 없앤다.
             TickEndQueue.add(arrow instanceof ThrownTrident ? 100 : 40, arrow::discard);
-            shot.onEnd.accept(event.getRayTraceResult().getLocation());
-            shot.onEnd = place -> { };
+            Vec3 place = event.getRayTraceResult().getLocation();
+            showLanding(arrow, shot, place);
+            shot.onEnd.accept(place);
+            shot.onEnd = end -> { };
             return;
         }
         event.setCanceled(true);
@@ -127,10 +131,17 @@ public final class Shots {
             if (isSpared(shot, victim) || !shot.hit.add(victim.getUUID())) continue;
             strike(arrow, shot, victim);
             if (shot.pierce-- > 0) continue;
+            showLanding(arrow, shot, victim.position());
             shot.onEnd.accept(victim.position());
             arrow.discard();
             return;
         }
+    }
+
+    private static void showLanding(AbstractArrow arrow, Shot shot, Vec3 place) {
+        ZombieData data = ZombieData.ready(shot.owner);
+        if (!(arrow instanceof ThrownTrident) || data == null) return;
+        Stage.showAt(Scene.TRIDENT_LANDED, shot.owner, place, 0, data.kind() == Kind.STORM_TRIDENT ? 1 : 0);
     }
 
     /** 같은 편은 그냥 지나간다. 잔혹함으로 노린 좀비는 맞는다. */
@@ -191,11 +202,8 @@ public final class Shots {
 
     /** 보이기만 하는 번개. 불이 나지 않고 주민도 마녀로 변하지 않는다. */
     static void showLightning(LivingEntity victim) {
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(victim.level);
-        if (bolt == null) return;
-        bolt.setVisualOnly(true);
-        bolt.moveTo(victim.position());
-        victim.level.addFreshEntity(bolt);
+        Stage.showAt(Scene.BOLT, victim, victim.position(), 0, 0);
+        victim.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F, 1);
     }
 
     @SubscribeEvent

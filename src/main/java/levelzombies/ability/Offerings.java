@@ -40,11 +40,14 @@ public final class Offerings {
         return isOffering(offering) && offering.getPersistentData().getCompound(TAG).getUUID("Owner").equals(zombie.getUUID());
     }
 
-    static void summon(Zombie zombie, double health) {
+    static Vec3 findPlace(Zombie zombie) {
+        Vec3 place = Motion.randomFloor(zombie, 2, 4);
+        return place == null ? zombie.position() : place;
+    }
+
+    static void summon(Zombie zombie, Vec3 place, double health) {
         Villager villager = EntityType.VILLAGER.create(zombie.level);
         if (villager == null) return;
-        Vec3 place = Motion.randomFloor(zombie, 2, 4);
-        if (place == null) place = zombie.position();
         villager.moveTo(place.x, place.y, place.z, zombie.getYRot() + 180, 0);
         // 바보 주민은 직업을 얻지 않아서 마을의 일터를 차지하지 않는다.
         villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.NITWIT));
@@ -58,7 +61,6 @@ public final class Offerings {
         villager.getPersistentData().put(TAG, tag);
         villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, LIFE_TICKS * 2, 2));
         zombie.level.addFreshEntity(villager);
-        smoke(villager);
     }
 
     /** 자기 제물이 있으면 플레이어보다 먼저 노린다. */

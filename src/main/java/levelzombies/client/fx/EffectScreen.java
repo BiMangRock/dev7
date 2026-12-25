@@ -1,0 +1,97 @@
+package levelzombies.client.fx;
+
+import levelzombies.LevelZombies;
+import levelzombies.client.look.Acts;
+import levelzombies.net.Scene;
+import levelzombies.net.Show;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** 재생 중인 장면을 모아 두고 세계 위에 그린다. */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
+public final class EffectScreen {
+    private static final double RANGE = 64;
+    /** 한꺼번에 재생하는 장면의 수. 넘으면 오래된 것부터 지운다. */
+    private static final int MAX_SCENES = 160;
+
+    private static final List<SceneView> SCENES = new ArrayList<>();
+    private static long ticks;
+
+    private EffectScreen() {
+    }
+
+    /** 게임을 멈추면 함께 멈추는 시각(초) */
+    public static double now() {
+        return (ticks + (Minecraft.getInstance().isPaused() ? 0 : Minecraft.getInstance().getFrameTime())) / 20;
+    }
+
+    public static void receive(Show show) {
+        if (Minecraft.getInstance().level == null) return;
+        if (show.scene() == Scene.STOP) {
+            Acts.stop(show.source());
+            SCENES.removeIf(scene -> scene.cancelable && scene.source == show.source());
+            return;
+        }
+        add(Scenes.create(show));
+    }
+
+    static SceneView add(SceneView scene) {
+        if (SCENES.size() >= MAX_SCENES) SCENES.remove(0);
+        SCENES.add(scene);
+        return scene;
+    }
+
+    static void remove(SceneView scene) {
+        SCENES.remove(scene);
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft game = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || game.level == null || game.isPaused()) return;
+        ticks++;
+        States.onTick();
+        SCENES.removeIf(scene -> scene.isOver(ticks / 20.0));
+    }
+
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        Minecraft game = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() || game.level == null) return;
+        Map<BlockPos, Double> floors = Painter.newFloors();
+        Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);
+        double now = now();
+        List<SceneView> near = SCENES.stream().filter(scene -> scene.isNear(event.getCamera().getPosition(), RANGE)).toList();
+        Painter.setUp();
+        for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), true);
+        for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), false);
+        Painter.cleanUp();
+    }
+
+    @SubscribeEvent
+    public static void onUnload(WorldEvent.Unload event) {
+        if (event.getWorld().isClientSide()) clear();
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggedOutEvent event) {
+        clear();
+    }
+
+    private static void clear() {
+        SCENES.clear();
+        States.clear();
+        Acts.clear();
+    }
+}

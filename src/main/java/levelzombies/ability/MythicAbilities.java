@@ -4,8 +4,8 @@ import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.growth.TickEndQueue;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,9 +13,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -43,7 +41,7 @@ public final class MythicAbilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             ServerLevel level = (ServerLevel) zombie.level;
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY(1) + 0.5, victim.getZ(), 15, 0.1, 0.8, 0.1, 0.1);
+            Stage.showAt(Scene.ZEUS_HIT, zombie, victim.position(), 0, 0);
             if (data.countHit(victim.getUUID(), level.getGameTime()) < 5) return;
             data.resetHits(victim.getUUID());
             warn(zombie, victim, lv);
@@ -58,20 +56,13 @@ public final class MythicAbilities {
             }
             Vec3 place = victim.position();
             ModSounds.playAt(zombie.level, place, ModSounds.WARN_ZEUS, 1.5F, 1);
-            for (int delay = 0; delay < WARNING_TICKS; delay += 4) {
-                TickEndQueue.add(delay, () -> ring(zombie, place, RADIUS, 20, ParticleTypes.ELECTRIC_SPARK));
-            }
+            Stage.showAt(Scene.ZEUS_READY, zombie, place, WARNING_TICKS / 20.0, RADIUS);
             TickEndQueue.add(WARNING_TICKS, () -> strike(zombie, place, 6 + 2 * lv));
         }
 
         private void strike(Zombie zombie, Vec3 place, float damage) {
-            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(zombie.level);
-            if (bolt == null) return;
-            // 보이기만 하는 번개라 불이 나지 않고 주민도 마녀로 변하지 않는다.
-            bolt.setVisualOnly(true);
-            bolt.moveTo(place);
-            zombie.level.addFreshEntity(bolt);
             ModSounds.playAt(zombie.level, place, ModSounds.ZEUS, 2, 1);
+            Stage.showAt(Scene.ZEUS, zombie, place, 0, 0);
             for (LivingEntity victim : Nearby.foes(zombie, place, RADIUS)) Sides.strike(zombie, victim, damage);
         }
     });
@@ -97,7 +88,7 @@ public final class MythicAbilities {
             boolean wet = center.isInWater() || zombie.level.isRainingAt(center.blockPosition());
             double range = (2.5 + 0.5 * lv) * (wet ? 1.5 : 1);
             Vec3 place = center.position();
-            for (double radius = 1; radius <= range; radius += 1) ring(zombie, place, radius, 24, ParticleTypes.SPLASH);
+            Stage.showAt(Scene.WAVE, zombie, place, 0, range);
             ModSounds.playAt(zombie.level, place, ModSounds.POSEIDON, 1.5F, 1);
             for (LivingEntity victim : Nearby.foes(zombie, place, range)) {
                 Sides.strike(zombie, victim, (1 + lv) * (wet ? 1.5F : 1));
@@ -114,6 +105,7 @@ public final class MythicAbilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             boolean cracking = false;
+            Stage.show(Scene.MIDAS, victim);
             for (EquipmentSlot slot : ARMOR) {
                 ItemStack stack = victim.getItemBySlot(slot);
                 if (stack.isEmpty() || !stack.isDamageableItem()) continue;
@@ -139,9 +131,9 @@ public final class MythicAbilities {
                     && data.useCooldown(this, now, ACTIVE_TICKS + (11 - lv) * 20)) {
                 data.slowTimeUntil = now + ACTIVE_TICKS;
                 zombie.playSound(ModSounds.CHRONOS, 1.5F, 1);
+                Stage.show(Scene.CLOCK, zombie, ACTIVE_TICKS / 20.0, range);
             }
             if (now >= data.slowTimeUntil) return;
-            clock(zombie, range, now);
             int strength = (int) at(lv, 0, 0, 1, 1, 2);
             for (LivingEntity victim : Nearby.foes(zombie, zombie.position(), range)) {
                 slow(victim, MobEffects.MOVEMENT_SLOWDOWN, strength);
@@ -153,18 +145,6 @@ public final class MythicAbilities {
 
         private void slow(LivingEntity victim, MobEffect effect, int strength) {
             victim.addEffect(new MobEffectInstance(effect, EFFECT_TICKS, strength, true, false, true));
-        }
-
-        /** 시간이 갈수록 도는 바늘과 열두 눈금 */
-        private void clock(Zombie zombie, double range, long now) {
-            ServerLevel level = (ServerLevel) zombie.level;
-            ring(zombie, zombie.position(), range, 36, ParticleTypes.ENCHANT);
-            ring(zombie, zombie.position(), range, 12, ParticleTypes.END_ROD);
-            double angle = now / 10 * Math.PI / 6;
-            for (double at = 0.5; at < range; at += 0.5) {
-                level.sendParticles(ParticleTypes.END_ROD, zombie.getX() + Math.cos(angle) * at, zombie.getY() + 0.1,
-                        zombie.getZ() + Math.sin(angle) * at, 1, 0, 0, 0, 0);
-            }
         }
     });
 
@@ -203,6 +183,7 @@ public final class MythicAbilities {
             data.resetAion();
             Growth.levelUp(zombie, data);
             zombie.playSound(ModSounds.AION, 1, 1);
+            Stage.show(Scene.AION, zombie);
         }
     });
 
@@ -215,7 +196,9 @@ public final class MythicAbilities {
         /** 맞아서 밀려나면 조준이 풀린다. */
         @Override
         public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
-            if (source.getEntity() != null && zombie.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 1) data.aimTicks = 0;
+            if (source.getEntity() == null || data.aimTicks == 0 || zombie.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) >= 1) return;
+            data.aimTicks = 0;
+            Stage.show(Scene.STOP, zombie);
         }
     });
 
@@ -230,8 +213,7 @@ public final class MythicAbilities {
         public void onGain(Zombie zombie, ZombieData data, int lv) {
             if (!zombie.isAddedToWorld()) return;
             zombie.playSound(ModSounds.TITAN, 1.5F, 1);
-            ((ServerLevel) zombie.level).sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
-                    zombie.getX(), zombie.getY() + 0.1, zombie.getZ(), 20, 0.7, 0.1, 0.7, 0.01);
+            Stage.show(Scene.TITAN, zombie);
         }
     });
 
@@ -249,14 +231,6 @@ public final class MythicAbilities {
     static void init() {
     }
 
-    private static void ring(Zombie zombie, Vec3 center, double radius, int count, ParticleOptions particle) {
-        for (int i = 0; i < count; i++) {
-            double angle = Math.PI * 2 * i / count;
-            ((ServerLevel) zombie.level).sendParticles(particle, center.x + Math.cos(angle) * radius, center.y + 0.1,
-                    center.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0);
-        }
-    }
-
     // ---- 하데스 ----
 
     /** 죽는 대신 2초 동안 쓰러진다. 평생 한 번이다. */
@@ -269,6 +243,7 @@ public final class MythicAbilities {
         CrowdControl.hold(zombie, FALLEN_TICKS);
         // 소리의 2초 지점에서 쿵 하고 일어난다.
         zombie.playSound(ModSounds.HADES, 1.5F, 1);
+        Stage.show(Scene.HADES_DOWN, zombie, FALLEN_TICKS / 20.0, 0);
         return true;
     }
 
@@ -279,11 +254,10 @@ public final class MythicAbilities {
         if (level.getGameTime() < data.fallenUntil()) {
             zombie.setPose(Pose.SLEEPING);
             zombie.clearFire();
-            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, zombie.getX(), zombie.getY() + 0.2, zombie.getZ(), 3, 0.5, 0.1, 0.5, 0.02);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, zombie.getX(), zombie.getY() + 0.2, zombie.getZ(), 1, 0.4, 0.1, 0.4, 0.01);
             return true;
         }
         data.standUp();
+        Stage.show(Scene.HADES_UP, zombie);
         zombie.setPose(Pose.STANDING);
         for (MobEffectInstance effect : List.copyOf(zombie.getActiveEffects())) {
             if (!effect.getEffect().isBeneficial()) zombie.removeEffect(effect.getEffect());

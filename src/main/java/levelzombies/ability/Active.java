@@ -1,20 +1,24 @@
 package levelzombies.ability;
 
 import levelzombies.data.ZombieData;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.server.level.ServerLevel;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /** 특수 좀비의 액티브와 상위 스킬. 잠깐 멈춰 서서 시전하고, 끝나면 효과가 난다. */
 abstract class Active extends Ability {
-    private final ParticleOptions particle;
+    /** 시전하는 동안의 자세와 바닥 표시. 시전하지 않는 스킬은 null */
+    @Nullable
+    private final Scene ready;
 
-    Active(String id, Tier tier, ParticleOptions particle, String... conflicts) {
+    Active(String id, Tier tier, @Nullable Scene ready, String... conflicts) {
         super(id, tier, 5, conflicts);
-        this.particle = particle;
+        this.ready = ready;
     }
 
     @Override
@@ -27,8 +31,9 @@ abstract class Active extends Ability {
         return super.canDraw(zombie, data);
     }
 
-    /** 시전하는 동안 4틱마다. 무엇이 올지 알리는 표시를 그린다. */
-    void whileCasting(Zombie zombie, ZombieData data) {
+    /** 바닥 표시의 반지름(블록). 크기가 정해진 표시는 0 */
+    double reach(ZombieData data) {
+        return 0;
     }
 
     /** 시전이 끝났을 때 */
@@ -40,11 +45,18 @@ abstract class Active extends Ability {
 
     /** 재사용 시간은 시전을 시작할 때부터 흐른다. 끊겨도 돌려받지 않는다. */
     void cast(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int castTicks, int cooldown) {
+        cast(zombie, data, target, List.of(), castTicks, cooldown);
+    }
+
+    /** places는 화면에 표시할, 스킬이 떨어질 자리들 */
+    void cast(Zombie zombie, ZombieData data, @Nullable LivingEntity target, List<Vec3> places, int castTicks, int cooldown) {
         long now = zombie.level.getGameTime();
         data.useCooldown(this, now, cooldown);
         data.casting = this;
         data.castUntil = now + castTicks;
         data.castTarget = target;
+        data.castPlaces = places;
+        if (ready != null) Stage.show(ready, zombie, target, castTicks / 20.0, reach(data), places);
     }
 
     static void cancel(ZombieData data) {
@@ -54,13 +66,7 @@ abstract class Active extends Ability {
 
     static void onTick(Zombie zombie, ZombieData data) {
         if (!(data.casting instanceof Active active)) return;
-        if (zombie.level.getGameTime() < data.castUntil) {
-            if (zombie.tickCount % 3 == 0) {
-                ((ServerLevel) zombie.level).sendParticles(active.particle, zombie.getX(), zombie.getY(0.6), zombie.getZ(), 4, 0.5, 0.5, 0.5, 0.05);
-            }
-            if (zombie.tickCount % 4 == 0) active.whileCasting(zombie, data);
-            return;
-        }
+        if (zombie.level.getGameTime() < data.castUntil) return;
         LivingEntity target = data.castTarget;
         cancel(data);
         int lv = data.level(active);
