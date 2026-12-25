@@ -25,7 +25,6 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -548,7 +547,7 @@ public class DeadLord extends Monster {
             int rage = Math.min(BURST_RAGE - 1, (int) ((1 - getHealth() / getMaxHealth()) * BURST_RAGE));
             if (rage <= rage()) return;
             entityData.set(RAGE, rage);
-            sound(SoundEvents.RAVAGER_ROAR, 2, 0.7 + 0.15 * rage);
+            sound(ModSounds.LORD_RAGE, 2, 0.9 + 0.1 * rage);
             reshape();
             return;
         }
@@ -561,8 +560,8 @@ public class DeadLord extends Monster {
         release(members.remove(members.size() - 1));
         sortMembers();
         reshape();
-        sound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1, 0.7);
         if (form == before) {
+            sound(ModSounds.LORD_SHED, 1.2, 1);
             Stage.show(Scene.LORD, this, 0, LordCue.SHED.number());
             return;
         }
@@ -571,7 +570,7 @@ public class DeadLord extends Monster {
         Stage.show(Scene.STOP, this);
         if (before == Form.KING) ejectPassengers();
         Stage.show(Scene.LORD, this, 0, LordCue.SHRINK.number());
-        sound(ModSounds.NECRO_LORD, 1.5, 1.4);
+        sound(ModSounds.LORD_SHRINK, 2, 1);
     }
 
     private void release(Member member) {
@@ -611,7 +610,7 @@ public class DeadLord extends Monster {
             sortMembers();
             reshape();
             setHealth(Math.min(share * members.size(), getHealth() + share));
-            sound(ModSounds.HEAL, 1.2, 0.8);
+            sound(ModSounds.LORD_REJOIN, 1.2, 1);
             return;
         }
     }
@@ -643,7 +642,7 @@ public class DeadLord extends Monster {
         members.clear();
         Stage.show(Scene.LORD, this, 0, (burst ? LordCue.BURST : LordCue.END).number());
         if (burst) {
-            sound(ModSounds.EXPLODE, 2, 0.8);
+            sound(ModSounds.LORD_BURST, 3, 1);
             for (LivingEntity foe : foes(position(), 5)) {
                 if (!strike(foe, 1.8)) continue;
                 fling(foe, foe.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.1).add(0, 0.5, 0));
@@ -701,22 +700,22 @@ public class DeadLord extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
+        return ModSounds.LORD_IDLE;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ZOMBIE_HURT;
+        return ModSounds.LORD_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.RAVAGER_DEATH;
+        return ModSounds.LORD_DEATH;
     }
 
     @Override
     public float getVoicePitch() {
-        return 0.5F + random.nextFloat() * 0.1F;
+        return new float[]{1.1F, 1.2F, 0.95F, 0.85F}[form.ordinal()] + random.nextFloat() * 0.1F;
     }
 
     @Override
@@ -726,7 +725,7 @@ public class DeadLord extends Monster {
 
     @Override
     protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        playSound(form == Form.SPIDER ? SoundEvents.SPIDER_STEP : SoundEvents.RAVAGER_STEP, 0.4F, 0.8F);
+        playSound(form == Form.SPIDER ? ModSounds.LORD_SPIDER_STEP : ModSounds.LORD_STEP, form == Form.THREE ? 0.3F : 0.6F, form == Form.THREE ? 1.3F : 1);
     }
 
     @Override

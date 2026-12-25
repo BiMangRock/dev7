@@ -115,7 +115,22 @@ final class LordSkills {
         };
         lord.turnTo(frame.yaw());
         Stage.showFrom(Scene.LORD, lord, frame.origin(), frame.at(0, 1), 0, skill.ordinal(), places);
-        lord.sound(skill.form == Form.KING ? ModSounds.WARN_NECRO : SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.5, 0.6);
+        warn(skill);
+    }
+
+    /** 경고음은 첫 타격에 맞춰 끝난다. */
+    private void warn(Skill skill) {
+        double strike = switch (skill) {
+            case POUNCE, THROW -> 1.6;
+            case AMBUSH -> 1.75;
+            case HURL, SLAM -> 1.2;
+            case PIN, WEB, RAIN, DRAIN, BANNER, REVIVAL, TEMPEST -> 1;
+            case BITE, SMASH, SPIT, POINT, WAVE -> 0.95;
+            default -> 0.8;
+        };
+        if (skill.form == Form.KING) lord.sound(ModSounds.LORD_WARN_KING, 2, 0.85 / strike);
+        else if (strike > 1.1) lord.sound(ModSounds.LORD_WARN_LONG, 1.5, 1.6 / strike);
+        else lord.sound(ModSounds.LORD_WARN_SHORT, 1.5, 0.9 / strike);
     }
 
     private List<Vec3> around(Vec3 center, int count, double min, double max) {
@@ -168,7 +183,7 @@ final class LordSkills {
         switch (skill) {
             case BITE -> {
                 if (t != 18) return;
-                lord.sound(SoundEvents.FOX_BITE, 2, 0.5);
+                lord.sound(ModSounds.LORD_BITE, 2, 0.9);
                 for (LivingEntity foe : lord.foes(frame.origin(), 3.4)) if (isInCone(foe, 58) && lord.canReach(foe)) lord.strike(foe, 1);
             }
             case SMASH -> {
@@ -177,7 +192,8 @@ final class LordSkills {
             case POUNCE -> pounce(t);
             case SLAM -> slam(t);
             case THROW -> {
-                if (t == 32) lord.sound(SoundEvents.SNOWBALL_THROW, 2, 0.4);
+                if (t == 18) lord.sound(ModSounds.LORD_TEAR_ARM, 2, 1);
+                if (t == 32) lord.sound(ModSounds.LORD_THROW, 2, 1);
                 if (t == 43) pound(places.get(0), 1.6, 1.1, 0.4);
             }
             case SPIT -> {
@@ -201,7 +217,9 @@ final class LordSkills {
             case PIN -> pin(t);
             case WEB -> web(t);
             case COCOON -> {
-                if (t == 10) for (Vec3 place : places) LordProp.place(lord, LordProp.Type.COCOON, place, frame.yaw());
+                if (t != 10) return;
+                for (Vec3 place : places) LordProp.place(lord, LordProp.Type.COCOON, place, frame.yaw());
+                ModSounds.playAt(lord.level, places.get(0), ModSounds.LORD_COCOON, 1.5F, 1);
             }
             case AMBUSH -> ambush(t);
             case CIRCLE -> circle(t, u);
@@ -209,8 +227,8 @@ final class LordSkills {
                 if (t == 16 || t == 25 || t == 34) for (int i = -1; i <= 1; i++) {
                     LordProp hand = LordProp.place(lord, LordProp.Type.HAND, frame.at(i * 0.8, -1.4), frame.yaw());
                     hand.chase(target);
-                    lord.sound(SoundEvents.SLIME_SQUISH, 1, 0.7);
-                }
+                    }
+                if (t == 16 || t == 25 || t == 34) lord.sound(ModSounds.LORD_HAND, 1.5, 1);
             }
             case HURL -> hurl(t);
             case RODS -> rods(t);
@@ -235,7 +253,7 @@ final class LordSkills {
             }
             case DRAIN -> {
                 if (t != 20 && t != 28 && t != 36) return;
-                lord.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5, 0.7);
+                lord.sound(ModSounds.LORD_DRAIN, 1.5, 1);
                 for (LivingEntity foe : lord.foes(frame.at(0, 2), 2.2)) {
                     if (!lord.canReach(foe) || !lord.strike(foe, 0.5)) continue;
                     lord.heal(lord.power * 0.6F);
@@ -244,6 +262,7 @@ final class LordSkills {
             case LANCE -> dash(t, 16, 40, 1.3, 1.3);
             case RETURN -> returning(t);
             case TEMPEST -> {
+                if (t == 6) lord.sound(ModSounds.LORD_TEMPEST, 2, 1);
                 for (int i = 0; i < places.size(); i++) {
                     if (t != 20 + i * 6) continue;
                     Vec3 place = lord.position().add(places.get(i));
@@ -256,7 +275,7 @@ final class LordSkills {
                 for (int row = 0; row < 16; row++) {
                     if (t != 18 + (int) Math.round(row * 1.7)) continue;
                     Vec3 place = frame.at(0, 2.25 + row * 0.65);
-                    ModSounds.playAt(lord.level, place, SoundEvents.ROOTED_DIRT_BREAK, 1.2F, 0.6F);
+                    if (row % 2 == 0) ModSounds.playAt(lord.level, place, ModSounds.LORD_HAND, 1.2F, 0.9F + row * 0.02F);
                     for (LivingEntity foe : lord.foes(place, 0.9)) {
                         if (!again(foe, t, 100) || !lord.strike(foe, 1)) continue;
                         CrowdControl.stun(foe, 12);
@@ -285,7 +304,7 @@ final class LordSkills {
     }
 
     private void pound(Vec3 place, double range, double factor, double up) {
-        ModSounds.playAt(lord.level, place, SoundEvents.GENERIC_EXPLODE, 1, 0.7F);
+        ModSounds.playAt(lord.level, place, ModSounds.LORD_SLAM, (float) Math.min(2, 0.6 + range * 0.5), 1);
         for (LivingEntity foe : lord.foes(place, range)) {
             if (!lord.strike(foe, factor)) continue;
             Vec3 away = foe.position().subtract(lord.position()).multiply(1, 0, 1).normalize();
@@ -306,7 +325,7 @@ final class LordSkills {
         if (t < from || t > to || stopped) return;
         double length = frame.front(places.get(0));
         double step = length * (ramp(from, to, t) - ramp(from, to, t - 1));
-        if (t % 4 == 0) lord.sound(lord.form() == Form.THREE ? SoundEvents.HORSE_GALLOP : SoundEvents.RAVAGER_STEP, 1.5, 0.7);
+        if (t == from) lord.sound(ModSounds.LORD_RUN, 1.5, lord.form() == Form.GIANT ? 0.85 : 1);
         if (!glide(frame.front().scale(step).add(0, -0.3, 0))) {
             stopped = true;
             return;
@@ -327,7 +346,7 @@ final class LordSkills {
     /** 세 갈래로 날아가는 삼지창. 두 번째에는 틈의 자리가 바뀐다. */
     private void dart(int index, int age) {
         if (age < 1 || age > 10) return;
-        if (age == 1 && index % 3 == 1) lord.sound(SoundEvents.TRIDENT_THROW, 1.5, 0.8);
+        if (age == 1 && index % 3 == 1) lord.sound(ModSounds.LORD_SPIT, 1.5, index < 3 ? 1 : 1.1);
         double angle = (index % 3 - 1) * 0.42 + (index / 3) * 0.21, far = frame.front(places.get(0)) * age / 10;
         Vec3 place = frame.at(-Math.sin(angle) * far, Math.cos(angle) * far);
         int volley = index < 3 ? 0 : 1000;
@@ -336,7 +355,7 @@ final class LordSkills {
 
     private void breath(int t, double u) {
         if (t < 16 || t > 50) return;
-        if (t % 6 == 0) lord.sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1, 1.6);
+        if (t == 16) lord.sound(ModSounds.LORD_BREATH, 2, 1);
         double angle = 44 - 88 * ramp(0.8, 2.5, u);
         for (LivingEntity foe : lord.foes(frame.origin(), 7)) {
             double at = Math.toDegrees(Math.atan2(-frame.right(foe.position()), frame.front(foe.position())));
@@ -347,9 +366,9 @@ final class LordSkills {
     /** 맞으면 0.5초 동안 회복이 끊긴다. */
     private void mend(int t) {
         if (t >= 12 && t < 52 && lord.tickCount - lord.hurtAt > 10) lord.heal(lord.getMaxHealth() * 0.002F);
-        if (t == 12) lord.sound(ModSounds.HEAL, 1.5, 0.7);
+        if (t == 12) lord.sound(ModSounds.LORD_MEND, 1.5, 1);
         if (t != 20 && t != 29 && t != 40) return;
-        lord.sound(SoundEvents.FOX_BITE, 2, 0.5);
+        lord.sound(ModSounds.LORD_BITE, 1.5, 1);
         for (LivingEntity foe : lord.foes(frame.at(0, 1.4), 1.9)) if (lord.canReach(foe)) lord.strike(foe, 0.6);
     }
 
@@ -361,13 +380,13 @@ final class LordSkills {
         }
         for (int at : FRENZY) {
             if (t != at) continue;
-            lord.sound(SoundEvents.FOX_BITE, 1.6, 0.4 + t * 0.012);
+            lord.sound(ModSounds.LORD_BITE, 1.6, 0.85 + t * 0.009);
             for (LivingEntity foe : lord.foes(frame.at(0, 1.5), 1.7)) if (lord.canReach(foe)) lord.strike(foe, 0.45);
         }
     }
 
     private void roar() {
-        lord.sound(SoundEvents.RAVAGER_ROAR, 3, 0.6);
+        lord.sound(ModSounds.LORD_ROAR, 3, 1);
         List<Zombie> called = new ArrayList<>(lord.level.getEntitiesOfClass(Zombie.class, lord.getBoundingBox().inflate(20), Zombie::isAlive));
         called.sort((a, b) -> Double.compare(a.distanceToSqr(lord), b.distanceToSqr(lord)));
         for (Zombie zombie : called.subList(0, Math.min(6, called.size()))) {
@@ -382,7 +401,7 @@ final class LordSkills {
 
     /** 뛰어오른 뒤 정해진 자리에 정해진 시각에 떨어진다. */
     private void pounce(int t) {
-        if (t == 20) lord.sound(SoundEvents.SPIDER_HURT, 1.5, 0.5);
+        if (t == 20) lord.sound(ModSounds.LEAP, 1.5, 0.7);
         if (t < 20 || t > 32) return;
         lord.setNoGravity(true);
         Vec3 gap = places.get(0).subtract(frame.origin());
@@ -398,13 +417,13 @@ final class LordSkills {
 
     private void pin(int t) {
         if (t != 20) return;
-        lord.sound(SoundEvents.TRIDENT_HIT_GROUND, 2, 0.6);
+        lord.sound(ModSounds.LORD_ROD, 2, 1.1);
         for (LivingEntity foe : lord.foes(frame.at(0, 2.6), 1.5)) if (lord.canReach(foe) && lord.strike(foe, 0.9)) CrowdControl.stun(foe, 20);
     }
 
     private void web(int t) {
         boolean first = t == 36 || t == 50 || t == 62;
-        if (first) lord.sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5, 1.5);
+        if (t == 16 || first) lord.sound(ModSounds.LORD_WEB, 1.5, first ? 1.2 : 1);
         if (!(t >= 36 && t < 41 || t >= 50 && t < 55 || t >= 62 && t < 66)) return;
         // 뛰어서 줄에 닿지 않으면 감전되지 않는다.
         for (LivingEntity foe : lord.foes(frame.origin(), 4.9)) {
@@ -448,7 +467,7 @@ final class LordSkills {
             if (step.length() > 0.9) step = step.normalize().scale(0.9);
             glide(step.add(0, -0.3, 0));
             lord.turnTo(Stage.yawTo(Vec3.ZERO, step));
-            if (t % 5 == 0) lord.sound(SoundEvents.SPIDER_STEP, 1.5, 0.7);
+            if (t % 5 == 0) lord.sound(ModSounds.LORD_SPIDER_STEP, 1.5, 1);
             if (t == 52) {
                 frame = new Frame(lord.position(), Stage.yawTo(lord.position(), center));
                 lord.turnTo(frame.yaw());
@@ -456,7 +475,7 @@ final class LordSkills {
             return;
         }
         lord.turnTo(frame.yaw());
-        if (t == 55) lord.sound(SoundEvents.SPIDER_HURT, 1.5, 0.5);
+        if (t == 55) lord.sound(ModSounds.LORD_RUN, 1.5, 1.2);
         if (t < 55 || t > 66) return;
         glide(frame.front().scale(0.85).add(0, -0.3, 0));
         ram(t, 1.5, 1.1);
@@ -465,7 +484,10 @@ final class LordSkills {
     // ---- 뼈 거인 ----
 
     private void slam(int t) {
-        if (t == 24) pound(frame.at(0, 2.1), 2.2, 1.3, 0.4);
+        if (t == 24) {
+            pound(frame.at(0, 2.1), 2.2, 1.3, 0.4);
+            lord.sound(ModSounds.LORD_SHOCKWAVE, 2, 1);
+        }
         if (t <= 24) return;
         // 물결이 지나갈 때 땅에 있는 상대만 다친다.
         double ring = 0.4 + (t - 24) * 0.225;
@@ -479,7 +501,7 @@ final class LordSkills {
     }
 
     private void hurl(int t) {
-        if (t == 24) lord.sound(SoundEvents.TRIDENT_THROW, 2, 0.5);
+        if (t == 24) lord.sound(ModSounds.LORD_THROW, 2, 0.9);
         if (t < 25 || t > 32) return;
         Vec3 end = places.get(0);
         for (LivingEntity foe : lord.foes(frame.origin().add(end.subtract(frame.origin()).scale((t - 24) / 8.0)), 1.1)) {
@@ -493,7 +515,7 @@ final class LordSkills {
     private void rods(int t) {
         if (t == 20) {
             for (Vec3 place : places.subList(1, 5)) props.add(LordProp.place(lord, LordProp.Type.ROD, place, frame.yaw()));
-            ModSounds.playAt(lord.level, places.get(0), SoundEvents.ROOTED_DIRT_BREAK, 2, 0.6F);
+            ModSounds.playAt(lord.level, places.get(0), ModSounds.LORD_ROD, 2, 1);
         }
         if (t < 36 || t > 66 || t % 10 != 6 || props.stream().anyMatch(Entity::isRemoved)) return;
         ModSounds.playAt(lord.level, places.get(0), SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2F, 1.4F);
@@ -505,7 +527,7 @@ final class LordSkills {
     private void whirl(int t) {
         if (t == 52) lord.makeDizzy();
         if (t < 14 || t > 50) return;
-        if (t % 5 == 0) lord.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5, 0.6);
+        if (t == 14) lord.sound(ModSounds.LORD_WHIRL, 2, 1);
         if (target != null && target.isAlive()) {
             Vec3 gap = target.position().subtract(lord.position()).multiply(1, 0, 1);
             if (gap.length() > 1) glide(gap.normalize().scale(0.15).add(0, -0.2, 0));
@@ -518,7 +540,6 @@ final class LordSkills {
 
     /** 베고 지나간 뒤 돌아서서 한 번 더 벤다. */
     private void returning(int t) {
-        if (t == 14) lord.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.5);
         if (t < 32) {
             lord.turnTo(frame.yaw());
             dash(t, 14, 26, 1.6, 0.8);
@@ -533,7 +554,6 @@ final class LordSkills {
             Stage.showFrom(Scene.LORD, lord, frame.origin(), frame.at(0, 1), 1, Skill.RETURN.ordinal(), places);
         }
         lord.turnTo(frame.yaw());
-        if (t == 39) lord.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.4);
         dash(t, 39, 50, 1.6, 0.9);
     }
 
@@ -549,7 +569,7 @@ final class LordSkills {
                 king.moveTo(lord.getX(), lord.getY(), lord.getZ(), frame.yaw(), 0);
                 CrowdControl.hold(king, WAVE_BACK - WAVE_OUT);
             }
-            lord.sound(SoundEvents.RAVAGER_ROAR, 3, 0.5);
+            lord.sound(ModSounds.LORD_WAVE, 3, 1);
         }
         if (t == WAVE_BACK) {
             lord.setInvisible(false);
@@ -557,7 +577,6 @@ final class LordSkills {
             lord.sound(ModSounds.NECRO_LORD, 1.5, 1);
         }
         if (t <= WAVE_OUT || t >= WAVE_BACK - 4) return;
-        if (t % 6 == 0) lord.sound(SoundEvents.ZOMBIE_AMBIENT, 2, 0.6 + random.nextFloat() * 0.3);
         double far = 0.5 + 9 * ramp(1, 2.4, u), back = Mth.clamp((u - 2.9) / 1.4, 0, 1);
         double head = Mth.lerp(back * back, far, 0.4), tail = Math.max(0.4, head - 4.5);
         for (LivingEntity foe : lord.level.getEntitiesOfClass(LivingEntity.class, new AABB(frame.origin(), frame.origin()).inflate(11, 1.4, 11), lord::isFoe)) {
@@ -576,7 +595,6 @@ final class LordSkills {
                 skull.hover(frame.at(new double[]{0, -3.6, 3.6}[i], 1.3).add(0, new double[]{7, 5.8, 5.8}[i], 0));
                 props.add(skull);
             }
-            lord.sound(ModSounds.WARN_NECRO, 2, 0.7);
         }
         for (int shot = 0; shot < 6; shot++) {
             if (t != 30 + shot * 9 || shot % 3 >= props.size()) continue;
@@ -586,9 +604,9 @@ final class LordSkills {
     }
 
     private void toll(int t) {
-        for (int i = 0; i < TOLLS.length; i++) if (t == TOLLS[i]) lord.sound(SoundEvents.BELL_BLOCK, 4, 0.7 - i * 0.12);
+        for (int i = 0; i < TOLLS.length; i++) if (t == TOLLS[i]) lord.sound(ModSounds.LORD_BELL, 4, 1 - i * 0.12);
+        if (t == TOLLS[2]) lord.sound(ModSounds.LORD_BELL_LAST, 3, 1);
         if (t != TOLLS[2] + 5) return;
-        lord.sound(ModSounds.HADES, 2, 0.7);
         for (LivingEntity foe : lord.foes(frame.origin(), TOLL_RANGE)) {
             if (!lord.strike(foe, 1.7)) continue;
             DeadLord.fling(foe, foe.position().subtract(lord.position()).multiply(1, 0, 1).normalize().scale(0.5).add(0, 0.5, 0));

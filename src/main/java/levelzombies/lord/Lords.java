@@ -76,8 +76,7 @@ public final class Lords {
         } else {
             first = add(level, members, total, mutant, id, each, power, place);
         }
-        first.sound(ModSounds.NECRO_LORD, 2, mutant == Mutant.NONE ? 1 : 0.6);
-        if (mutant != Mutant.NONE) first.sound(ModSounds.HADES, 1.5, 1.5);
+        first.sound(mutant == Mutant.NONE ? ModSounds.NECRO_LORD : ModSounds.LORD_MUTANT, 2, 1);
         first.seat();
         return first;
     }

@@ -9,7 +9,6 @@ import levelzombies.mob.Petrify;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -69,7 +68,7 @@ public final class MedusaShield extends ShieldItem implements MythWeapon {
         data.putLong(COUNT + "At", now);
         Petrify.gain(attacker, count >= BLOCKS ? 100 : 100F * count / BLOCKS + 2 - Petrify.amount(attacker));
         Stage.show(Scene.BLOCKED, player, attacker, 0, count, List.of());
-        player.level.playSound(null, player.blockPosition(), SoundEvents.STONE_HIT, SoundSource.PLAYERS, 1, 0.7F);
+        player.level.playSound(null, player.blockPosition(), ModSounds.MEDUSA_SHIELD_BLOCK, SoundSource.PLAYERS, 1, 1);
     }
 
     // ---- 석화의 시선 ----
@@ -96,7 +95,7 @@ public final class MedusaShield extends ShieldItem implements MythWeapon {
             MythGear.edit(stack).putLong("GazeUntil", now + GAZE_TICKS);
             MythGear.edit(stack).putLong("GazeReady", now + GAZE_TICKS + MythWeapon.cooldown(stack, GAZE_COOLDOWN));
             Stage.show(Scene.GAZE, player, GAZE_TICKS / 20.0, GAZE_RANGE);
-            level.playSound(null, player.blockPosition(), ModSounds.MEDUSA, SoundSource.PLAYERS, 1, 1.2F);
+            level.playSound(null, player.blockPosition(), ModSounds.MEDUSA_SHIELD_GAZE, SoundSource.PLAYERS, 1, 1);
         }
     }
 
@@ -123,8 +122,7 @@ public final class MedusaShield extends ShieldItem implements MythWeapon {
         List<Vec3> places = bound.stream().map(LivingEntity::position).toList();
         Vec3 ahead = player.position().add(Vec3.directionFromRotation(0, player.getYRot()));
         Stage.showFrom(Scene.GARDEN, player, player.position(), ahead, STONE_AFTER / 20.0, GARDEN_RANGE, places);
-        player.level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 0.6F);
-        player.level.playSound(null, player.blockPosition(), ModSounds.MEDUSA, SoundSource.PLAYERS, 1, 0.8F);
+        player.level.playSound(null, player.blockPosition(), ModSounds.MEDUSA_SHIELD_GARDEN, SoundSource.PLAYERS, 1.5F, 1);
         // 뱀이 닿기 전에 달아나지 못하게 처음부터 묶는다.
         for (LivingEntity foe : bound) if (!Foes.isBoss(foe)) CrowdControl.hold(foe, STONE_AFTER + 5);
         float damage = 4 + 2 * MythGear.rank(stack);

@@ -7,8 +7,6 @@ import levelzombies.growth.ZombieStats;
 import levelzombies.lord.Lords;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
@@ -97,7 +95,7 @@ public final class EvolvedAbilities {
             Offerings.summon(zombie, place, 10);
             Stage.show(Scene.OFFERING, zombie, null, 0, 0, List.of(place));
             Offerings.hunt(zombie);
-            zombie.level.playSound(null, zombie.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 4, 0.6F);
+            zombie.playSound(ModSounds.FEAST_BELL, 3, 1);
         }
 
         @Override

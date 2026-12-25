@@ -1,17 +1,17 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -45,7 +45,7 @@ public final class MedusaSpawner {
         if (!level.getEntities(ModMobs.MEDUSA.get(), medusa -> true).isEmpty()) return false;
         BlockPos place = findPlace(level, center);
         if (place == null || ModMobs.MEDUSA.get().spawn(level, null, null, null, place, MobSpawnType.EVENT, false, false) == null) return false;
-        level.playSound(null, place, SoundEvents.CAT_HISS, SoundSource.HOSTILE, 4, 0.4F);
+        ModSounds.playAt(level, Vec3.atCenterOf(place), ModSounds.MEDUSA_ARRIVE, 4, 1);
         return true;
     }
 

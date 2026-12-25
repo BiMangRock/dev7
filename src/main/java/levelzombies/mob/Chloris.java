@@ -195,9 +195,27 @@ public class Chloris extends Monster {
         if (action == Action.GUARD) {
             Arrays.fill(petals, PETAL_HEALTH);
             entityData.set(TORN, 0);
-            playSound(SoundEvents.BIG_DRIPLEAF_TILT_UP, 2, 0.6F);
         }
+        SoundEvent sound = soundOf(action);
+        if (sound != null) playSound(sound, 2, 1);
         bossBar.setVisible(isAwake());
+    }
+
+    /** 동작과 함께 시작하는 소리. 준비 동작의 소리는 때리는 순간까지 이어진다. */
+    @Nullable
+    private static SoundEvent soundOf(Action action) {
+        return switch (action) {
+            case BLOOM -> ModSounds.CHLORIS_BLOOM;
+            case HIDE -> ModSounds.CHLORIS_HIDE;
+            case RAISE -> ModSounds.CHLORIS_RAISE;
+            case THROW, POWDER -> ModSounds.CHLORIS_THROW;
+            case GUARD -> ModSounds.CHLORIS_GUARD;
+            case STAGGER -> ModSounds.CHLORIS_STAGGER;
+            case WHIP -> ModSounds.CHLORIS_WHIP;
+            case SPIN -> ModSounds.CHLORIS_SPIN;
+            case STOMP -> ModSounds.CHLORIS_STOMP;
+            default -> null;
+        };
     }
 
     /** 꽃인 척하거나 꽃으로 돌아가는 중이 아닌가 */
@@ -279,10 +297,7 @@ public class Chloris extends Monster {
                 if (age == THROW_AT) throwPowder();
             }
             case GUARD -> {
-                if (entityData.get(TORN) == ALL_TORN) {
-                    playSound(SoundEvents.WITCH_HURT, 1.5F, 0.8F);
-                    start(Action.STAGGER);
-                }
+                if (entityData.get(TORN) == ALL_TORN) start(Action.STAGGER);
             }
             case BURST -> {
                 if (age == 3) burst();
@@ -344,8 +359,6 @@ public class Chloris extends Monster {
         if (action() != Action.DISGUISE) return;
         lonely = 0;
         start(Action.BLOOM);
-        playSound(SoundEvents.FLOWERING_AZALEA_PLACE, 3, 0.5F);
-        playSound(ModSounds.CHARM_WIDE, 1, 1.2F);
     }
 
     private void hide() {
@@ -406,7 +419,6 @@ public class Chloris extends Monster {
     private void throwSeeds() {
         LivingEntity target = getTarget();
         if (target == null) return;
-        playSound(SoundEvents.SNOWBALL_THROW, 1.5F, 0.6F);
         for (int side = -1; side <= 1; side += 2) {
             ChlorisSeed seed = dropSeed(position());
             if (seed == null) return;
@@ -422,7 +434,6 @@ public class Chloris extends Monster {
         if (pouch == null) return;
         pouch.throwAt(this, getTarget().position());
         level.addFreshEntity(pouch);
-        playSound(SoundEvents.SNOWBALL_THROW, 1.5F, 0.5F);
     }
 
     /** 자기 위에서 터진 가루를 뒤집어쓰고 비틀거린다. */
@@ -437,7 +448,6 @@ public class Chloris extends Monster {
     }
 
     private void stomp() {
-        playSound(SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5F);
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), getX(), getY(), getZ(), 40, 1.5, 0.1, 1.5, 0);
         LivingEntity near = getTarget() == null ? this : getTarget();
         sleepingSeeds(STOMP_RANGE).stream().min(Comparator.comparingDouble(near::distanceToSqr)).ifPresent(ChlorisSeed::grow);
@@ -447,8 +457,7 @@ public class Chloris extends Monster {
 
     /** 못 뜯으면 확 피면서 밀쳐 내고 씨앗 셋을 뿌린다. */
     private void burst() {
-        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.6F);
-        playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 2, 0.6F);
+        playSound(ModSounds.CHLORIS_BURST, 2, 1);
         burstOfPetals(50);
         for (LivingEntity victim : foes(BURST_RANGE)) {
             victim.hurt(DamageSource.mobAttack(this), BURST_DAMAGE);
@@ -476,7 +485,7 @@ public class Chloris extends Monster {
             amount -= used;
             if (petals[best] > 0) continue;
             torn |= 1 << best;
-            playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 1.5F, 0.7F + 0.1F * Integer.bitCount(torn));
+            playSound(ModSounds.CHLORIS_PETAL_TEAR, 1.5F, 0.8F + 0.1F * Integer.bitCount(torn));
         }
         entityData.set(TORN, torn);
         playSound(SoundEvents.AZALEA_HIT, 1.2F, 0.8F);
@@ -500,7 +509,6 @@ public class Chloris extends Monster {
 
     /** 앞을 넓게 휩쓴다. */
     private void whip() {
-        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 0.7F);
         Vec3 facing = Vec3.directionFromRotation(0, yBodyRot);
         for (LivingEntity victim : foes(WHIP_RANGE)) {
             Vec3 gap = victim.position().subtract(position()).multiply(1, 0, 1).normalize();
@@ -509,7 +517,6 @@ public class Chloris extends Monster {
     }
 
     private void spin() {
-        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 1.1F);
         burstOfPetals(12);
         for (LivingEntity victim : foes(SPIN_RANGE)) {
             victim.invulnerableTime = 0;
@@ -607,17 +614,17 @@ public class Chloris extends Monster {
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return isAwake() ? SoundEvents.AMETHYST_BLOCK_CHIME : null;
+        return isAwake() ? ModSounds.CHLORIS_IDLE : null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.AZALEA_LEAVES_HIT;
+        return ModSounds.CHLORIS_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.FLOWERING_AZALEA_BREAK;
+        return ModSounds.CHLORIS_DEATH;
     }
 
     /** 스킬을 쓰는 동안 멈춰 서서 표적 쪽으로 돈다. */

@@ -202,14 +202,16 @@ public class ChlorisSeed extends Mob implements Enemy {
     public void wake() {
         if (stage() != Stage.SLEEP) return;
         setStage(Stage.GROWING);
-        playSound(SoundEvents.AZALEA_LEAVES_PLACE, 1.2F, 1.4F);
+        playSound(ModSounds.SEED_WAKE, 1.2F, 1);
     }
 
     /** 바로 자란다. */
     public void grow() {
         if (stage() == Stage.GROWN) return;
+        // 2초 동안 자랄 때는 SEED_WAKE의 끝에 터져 나오는 소리가 들어 있다.
+        if (plant() == Plant.TREE) playSound(ModSounds.TREE_RISE, 1.5F, 1);
+        else if (stage() == Stage.SLEEP) playSound(ModSounds.TREE_RISE, 1.2F, 1.4F);
         setStage(Stage.GROWN);
-        playSound(SoundEvents.FLOWERING_AZALEA_PLACE, 1.5F, 0.7F);
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRASS_BLOCK.defaultBlockState()), getX(), getY(), getZ(), 15, 0.4, 0.1, 0.4, 0);
         if (plant() == Plant.TREE) lift();
     }
@@ -291,7 +293,7 @@ public class ChlorisSeed extends Mob implements Enemy {
                 if (age % 10 == 5) foes(CHARM_RANGE).stream().filter(this::hasLineOfSight).forEach(victim -> charm(victim, chloris));
             }
             case MELON -> {
-                if (age % 10 == 0) playSound(SoundEvents.CREEPER_PRIMED, 0.6F, 0.6F + age * 0.01F);
+                if (age == 1) playSound(ModSounds.MELON_FUSE, 1.5F, 1);
                 if (age >= MELON_FUSE) explode();
             }
             case SUN -> {
@@ -308,7 +310,7 @@ public class ChlorisSeed extends Mob implements Enemy {
                 .min(Comparator.comparingDouble(this::distanceToSqr)).ifPresent(victim -> {
                     holdAge = 0;
                     entityData.set(HELD, victim.getId());
-                    playSound(plant() == Plant.TRAP ? SoundEvents.FOX_BITE : SoundEvents.VINE_PLACE, 1.5F, 0.6F);
+                    playSound(plant() == Plant.TRAP ? ModSounds.TRAP_BITE : ModSounds.VINE_GRAB, 1.5F, 1);
                     if (damage > 0) victim.hurt(damage(), damage);
                 });
     }
@@ -341,7 +343,7 @@ public class ChlorisSeed extends Mob implements Enemy {
     }
 
     private void explode() {
-        playSound(SoundEvents.GENERIC_EXPLODE, 1.5F, 1.2F);
+        playSound(ModSounds.MELON_BURST, 2, 1);
         ServerLevel world = (ServerLevel) level;
         world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.6, 0.3, 0.6, 0);
         world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MELON.defaultBlockState()), getX(), getY() + 0.5, getZ(), 60, 0.6, 0.5, 0.6, 0.2);
@@ -371,6 +373,7 @@ public class ChlorisSeed extends Mob implements Enemy {
 
     private void heal(Chloris chloris) {
         chloris.heal(SUN_HEAL);
+        playSound(ModSounds.SUNFLOWER_HEAL, 0.8F, 1);
         Vec3 from = position().add(0, 1.8, 0);
         Vec3 gap = chloris.position().add(0, 1.2, 0).subtract(from);
         for (int i = 0; i <= 12; i++) {

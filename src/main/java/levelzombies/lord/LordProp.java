@@ -223,7 +223,6 @@ public class LordProp extends Entity {
         ZombieData data = ZombieData.ready(owner);
         if (data != null) Minions.raise(owner, data, position());
         else Growth.summon((ServerLevel) level, position(), getYRot(), 0, 1, Kind.NORMAL, MobSpawnType.MOB_SUMMONED);
-        ModSounds.playAt(level, position(), ModSounds.RESURRECT, 1, 0.8F);
         shatter();
     }
 
@@ -231,7 +230,7 @@ public class LordProp extends Entity {
         level.broadcastEntityEvent(this, SHOOT_EVENT);
         Vec3 from = position().add(0, 0.4, 0);
         Stage.showFrom(Scene.LORD, lord, from, place, SHOT_TICKS / 20.0, LordCue.SHOT.number(), List.of(place));
-        playSound(SoundEvents.GHAST_SHOOT, 1.5F, 0.7F);
+        playSound(ModSounds.LORD_SKULL_SHOT, 1.5F, 1);
         TickEndQueue.add(SHOT_TICKS, () -> {
             if (lord == null || lord.isRemoved()) return;
             ModSounds.playAt(lord.level, place, SoundEvents.GENERIC_EXPLODE, 0.8F, 1.2F);

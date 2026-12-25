@@ -1,10 +1,10 @@
 package levelzombies.myth;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import levelzombies.myth.Potential.Option;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -120,11 +120,7 @@ public final class DionysusCup extends MythTool {
                 for (int i = 0; i < dancers.size(); i++) step(dancers.get(i), beat + i);
             });
         }
-        float[] tune = {1, 1.19F, 1.5F, 1.19F, 1.33F, 1.68F, 2, 1.68F};
-        for (int i = 0; i < DANCE_TICKS / 5; i++) {
-            float pitch = tune[i % tune.length];
-            TickEndQueue.add(i * 5, () -> player.level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_HARP, SoundSource.PLAYERS, 0.8F, pitch));
-        }
+        player.level.playSound(null, player.blockPosition(), ModSounds.DIONYSUS_CUP_DANCE, SoundSource.PLAYERS, 1, 1);
     }
 
     /** 통통 뛰며 몸을 좌우로 돌린다. */
