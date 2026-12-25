@@ -325,7 +325,8 @@ public class EvolvedTests {
     @GameTest(template = FLOOR, batch = "levelzombies_revival", timeoutTicks = 400)
     public static void revivalLightWorksOncePerZombie(GameTestHelper helper) {
         Zombie healer = evolved(helper, Kind.HEALER, 3, EvolvedAbilities.REVIVAL_LIGHT, 5);
-        Zombie fallen = born(helper, Kind.NORMAL, 2, CORNER);
+        // 능력을 가지고 태어나면 부하를 부르거나 나뉘어 수가 달라질 수 있어서 0등급으로 한다.
+        Zombie fallen = born(helper, Kind.NORMAL, 0, CORNER);
         int level = ZombieData.get(fallen).level();
         fallen.hurt(DamageSource.GENERIC, 10000);
         helper.runAfterDelay(70, () -> {
