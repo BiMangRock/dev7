@@ -419,6 +419,75 @@ public final class ModSounds {
     /** 아직 살아 있는 석상의 희미한 심장 소리 */
     public static final SoundEvent HEARTBEAT = add("heartbeat");
 
+    // ---- 미친 광대 잭 ----
+
+    /** 방울이 울리며 킥킥거림 */
+    public static final SoundEvent JACK_IDLE = add("jack_idle");
+    /** 다침 */
+    public static final SoundEvent JACK_HURT = add("jack_hurt");
+    /** 태엽이 풀리며 쓰러짐 */
+    public static final SoundEvent JACK_DEATH = add("jack_death");
+    /** 큰 웃음 */
+    public static final SoundEvent JACK_LAUGH = add("jack_laugh");
+    /** 나타날 자리에서 나는 방울 소리, 1초 */
+    public static final SoundEvent JACK_BELL = add("jack_bell");
+    /** 연기와 함께 사라지거나 나타남 */
+    public static final SoundEvent JACK_VANISH = add("jack_vanish");
+    /** 던짐 */
+    public static final SoundEvent JACK_THROW = add("jack_throw");
+    /** 카드를 뿌림 */
+    public static final SoundEvent JACK_CARD = add("jack_card");
+    /** 깜짝 상자가 들썩임 */
+    public static final SoundEvent JACK_RATTLE = add("jack_rattle");
+    /** 깜짝 상자가 튀어나옴 */
+    public static final SoundEvent JACK_POP = add("jack_pop");
+    /** 태엽 감기, 1.6초 */
+    public static final SoundEvent JACK_WIND = add("jack_wind");
+    /** 돌면서 물약 연사, 4.4초 */
+    public static final SoundEvent JACK_SPIN = add("jack_spin");
+    /** 태엽이 다 풀림 */
+    public static final SoundEvent JACK_TIRED = add("jack_tired");
+    /** 모자를 던짐, 0.8초에 던진다. */
+    public static final SoundEvent JACK_HAT = add("jack_hat");
+    /** 모자 색이 바뀜 */
+    public static final SoundEvent JACK_COLOR = add("jack_color");
+    /** 둘로 갈라짐 */
+    public static final SoundEvent JACK_SPLIT = add("jack_split");
+    /** 광폭화 */
+    public static final SoundEvent JACK_MAD = add("jack_mad");
+    /** 룰렛. 2.85초에 멈춘다. */
+    public static final SoundEvent JACK_ROULETTE = add("jack_roulette");
+    /** 공 타기 준비, 1.2초 */
+    public static final SoundEvent JACK_DRUMROLL = add("jack_drumroll");
+    /** 공이 구름 */
+    public static final SoundEvent JACK_BALL = add("jack_ball");
+    /** 울타리에 부딪침 */
+    public static final SoundEvent JACK_BUMP = add("jack_bump");
+    /** 불의 벽 */
+    public static final SoundEvent JACK_FIRE = add("jack_fire");
+    /** 거울이 솟음 */
+    public static final SoundEvent JACK_MIRROR = add("jack_mirror");
+    /** 진짜 거울, 고리 통과, 선물 */
+    public static final SoundEvent JACK_TRUE = add("jack_true");
+    /** 거울이 깨짐 */
+    public static final SoundEvent JACK_GLASS = add("jack_glass");
+    /** 인형 줄을 내림 */
+    public static final SoundEvent JACK_STRING = add("jack_string");
+    /** 줄이 끊어짐 */
+    public static final SoundEvent JACK_SNIP = add("jack_snip");
+    /** 관객의 환호 */
+    public static final SoundEvent JACK_CHEER = add("jack_cheer");
+    /** 관객의 야유 */
+    public static final SoundEvent JACK_BOO = add("jack_boo");
+    /** 거대 잭이 튀어나옴 */
+    public static final SoundEvent JACK_GIANT = add("jack_giant");
+    /** 내려치기 */
+    public static final SoundEvent JACK_SLAM = add("jack_slam");
+    /** 물어뜯기 */
+    public static final SoundEvent JACK_BITE = add("jack_bite");
+    /** 무대 음악, 8.4초마다 이어서 튼다. */
+    public static final SoundEvent JACK_MUSIC = add("jack_music");
+
     private ModSounds() {
     }
 

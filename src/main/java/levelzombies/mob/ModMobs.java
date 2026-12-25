@@ -3,6 +3,13 @@ package levelzombies.mob;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.jack.HardJack;
+import levelzombies.jack.Invitation;
+import levelzombies.jack.Jack;
+import levelzombies.jack.JackClone;
+import levelzombies.jack.JackProp;
+import levelzombies.jack.TrickBox;
+import levelzombies.jack.TrickBoxItem;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Form;
 import levelzombies.lord.LordEgg;
@@ -58,6 +65,18 @@ public final class ModMobs {
             () -> EntityType.Builder.of(StoneSoldier::new, MobCategory.MONSTER).sized(0.8F, 2.1F).fireImmune().clientTrackingRange(8).build("stone_soldier"));
     public static final RegistryObject<EntityType<GardenStatue>> GARDEN_STATUE = TYPES.register("garden_statue",
             () -> EntityType.Builder.of(GardenStatue::new, MobCategory.MISC).sized(0.8F, 2).fireImmune().clientTrackingRange(8).build("garden_statue"));
+    public static final RegistryObject<EntityType<Jack>> JACK = TYPES.register("jack",
+            () -> EntityType.Builder.of(Jack::new, MobCategory.MONSTER).sized(0.7F, 2.3F).fireImmune().clientTrackingRange(10).updateInterval(1).build("jack"));
+    public static final RegistryObject<EntityType<HardJack>> HARD_JACK = TYPES.register("jack_hard",
+            () -> EntityType.Builder.of(HardJack::new, MobCategory.MONSTER).sized(0.8F, 2.6F).fireImmune().clientTrackingRange(10).updateInterval(1).build("jack_hard"));
+    /** 빨강 잭, 파랑 잭, 검정 잭 */
+    public static final RegistryObject<EntityType<JackClone>> JACK_CLONE = TYPES.register("jack_clone",
+            () -> EntityType.Builder.of(JackClone::new, MobCategory.MONSTER).sized(0.7F, 2.3F).noSave().noSummon().fireImmune().clientTrackingRange(10).updateInterval(1).build("jack_clone"));
+    /** 잭이 던지거나 세우는 것 */
+    public static final RegistryObject<EntityType<JackProp>> JACK_PROP = TYPES.register("jack_prop",
+            () -> EntityType.Builder.<JackProp>of(JackProp::new, MobCategory.MISC).sized(0.5F, 0.5F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("jack_prop"));
+    public static final RegistryObject<EntityType<TrickBox>> TRICK_BOX = TYPES.register("trick_box",
+            () -> EntityType.Builder.<TrickBox>of(TrickBox::new, MobCategory.MISC).sized(0.9F, 0.9F).fireImmune().clientTrackingRange(8).updateInterval(4).build("trick_box"));
     public static final RegistryObject<MobEffect> VENOM = EFFECTS.register("snake_venom", VenomEffect::new);
 
     private static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {
@@ -90,6 +109,15 @@ public final class ModMobs {
             () -> new ForgeSpawnEggItem(STONE_SOLDIER, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
     public static final RegistryObject<Item> MEDUSA_TEAR = ITEMS.register("medusa_tear",
             () -> new MedusaTear(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+
+    public static final RegistryObject<Item> JACK_EGG = ITEMS.register("jack_spawn_egg",
+            () -> new ForgeSpawnEggItem(JACK, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> HARD_JACK_EGG = ITEMS.register("jack_hard_spawn_egg",
+            () -> new ForgeSpawnEggItem(HARD_JACK, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> TORN_INVITATION = ITEMS.register("torn_invitation",
+            () -> new Invitation(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> TRICK_BOX_ITEM = ITEMS.register("trick_box",
+            () -> new TrickBoxItem(new Item.Properties().tab(TAB).stacksTo(16).rarity(Rarity.RARE)));
 
     static {
         lordEgg("three_headed_zombie", Form.THREE, false);
@@ -125,6 +153,9 @@ public final class ModMobs {
             event.put(HEAD_SNAKE.get(), HeadSnake.attributes().build());
             event.put(STONE_SOLDIER.get(), StoneSoldier.attributes().build());
             event.put(GARDEN_STATUE.get(), Statue.attributes().build());
+            event.put(JACK.get(), Jack.attributes().build());
+            event.put(HARD_JACK.get(), HardJack.attributes().build());
+            event.put(JACK_CLONE.get(), Jack.attributes().build());
         });
     }
 }

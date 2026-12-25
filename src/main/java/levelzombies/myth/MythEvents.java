@@ -2,6 +2,9 @@ package levelzombies.myth;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
+import levelzombies.jack.HardJack;
+import levelzombies.jack.Jack;
+import levelzombies.jack.JackClone;
 import levelzombies.mob.Chloris;
 import levelzombies.mob.HardMedusa;
 import levelzombies.mob.Medusa;
@@ -172,6 +175,13 @@ public final class MythEvents {
             drop(victim, drops, MythItems.fragment(God.APHRODITE), roll(random, share * (3 + random.nextInt(3) + random.nextInt(looting + 1))));
             drop(victim, drops, MythItems.ESSENCE.get(), roll(random, share * (5 + random.nextInt(4))));
             drop(victim, drops, MythItems.CUBE.get(), roll(random, share));
+            return;
+        }
+        if (victim instanceof JackClone) return;
+        if (victim instanceof Jack) {
+            boolean hard = victim instanceof HardJack;
+            drop(victim, drops, MythItems.ESSENCE.get(), (hard ? 16 : 6) + random.nextInt(hard ? 8 : 4) + random.nextInt(looting + 1));
+            drop(victim, drops, MythItems.CUBE.get(), hard ? 3 : 1);
             return;
         }
         ZombieData data = ZombieData.ready(victim);
