@@ -1,0 +1,194 @@
+package levelzombies.myth;
+
+import levelzombies.LevelZombies;
+import levelzombies.data.ZombieData;
+import levelzombies.mob.Medusa;
+import levelzombies.mob.ModMobs;
+import levelzombies.myth.Potential.Option;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.PotionEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.Random;
+import java.util.WeakHashMap;
+
+/** 신화 무기가 크는 일, 평소 효과, 재료가 떨어지는 일 */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID)
+public final class MythEvents {
+    private static final float FULL_HIT = 0.8F;
+    /** 게이지가 다 차는 피해량 */
+    private static final float DAMAGE_PER_GAUGE = 1.6F;
+    /** 한 번에 빨아들이는 체력의 최대 */
+    private static final float MAX_DRAIN = 2;
+    /** 좀비 등급마다 큐브가 나올 확률 */
+    private static final double[] CUBE = {0.01, 0.02, 0.04, 0.08, 0.12, 0.2};
+    /** 좀비 등급마다 나오는 정수의 평균 개수 */
+    private static final double[] ESSENCE = {0.2, 0.35, 0.6, 1, 1.5, 2.5};
+
+    private static final Map<Player, Float> STRENGTH = new WeakHashMap<>();
+
+    private MythEvents() {
+    }
+
+    // ---- 때리기 ----
+
+    /** 때리는 순간의 힘. 아이템의 hurtEnemy가 불릴 때는 이미 0이 되어 있다. */
+    @SubscribeEvent
+    public static void onAttack(AttackEntityEvent event) {
+        if (!event.getPlayer().level.isClientSide) STRENGTH.put(event.getPlayer(), event.getPlayer().getAttackStrengthScale(0.5F));
+    }
+
+    static boolean wasFullHit(Player player) {
+        return STRENGTH.getOrDefault(player, 1F) >= FULL_HIT;
+    }
+
+    /** 이 피해를 준 신화 무기. 없으면 빈 스택 */
+    private static ItemStack weaponOf(DamageSource source) {
+        if (source instanceof MythDamage skill) return skill.weapon;
+        boolean melee = source.getDirectEntity() instanceof Player && "player".equals(source.getMsgId());
+        ItemStack held = melee ? ((Player) source.getDirectEntity()).getMainHandItem() : ItemStack.EMPTY;
+        return held.getItem() instanceof MythWeapon ? held : ItemStack.EMPTY;
+    }
+
+    @SubscribeEvent
+    public static void onBossHurt(LivingHurtEvent event) {
+        ItemStack weapon = weaponOf(event.getSource());
+        if (!weapon.isEmpty() && Foes.isBoss(event.getEntityLiving())) event.setAmount(event.getAmount() * Potential.more(weapon, Option.BOSS));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamage(LivingDamageEvent event) {
+        LivingEntity victim = event.getEntityLiving();
+        if (victim.level.isClientSide || !(event.getSource().getEntity() instanceof Player player)) return;
+        ItemStack weapon = weaponOf(event.getSource());
+        // 가축을 때려서는 크지 않는다.
+        if (weapon.isEmpty() || !(victim instanceof Enemy) || victim instanceof Revenant) return;
+        float dealt = Math.min(event.getAmount(), victim.getHealth());
+        MythGear.addExperience(player, weapon, dealt);
+        int drain = Potential.sum(weapon, Option.DRAIN);
+        if (drain > 0) player.heal(Math.min(MAX_DRAIN, dealt * drain / 100));
+        if (!(event.getSource() instanceof MythDamage skill && skill.ultimate)) MythWeapon.addGauge(weapon, dealt / DAMAGE_PER_GAUGE);
+    }
+
+    // ---- 죽음 ----
+
+    /** 다른 규칙이 모두 끝난 뒤에 본다. 되살아난 좀비의 영혼은 거두지 않는다. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDeath(LivingDeathEvent event) {
+        LivingEntity victim = event.getEntityLiving();
+        if (victim.level.isClientSide) return;
+        if (victim instanceof Player player && !event.getSource().isBypassInvul() && HadesScythe.endure(player)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!(event.getSource().getEntity() instanceof Player player) || !(victim instanceof Enemy)) return;
+        ItemStack weapon = weaponOf(event.getSource());
+        if (weapon.is(MythItems.HADES_SCYTHE.get())) HadesScythe.onKill(player, weapon, victim);
+    }
+
+    // ---- 평소 효과 ----
+
+    @SubscribeEvent
+    public static void onHurt(LivingAttackEvent event) {
+        String kind = event.getSource().getMsgId();
+        if (event.getSource() != DamageSource.LIGHTNING_BOLT && !"lightningBolt".equals(kind) && !"levelzombies.lightning".equals(kind)) return;
+        if (!MythGear.held(event.getEntityLiving(), MythItems.ZEUS_SWORD.get()).isEmpty()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onEffect(PotionEvent.PotionApplicableEvent event) {
+        MobEffect effect = event.getPotionEffect().getEffect();
+        if (effect != MobEffects.POISON && effect != ModMobs.VENOM.get() || !MedusaShield.isHeldBy(event.getEntityLiving())) return;
+        event.setResult(Event.Result.DENY);
+        if (!event.getEntityLiving().level.isClientSide) MedusaShield.showImmune(event.getEntityLiving());
+    }
+
+    /** 비를 맞고 있으면 [제우스의 검]의 게이지가 찬다. */
+    @SubscribeEvent
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        Player player = event.player;
+        if (event.phase != TickEvent.Phase.END || player.level.isClientSide || player.tickCount % 20 != 0) return;
+        ItemStack sword = MythGear.held(player, MythItems.ZEUS_SWORD.get());
+        if (!sword.isEmpty() && player.level.isRainingAt(player.blockPosition().above())) MythWeapon.addGauge(sword, player.level.isThundering() ? 4 : 2);
+    }
+
+    @SubscribeEvent
+    public static void onBlock(ShieldBlockEvent event) {
+        if (!(event.getEntityLiving() instanceof ServerPlayer player) || !(player.getUseItem().getItem() instanceof MedusaShield)) return;
+        LivingEntity attacker = event.getDamageSource().getDirectEntity() instanceof LivingEntity living ? living : null;
+        MedusaShield.onBlock(player, player.getUseItem(), attacker, event.getBlockedDamage());
+    }
+
+    // ---- 떨어지는 재료 ----
+
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        if (isKilledByPlayer(event.getSource())) addDrops(event.getEntityLiving(), event.getDrops(), event.getLootingLevel());
+    }
+
+    public static void addDrops(LivingEntity victim, Collection<ItemEntity> drops, int looting) {
+        Random random = victim.getRandom();
+        if (victim instanceof Medusa) {
+            drop(victim, drops, MythItems.fragment(God.MEDUSA), 4 + random.nextInt(3) + random.nextInt(looting + 1));
+            drop(victim, drops, MythItems.ESSENCE.get(), 5 + random.nextInt(4));
+            drop(victim, drops, MythItems.CUBE.get(), 1);
+            return;
+        }
+        ZombieData data = ZombieData.ready(victim);
+        if (data == null || data.isRewardless()) return;
+        drop(victim, drops, MythItems.ESSENCE.get(), roll(random, ESSENCE[data.grade()] * (1 + 0.15 * looting)));
+        drop(victim, drops, MythItems.CUBE.get(), roll(random, CUBE[data.grade()] * (1 + 0.15 * looting)));
+        for (God god : God.values()) {
+            int level = god.ability() == null ? 0 : data.ownLevel(god.ability());
+            // 신화 능력은 드물어서 하나는 반드시 준다.
+            if (level > 0) drop(victim, drops, MythItems.fragment(god), 1 + roll(random, 0.25 * (level - 1) + 0.15 * looting));
+        }
+    }
+
+    /** 저승문의 좀비가 잡은 것도 주인이 잡은 것으로 친다. */
+    public static boolean isKilledByPlayer(DamageSource source) {
+        Entity killer = source.getEntity();
+        return killer instanceof Player && !(killer instanceof FakePlayer) || killer instanceof Revenant revenant && revenant.owner() != null;
+    }
+
+    /** 평균이 average인 개수 */
+    static int roll(Random random, double average) {
+        int sure = (int) average;
+        return sure + (random.nextDouble() < average - sure ? 1 : 0);
+    }
+
+    private static void drop(Entity victim, Collection<ItemEntity> drops, Item item, int count) {
+        if (count > 0) drops.add(new ItemEntity(victim.level, victim.getX(), victim.getY(0.4), victim.getZ(), new ItemStack(item, count)));
+    }
+
+    // ---- 판의 낫이 부른 동물 ----
+
+    @SubscribeEvent
+    public static void onBreed(net.minecraftforge.event.entity.living.BabyEntitySpawnEvent event) {
+        if (PanSickle.isCalled(event.getParentA()) || PanSickle.isCalled(event.getParentB())) event.setCanceled(true);
+    }
+}

@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -61,6 +61,15 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> EffectScreen.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(6, MythAction.class, MythAction::write, MythAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public static void act(MythAction action) {
+        CHANNEL.sendToServer(action);
     }
 
     static void show(Entity source, Show show) {

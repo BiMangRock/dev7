@@ -51,6 +51,7 @@ final class Scenes {
 
     /** 시전하던 좀비가 멈추거나 죽으면 사라지는 준비 표시인가. 번개와 매혹은 표시한 뒤에는 막을 수 없다. */
     private static boolean isCast(Scene scene) {
+        if (scene == Scene.GAZE) return true;
         return scene.name().endsWith("_READY") && scene != Scene.ZEUS_READY && scene != Scene.CHARM_READY;
     }
 
@@ -88,6 +89,7 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
+            default -> new MythScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", end);

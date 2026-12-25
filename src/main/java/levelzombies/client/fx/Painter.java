@@ -4,19 +4,21 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -86,6 +88,44 @@ final class Painter {
         if (throughWalls) RenderSystem.disableDepthTest();
         else RenderSystem.enableDepthTest();
         buffer.begin(mode, DefaultVertexFormat.POSITION_TEX_COLOR);
+    }
+
+    /** 그림 없이 색만 칠한다. 겹칠수록 밝아진다. */
+    void beginColor() {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        RenderSystem.enableDepthTest();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    void color(Vec3 world, int rgb, double alpha) {
+        buffer.vertex(matrix, (float) (world.x - camera.x), (float) (world.y - camera.y), (float) (world.z - camera.z))
+                .color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) (255 * Mth.clamp(alpha, 0, 1))).endVertex();
+    }
+
+    /** 카메라 쪽으로 넓은 면을 보이는 선. 자리와 굵기는 장면의 길이다. */
+    void line(Vec3 start, Vec3 end, double width, int rgb, double alpha) {
+        Vec3 a = spot.toWorld(start), b = spot.toWorld(end);
+        Vec3 side = b.subtract(a).cross(a.add(b).scale(0.5).subtract(camera)).normalize().scale(width * Spot.UNIT / 2);
+        color(a.subtract(side), rgb, alpha);
+        color(a.add(side), rgb, alpha);
+        color(b.add(side), rgb, alpha);
+        color(b.subtract(side), rgb, alpha);
+    }
+
+    /** 장면의 한 자리에 모델을 그릴 수 있게 옮긴 좌표 */
+    PoseStack poseAt(Vec3 local) {
+        PoseStack pose = new PoseStack();
+        pose.last().pose().load(matrix);
+        pose.last().normal().load(new Matrix3f(matrix));
+        Vec3 world = spot.toWorld(local), front = spot.turn(new Vec3(0, 0, -1));
+        pose.translate(world.x - camera.x, world.y - camera.y, world.z - camera.z);
+        pose.mulPose(Vector3f.YP.rotation((float) Math.atan2(-front.x, -front.z)));
+        return pose;
+    }
+
+    int lightAt(Vec3 local) {
+        return LevelRenderer.getLightColor(level, new BlockPos(spot.toWorld(local)).above());
     }
 
     void end() {
