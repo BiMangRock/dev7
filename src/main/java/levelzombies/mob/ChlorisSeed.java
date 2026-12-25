@@ -363,6 +363,8 @@ public class ChlorisSeed extends Mob implements Enemy {
             Vec3 top = new Vec3(getX(), getY() + Plant.TREE.size.height + 0.05, getZ());
             if (!level.noCollision(victim, victim.getBoundingBox().move(top.subtract(victim.position())))) continue;
             victim.teleportTo(top.x, top.y, top.z);
+            // 맞은 힘에 밀려 나무에서 미끄러지지 않게 한다.
+            victim.setDeltaMovement(Vec3.ZERO);
             victim.fallDistance = 0;
         }
     }

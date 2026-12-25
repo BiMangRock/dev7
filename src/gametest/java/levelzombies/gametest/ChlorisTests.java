@@ -179,11 +179,11 @@ public class ChlorisTests {
         eaten.grow();
         helper.runAfterDelay(30, () -> {
             check(villager.hasEffect(MobEffects.POISON), "독");
-            near(golem.getHealth(), 1000, "아직 안 터짐");
+            check(golem.getHealth() > 996, "독만 닿고 아직 안 터짐");
             eaten.hurt(DamageSource.GENERIC, 30);
         });
         helper.runAfterDelay(65, () -> {
-            check(golem.getHealth() < 996, "수박이 터짐 " + golem.getHealth());
+            check(golem.getHealth() < 995, "수박이 터짐 " + golem.getHealth());
             near(helper.getLevel().getEntitiesOfClass(ChlorisSeed.class, area(helper), seed -> seed.isAlive() && seed.plant() == Plant.MELON).size(), 0, "터진 수박은 사라짐");
             check(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper), item -> item.getItem().is(Items.MELON_SLICE)).isEmpty(), "먼저 캐면 수박 조각");
             near(chloris.getHealth(), 106, "해바라기가 1초마다 치유");
@@ -200,7 +200,7 @@ public class ChlorisTests {
         ChlorisSeed tree = seed(helper, chloris, Plant.TREE, new BlockPos(4, 2, 5));
         tree.grow();
         helper.runAfterDelay(25, () -> {
-            check(villager.getY() - tree.getY() > 2.5, "나무 꼭대기에 서 있음 " + (villager.getY() - tree.getY()));
+            check(villager.getY() - tree.getY() > 2.5, "나무 꼭대기에 서 있음 " + villager.position().subtract(tree.position()));
             helper.succeed();
         });
     }
@@ -318,11 +318,13 @@ public class ChlorisTests {
     public static void appearsOnlyInFlowerFields(GameTestHelper helper) {
         clean(helper);
         ServerLevel level = helper.getLevel();
-        BlockPos center = helper.absolutePos(HERE);
+        level.getEntities(ModMobs.CHLORIS.get(), chloris -> true).forEach(Chloris::discard);
+        // 원래 지형의 꽃이 섞이지 않게 높은 하늘에 풀밭을 깐다.
+        BlockPos center = helper.absolutePos(HERE).atY(200);
         Holder<Biome> old = level.getBiome(center);
         MedusaTests.paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.PLAINS));
-        List<BlockPos> ground = BlockPos.betweenClosedStream(center.offset(-48, 0, -48), center.offset(48, 0, 48))
-                .map(pos -> new BlockPos(pos.getX(), level.getSeaLevel() - 1, pos.getZ())).filter(level::isLoaded).toList();
+        List<BlockPos> ground = BlockPos.betweenClosedStream(center.offset(-48, -1, -48), center.offset(48, -1, 48))
+                .map(BlockPos::immutable).filter(level::isLoaded).toList();
         ground.forEach(pos -> level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
         boolean bare = ChlorisSpawner.spawnNear(level, center);
         List<BlockPos> flowers = ground.stream().filter(pos -> pos.getX() % 3 == 0 && pos.getZ() % 3 == 0).map(BlockPos::above).toList();
@@ -332,8 +334,8 @@ public class ChlorisTests {
             boolean second = ChlorisSpawner.spawnNear(level, center);
             MedusaTests.paint(level, center, old);
             flowers.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
-            ground.forEach(pos -> level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2));
-            clean(helper);
+            ground.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            level.getEntities(ModMobs.CHLORIS.get(), chloris -> true).forEach(Chloris::discard);
             check(!bare, "꽃이 없으면 안 나타남");
             check(first, "꽃밭에는 나타남");
             check(!second, "한 마리만");

@@ -121,6 +121,8 @@ public class SpecialTests {
             Growth.levelUp(zombie, ZombieData.get(zombie));
             int after = ZombieData.get(minion).abilities().values().stream().mapToInt(Integer::intValue).sum();
             near(after, before + 1, "함께 성장");
+            // 무작위로 뽑힌 능력이 최대 체력 계산에 섞이지 않게 비운다.
+            ZombieTests.clear(minion);
             double health = minion.getMaxHealth();
             Ability bone = SpecialAbilities.HARD_BONE;
             ZombieData.get(zombie).setAbility(bone, 5);
