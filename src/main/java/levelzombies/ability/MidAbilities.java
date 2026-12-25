@@ -203,7 +203,8 @@ public final class MidAbilities {
     public static final Ability BARRIER = add(new Ability("barrier", Tier.MID, 5) {
         @Override
         public boolean canDraw(Zombie zombie, ZombieData data) {
-            boolean healsItself = data.level(Abilities.PERSISTENT) > 0 || data.level(VAMPIRIC) > 0;
+            boolean healsItself = data.level(Abilities.PERSISTENT) > 0 || data.level(VAMPIRIC) > 0
+                    || data.level(SpecialAbilities.SOUL_HARVEST) > 0 || data.level(SpecialAbilities.SHARING) > 0;
             return healsItself && super.canDraw(zombie, data);
         }
     });

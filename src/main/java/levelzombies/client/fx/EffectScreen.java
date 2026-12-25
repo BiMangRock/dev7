@@ -23,7 +23,7 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class EffectScreen {
     private static final double RANGE = 64;
-    /** 한꺼번에 재생하는 장면의 수. 넘으면 오래된 것부터 지운다. */
+    /** 한꺼번에 재생하는 장면의 수. 넘으면 잠깐 나오는 것 가운데 오래된 것부터 지운다. */
     private static final int MAX_SCENES = 160;
 
     private static final List<SceneView> SCENES = new ArrayList<>();
@@ -48,7 +48,7 @@ public final class EffectScreen {
     }
 
     static SceneView add(SceneView scene) {
-        if (SCENES.size() >= MAX_SCENES) SCENES.remove(0);
+        if (SCENES.size() >= MAX_SCENES) SCENES.stream().filter(old -> !old.isEndless()).findFirst().ifPresent(SCENES::remove);
         SCENES.add(scene);
         return scene;
     }
