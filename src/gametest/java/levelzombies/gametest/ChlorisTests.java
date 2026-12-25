@@ -262,10 +262,15 @@ public class ChlorisTests {
             chloris.start(Chloris.Action.GUARD);
             check(!chloris.isTorn(0), "다시 막으면 새 꽃잎");
         });
+        // 맞아서 밀려나면 씨앗 자리가 시험장 밖이거나 걷다 떨어뜨린 씨앗과 겹칠 수 있어, 터지기 전에 제자리로 돌려놓는다.
+        helper.runAfterDelay(95, () -> {
+            chloris.seeds().forEach(ChlorisSeed::discard);
+            chloris.setPos(Vec3.atBottomCenterOf(helper.absolutePos(ZombieTests.MIDDLE)));
+        });
         helper.runAfterDelay(110, () -> {
             check(chloris.action() == Chloris.Action.BURST, "못 뜯으면 터짐");
             check(golem.getHealth() < 1000, "밀쳐 내며 다침");
-            near(chloris.seeds().size(), 3, "씨앗 셋");
+            near(chloris.seeds().stream().filter(seed -> Math.abs(seed.distanceTo(chloris) - 2.5) < 0.1).count(), 3, "둘레에 씨앗 셋");
             helper.succeed();
         });
     }
