@@ -3,9 +3,12 @@ package levelzombies.gametest;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import levelzombies.ability.BodySize;
 import levelzombies.ability.Healing;
 import levelzombies.ability.MidAbilities;
+import levelzombies.ability.MythicAbilities;
 import levelzombies.ability.Revenge;
+import levelzombies.ability.SpecialAbilities;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
@@ -343,10 +346,10 @@ public class ZombieTests {
         Zombie high = plain(helper, 0);
         for (int i = 0; i < 4; i++) Growth.levelUp(high, ZombieData.get(high));
         high.setItemSlot(EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
-        // 다른 시험에서 남은 골렘이 공격하지 못하게 높은 곳에 띄운다.
+        // 다른 시험에서 남은 골렘이 공격하지 못하고 산에도 묻히지 않게 높은 곳에 띄운다.
         for (Zombie zombie : new Zombie[]{low, high}) {
             zombie.setNoGravity(true);
-            zombie.setPos(zombie.getX(), 100, zombie.getZ());
+            zombie.setPos(zombie.getX(), 200, zombie.getZ());
         }
         helper.runAfterDelay(300, () -> {
             check(!low.isAlive() || low.isOnFire(), "0등급 1레벨은 낮에 탐");
@@ -393,6 +396,12 @@ public class ZombieTests {
         check(!MidAbilities.BARRIER.canDraw(zombie, data), "회복 능력이 없으면 안 뽑힘");
         give(zombie, MidAbilities.VAMPIRIC, 5);
         check(MidAbilities.BARRIER.canDraw(zombie, data), "흡혈이 있으면 뽑힘");
+        give(zombie, MidAbilities.VAMPIRIC, 0);
+        for (Ability healing : new Ability[]{SpecialAbilities.SOUL_HARVEST, SpecialAbilities.SHARING}) {
+            give(zombie, healing, 1);
+            check(MidAbilities.BARRIER.canDraw(zombie, data), healing.id + "이 있어도 뽑힘");
+            give(zombie, healing, 0);
+        }
         give(zombie, MidAbilities.BARRIER, 1);
         zombie.setHealth(zombie.getMaxHealth() - 1);
         Healing.healSelf(zombie, data, 2);
@@ -410,6 +419,23 @@ public class ZombieTests {
             near(data.barrier(), 0, "10초 뒤 사라짐");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = FLOOR)
+    public static void biggestBodyIsHitAtTheTop(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        zombie.setBaby(false);
+        ZombieData data = ZombieData.get(zombie);
+        data.setMergedLevel(5);
+        give(zombie, MidAbilities.GIANT, 5);
+        give(zombie, MythicAbilities.TITAN, 9);
+        double height = BodySize.hitBox(zombie).getYsize();
+        check(height - zombie.getBbHeight() < BodySize.MAX_GROWTH, "가장 커진 키 " + height);
+        Player player = helper.makeMockPlayer();
+        Vec3 from = new Vec3(zombie.getX() - 3, zombie.getY() + height - 0.1, zombie.getZ());
+        Vec3 to = from.add(6, 0, 0);
+        check(ProjectileUtil.getEntityHitResult(player, from, to, new AABB(from, to), entity -> entity == zombie, 100) != null, "머리 꼭대기");
+        helper.succeed();
     }
 
     @GameTest(template = FLOOR)

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -106,7 +107,8 @@ public final class MythicAbilities {
             Stage.show(Scene.MIDAS, victim);
             for (EquipmentSlot slot : ARMOR) {
                 ItemStack stack = victim.getItemBySlot(slot);
-                if (stack.isEmpty() || !stack.isDamageableItem()) continue;
+                // 겉날개는 갑옷이 아니다.
+                if (!(stack.getItem() instanceof ArmorItem) || !stack.isDamageableItem()) continue;
                 int max = stack.getMaxDamage();
                 stack.hurtAndBreak(Math.max(1, Math.round(max * (0.01F + 0.01F * lv))), victim, owner -> owner.broadcastBreakEvent(slot));
                 cracking |= !stack.isEmpty() && max - stack.getDamageValue() < max * 0.1;

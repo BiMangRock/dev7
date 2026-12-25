@@ -9,6 +9,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -38,6 +39,14 @@ public final class ModMobs {
             () -> EntityType.Builder.<PollenCloud>of(PollenCloud::new, MobCategory.MISC).sized(0.8F, 0.8F).noSave().noSummon().fireImmune().clientTrackingRange(6).updateInterval(10).build("pollen_cloud"));
     public static final RegistryObject<EntityType<ChlorisFlower>> CHLORIS_FLOWER = TYPES.register("chloris_flower",
             () -> EntityType.Builder.<ChlorisFlower>of(ChlorisFlower::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("chloris_flower"));
+    public static final RegistryObject<EntityType<HardMedusa>> HARD_MEDUSA = TYPES.register("medusa_hard",
+            () -> EntityType.Builder.of(HardMedusa::new, MobCategory.MONSTER).sized(1.2F, 2.7F).clientTrackingRange(10).build("medusa_hard"));
+    public static final RegistryObject<EntityType<HeadSnake>> HEAD_SNAKE = TYPES.register("head_snake",
+            () -> EntityType.Builder.of(HeadSnake::new, MobCategory.MONSTER).sized(1, 0.9F).clientTrackingRange(8).build("head_snake"));
+    public static final RegistryObject<EntityType<StoneSoldier>> STONE_SOLDIER = TYPES.register("stone_soldier",
+            () -> EntityType.Builder.of(StoneSoldier::new, MobCategory.MONSTER).sized(0.8F, 2.1F).fireImmune().clientTrackingRange(8).build("stone_soldier"));
+    public static final RegistryObject<EntityType<GardenStatue>> GARDEN_STATUE = TYPES.register("garden_statue",
+            () -> EntityType.Builder.of(GardenStatue::new, MobCategory.MISC).sized(0.8F, 2).fireImmune().clientTrackingRange(8).build("garden_statue"));
     public static final RegistryObject<MobEffect> VENOM = EFFECTS.register("snake_venom", VenomEffect::new);
 
     private static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {
@@ -62,6 +71,14 @@ public final class ModMobs {
 
     public static final RegistryObject<Item> CHLORIS_EGG = ITEMS.register("chloris_spawn_egg",
             () -> new ForgeSpawnEggItem(CHLORIS, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> HARD_MEDUSA_EGG = ITEMS.register("medusa_hard_spawn_egg",
+            () -> new ForgeSpawnEggItem(HARD_MEDUSA, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> HEAD_SNAKE_EGG = ITEMS.register("head_snake_spawn_egg",
+            () -> new ForgeSpawnEggItem(HEAD_SNAKE, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> STONE_SOLDIER_EGG = ITEMS.register("stone_soldier_spawn_egg",
+            () -> new ForgeSpawnEggItem(STONE_SOLDIER, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> MEDUSA_TEAR = ITEMS.register("medusa_tear",
+            () -> new MedusaTear(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     private ModMobs() {
     }
@@ -80,6 +97,10 @@ public final class ModMobs {
             event.put(CHLORIS.get(), Chloris.attributes().build());
             event.put(CHLORIS_SEED.get(), ChlorisSeed.attributes().build());
             event.put(STATUE.get(), Statue.attributes().build());
+            event.put(HARD_MEDUSA.get(), HardMedusa.attributes().build());
+            event.put(HEAD_SNAKE.get(), HeadSnake.attributes().build());
+            event.put(STONE_SOLDIER.get(), StoneSoldier.attributes().build());
+            event.put(GARDEN_STATUE.get(), Statue.attributes().build());
         });
     }
 }

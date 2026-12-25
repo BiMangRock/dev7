@@ -52,6 +52,10 @@ final class SceneView {
         return this;
     }
 
+    boolean isEndless() {
+        return endless;
+    }
+
     Vec3 local(Vec3 world) {
         return spot.toLocal(world);
     }
