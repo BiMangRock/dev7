@@ -11,11 +11,13 @@ import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -111,6 +113,60 @@ final class Painter {
         color(a.add(side), rgb, alpha);
         color(b.add(side), rgb, alpha);
         color(b.subtract(side), rgb, alpha);
+    }
+
+    /** 색칠한 정육면체들. 빛을 더하지 않고 덮어 그린다. */
+    void beginCubes() {
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    void endCubes() {
+        end();
+        RenderSystem.depthMask(false);
+    }
+
+    /** @param turn 비스듬히 돌아간 정도(라디안) */
+    void cube(Vec3 local, double size, double turn, int rgb, double light) {
+        Vec3 center = spot.toWorld(local).subtract(camera);
+        double half = size * spot.turn(new Vec3(0, 1, 0)).y / 2, cos = Math.cos(turn), sin = Math.sin(turn), tilt = Math.cos(turn * 0.7), lean = Math.sin(turn * 0.7);
+        Vec3 x = new Vec3(cos, sin * lean, -sin * tilt).scale(half), y = new Vec3(0, tilt, lean).scale(half), z = new Vec3(sin, -cos * lean, cos * tilt).scale(half);
+        face(center.add(y), x, z, rgb, light);
+        face(center.subtract(y), x, z, rgb, light * 0.6);
+        face(center.add(x), y, z, rgb, light * 0.75);
+        face(center.subtract(x), y, z, rgb, light * 0.75);
+        face(center.add(z), x, y, rgb, light * 0.88);
+        face(center.subtract(z), x, y, rgb, light * 0.88);
+    }
+
+    private void face(Vec3 center, Vec3 a, Vec3 b, int rgb, double light) {
+        int red = (int) ((rgb >> 16 & 255) * light), green = (int) ((rgb >> 8 & 255) * light), blue = (int) ((rgb & 255) * light);
+        for (int i = 0; i < 4; i++) {
+            Vec3 corner = center.add(i == 0 || i == 3 ? a : a.scale(-1)).add(i < 2 ? b : b.scale(-1));
+            buffer.vertex(matrix, (float) corner.x, (float) corner.y, (float) corner.z).color(red, green, blue, 255).endVertex();
+        }
+    }
+
+    /** 그 자리의 밝기. 0.2에서 1까지 */
+    double brightness(Vec3 local) {
+        int light = lightAt(local);
+        double sky = (light >> 20 & 15) * (level instanceof ClientLevel client ? client.getSkyDarken(1) : 1);
+        return 0.2 + 0.8 * Math.max(light >> 4 & 15, sky) / 15;
+    }
+
+    /** 그 자리의 바닥 높이. 가까이에 바닥이 없으면 local의 높이 그대로다. */
+    double floorHeight(Vec3 local) {
+        Vec3 world = spot.toWorld(local);
+        double floor = floorAt(Mth.floor(world.x), world.y, Mth.floor(world.z));
+        return floor == NO_FLOOR ? local.y : spot.toLocal(new Vec3(world.x, floor, world.z)).y;
+    }
+
+    /** 벽에 막히면 막힌 자리에서 끝난다. */
+    Vec3 untilWall(Vec3 from, Vec3 to) {
+        return spot.toLocal(level.clip(new ClipContext(spot.toWorld(from), spot.toWorld(to), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null)).getLocation());
     }
 
     /** 장면의 한 자리에 모델을 그릴 수 있게 옮긴 좌표 */

@@ -83,6 +83,7 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
+            case LORD -> new LordScenes(view, show, source).fill();
             default -> new MythScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {

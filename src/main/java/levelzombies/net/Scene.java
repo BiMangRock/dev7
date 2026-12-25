@@ -31,5 +31,8 @@ public enum Scene {
     // 생활 도구
     PIPES, CALLED, BLOOM, RIPEN, WINE, WINE_FRIEND,
     // 신들의 모루
-    ANVIL_CRAFT
+    ANVIL_CRAFT,
+
+    /** 망자의 군주의 스킬과 순간들. number가 어떤 장면인지 정한다. */
+    LORD
 }

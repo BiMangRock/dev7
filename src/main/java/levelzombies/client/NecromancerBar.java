@@ -3,6 +3,7 @@ package levelzombies.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.LevelZombies;
+import levelzombies.ability.EvolvedAbilities;
 import levelzombies.ability.SpecialAbilities;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.client.fx.Sprite;
@@ -96,7 +97,7 @@ public final class NecromancerBar {
 
     private static void drawMinions(PoseStack pose, ZombieSync info, int middle, int y, double now) {
         int lv = info.abilities().getOrDefault(SpecialAbilities.RAISE_DEAD, 0);
-        int count = lv == 0 ? info.minions() : Math.max(info.minions(), SpecialAbilities.raiseLimit(info.kind(), info.grade(), info.level(), lv));
+        int count = lv == 0 ? info.minions() : Math.max(info.minions(), SpecialAbilities.raiseLimit(info.kind(), info.grade(), info.level(), lv, info.abilities().containsKey(EvolvedAbilities.DEAD_LORD)));
         for (int i = 0; i < count; i++) {
             boolean alive = i < info.minions();
             int x = middle - count * 5 + i * 10 + 1;

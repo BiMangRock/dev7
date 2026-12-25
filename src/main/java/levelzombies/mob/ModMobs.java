@@ -3,6 +3,8 @@ package levelzombies.mob;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.lord.DeadLord;
+import levelzombies.lord.LordProp;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -28,6 +30,11 @@ public final class ModMobs {
             () -> EntityType.Builder.of(SmallSnake::new, MobCategory.MONSTER).sized(0.8F, 0.4F).clientTrackingRange(8).build("small_snake"));
     public static final RegistryObject<EntityType<Statue>> STATUE = TYPES.register("statue",
             () -> EntityType.Builder.of(Statue::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).build("statue"));
+    public static final RegistryObject<EntityType<DeadLord>> DEAD_LORD = TYPES.register("dead_lord",
+            () -> EntityType.Builder.of(DeadLord::new, MobCategory.MONSTER).sized(0.98F, 2.6F).clientTrackingRange(10).updateInterval(1).build("dead_lord"));
+    /** 망자의 군주가 세우거나 내보내는 것 */
+    public static final RegistryObject<EntityType<LordProp>> LORD_PROP = TYPES.register("lord_prop",
+            () -> EntityType.Builder.<LordProp>of(LordProp::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("lord_prop"));
     public static final RegistryObject<MobEffect> VENOM = EFFECTS.register("snake_venom", VenomEffect::new);
 
     private static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {
@@ -63,6 +70,7 @@ public final class ModMobs {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(MEDUSA.get(), Medusa.attributes().build());
+            event.put(DEAD_LORD.get(), DeadLord.attributes().build());
             event.put(SNAKE.get(), SmallSnake.attributes().build());
             event.put(STATUE.get(), Statue.attributes().build());
         });

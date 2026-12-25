@@ -11,6 +11,7 @@ import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.lord.LordCommand;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.MythWeapon;
 import net.minecraft.commands.CommandSourceStack;
@@ -31,6 +32,8 @@ import java.util.Arrays;
 /**
  * 시험용 명령어. 치트가 켜져 있어야 쓸 수 있다.
  * /levelzombies summon 등급 [레벨] [종류]
+ * /levelzombies lord summon 마릿수 [종류+종류+종류] [돌연변이]: 망자의 군주
+ * /levelzombies lord cast 스킬: 가까운 망자의 군주가 그 스킬을 쓴다.
  * /levelzombies levelup 대상 횟수
  * /levelzombies ability 대상 능력 레벨
  * /levelzombies clear 대상
@@ -60,6 +63,7 @@ public final class ZombieCommand {
                                                         Arrays.stream(Kind.values()).map(Kind::id), builder))
                                                 .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"),
                                                         Kind.byId(StringArgumentType.getString(context, "kind"))))))))
+                .then(LordCommand.tree())
                 .then(Commands.literal("levelup")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))

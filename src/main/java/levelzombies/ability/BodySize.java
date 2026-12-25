@@ -1,6 +1,7 @@
 package levelzombies.ability;
 
 import levelzombies.data.ZombieData;
+import levelzombies.lord.DeadLord;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
@@ -20,8 +21,14 @@ public final class BodySize {
         return data == null ? 1 : data.bodyScale();
     }
 
+    /** 맞는 상자가 원래보다 큰가 */
+    public static boolean isGrown(Entity entity) {
+        return entity instanceof DeadLord || scale(entity) > 1;
+    }
+
     /** 공격에 맞는 상자. 발을 기준으로 커진다. */
     public static AABB hitBox(Entity entity) {
+        if (entity instanceof DeadLord lord) return lord.hitBox();
         AABB box = entity.getBoundingBox();
         float scale = scale(entity);
         if (scale == 1) return box;
