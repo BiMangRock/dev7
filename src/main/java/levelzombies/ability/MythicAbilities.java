@@ -63,7 +63,7 @@ public final class MythicAbilities {
         private void strike(Zombie zombie, Vec3 place, float damage) {
             ModSounds.playAt(zombie.level, place, ModSounds.ZEUS, 2, 1);
             Stage.showAt(Scene.ZEUS, zombie, place, 0, 0);
-            for (LivingEntity victim : Nearby.foes(zombie, place, RADIUS)) Sides.strike(zombie, victim, damage);
+            for (LivingEntity victim : Nearby.foes(zombie, place, RADIUS)) Sides.strike(zombie, victim, damage, "lightning");
         }
     });
 

@@ -2,6 +2,7 @@ package levelzombies.client.fx;
 
 import levelzombies.ability.BodySize;
 import levelzombies.client.look.Acts;
+import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -43,7 +44,7 @@ final class Scenes {
         source = Minecraft.getInstance().level.getEntity(show.source());
         target = Minecraft.getInstance().level.getEntity(show.target());
         scale = source instanceof LivingEntity body && isOnBody(show) ? BodySize.scale(body) : 1;
-        view = new SceneView(new Spot(show.origin(), show.yaw(), scale), show.origin(), show.source(), show.scene().name().endsWith("_READY"), EffectScreen.now());
+        view = new SceneView(new Spot(show.origin(), show.yaw(), scale), show.origin(), show.source(), show.scene().name().endsWith("_READY") || show.scene() == Scene.GAZE, EffectScreen.now());
         end = show.seconds();
         places = show.places().stream().map(view::local).toList();
     }
@@ -82,6 +83,7 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
+            default -> new MythScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", end);

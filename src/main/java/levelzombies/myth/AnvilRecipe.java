@@ -1,0 +1,98 @@
+package levelzombies.myth;
+
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.RegistryObject;
+
+import javax.annotation.Nullable;
+import java.util.function.Predicate;
+
+/** [신들의 모루]에서 만드는 것. 무기는 그 신의 조각이, 도구는 무기가 없는 신들의 조각이 든다. */
+public enum AnvilRecipe {
+    ZEUS_SWORD(MythItems.ZEUS_SWORD, God.ZEUS),
+    HADES_SCYTHE(MythItems.HADES_SCYTHE, God.HADES),
+    MEDUSA_SHIELD(MythItems.MEDUSA_SHIELD, God.MEDUSA),
+    PAN_SICKLE(MythItems.PAN_SICKLE, null),
+    PERSEPHONE_STAFF(MythItems.PERSEPHONE_STAFF, null),
+    DEMETER_STAFF(MythItems.DEMETER_STAFF, null),
+    DIONYSUS_CUP(MythItems.DIONYSUS_CUP, null);
+
+    public static final int ESSENCE = 5;
+
+    private final RegistryObject<Item> result;
+    /** null이면 무기가 없는 신의 조각을 섞어 쓴다. */
+    @Nullable
+    private final God god;
+
+    AnvilRecipe(RegistryObject<Item> result, @Nullable God god) {
+        this.result = result;
+        this.god = god;
+    }
+
+    public ItemStack result() {
+        return new ItemStack(result.get());
+    }
+
+    public int fragments() {
+        return god == null ? 5 : 10;
+    }
+
+    public boolean isMixed() {
+        return god == null;
+    }
+
+    /** 재료 칸에 보여 줄 조각. 섞어 쓰는 것은 차례로 바뀐다. */
+    public ItemStack fragmentIcon(int turn) {
+        if (god != null) return new ItemStack(MythItems.fragment(god));
+        int others = 0;
+        for (God other : God.values()) if (!other.hasWeapon()) others++;
+        int wanted = turn % others;
+        for (God other : God.values()) if (!other.hasWeapon() && wanted-- == 0) return new ItemStack(MythItems.fragment(other));
+        return ItemStack.EMPTY;
+    }
+
+    private boolean isFragment(ItemStack stack) {
+        if (god != null) return stack.is(MythItems.fragment(god));
+        for (God other : God.values()) if (!other.hasWeapon() && stack.is(MythItems.fragment(other))) return true;
+        return false;
+    }
+
+    public int fragmentsIn(Inventory inventory) {
+        return count(inventory, this::isFragment);
+    }
+
+    public static int essenceIn(Inventory inventory) {
+        return count(inventory, stack -> stack.is(MythItems.ESSENCE.get()));
+    }
+
+    private static int count(Inventory inventory, Predicate<ItemStack> wanted) {
+        int count = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) if (wanted.test(inventory.getItem(slot))) count += inventory.getItem(slot).getCount();
+        return count;
+    }
+
+    public boolean canMake(Inventory inventory) {
+        return inventory.player.isCreative() || fragmentsIn(inventory) >= fragments() && essenceIn(inventory) >= ESSENCE;
+    }
+
+    /** 재료를 가져간다. 모자라면 아무것도 가져가지 않고 false */
+    boolean pay(Inventory inventory) {
+        if (!canMake(inventory)) return false;
+        if (inventory.player.isCreative()) return true;
+        take(inventory, this::isFragment, fragments());
+        take(inventory, stack -> stack.is(MythItems.ESSENCE.get()), ESSENCE);
+        return true;
+    }
+
+    private static void take(Inventory inventory, Predicate<ItemStack> wanted, int count) {
+        for (int slot = 0; slot < inventory.getContainerSize() && count > 0; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!wanted.test(stack)) continue;
+            int taken = Math.min(count, stack.getCount());
+            stack.shrink(taken);
+            count -= taken;
+        }
+        inventory.setChanged();
+    }
+}

@@ -1,0 +1,142 @@
+package levelzombies.myth;
+
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.ToolActions;
+
+/** 적과 싸우며 크는 무기. 게이지가 차면 궁극기를 쓴다. */
+public interface MythWeapon extends MythGear {
+    int MAX_GAUGE = 100;
+
+    static float gauge(ItemStack stack) {
+        return MythGear.data(stack).getFloat("Gauge");
+    }
+
+    static void setGauge(ItemStack stack, float gauge) {
+        MythGear.edit(stack).putFloat("Gauge", Mth.clamp(gauge, 0, MAX_GAUGE));
+    }
+
+    /** 궁극기를 배우기 전에는 모으지 않는다. */
+    static void addGauge(ItemStack stack, float amount) {
+        if (MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) < MAX_GAUGE) setGauge(stack, gauge(stack) + amount);
+    }
+
+    static boolean isCharged(ItemStack stack) {
+        return MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) >= MAX_GAUGE;
+    }
+
+    /** 준 피해가 경험치다. 10레벨까지 약 2100, 25레벨까지 약 10600 */
+    @Override
+    default int experienceToNext(int level) {
+        return 120 + 28 * (level - 1);
+    }
+
+    @Override
+    default int[] unlocks() {
+        return new int[]{1, SKILL_LEVEL, ULTIMATE_LEVEL, MAX_LEVEL};
+    }
+
+    /** 1레벨의 공격력. 네더라이트 검은 8이다. */
+    float baseDamage();
+
+    static float damage(ItemStack stack) {
+        return ((MythWeapon) stack.getItem()).baseDamage() + 0.2F * (MythGear.level(stack) - 1);
+    }
+
+    static Multimap<Attribute, AttributeModifier> attributes(ItemStack stack, java.util.UUID damageId, java.util.UUID speedId, double speed) {
+        return ImmutableMultimap.of(
+                Attributes.ATTACK_DAMAGE, new AttributeModifier(damageId, "Weapon modifier", damage(stack) - 1, AttributeModifier.Operation.ADDITION),
+                Attributes.ATTACK_SPEED, new AttributeModifier(speedId, "Weapon modifier", speed - 4, AttributeModifier.Operation.ADDITION));
+    }
+
+    /** 검과 낫: 우클릭을 톡 누르면 스킬, 1초 누르면 궁극기 */
+    abstract class Blade extends MythGear.Base implements MythWeapon {
+        private static final int ULTIMATE_TICKS = 20;
+        private static final int USE_TICKS = 72000;
+
+        private final float damage;
+        private final double speed;
+
+        Blade(Properties properties, float damage, double speed) {
+            super(properties);
+            this.damage = damage;
+            this.speed = speed;
+        }
+
+        @Override
+        public float baseDamage() {
+            return damage;
+        }
+
+        /** 쓴 다음 다시 쓸 때까지의 틱 */
+        abstract int skill(Player player, ItemStack stack);
+
+        abstract void ultimate(Player player, ItemStack stack);
+
+        boolean canUseSkill(ItemStack stack) {
+            return MythGear.level(stack) >= SKILL_LEVEL;
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            // 왼손에 방패가 있으면 웅크리고 우클릭해서 막는다.
+            boolean block = hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown()
+                    && player.getOffhandItem().canPerformAction(ToolActions.SHIELD_BLOCK);
+            if (block || !canUseSkill(stack) && !isCharged(stack)) return InteractionResultHolder.pass(stack);
+            player.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
+        }
+
+        @Override
+        public void onUseTick(Level level, LivingEntity user, ItemStack stack, int left) {
+            if (USE_TICKS - left < ULTIMATE_TICKS || !isCharged(stack) || !(user instanceof Player player)) return;
+            player.stopUsingItem();
+            // 버튼을 떼기 전에 스킬이 이어서 나가지 않게 한다.
+            player.getCooldowns().addCooldown(this, 30);
+            if (level.isClientSide) return;
+            setGauge(stack, 0);
+            ultimate(player, stack);
+        }
+
+        @Override
+        public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
+            if (level.isClientSide || !(user instanceof Player player) || !canUseSkill(stack)) return;
+            player.getCooldowns().addCooldown(this, skill(player, stack));
+        }
+
+        @Override
+        public int getUseDuration(ItemStack stack) {
+            return USE_TICKS;
+        }
+
+        @Override
+        public UseAnim getUseAnimation(ItemStack stack) {
+            return UseAnim.NONE;
+        }
+
+        @Override
+        public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+            return slot == EquipmentSlot.MAINHAND ? attributes(stack, BASE_ATTACK_DAMAGE_UUID, BASE_ATTACK_SPEED_UUID, speed) : ImmutableMultimap.of();
+        }
+
+        @Override
+        public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+            return !player.isCreative();
+        }
+    }
+}
