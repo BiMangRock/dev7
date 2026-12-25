@@ -14,7 +14,7 @@ import java.util.Set;
 
 /** 몸을 감싸고 흐르는 무늬. 크리퍼가 충전됐을 때와 같은 방식으로 그린다. */
 enum Aura {
-    RAGE("aura_rage", 0.8F, 0.25, 0.6),
+    RAGE("aura_rage", 0.55F, 0.25, 0.6),
     SHIELD("aura_shield", 0.35F, 0.25, 0.6),
     OVERHEAL("aura_overheal", 0.35F, 0.25, 0.6),
     INVULNERABLE("aura_invuln", 0.8F, 0.25, 0.6),

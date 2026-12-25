@@ -138,6 +138,8 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.MEDUSA.get(), MedusaRenderer::new);
             event.registerEntityRenderer(ModMobs.SNAKE.get(), SmallSnakeRenderer::new);
             event.registerEntityRenderer(ModMobs.STATUE.get(), StatueRenderer::new);
+            event.registerEntityRenderer(ModMobs.DEAD_LORD.get(), LordRenderer::new);
+            event.registerEntityRenderer(ModMobs.LORD_PROP.get(), LordPropRenderer::new);
         }
     }
 }

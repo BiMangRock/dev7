@@ -248,5 +248,19 @@
   "item.levelzombies.dionysus_cup.at1": "마시면 무작위로 좋은 효과를 받는다. 레벨이 오르면 효과의 수, 세기, 시간이 는다",
   "item.levelzombies.dionysus_cup.at10": "효과 둘을 2단계까지 받는다",
   "item.levelzombies.dionysus_cup.at20": "효과 셋을 3단계까지 받는다",
-  "item.levelzombies.dionysus_cup.at25": "[대축제] 효과 넷을 3분 동안, 가까운 친구도 함께 받는다"
+  "item.levelzombies.dionysus_cup.at25": "[대축제] 효과 넷을 3분 동안, 가까운 친구도 함께 받는다",
+  "entity.levelzombies.dead_lord": "망자의 군주",
+  "entity.levelzombies.lord_prop": "망자의 군주의 뼈",
+  "levelzombies.lord.three": "삼두 좀비",
+  "levelzombies.lord.spider": "시체 거미",
+  "levelzombies.lord.giant": "뼈 거인",
+  "levelzombies.lord.king": "망자의 왕",
+  "levelzombies.lord.mutant.mirror": "거울 %s",
+  "levelzombies.lord.mutant.flipped": "뒤집힌 %s",
+  "levelzombies.lord.mutant.rampage": "폭주하는 %s",
+  "levelzombies.lord.mutant.ghost": "투명한 %s",
+  "levelzombies.lord.mutant.jumbled": "뒤섞인 %s",
+  "death.attack.levelzombies.lord": "%1$s이(가) %2$s에게 짓밟혔습니다",
+  "death.attack.levelzombies.lord.item": "%1$s이(가) %2$s에게 짓밟혔습니다",
+  "levelzombies.command.lord_cast": "가까이에 표적을 잡은 망자의 군주가 없거나, 그 모습이 쓸 수 없는 스킬입니다"
 }

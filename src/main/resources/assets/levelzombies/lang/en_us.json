@@ -248,5 +248,19 @@
   "item.levelzombies.dionysus_cup.at1": "Drink for random good effects. Higher levels give more, stronger and longer ones",
   "item.levelzombies.dionysus_cup.at10": "Two effects, up to tier II",
   "item.levelzombies.dionysus_cup.at20": "Three effects, up to tier III",
-  "item.levelzombies.dionysus_cup.at25": "[Grand Festival] Four effects for 3 minutes, shared with nearby friends"
+  "item.levelzombies.dionysus_cup.at25": "[Grand Festival] Four effects for 3 minutes, shared with nearby friends",
+  "entity.levelzombies.dead_lord": "Lord of the Dead",
+  "entity.levelzombies.lord_prop": "Bones of the Lord",
+  "levelzombies.lord.three": "Three-Headed Zombie",
+  "levelzombies.lord.spider": "Corpse Spider",
+  "levelzombies.lord.giant": "Bone Giant",
+  "levelzombies.lord.king": "King of the Dead",
+  "levelzombies.lord.mutant.mirror": "Mirrored %s",
+  "levelzombies.lord.mutant.flipped": "Upside-Down %s",
+  "levelzombies.lord.mutant.rampage": "Raging %s",
+  "levelzombies.lord.mutant.ghost": "Unseen %s",
+  "levelzombies.lord.mutant.jumbled": "Jumbled %s",
+  "death.attack.levelzombies.lord": "%1$s was crushed by %2$s",
+  "death.attack.levelzombies.lord.item": "%1$s was crushed by %2$s",
+  "levelzombies.command.lord_cast": "No nearby Lord of the Dead with a target, or its form cannot use that skill"
 }

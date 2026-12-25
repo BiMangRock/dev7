@@ -32,6 +32,8 @@ import static levelzombies.lord.Frame.ramp;
 final class LordSkills {
     /** [시체 파도]로 몸이 무너졌다가 돌아오는 시각 */
     static final int WAVE_OUT = 19;
+    /** [천장 습격]에서 떨어지기 시작하는 시각 */
+    static final int AMBUSH_DROP = 28;
     static final int WAVE_BACK = 87;
     private static final int[] FRENZY = {12, 23, 31, 37, 42, 47};
     private static final int[] TOLLS = {16, 34, 52};
@@ -139,7 +141,7 @@ final class LordSkills {
     /** 습격하기 전에 매달릴 높이. 천장이 없으면 하늘에 건 실에 매달린다. */
     private double height(Vec3 place) {
         double ceiling = lord.ceiling(place.x, place.y, place.z);
-        return ceiling < 0 ? 7 : Math.max(2.5, ceiling - 1.5);
+        return ceiling < 0 ? 7 : Math.max(2.5, ceiling - DeadLord.HANG_DEPTH);
     }
 
     void end(@Nullable Skill skill) {
@@ -414,7 +416,7 @@ final class LordSkills {
 
     private void ambush(int t) {
         Vec3 floor = places.get(0), top = places.get(1);
-        if (t < 28) {
+        if (t < AMBUSH_DROP) {
             lord.setNoGravity(true);
             lord.noPhysics = true;
             Vec3 wanted = target != null && target.isAlive() && t < 20 ? new Vec3(target.getX(), top.y, target.getZ()) : new Vec3(lord.getX(), top.y, lord.getZ());
@@ -422,9 +424,9 @@ final class LordSkills {
             lord.setPos(lord.position().add(wanted.subtract(lord.position()).scale(pull)));
             return;
         }
-        if (t == 28) places = List.of(ground(new Vec3(lord.getX(), floor.y, lord.getZ())), top);
+        if (t == AMBUSH_DROP) places = List.of(ground(new Vec3(lord.getX(), floor.y, lord.getZ())), top);
         if (t <= 35) {
-            double q = (t - 28) / 7.0;
+            double q = (t - AMBUSH_DROP) / 7.0;
             lord.setPos(lord.getX(), Mth.lerp(q * q, top.y, places.get(0).y), lord.getZ());
         }
         if (t == 35) {

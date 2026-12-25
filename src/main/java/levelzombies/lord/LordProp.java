@@ -65,7 +65,7 @@ public class LordProp extends Entity {
         BONE(1, 60, 0.6F, 0.6F, Blocks.BONE_BLOCK);
 
         private final float health;
-        private final int life;
+        public final int life;
         private final EntityDimensions size;
         private final Block dust;
 
@@ -129,10 +129,6 @@ public class LordProp extends Entity {
     /** 불을 쏜 뒤 지난 틱 */
     public int sinceShot() {
         return tickCount - shotAt;
-    }
-
-    public int life() {
-        return type().life;
     }
 
     @Override

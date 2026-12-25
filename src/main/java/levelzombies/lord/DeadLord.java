@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.EntityDamageSource;
@@ -90,6 +91,8 @@ public class DeadLord extends Monster {
     private static final int REJOIN_TICKS = 48;
     private static final double REJOIN_RANGE = 12;
     private static final int LOST_OWNER_TICKS = 200;
+    /** 습격하려고 매달릴 때 발에서 몸의 자리까지 */
+    public static final double HANG_DEPTH = 1.5;
     private static final double SEAT_HEIGHT = 18.5 / 16;
     private static final double MAX_CEILING = 12;
     private static final int DIZZY_TICKS = 20;
@@ -113,6 +116,10 @@ public class DeadLord extends Monster {
     int hurtAt = -100;
     /** 모두 흩어지며 끝나는 중인가 */
     private boolean ending;
+    private float flip;
+    private float flipBefore;
+    private float climb;
+    private float climbBefore;
     /** 스킬이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
     private int skillStart;
     private Mix mix = new Mix(List.of(), 0, 0);
@@ -329,6 +336,31 @@ public class DeadLord extends Monster {
     // ---- 매 틱 ----
 
     @Override
+    public void tick() {
+        super.tick();
+        if (!level.isClientSide) return;
+        flipBefore = flip;
+        climbBefore = climb;
+        flip = Mth.approach(flip, isHanging() || isAmbushing() ? 1 : 0, 0.2F);
+        climb = Mth.approach(climb, entityData.get(CLIMBING) ? 1 : 0, 0.15F);
+    }
+
+    /** [천장 습격]으로 매달려 있는 동안 */
+    public boolean isAmbushing() {
+        return skill() == Skill.AMBUSH && skillAge() < LordSkills.AMBUSH_DROP;
+    }
+
+    /** 화면에서 거꾸로 뒤집힌 정도. 0에서 1까지 */
+    public float flip(float partial) {
+        return Mth.lerp(partial, flipBefore, flip);
+    }
+
+    /** 화면에서 벽에 붙어 선 정도. 0에서 1까지 */
+    public float climb(float partial) {
+        return Mth.lerp(partial, climbBefore, climb);
+    }
+
+    @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         bossBar.setProgress(getHealth() / getMaxHealth());
@@ -376,6 +408,14 @@ public class DeadLord extends Monster {
         entityData.set(SKILL, skill.ordinal() + 1);
         skillStart = tickCount;
         skills.begin(skill, target);
+    }
+
+    /** 하던 스킬을 멈추고 이 스킬을 쓴다. 이 모습이 쓸 수 없는 스킬이면 false */
+    public boolean cast(Skill skill, LivingEntity target) {
+        if (!skill.fits(form)) return false;
+        stopSkill();
+        start(skill, target);
+        return true;
     }
 
     void stopSkill() {
@@ -523,6 +563,7 @@ public class DeadLord extends Monster {
         }
         // 무너져 작아지면 쓰던 스킬도 끊긴다.
         stopSkill();
+        Stage.show(Scene.STOP, this);
         if (before == Form.KING) ejectPassengers();
         Stage.show(Scene.LORD, this, 0, LordCue.SHRINK.number());
         sound(ModSounds.NECRO_LORD, 1.5, 1.4);

@@ -2,6 +2,7 @@ package levelzombies.client.fx;
 
 import levelzombies.ability.BodySize;
 import levelzombies.client.look.Acts;
+import levelzombies.lord.Skill;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import net.minecraft.client.Minecraft;
@@ -44,9 +45,16 @@ final class Scenes {
         source = Minecraft.getInstance().level.getEntity(show.source());
         target = Minecraft.getInstance().level.getEntity(show.target());
         scale = source instanceof LivingEntity body && isOnBody(show) ? BodySize.scale(body) : 1;
-        view = new SceneView(new Spot(show.origin(), show.yaw(), scale), show.origin(), show.source(), show.scene().name().endsWith("_READY") || show.scene() == Scene.GAZE, EffectScreen.now());
+        view = new SceneView(new Spot(show.origin(), show.yaw(), scale), show.origin(), show.source(), isCast(show), EffectScreen.now());
         end = show.seconds();
         places = show.places().stream().map(view::local).toList();
+    }
+
+    /** 시전하던 좀비가 멈추거나 죽으면 사라지는 준비 표시인가. 번개와 매혹은 표시한 뒤에는 막을 수 없다. */
+    private static boolean isCast(Show show) {
+        Scene scene = show.scene();
+        if (scene == Scene.LORD) return show.number() < Skill.values().length;
+        return scene == Scene.GAZE || scene.name().endsWith("_READY") && scene != Scene.ZEUS_READY && scene != Scene.CHARM_READY;
     }
 
     /** 땅의 한 자리가 아니라 몹에게서 벌어지는 장면만 몸 크기를 따른다. */

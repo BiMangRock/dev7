@@ -53,9 +53,7 @@ public final class LordCommand {
     private static int cast(CommandSourceStack source, Skill skill) throws CommandSyntaxException {
         DeadLord lord = source.getLevel().getEntitiesOfClass(DeadLord.class, AABB.ofSize(source.getPosition(), CAST_RANGE, CAST_RANGE, CAST_RANGE), DeadLord::isAlive)
                 .stream().min(Comparator.comparingDouble(each -> each.distanceToSqr(source.getPosition()))).orElse(null);
-        if (lord == null || skill == null || !skill.fits(lord.form()) || lord.getTarget() == null) throw CANNOT_CAST.create();
-        lord.stopSkill();
-        lord.start(skill, lord.getTarget());
+        if (lord == null || skill == null || lord.getTarget() == null || !lord.cast(skill, lord.getTarget())) throw CANNOT_CAST.create();
         return 1;
     }
 }

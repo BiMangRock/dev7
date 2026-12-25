@@ -5,7 +5,10 @@ import levelzombies.ability.BodySize;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.MobModels;
+import levelzombies.client.mob.LordRenderer;
 import levelzombies.data.Kind;
+import levelzombies.lord.DeadLord;
+import levelzombies.lord.Skill;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -46,6 +49,13 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
     @Override
     protected void scale(Zombie zombie, PoseStack pose, float partial) {
         if (zombie.isBaby()) pose.scale(0.5F, 0.5F, 0.5F);
+        if (zombie.getVehicle() instanceof DeadLord lord) {
+            float scale = BodySize.scale(zombie);
+            pose.scale(1 / scale, 1 / scale, 1 / scale);
+            LordRenderer.sit(lord, zombie, partial, pose);
+            pose.scale(scale, scale, scale);
+            return;
+        }
         if (kind != Kind.HORSEMAN || !(zombie.getVehicle() instanceof SkeletonHorse horse)) return;
         // 말은 커지지 않으므로 커진 배율을 잠시 되돌리고 말의 안장으로 옮긴다.
         float scale = BodySize.scale(zombie);
@@ -68,7 +78,9 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
         @Override
         protected void animate(Zombie zombie, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             bones.play("idle", age / 20, true, 1);
-            if (kind != Kind.HORSEMAN) {
+            if (zombie.getVehicle() instanceof DeadLord lord && bones.has("sit")) {
+                sit(lord, age, partial);
+            } else if (kind != Kind.HORSEMAN) {
                 bones.play("walk", walk / STEP * bones.length("walk"), true, walkAmount);
             } else if (zombie.getVehicle() instanceof SkeletonHorse horse) {
                 float amount = Math.min(1, Mth.lerp(partial, horse.animationSpeedOld, horse.animationSpeed) * 1.5F);
@@ -93,6 +105,16 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
             }
             head.rotation[0] -= headPitch;
             head.rotation[1] -= headYaw;
+        }
+
+        /** 왕좌에 앉아서 왕의 스킬을 지휘한다. */
+        private void sit(DeadLord lord, float age, float partial) {
+            bones.play("sit", age / 20, true, 1);
+            Skill skill = lord.skill();
+            if (skill == null) return;
+            float time = (lord.skillAge() + partial) / 20;
+            if (skill == Skill.POINT) bones.play("sit_point", time, false, 1);
+            else if (skill == Skill.CANNON || skill == Skill.TOLL) bones.play("sit_cast", time, true, Math.min(1, time * 6));
         }
     }
 

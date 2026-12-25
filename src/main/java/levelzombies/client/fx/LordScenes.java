@@ -3,9 +3,11 @@ package levelzombies.client.fx;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Form;
 import levelzombies.lord.LordCue;
+import levelzombies.lord.LordProp;
 import levelzombies.lord.Skill;
 import levelzombies.net.Show;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,6 +39,7 @@ import static levelzombies.client.fx.Effect.random;
  */
 final class LordScenes {
     private static final double CIRCLE = Math.PI * 2;
+    private static final ResourceLocation ZOMBIE = new ResourceLocation("textures/entity/zombie/zombie.png");
 
     private final SceneView view;
     private final Show show;
@@ -221,6 +224,7 @@ final class LordScenes {
             case BANNER, REVIVAL -> {
                 target(place(0), 40, 0.2, 1);
                 crack(place(0), 44, 1);
+                flagGround(skill == Skill.BANNER ? LordProp.Type.BANNER : LordProp.Type.REVIVAL_BANNER);
             }
             case RAIN -> rain();
             case DRAIN -> drain();
@@ -397,7 +401,7 @@ final class LordScenes {
         add(decal("circle_storm").at(center).size(76).time(0.6, 3.4).spin(-20).grow(0.6));
         bits(1.8, 3.35, (b, u) -> {
             // 기둥 하나라도 부서지면 이어지지 않는다.
-            if (countRods() < 4) return;
+            if (count(LordProp.Type.ROD) < 4) return;
             for (int i = 1; i < 5; i++) {
                 Vec3 top = place(i).add(0, 36, 0);
                 b.bolt(top, place(i % 4 + 1).add(0, 36, 0), i, 3.2);
@@ -407,10 +411,10 @@ final class LordScenes {
         });
     }
 
-    private int countRods() {
+    /** 가까이에 서 있는 것의 수 */
+    private int count(LordProp.Type type) {
         if (lord == null) return 0;
-        return lord.level.getEntitiesOfClass(levelzombies.lord.LordProp.class, lord.getBoundingBox().inflate(24),
-                prop -> prop.type() == levelzombies.lord.LordProp.Type.ROD).size();
+        return lord.level.getEntitiesOfClass(LordProp.class, lord.getBoundingBox().inflate(24), prop -> prop.type() == type).size();
     }
 
     private void whirl() {
@@ -429,6 +433,18 @@ final class LordScenes {
                 double angle = u * 5 + i * CIRCLE / 5;
                 b.put(body(Math.sin(angle) * 13, 88, Math.cos(angle) * 13), 3, GOLD, 1, u);
             }
+        });
+    }
+
+    /** 깃발이 서 있는 동안 힘이 닿는 원 */
+    private void flagGround(LordProp.Type type) {
+        Vec3 pole = place(0);
+        Bits.Colors colors = type == LordProp.Type.BANNER ? RED : GREEN;
+        double range = LordProp.BANNER_RANGE * 16;
+        bits(1, 1 + type.life / 20.0, (b, u) -> {
+            if (u > 1.5 && count(type) == 0) return;
+            b.ring(pole, range * ramp(1, 1.5, u), 44, 2.6, colors, 0.5);
+            if (type == LordProp.Type.REVIVAL_BANNER) b.souls(pole, range * 0.8, 30, 16, GREEN, 2.6);
         });
     }
 
@@ -525,7 +541,7 @@ final class LordScenes {
         for (int i = 0; i < 30; i++) {
             int row = i / 6, id = i;
             double x = (i % 6 - 2.5) * 21 + (random(i) - 0.5) * 12;
-            add(new ModelEffect("d_zombie").time(0.95, 4.35).play(0, "walk", true).at(time -> {
+            add(new ModelEffect("crowd_zombie").skin(ZOMBIE).time(0.95, 4.35).play(0, "walk", true).at(time -> {
                 double k = back(time), swell = Math.sin(time * 7 + id * 1.7);
                 return at(x * (1 - k * 0.8), Math.max(0, swell) * 13 + (row == 0 ? 6 : 0), lerp(Math.min(-6, front(time) + row * 17), -6, k * k));
             }).turn(time -> at(back(time) > 0 ? 28 : -43 + Math.sin(time * 7 + id * 1.7) * 28, 0, Math.sin((time * 7 + id * 1.7) * 0.7 + id) * 34)));
