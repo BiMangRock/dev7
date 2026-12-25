@@ -1,5 +1,6 @@
 package levelzombies.myth;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
@@ -82,7 +83,7 @@ public final class DemeterStaff extends MythTool {
         double extra = extra(stack);
         List<Vec3> shown = crops.stream().limit(32).map(Vec3::atBottomCenterOf).toList();
         Stage.showFrom(Scene.RIPEN, player, player.position(), player.position().add(player.getLookAngle()), reap ? 1 : 0, radius, shown);
-        level.playSound(null, middle, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 0.8F);
+        level.playSound(null, middle, ModSounds.DEMETER_STAFF_RAISE, SoundSource.PLAYERS, 1.2F, 1);
         for (BlockPos pos : crops) {
             int delay = RAISE_TICKS + (int) (Math.sqrt(pos.distSqr(middle)) / WAVE);
             TickEndQueue.add(delay, () -> {

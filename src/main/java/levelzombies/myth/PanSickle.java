@@ -1,5 +1,6 @@
 package levelzombies.myth;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
@@ -81,10 +82,7 @@ public final class PanSickle extends MythTool {
     @Override
     boolean work(Player player, ItemStack stack) {
         Stage.show(Scene.PIPES, player, PIPE_TICKS / 20.0, 0);
-        for (int i = 0; i < 5; i++) {
-            float pitch = new float[]{1, 1.26F, 1.5F, 1.26F, 2}[i];
-            TickEndQueue.add(i * 5, () -> player.level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE, SoundSource.PLAYERS, 1.2F, pitch));
-        }
+        player.level.playSound(null, player.blockPosition(), ModSounds.PAN_PIPES, SoundSource.PLAYERS, 1.2F, 1);
         int count = count(stack);
         double rare = rareChance(stack);
         boolean flock = MythGear.level(stack) >= MAX_LEVEL;
