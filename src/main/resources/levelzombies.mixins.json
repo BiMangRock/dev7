@@ -17,6 +17,8 @@
     "AbstractZombieModelMixin",
     "EntityRenderDispatcherMixin",
     "HumanoidArmorLayerMixin",
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
     "LivingEntityRendererMixin",
     "ZombieVillagerModelMixin"
   ]

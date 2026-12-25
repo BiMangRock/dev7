@@ -28,6 +28,11 @@ abstract class Effect {
         this.sprite = Sprite.of(sprite);
     }
 
+    /** 그림 없이 색이나 모델로 그리는 이펙트 */
+    Effect() {
+        this.sprite = null;
+    }
+
     final boolean isShown(double time) {
         return time >= from && time < to;
     }

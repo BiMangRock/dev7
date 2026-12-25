@@ -7,16 +7,20 @@ final class Spot {
     static final double UNIT = 1 / 16.0;
 
     private Vec3 origin;
-    private final double forwardX;
-    private final double forwardZ;
+    private double forwardX;
+    private double forwardZ;
     private final double scale;
 
     Spot(Vec3 origin, float yaw, double scale) {
         this.origin = origin;
-        double radians = Math.toRadians(yaw);
-        this.forwardX = -Math.sin(radians);
-        this.forwardZ = Math.cos(radians);
         this.scale = scale * UNIT;
+        turnTo(yaw);
+    }
+
+    void turnTo(float yaw) {
+        double radians = Math.toRadians(yaw);
+        forwardX = -Math.sin(radians);
+        forwardZ = Math.cos(radians);
     }
 
     void moveTo(Vec3 place) {

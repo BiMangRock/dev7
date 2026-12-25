@@ -25,6 +25,18 @@ public enum Scene {
     // 성장
     LEVEL_UP, PROMOTE, EVOLVE,
 
+    // 신화 무기
+    MYTH_LEVEL_UP, CHAIN, DASH, JUDGE, JUDGE_BOLT, SOUL_TAKEN, SOUL_SHOT, SOUL_BURST, GATE, REVENANT, REVENANT_LEAVE, ENDURE,
+    BLOCKED, GAZE, GARDEN, SHIELD_IMMUNE,
+    // 생활 도구
+    PIPES, CALLED, BLOOM, RIPEN, WINE, WINE_FRIEND,
+    // 신들의 모루
+    ANVIL_CRAFT,
+    /** number는 백의 자리부터 결과(별 * 4 + 결과, 단계), 아래 두 자리가 무기의 번호 * 2 + 각성 */
+    ANVIL_STAR,
+    ANVIL_CUBE,
+    ANVIL_REPAIR,
+
     // 때렸을 때
     VENOM, BLAZE, SLAM, INFECT, DRAIN, FROST, CURSE, WRECK, ABSORB, COWER, FIREWORK,
     // 맞았을 때

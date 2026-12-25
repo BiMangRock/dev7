@@ -53,7 +53,7 @@ final class Scenes {
     private static boolean isCast(Scene scene) {
         return switch (scene) {
             case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
-            case PULL, TOTEM, COILED -> true;
+            case GAZE, PULL, TOTEM, COILED -> true;
             default -> scene.name().endsWith("_READY");
         };
     }
@@ -288,6 +288,11 @@ final class Scenes {
             case PROMOTE -> promote((int) show.number());
             case EVOLVE -> evolve();
 
+            // 신화 무기, 생활 도구, 신들의 모루
+            case MYTH_LEVEL_UP, CHAIN, DASH, JUDGE, JUDGE_BOLT, SOUL_TAKEN, SOUL_SHOT, SOUL_BURST, GATE, REVENANT,
+                 REVENANT_LEAVE, ENDURE, BLOCKED, GAZE, GARDEN, SHIELD_IMMUNE, PIPES, CALLED, BLOOM, RIPEN, WINE,
+                 WINE_FRIEND, ANVIL_CRAFT, ANVIL_STAR, ANVIL_CUBE, ANVIL_REPAIR
+                    -> new MythScenes(view, show, source, target).fill();
             default -> new CommonScenes(this).fill();
         }
     }

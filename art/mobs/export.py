@@ -23,5 +23,6 @@ FX_LIST=f'{ASSETS}/fx/sprites.json'
 if os.path.exists(f'{OUT}/fx/effects.json'):
     made=json.load(open(f'{OUT}/fx/effects.json')); listed=json.load(open(FX_LIST))
     for name in listed:
+        if name not in made: continue # 신화 무기 쪽 그림은 그쪽 도안 코드가 넣는다.
         d=made[name]; listed[name]=[d['w'],d['h'],d['n']]; shutil.copyfile(f'{OUT}/fx/{name}.png',f'{ASSETS}/textures/fx/{name}.png')
-    json.dump(listed,open(FX_LIST,'w'),separators=(',',':'))
+    open(FX_LIST,'w').write('{\n'+',\n'.join(f'  "{name}": {json.dumps(size)}' for name,size in listed.items())+'\n}\n')
