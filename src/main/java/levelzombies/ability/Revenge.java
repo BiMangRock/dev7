@@ -1,0 +1,159 @@
+package levelzombies.ability;
+
+import levelzombies.LevelZombies;
+import levelzombies.growth.TickEndQueue;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Bee;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+import java.util.Random;
+
+/** [삼지창의 복수] 삼지창, 벌, 물약 중 하나로 반격한다. */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID)
+public final class Revenge {
+    /** 반격으로 나온 것에 붙이는 표시. 반격이 다시 반격을 부르지 않게 한다. */
+    private static final String MARK = "LevelZombiesRevenge";
+    private static final String OWNER = "LevelZombiesOwner";
+    private static final String EXPIRES = "LevelZombiesExpires";
+    private static final float TRIDENT_DAMAGE = 5;
+    private static final int MAX_BEES = 5;
+    private static final int BEE_TICKS = 300;
+
+    private Revenge() {
+    }
+
+    public static boolean isRevenge(Entity entity) {
+        return entity != null && entity.getPersistentData().getBoolean(MARK);
+    }
+
+    static void strike(Zombie zombie, LivingEntity target, int lv) {
+        switch (zombie.getRandom().nextInt(3)) {
+            case 0 -> throwTridents(zombie, target, lv);
+            case 1 -> releaseBees(zombie, target, (int) Ability.at(lv, 1, 1, 2, 2, 3));
+            default -> throwPotions(zombie, target, lv);
+        }
+    }
+
+    public static void throwTridents(Zombie zombie, LivingEntity target, int count) {
+        for (int i = 0; i < count; i++) {
+            ThrownTrident trident = new ThrownTrident(zombie.level, zombie, new ItemStack(Items.TRIDENT));
+            trident.getPersistentData().putBoolean(MARK, true);
+            trident.pickup = AbstractArrow.Pickup.DISALLOWED;
+            Vec3 aim = aim(trident, target, 0.2).yRot((float) Math.toRadians(12 * (i - (count - 1) / 2.0)));
+            trident.shoot(aim.x, aim.y, aim.z, 1.6F, 2);
+            zombie.level.addFreshEntity(trident);
+            TickEndQueue.add(100, trident::discard);
+        }
+        zombie.playSound(SoundEvents.DROWNED_SHOOT, 1, 1);
+    }
+
+    public static void releaseBees(Zombie zombie, LivingEntity target, int count) {
+        long mine = zombie.level.getEntitiesOfClass(Bee.class, zombie.getBoundingBox().inflate(32), Revenge::isRevenge).stream()
+                .filter(bee -> bee.getPersistentData().getUUID(OWNER).equals(zombie.getUUID())).count();
+        for (int i = 0; i < Math.min(count, MAX_BEES - mine); i++) {
+            Bee bee = EntityType.BEE.create(zombie.level);
+            if (bee == null) return;
+            bee.moveTo(zombie.getX(), zombie.getEyeY(), zombie.getZ(), zombie.getYRot(), 0);
+            bee.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2);
+            bee.getPersistentData().putBoolean(MARK, true);
+            bee.getPersistentData().putUUID(OWNER, zombie.getUUID());
+            bee.getPersistentData().putLong(EXPIRES, zombie.level.getGameTime() + BEE_TICKS);
+            bee.setRemainingPersistentAngerTime(BEE_TICKS);
+            bee.setPersistentAngerTarget(target.getUUID());
+            bee.setTarget(target);
+            zombie.level.addFreshEntity(bee);
+        }
+    }
+
+    public static void throwPotions(Zombie zombie, LivingEntity target, int lv) {
+        for (int i = 0; i < Ability.at(lv, 1, 1, 1, 2, 2); i++) {
+            ThrownPotion potion = new ThrownPotion(zombie.level, zombie);
+            ItemStack item = new ItemStack(Items.SPLASH_POTION);
+            MobEffectInstance effect = randomEffect(zombie.getRandom(), lv);
+            PotionUtils.setCustomEffects(item, List.of(effect));
+            item.getOrCreateTag().putInt("CustomPotionColor", effect.getEffect().getColor());
+            potion.setItem(item);
+            potion.getPersistentData().putBoolean(MARK, true);
+            Vec3 aim = aim(potion, target, 0.2);
+            potion.shoot(aim.x, aim.y, aim.z, 0.75F, 4 + 6 * i);
+            zombie.level.addFreshEntity(potion);
+        }
+        zombie.playSound(SoundEvents.WITCH_THROW, 1, 1);
+    }
+
+    private static MobEffectInstance randomEffect(Random random, int lv) {
+        MobEffect[] effects = {MobEffects.POISON, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.WITHER};
+        int[] seconds = {5, 10, 10, 4};
+        int pick = random.nextInt(lv >= 3 ? 4 : 3);
+        return new MobEffectInstance(effects[pick], seconds[pick] * 20);
+    }
+
+    /** 떨어지는 만큼 조금 위를 겨눈다. */
+    private static Vec3 aim(Entity projectile, LivingEntity target, double arc) {
+        double x = target.getX() - projectile.getX();
+        double z = target.getZ() - projectile.getZ();
+        return new Vec3(x, target.getY(0.5) - projectile.getY() + Math.sqrt(x * x + z * z) * arc, z);
+    }
+
+    /** 게임의 삼지창은 피해가 8로 고정이라 여기서 바꾼다. 같은 편은 다치지 않는다. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getSource().getDirectEntity() instanceof ThrownTrident trident) || !isRevenge(trident)) return;
+        event.setAmount(TRIDENT_DAMAGE);
+        if (Sides.isAlly(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** 물약이 깨질 때 같은 편을 빼고 효과를 준다. 범위와 세기는 게임의 투척 물약과 같다. */
+    @SubscribeEvent
+    public static void onImpact(ProjectileImpactEvent event) {
+        if (!(event.getProjectile() instanceof ThrownPotion potion) || !isRevenge(potion)) return;
+        event.setCanceled(true);
+        if (!(potion.level instanceof ServerLevel level) || potion.isRemoved()) return;
+        MobEffectInstance effect = PotionUtils.getMobEffects(potion.getItem()).get(0);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, potion.getBoundingBox().inflate(4, 2, 4))) {
+            double distance = victim.distanceTo(potion);
+            if (Sides.isAlly(victim) || !victim.isAffectedByPotions() || distance >= 4) continue;
+            int duration = (int) (effect.getDuration() * (1 - distance / 4) + 0.5);
+            if (duration > 20) victim.addEffect(new MobEffectInstance(effect.getEffect(), duration, effect.getAmplifier()), potion.getOwner());
+        }
+        level.levelEvent(2002, potion.blockPosition(), effect.getEffect().getColor());
+        potion.discard();
+    }
+
+    @SubscribeEvent
+    public static void onTick(LivingEvent.LivingUpdateEvent event) {
+        if (!(event.getEntity() instanceof Bee bee) || !(bee.level instanceof ServerLevel level) || !isRevenge(bee)) return;
+        if (level.getGameTime() < bee.getPersistentData().getLong(EXPIRES)) return;
+        level.sendParticles(ParticleTypes.POOF, bee.getX(), bee.getY(), bee.getZ(), 5, 0.2, 0.2, 0.2, 0);
+        bee.discard();
+    }
+
+    @SubscribeEvent
+    public static void onExperience(LivingExperienceDropEvent event) {
+        if (isRevenge(event.getEntity())) event.setDroppedExperience(0);
+    }
+}

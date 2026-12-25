@@ -2,6 +2,7 @@ package levelzombies.ability;
 
 import levelzombies.data.ZombieData;
 import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 
@@ -36,15 +37,36 @@ public abstract class Ability {
                 .noneMatch(other -> conflicts.contains(other.id) || other.conflicts.contains(id));
     }
 
-    public void addStats(Stats stats, int lv) {
+    /** 수치가 바뀌는 상황이 있으면 ZombieStats.refresh를 다시 불러야 한다. */
+    public void addStats(Stats stats, ZombieData data, int lv) {
     }
 
     /** 직접 때리거나 쏜 공격이 실제로 피해를 줬을 때 */
-    public void onHit(Zombie zombie, LivingEntity victim, float damage, int lv) {
+    public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
+    }
+
+    /** 직접 때릴 때 피해에 곱하는 값. 방어구 계산 전 */
+    public float damageMultiplier(LivingEntity victim, int lv) {
+        return 1;
+    }
+
+    /** 피해를 입었을 때. damage는 방어구까지 계산한 값 */
+    public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
+    }
+
+    /** 처치했을 때 */
+    public void onKill(Zombie zombie, ZombieData data, LivingEntity victim, int lv) {
+    }
+
+    /** 죽었을 때 */
+    public void onDeath(Zombie zombie, int lv) {
+    }
+
+    public void onTick(Zombie zombie, ZombieData data, int lv) {
     }
 
     /** 1초마다 */
-    public void onSecond(Zombie zombie, int lv) {
+    public void onSecond(Zombie zombie, ZombieData data, int lv) {
     }
 
     /** 처치했을 때 더 받는 경험치 */

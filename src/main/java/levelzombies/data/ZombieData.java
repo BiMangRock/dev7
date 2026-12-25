@@ -12,8 +12,10 @@ import net.minecraftforge.common.capabilities.CapabilityToken;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 /** 좀비 한 마리의 등급, 레벨, 능력. 좀비와 함께 저장된다. */
 public class ZombieData {
@@ -35,7 +37,25 @@ public class ZombieData {
     private int forcedGrade = -1;
     private final Map<Ability, Integer> abilities = new LinkedHashMap<>();
 
-    /** 플레이어 화면에 다시 보내야 하는가 (저장하지 않음) */
+    /** 포식과 영혼 흡수로 얻은 최대 체력 */
+    private double absorbedHealth;
+    private float bodyScale = 1;
+    /** 방어막. 체력 위에 덧씌워져 먼저 깎인다. */
+    private float barrier;
+    private long barrierUntil;
+
+    // ---- 아래는 저장하지 않는다 ----
+
+    /** 능력별로 다시 쓸 수 있는 시각 */
+    private final Map<Ability, Long> cooldowns = new HashMap<>();
+    /** [최후의 발악]이 켜져 있는가 */
+    public boolean lastStand;
+    /** [도약]으로 떨어질 때 다치지 않는 시각까지 */
+    public long safeFallUntil;
+    /** 이번에 받을 [치유 오라]. 여럿이어도 가장 높은 하나만 받는다. */
+    public float auraHeal;
+
+    /** 플레이어 화면에 다시 보내야 하는가 */
     public boolean dirty;
 
     @Nullable
@@ -114,6 +134,44 @@ public class ZombieData {
         dirty = true;
     }
 
+    public double absorbedHealth() {
+        return absorbedHealth;
+    }
+
+    /** 처음 최대 체력의 3배까지만 늘어난다. */
+    public void absorbHealth(double amount) {
+        absorbedHealth = Math.min(3 * birthHealth, absorbedHealth + amount);
+    }
+
+    public float bodyScale() {
+        return bodyScale;
+    }
+
+    public void setBodyScale(float bodyScale) {
+        this.bodyScale = bodyScale;
+    }
+
+    public float barrier() {
+        return barrier;
+    }
+
+    public long barrierUntil() {
+        return barrierUntil;
+    }
+
+    public void setBarrier(float barrier, long until) {
+        this.barrier = barrier;
+        this.barrierUntil = until;
+        dirty = true;
+    }
+
+    /** 쓸 수 있으면 true를 돌려주고 재사용 시간을 시작한다. */
+    public boolean useCooldown(Ability ability, long now, int ticks) {
+        if (now < cooldowns.getOrDefault(ability, 0L)) return false;
+        cooldowns.put(ability, now + ticks);
+        return true;
+    }
+
     public int forcedGrade() {
         return forcedGrade;
     }
@@ -124,6 +182,11 @@ public class ZombieData {
 
     public Map<Ability, Integer> abilities() {
         return Collections.unmodifiableMap(abilities);
+    }
+
+    /** 능력마다 한 번씩. 도중에 레벨업해서 능력이 늘어도 안전하다. */
+    public void forEachAbility(BiConsumer<Ability, Integer> action) {
+        Map.copyOf(abilities).forEach(action);
     }
 
     public int level(Ability ability) {
@@ -146,6 +209,10 @@ public class ZombieData {
         tag.putDouble("BirthHealth", birthHealth);
         tag.putFloat("HealthScale", healthScale);
         tag.putInt("ForcedGrade", forcedGrade);
+        tag.putDouble("AbsorbedHealth", absorbedHealth);
+        tag.putFloat("BodyScale", bodyScale);
+        tag.putFloat("Barrier", barrier);
+        tag.putLong("BarrierUntil", barrierUntil);
         CompoundTag list = new CompoundTag();
         abilities.forEach((ability, lv) -> list.putInt(ability.id, lv));
         tag.put("Abilities", list);
@@ -161,6 +228,10 @@ public class ZombieData {
         birthHealth = tag.getDouble("BirthHealth");
         healthScale = Math.max(1, tag.getFloat("HealthScale"));
         forcedGrade = tag.contains("ForcedGrade") ? tag.getInt("ForcedGrade") : -1;
+        absorbedHealth = tag.getDouble("AbsorbedHealth");
+        bodyScale = Math.max(1, tag.getFloat("BodyScale"));
+        barrier = tag.getFloat("Barrier");
+        barrierUntil = tag.getLong("BarrierUntil");
         abilities.clear();
         CompoundTag list = tag.getCompound("Abilities");
         for (String id : list.getAllKeys()) {

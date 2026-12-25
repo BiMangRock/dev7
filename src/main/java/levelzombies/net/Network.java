@@ -39,6 +39,7 @@ public final class Network {
     }
 
     private static ZombieSync message(Zombie zombie, ZombieData data) {
-        return new ZombieSync(zombie.getId(), data.grade(), data.level(), data.healthScale(), Map.copyOf(data.abilities()));
+        return new ZombieSync(zombie.getId(), data.grade(), data.level(), data.healthScale(),
+                data.bodyScale(), data.barrier(), Map.copyOf(data.abilities()));
     }
 }

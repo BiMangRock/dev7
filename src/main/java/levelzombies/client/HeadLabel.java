@@ -43,11 +43,12 @@ public final class HeadLabel {
 
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        pose.translate(0, entity.getBbHeight() + 0.65, 0);
+        pose.translate(0, (entity.getBbHeight() + 0.65) * info.bodyScale(), 0);
         pose.mulPose(game.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
 
-        drawBar(pose.last().pose(), entity.getHealth() / entity.getMaxHealth());
+        drawBar(pose.last().pose(), entity.getHealth() / entity.getMaxHealth(),
+                info.barrier() / (entity.getMaxHealth() * info.healthScale()));
         Font font = game.font;
         Component title = ZombieText.title(entity, info);
         int background = (int) (game.options.getBackgroundOpacity(0.25F) * 255) << 24;
@@ -72,7 +73,7 @@ public final class HeadLabel {
         }
     }
 
-    private static void drawBar(Matrix4f matrix, float ratio) {
+    private static void drawBar(Matrix4f matrix, float ratio, float barrier) {
         RenderSystem.enableDepthTest();
         RenderSystem.disableTexture();
         RenderSystem.disableCull();
@@ -83,6 +84,10 @@ public final class HeadLabel {
         float filled = BAR_WIDTH * Math.max(0, Math.min(1, ratio));
         quad(buffer, matrix, left - 1, 10, left + BAR_WIDTH + 1, 18, 0, 0x101010);
         quad(buffer, matrix, left, 11, left + filled, 17, -0.05F, ratio > 0.3F ? 0xC03028 : 0xF07020);
+        // 방어막은 체력 바로 뒤에 하늘색으로 잇고, 자리가 없으면 끝에 겹친다.
+        float shield = BAR_WIDTH * Math.min(1, barrier);
+        float shieldLeft = Math.min(left + filled, left + BAR_WIDTH - shield);
+        if (shield > 0) quad(buffer, matrix, shieldLeft, 11, shieldLeft + shield, 17, -0.07F, 0x58C8F0);
         Tesselator.getInstance().end();
         RenderSystem.enableCull();
         RenderSystem.enableTexture();

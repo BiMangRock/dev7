@@ -1,0 +1,31 @@
+package levelzombies.ability;
+
+import levelzombies.LevelZombies;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.Explosion;
+import net.minecraftforge.event.world.ExplosionEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** 블록을 부수지 않고 같은 편도 다치지 않는 폭발 */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID)
+public final class HarmlessToAllies {
+    private static boolean exploding;
+
+    private HarmlessToAllies() {
+    }
+
+    static void explode(Zombie zombie, float power) {
+        exploding = true;
+        try {
+            zombie.level.explode(zombie, zombie.getX(), zombie.getY(0.3), zombie.getZ(), power, false, Explosion.BlockInteraction.NONE);
+        } finally {
+            exploding = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onExplode(ExplosionEvent.Detonate event) {
+        if (exploding) event.getAffectedEntities().removeIf(Sides::isAlly);
+    }
+}

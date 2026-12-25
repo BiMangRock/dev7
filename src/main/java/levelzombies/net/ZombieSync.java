@@ -8,13 +8,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** 화면에 보여 줄 좀비 정보. 서버에서 플레이어에게 보낸다. */
-public record ZombieSync(int entityId, int grade, int level, float healthScale, Map<Ability, Integer> abilities) {
+public record ZombieSync(int entityId, int grade, int level, float healthScale, float bodyScale, float barrier,
+                         Map<Ability, Integer> abilities) {
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
         buffer.writeByte(grade);
         buffer.writeVarInt(level);
         buffer.writeFloat(healthScale);
+        buffer.writeFloat(bodyScale);
+        buffer.writeFloat(barrier);
         buffer.writeVarInt(abilities.size());
         abilities.forEach((ability, lv) -> {
             buffer.writeUtf(ability.id);
@@ -27,6 +30,8 @@ public record ZombieSync(int entityId, int grade, int level, float healthScale, 
         int grade = buffer.readByte();
         int level = buffer.readVarInt();
         float healthScale = buffer.readFloat();
+        float bodyScale = buffer.readFloat();
+        float barrier = buffer.readFloat();
         Map<Ability, Integer> abilities = new LinkedHashMap<>();
         int count = buffer.readVarInt();
         for (int i = 0; i < count; i++) {
@@ -34,6 +39,6 @@ public record ZombieSync(int entityId, int grade, int level, float healthScale, 
             int lv = buffer.readVarInt();
             if (ability != null) abilities.put(ability, lv);
         }
-        return new ZombieSync(entityId, grade, level, healthScale, abilities);
+        return new ZombieSync(entityId, grade, level, healthScale, bodyScale, barrier, abilities);
     }
 }

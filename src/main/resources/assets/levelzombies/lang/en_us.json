@@ -13,5 +13,22 @@
   "levelzombies.ability.slam": "Slam",
   "levelzombies.ability.infectious": "Infectious",
   "levelzombies.command.done": "Applied to %s zombie(s)",
-  "levelzombies.command.unknown_ability": "Unknown ability: %s"
+  "levelzombies.command.unknown_ability": "Unknown ability: %s",
+  "levelzombies.ability.giant": "Giant",
+  "levelzombies.ability.berserk": "Berserk",
+  "levelzombies.ability.vampiric": "Vampiric",
+  "levelzombies.ability.frost": "Frost",
+  "levelzombies.ability.cursed": "Cursed",
+  "levelzombies.ability.wrecker": "Wrecker",
+  "levelzombies.ability.thorns": "Thorns",
+  "levelzombies.ability.explosive": "Explosive",
+  "levelzombies.ability.last_stand": "Last Stand",
+  "levelzombies.ability.leaper": "Leaper",
+  "levelzombies.ability.guardian": "Guardian",
+  "levelzombies.ability.mending_aura": "Mending Aura",
+  "levelzombies.ability.terror": "Terror",
+  "levelzombies.ability.barrier": "Barrier",
+  "levelzombies.ability.trident_revenge": "Trident Revenge",
+  "levelzombies.ability.gluttony": "Gluttony",
+  "levelzombies.ability.soul_siphon": "Soul Siphon"
 }

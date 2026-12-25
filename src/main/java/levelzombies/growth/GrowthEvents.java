@@ -1,6 +1,8 @@
 package levelzombies.growth;
 
 import levelzombies.LevelZombies;
+import levelzombies.ability.Healing;
+import levelzombies.ability.Sides;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.data.ZombieDataProvider;
@@ -9,9 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.EntityLeaveWorldEvent;
 import net.minecraftforge.event.entity.living.LivingConversionEvent;
@@ -48,8 +48,10 @@ public final class GrowthEvents {
             if (!ZombieData.isTarget(zombie)) return;
             Growth.initialize(zombie, data);
         }
+        data.forEachAbility((ability, lv) -> ability.onTick(zombie, data, lv));
         if (zombie.tickCount % 20 == 0) {
-            data.abilities().forEach((ability, lv) -> ability.onSecond(zombie, lv));
+            data.forEachAbility((ability, lv) -> ability.onSecond(zombie, data, lv));
+            Healing.onSecond(zombie, data);
         }
         if (data.dirty) {
             data.dirty = false;
@@ -75,12 +77,11 @@ public final class GrowthEvents {
         ZombieData data = ZombieData.ready(zombie);
         if (data == null || !zombie.isAlive()) return;
 
-        if (isDirectHit(source, zombie)) {
-            data.abilities().forEach((ability, lv) -> ability.onHit(zombie, victim, event.getAmount(), lv));
+        float dealt = Math.min(event.getAmount(), victim.getHealth());
+        if (Sides.isDirectHit(source, zombie)) {
+            data.forEachAbility((ability, lv) -> ability.onHit(zombie, data, victim, dealt, lv));
         }
-        if (!isSameSide(victim)) {
-            Growth.addExperience(zombie, data, Math.min(event.getAmount(), victim.getHealth()));
-        }
+        if (!Sides.isAlly(victim)) Growth.addExperience(zombie, data, dealt);
     }
 
     /** 최대 체력이 1024를 넘어야 하는 좀비는 넘는 비율만큼 덜 아프다. */
@@ -101,10 +102,11 @@ public final class GrowthEvents {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide || !(event.getSource().getEntity() instanceof Zombie zombie)) return;
         ZombieData data = ZombieData.ready(zombie);
-        if (data == null || isSameSide(victim)) return;
+        if (data == null || !zombie.isAlive() || Sides.isAlly(victim)) return;
         float bonus = 0;
         for (var entry : data.abilities().entrySet()) {
             bonus += entry.getKey().killExperience(victim, entry.getValue());
+            entry.getKey().onKill(zombie, data, victim, entry.getValue());
         }
         Growth.addExperience(zombie, data, bonus);
     }
@@ -143,15 +145,5 @@ public final class GrowthEvents {
         if (reason != null && reason.shouldDestroy()) {
             KeptZombies.get(entity.getServer()).remove(entity.getUUID());
         }
-    }
-
-    private static boolean isSameSide(LivingEntity victim) {
-        return victim instanceof Enemy;
-    }
-
-    private static boolean isDirectHit(DamageSource source, Zombie zombie) {
-        if (source.isExplosion() || source.isMagic()) return false;
-        Entity direct = source.getDirectEntity();
-        return direct == zombie && !"thorns".equals(source.getMsgId()) || direct instanceof Projectile;
     }
 }

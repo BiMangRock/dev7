@@ -1,0 +1,72 @@
+package levelzombies.ability;
+
+import levelzombies.LevelZombies;
+import levelzombies.data.ZombieData;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** 피해를 주고받을 때 능력이 끼어드는 순서를 정한다. */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID)
+public final class AbilityEvents {
+    private static final float MAX_REDUCTION = 0.8F;
+    private static final double MAX_GUARD_RANGE = 8;
+
+    private AbilityEvents() {
+    }
+
+    /** 방어구를 계산하기 전 */
+    @SubscribeEvent
+    public static void beforeArmor(LivingHurtEvent event) {
+        LivingEntity victim = event.getEntityLiving();
+        if (event.getSource().getEntity() instanceof Zombie attacker && Sides.isDirectHit(event.getSource(), attacker)) {
+            ZombieData data = ZombieData.ready(attacker);
+            if (data != null) {
+                data.forEachAbility((ability, lv) ->
+                        event.setAmount(event.getAmount() * ability.damageMultiplier(victim, lv)));
+            }
+        }
+        if (victim instanceof Zombie zombie && ZombieData.ready(zombie) != null && !event.getSource().isBypassInvul()) {
+            event.setAmount(event.getAmount() * (1 - Math.min(MAX_REDUCTION, guard(zombie))));
+        }
+    }
+
+    /** 주변 수호자 중 가장 높은 하나의 피해 감소 */
+    private static float guard(Zombie zombie) {
+        float[] best = {0};
+        Nearby.zombies(zombie, MAX_GUARD_RANGE, (other, data) -> {
+            int lv = data.level(MidAbilities.GUARDIAN);
+            if (lv > 0 && other.distanceToSqr(zombie) <= (3 + lv) * (3 + lv)) best[0] = Math.max(best[0], 0.05F + 0.05F * lv);
+        });
+        return best[0];
+    }
+
+    /** 방어구 계산이 끝나고 체력이 깎이기 전. 때린 쪽의 경험치 계산(LOW)보다 먼저다. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void afterArmor(LivingDamageEvent event) {
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data == null || event.getAmount() <= 0) return;
+        Zombie zombie = (Zombie) event.getEntity();
+        float damage = event.getAmount();
+        event.setAmount(Healing.absorb(data, damage));
+        data.forEachAbility((ability, lv) -> ability.onHurt(zombie, data, event.getSource(), damage, lv));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onDeath(LivingDeathEvent event) {
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data != null) data.forEachAbility((ability, lv) -> ability.onDeath((Zombie) event.getEntity(), lv));
+    }
+
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data != null && event.getEntity().level.getGameTime() < data.safeFallUntil) event.setCanceled(true);
+    }
+}

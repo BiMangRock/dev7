@@ -13,5 +13,22 @@
   "levelzombies.ability.slam": "강타",
   "levelzombies.ability.infectious": "전염",
   "levelzombies.command.done": "좀비 %s마리에 적용했습니다",
-  "levelzombies.command.unknown_ability": "없는 능력입니다: %s"
+  "levelzombies.command.unknown_ability": "없는 능력입니다: %s",
+  "levelzombies.ability.giant": "거대한",
+  "levelzombies.ability.berserk": "광폭한",
+  "levelzombies.ability.vampiric": "흡혈하는",
+  "levelzombies.ability.frost": "서리",
+  "levelzombies.ability.cursed": "저주받은",
+  "levelzombies.ability.wrecker": "파괴자",
+  "levelzombies.ability.thorns": "가시",
+  "levelzombies.ability.explosive": "폭발",
+  "levelzombies.ability.last_stand": "최후의 발악",
+  "levelzombies.ability.leaper": "도약",
+  "levelzombies.ability.guardian": "수호자",
+  "levelzombies.ability.mending_aura": "치유 오라",
+  "levelzombies.ability.terror": "공포",
+  "levelzombies.ability.barrier": "방어막",
+  "levelzombies.ability.trident_revenge": "삼지창의 복수",
+  "levelzombies.ability.gluttony": "포식",
+  "levelzombies.ability.soul_siphon": "영혼 흡수"
 }

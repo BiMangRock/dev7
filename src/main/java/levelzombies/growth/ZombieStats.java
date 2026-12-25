@@ -27,7 +27,7 @@ public final class ZombieStats {
 
     public static void refresh(Zombie zombie, ZombieData data) {
         Stats stats = new Stats();
-        data.abilities().forEach((ability, lv) -> ability.addStats(stats, lv));
+        data.forEachAbility((ability, lv) -> ability.addStats(stats, data, lv));
 
         set(zombie, Attributes.ATTACK_DAMAGE, ID, stats.attack, Operation.ADDITION);
         set(zombie, Attributes.ATTACK_DAMAGE, PERCENT_ID, Math.min(stats.attackPercent, ATTACK_LIMIT), Operation.MULTIPLY_BASE);
@@ -35,12 +35,13 @@ public final class ZombieStats {
         set(zombie, Attributes.ARMOR, ID, stats.armor, Operation.ADDITION);
         set(zombie, Attributes.KNOCKBACK_RESISTANCE, ID, stats.knockbackResistance, Operation.ADDITION);
         set(zombie, Attributes.ATTACK_KNOCKBACK, ID, stats.knockback, Operation.ADDITION);
+        data.setBodyScale((float) stats.bodyScale);
         setMaxHealth(zombie, data, maxHealth(data, stats));
     }
 
     /** 게임 상한과 상관없이 원래 되어야 할 최대 체력 */
     static double maxHealth(ZombieData data, Stats stats) {
-        double health = data.birthHealth() * (1 + stats.healthPercent) + (data.level() - 1) + stats.health;
+        double health = data.birthHealth() * (1 + stats.healthPercent) + (data.level() - 1) + stats.health + data.absorbedHealth();
         return Math.min(HEALTH_LIMIT, health * Math.pow(1.5, data.promotions()) * stats.healthMultiplier);
     }
 

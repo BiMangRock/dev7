@@ -23,14 +23,14 @@ public final class Abilities {
     /** 레벨 상한이 없다. */
     public static final Ability MAX_HEALTH = add(new Ability("max_health", Tier.BASIC, Integer.MAX_VALUE) {
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.health += 5.0 * lv;
         }
     });
 
     public static final Ability ATTACK = add(new Ability("attack", Tier.BASIC, 5) {
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.attack += lv;
         }
     });
@@ -46,14 +46,14 @@ public final class Abilities {
 
     public static final Ability SWIFT = add(new Ability("swift", Tier.LOW, 5) {
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.speedPercent += 0.1 * lv;
         }
     });
 
     public static final Ability TOUGH = add(new Ability("tough", Tier.LOW, 5) {
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.armor += 2 * lv;
         }
     });
@@ -66,23 +66,21 @@ public final class Abilities {
         }
 
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.knockbackResistance += 0.2 * lv;
         }
     });
 
     public static final Ability PERSISTENT = add(new Ability("persistent", Tier.LOW, 5) {
         @Override
-        public void onSecond(Zombie zombie, int lv) {
-            if (zombie.getHealth() < zombie.getMaxHealth()) {
-                zombie.heal((float) at(lv, 1, 1.5, 2, 2.5, 3));
-            }
+        public void onSecond(Zombie zombie, ZombieData data, int lv) {
+            Healing.healSelf(zombie, data, (float) at(lv, 1, 1.5, 2, 2.5, 3));
         }
     });
 
     public static final Ability LIGHT = add(new Ability("light", Tier.LOW, 5, "giant") {
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.speedPercent += 0.1 + 0.1 * lv;
             stats.healthMultiplier *= 0.5;
         }
@@ -90,26 +88,26 @@ public final class Abilities {
 
     public static final Ability VENOM = add(new Ability("venom", Tier.LOW, 5) {
         @Override
-        public void onHit(Zombie zombie, LivingEntity victim, float damage, int lv) {
+        public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             victim.addEffect(new MobEffectInstance(MobEffects.POISON, (1 + 2 * lv) * 20), zombie);
         }
     });
 
     public static final Ability BLAZING = add(new Ability("blazing", Tier.LOW, 5) {
         @Override
-        public void onHit(Zombie zombie, LivingEntity victim, float damage, int lv) {
+        public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             victim.setSecondsOnFire(2 * lv);
         }
     });
 
     public static final Ability SLAM = add(new Ability("slam", Tier.LOW, 5) {
         @Override
-        public void addStats(Stats stats, int lv) {
+        public void addStats(Stats stats, ZombieData data, int lv) {
             stats.knockback += lv;
         }
 
         @Override
-        public void onHit(Zombie zombie, LivingEntity victim, float damage, int lv) {
+        public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             if (lv < 4) return;
             // 밀치기가 끝난 뒤에 띄워야 덮어써지지 않는다.
             TickEndQueue.add(() -> {
@@ -129,7 +127,7 @@ public final class Abilities {
     private Abilities() {
     }
 
-    private static Ability add(Ability ability) {
+    static Ability add(Ability ability) {
         if (ALL.put(ability.id, ability) != null) {
             throw new IllegalStateException("같은 이름의 능력이 있음: " + ability.id);
         }
@@ -138,6 +136,7 @@ public final class Abilities {
 
     /** 목록을 미리 불러온다. */
     public static void init() {
+        MidAbilities.init();
     }
 
     public static Collection<Ability> all() {
