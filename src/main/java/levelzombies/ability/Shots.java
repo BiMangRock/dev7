@@ -196,7 +196,7 @@ public final class Shots {
     private static void chainLightning(Shot shot, LivingEntity center) {
         Nearby.foes(shot.owner, center.position(), CHAIN_RANGE).stream().filter(foe -> foe != center).limit(shot.chain).forEach(foe -> {
             showLightning(foe);
-            Sides.strike(shot.owner, foe, LIGHTNING_DAMAGE);
+            Sides.strike(shot.owner, foe, LIGHTNING_DAMAGE, "lightning");
         });
     }
 

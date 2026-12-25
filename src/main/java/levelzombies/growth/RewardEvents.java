@@ -3,14 +3,13 @@ package levelzombies.growth;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.mixin.MobAccess;
+import levelzombies.myth.MythEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
-import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
@@ -43,8 +42,7 @@ public final class RewardEvents {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
-        Entity killer = event.getSource().getEntity();
-        if (data == null || data.isRewardless() || !(killer instanceof Player) || killer instanceof FakePlayer) return;
+        if (data == null || data.isRewardless() || !MythEvents.isKilledByPlayer(event.getSource())) return;
         roll(event, Items.DIAMOND, DIAMOND[data.grade()]);
         roll(event, Items.NETHERITE_SCRAP, NETHERITE_SCRAP[data.grade()]);
     }

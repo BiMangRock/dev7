@@ -10,6 +10,7 @@ import levelzombies.mob.Drowsiness;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.PollenCloud;
 import levelzombies.mob.PollenPouch;
+import levelzombies.myth.MythEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static levelzombies.gametest.HighTests.dummy;
@@ -120,6 +122,9 @@ public class ChlorisTests {
         });
         helper.runAfterDelay(47, () -> {
             near(chloris.seeds().size(), Chloris.MAX_SEEDS, "최대 개수");
+            List<ItemEntity> drops = new ArrayList<>();
+            MythEvents.addDrops(chloris, drops, 0);
+            near(drops.size(), 3, "조각, 정수, 큐브");
             chloris.hurt(DamageSource.OUT_OF_WORLD, 1000);
             check(chloris.seeds().isEmpty(), "클로리스가 죽으면 모두 시듦");
             helper.succeed();

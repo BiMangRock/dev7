@@ -277,7 +277,7 @@ public class MedusaTests {
     public static void everyEggSpawnsItsMob(GameTestHelper helper) {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
-        List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().getNamespace().equals(LevelZombies.ID)).toList();
+        List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().toString().matches(LevelZombies.ID + ":.*_spawn_egg")).toList();
         near(eggs.size(), 6 + 7 + 3, "알의 수");
         for (Item egg : eggs) {
             String id = egg.getRegistryName().getPath().replace("_spawn_egg", "");

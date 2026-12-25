@@ -18,6 +18,7 @@ final class SceneView {
     /** 시전이 끊기거나 시전하던 몹이 죽으면 지워지는가 */
     final boolean cancelable;
     private int followed = -1;
+    private boolean turning;
     private boolean endless;
 
     SceneView(Spot spot, Vec3 origin, int source, boolean cancelable, double start) {
@@ -37,6 +38,12 @@ final class SceneView {
     SceneView follow(int entity) {
         followed = entity;
         return this;
+    }
+
+    /** 따라다니면서 그 몹이 보는 쪽을 앞으로 삼는다. */
+    SceneView face(int entity) {
+        turning = true;
+        return follow(entity);
     }
 
     /** 지울 때까지 계속된다. */
@@ -79,7 +86,10 @@ final class SceneView {
     void draw(Painter painter, double now, float partialTick, boolean ground) {
         if (followed >= 0) {
             Entity entity = Minecraft.getInstance().level.getEntity(followed);
-            if (entity != null) spot.moveTo(position(entity, partialTick));
+            if (entity != null) {
+                spot.moveTo(position(entity, partialTick));
+                if (turning) spot.turnTo(entity.getViewYRot(partialTick));
+            }
         }
         painter.moveTo(spot);
         for (Effect effect : effects) {

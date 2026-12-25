@@ -88,6 +88,7 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
+            default -> new MythScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", end);
