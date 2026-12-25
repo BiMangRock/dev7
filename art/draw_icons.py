@@ -426,6 +426,42 @@ for name, (palette, outline, rows) in json.loads((Path(__file__).parent / 'sampl
     icon(name, outline).grid(palette, rows)
 
 
+# ---- 소환 알과 상태 효과 ----
+EGGS = {}
+
+
+def egg(name, color, spots):
+    made = Icon()
+    EGGS[name] = made
+    made._mask(color, False, lambda d: (d.ellipse((3, 1, 12, 12), fill=1), d.ellipse((2, 5, 13, 14), fill=1)))
+    return made.dots(spots, (5, 3), (4, 5), (10, 3), (11, 4), (3, 8), (12, 9), (4, 12), (11, 12), (8, 2))
+
+
+for grade, color in enumerate(('#6f8f62', '#8fae6a', '#5f9fb8', '#5a78d8', '#9a55e0', '#e0a02a')):
+    i = egg(f'zombie_grade_{grade}_spawn_egg', color, '#2f4a2a')
+    # 등급만큼 별점을 찍는다
+    for x, y in ((), ((7, 8),), ((5, 8), (9, 8)), ((7, 6), (5, 9), (9, 9)), ((5, 6), (9, 6), (5, 10), (9, 10)),
+                 ((5, 5), (9, 5), (7, 8), (5, 11), (9, 11)))[grade]:
+        i.dots('#ffe45c', (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
+SHAPES = {
+    'trident': ('#2f9d92', '#d8fff6', ['#..#..#', '#..#..#', '#######', '...#...', '...#...', '...#...']),
+    'storm_trident': ('#3b52a8', '#ffe45c', ['...##', '..##.', '.####', '...#.', '..#..', '.#...']),
+    'horseman': ('#8a5a34', '#f0e2c8', ['...##..', '..####.', '.######', '.##..##', '.###...', '.####..']),
+    'healer': ('#e8efe4', '#3fbf5c', ['..##..', '..##..', '######', '######', '..##..', '..##..']),
+    'killer': ('#6e1620', '#ff5a5a', ['.....#', '....##', '#..##.', '.###..', '.##...', '#..#..']),
+    'necromancer': ('#3a2458', '#ece7d2', ['.#####.', '#######', '#..#..#', '#######', '.#####.', '.#.#.#.']),
+    'commander': ('#a83232', '#ffd866', ['#..#..#', '##.#.##', '#######', '#######', '.#####.']),
+    'medusa': ('#2f7a45', '#fff27a', ['.#...#.', '..###..', '.#####.', '##.#.##', '.#####.', '..###..']),
+    'small_snake': ('#4a9c3c', '#ece0a4', ['.####..', '#....#.', '#..###.', '#......', '.#####.', '......#']),
+}
+for name, (color, ink, rows) in SHAPES.items():
+    egg(f'{name}_spawn_egg', color, '#14301c' if name in ('medusa', 'small_snake') else '#1d2430').dots(
+        ink, *[(x + (16 - len(rows[0])) // 2, y + 5) for y, row in enumerate(rows) for x, key in enumerate(row) if key == '#'])
+
+VENOM = Icon().poly('#7bd63a', (8, 1), (12, 8), (11, 13), (5, 13), (4, 8))
+VENOM.dots('#14301c', (6, 8), (10, 8), (6, 9), (10, 9)).dots('#f4ffd0', (7, 11), (9, 11), (7, 12), (9, 12)).dots('#d8ff9a', (7, 4), (6, 6))
+
+
 def ghost_horse():
     """말 모형 전체를 옅은 푸른색으로 칠하고, 갈기와 꼬리는 밝게, 눈은 희게 한다."""
     rng = random.Random(7)
@@ -448,10 +484,13 @@ def main():
         old.unlink()
     for name, (made, outline) in ICONS.items():
         made.image(outline).save(TEXTURES / 'ability' / f'{name}.png')
+    for name, made in EGGS.items():
+        made.image('#14181c').save(TEXTURES / 'item' / f'{name}.png')
+    VENOM.image('#14301c').save(TEXTURES / 'mob_effect/snake_venom.png')
     ghost_horse().save(TEXTURES / 'entity/ghost_horse.png')
     if len(sys.argv) > 1:
-        sheet = Image.new('RGB', (12 * 76, 8 * 76), '#34373d')
-        for n, (made, outline) in enumerate(ICONS.values()):
+        sheet = Image.new('RGB', (12 * 76, 10 * 76), '#34373d')
+        for n, (made, outline) in enumerate([*ICONS.values(), *((egg, '#14181c') for egg in EGGS.values()), (VENOM, '#14301c')]):
             big = made.image(outline).resize((64, 64), Image.NEAREST)
             sheet.paste(big, (n % 12 * 76 + 6, n // 12 * 76 + 6), big)
         sheet.save(sys.argv[1])

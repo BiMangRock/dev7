@@ -1,0 +1,519 @@
+package levelzombies.mob;
+
+import levelzombies.ability.Motion;
+import levelzombies.ability.Sides;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** 신화 몹 메두사. 등급과 레벨이 없고, 체력이 줄수록 머리의 뱀이 더 많이 깨어난다. */
+public class Medusa extends Monster {
+    /** 지금 하고 있는 동작. ticks가 지나면 저절로 끝난다. */
+    public enum Action {
+        NONE(0, ""),
+        /** 뱀이 모두 고개를 들고 눈이 빛난다. */
+        GAZE_READY(40, "gaze_ready"),
+        GAZE(58, "gaze"),
+        RELEASE(44, "release"),
+        BITE(14, "bite"),
+        MOLT(38, "molt"),
+        /** 방패에 반사된 자기 시선에 굳었다. */
+        STONED(60, "");
+
+        public final int ticks;
+        public final String clip;
+
+        Action(int ticks, String clip) {
+            this.ticks = ticks;
+            this.clip = clip;
+        }
+
+        /** 움직임을 멈추는 동작인가. 무는 것은 걸으면서도 한다. */
+        private boolean isStill() {
+            return this != NONE && this != BITE;
+        }
+    }
+
+    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Medusa.class, EntityDataSerializers.INT);
+
+    public static final double GAZE_RANGE = 14;
+    /** 시선이 닿는 부채꼴의 절반 각도 */
+    private static final double GAZE_COS = Math.cos(Math.toRadians(32));
+    /** 플레이어가 메두사 쪽을 보고 있다고 치는 각도. 화면에 메두사가 보이는 정도다. */
+    private static final double LOOK_COS = Math.cos(Math.toRadians(42));
+    private static final int GAZE_START = 3;
+    private static final int GAZE_END = 43;
+    private static final int GAZE_COOLDOWN = 240;
+    private static final float GAZE_PER_TICK = 3;
+    private static final int REFLECT_COOLDOWN = 300;
+    private static final int SHIELD_STONE_TICKS = 100;
+    private static final int SHIELD_WEAR = 20;
+    private static final float HIT_PETRIFY = 20;
+    private static final int RELEASE_AT = 20;
+    private static final int RELEASE_COOLDOWN = 320;
+    private static final int SNAKES = 3;
+    private static final int BITE_AT = 3;
+    private static final float BITE_DAMAGE = 2;
+    private static final int MOLT_AT = 14;
+    private static final int MOLT_END = 30;
+    private static final double MOLT_DISTANCE = 8;
+
+    private final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
+    /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
+    private int actionStart;
+    private int gazeCooldown = 60;
+    private int releaseCooldown = 120;
+    private int biteCooldown;
+    private long reflectReadyAt;
+    private boolean molted;
+    private Vec3 moltFrom = Vec3.ZERO;
+    private Vec3 moltTo = Vec3.ZERO;
+    /** 이번 시선을 방패로 막아 낸 플레이어 */
+    private final Set<Player> shielded = new HashSet<>();
+
+    public Medusa(EntityType<? extends Medusa> type, Level level) {
+        super(type, level);
+        xpReward = 100;
+        maxUpStep = 1;
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 200).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 7)
+                .add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.KNOCKBACK_RESISTANCE, 0.7).add(Attributes.FOLLOW_RANGE, 32);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ACTION, 0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new StillGoal());
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1, true));
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, Enemy.class));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    // ---- 동작 ----
+
+    public Action action() {
+        return Action.values()[entityData.get(ACTION)];
+    }
+
+    public int actionStart() {
+        return actionStart;
+    }
+
+    public void start(Action action) {
+        entityData.set(ACTION, action.ordinal());
+        actionStart = tickCount;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (level.isClientSide && ACTION.equals(key)) actionStart = tickCount;
+    }
+
+    /** 깨어난 뱀의 수. 체력이 70%와 40% 아래로 내려갈 때마다 셋씩 깨어난다. */
+    public int awakeSnakes() {
+        float left = getHealth() / getMaxHealth();
+        return left > 0.7F ? 3 : left > 0.4F ? 6 : 9;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        bossBar.setProgress(getHealth() / getMaxHealth());
+        gazeCooldown--;
+        releaseCooldown--;
+        biteCooldown--;
+        Action action = action();
+        int age = tickCount - actionStart;
+        if (action != Action.NONE) act(action, age);
+        else if (!molted && getHealth() <= getMaxHealth() * 0.3F) startMolt();
+        else if (getTarget() != null && getTarget().isAlive()) choose(getTarget());
+    }
+
+    private void act(Action action, int age) {
+        switch (action) {
+            case GAZE_READY -> {
+                if (age % 5 == 0) hiss(0.8F + age * 0.01F);
+            }
+            case GAZE -> {
+                if (age >= GAZE_START && age < GAZE_END) gaze();
+                if (action() == Action.GAZE && age == GAZE_END) finishGaze();
+            }
+            case RELEASE -> {
+                if (age == RELEASE_AT) releaseSnakes();
+            }
+            case BITE -> {
+                if (age == BITE_AT) bite();
+            }
+            case MOLT -> molt(age);
+            case STONED -> {
+                setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+                if (age % 4 == 0) levelzombies.net.Network.petrify(this, 100 - 70 * age / Action.STONED.ticks);
+            }
+            default -> {
+            }
+        }
+        if (action() != action || age < action.ticks) return;
+        if (action == Action.STONED) levelzombies.net.Network.petrify(this, 0);
+        start(action == Action.GAZE_READY ? Action.GAZE : Action.NONE);
+    }
+
+    private void choose(LivingEntity target) {
+        double distance = distanceTo(target);
+        if (gazeCooldown <= 0 && distance <= GAZE_RANGE - 2 && getSensing().hasLineOfSight(target)) {
+            gazeCooldown = GAZE_COOLDOWN;
+            shielded.clear();
+            start(Action.GAZE_READY);
+        } else if (releaseCooldown <= 0 && distance <= 16 && getSensing().hasLineOfSight(target)) {
+            releaseCooldown = RELEASE_COOLDOWN;
+            start(Action.RELEASE);
+        } else if (biteCooldown <= 0 && distance <= biteRange()) {
+            biteCooldown = awakeSnakes() == 3 ? 40 : 28;
+            start(Action.BITE);
+        }
+    }
+
+    private void hiss(float pitch) {
+        playSound(SoundEvents.CAT_HISS, 1.5F, pitch);
+    }
+
+    // ---- 석화의 시선 ----
+
+    private void gaze() {
+        Vec3 eyes = getEyePosition();
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GAZE_RANGE), this::canPetrify)) {
+            Vec3 gap = victim.getEyePosition().subtract(eyes);
+            if (gap.length() > GAZE_RANGE || flat(gap).dot(facing()) < GAZE_COS || !hasLineOfSight(victim)) continue;
+            Vec3 back = gap.scale(-1);
+            if (victim instanceof Player player && player.isBlocking() && flat(player.getViewVector(1)).dot(flat(back)) > 0) {
+                shielded.add(player);
+                if (level.getGameTime() >= reflectReadyAt) {
+                    reflect(player);
+                    return;
+                }
+                Petrify.gain(player, GAZE_PER_TICK / 2);
+            } else if (victim.getViewVector(1).dot(back.normalize()) > LOOK_COS) {
+                Petrify.gain(victim, GAZE_PER_TICK);
+            }
+        }
+    }
+
+    private boolean canPetrify(LivingEntity entity) {
+        return entity.isAlive() && !(entity instanceof Enemy) && (Sides.isFoe(entity) || entity instanceof Animal || entity == getTarget());
+    }
+
+    private Vec3 facing() {
+        return Vec3.directionFromRotation(0, yBodyRot);
+    }
+
+    private static Vec3 flat(Vec3 vector) {
+        return vector.multiply(1, 0, 1).normalize();
+    }
+
+    private void reflect(Player player) {
+        reflectReadyAt = level.getGameTime() + REFLECT_COOLDOWN;
+        finishGaze();
+        start(Action.STONED);
+        playSound(SoundEvents.SHIELD_BLOCK, 2, 0.6F);
+        playSound(SoundEvents.DEEPSLATE_BREAK, 2, 0.5F);
+        Vec3 from = player.getEyePosition();
+        Vec3 gap = getEyePosition().subtract(from);
+        for (double at = 0; at < 1; at += 0.05) {
+            Vec3 place = from.add(gap.scale(at));
+            ((ServerLevel) level).sendParticles(ParticleTypes.COMPOSTER, place.x, place.y, place.z, 2, 0.05, 0.05, 0.05, 0);
+        }
+    }
+
+    /** 막아 낸 방패는 닳고 5초 동안 돌처럼 굳어 쓸 수 없다. */
+    private void finishGaze() {
+        for (Player player : shielded) {
+            ItemStack shield = player.isBlocking() ? player.getUseItem() : findShield(player);
+            player.stopUsingItem();
+            if (shield.isEmpty()) continue;
+            player.getCooldowns().addCooldown(shield.getItem(), SHIELD_STONE_TICKS);
+            shield.hurtAndBreak(SHIELD_WEAR, player, broken -> broken.playSound(SoundEvents.SHIELD_BREAK, 1, 1));
+            level.playSound(null, player.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 1, 0.6F);
+        }
+        shielded.clear();
+    }
+
+    private static ItemStack findShield(Player player) {
+        for (ItemStack stack : player.getHandSlots()) {
+            if (stack.canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    // ---- 독사의 포옹 ----
+
+    private double biteRange() {
+        return awakeSnakes() == 3 ? 3 : 4.2;
+    }
+
+    private void bite() {
+        LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || distanceTo(target) > biteRange() + 0.5 || !hasLineOfSight(target)) return;
+        playSound(SoundEvents.FOX_BITE, 1, 0.8F);
+        if (target.hurt(DamageSource.mobAttack(this), BITE_DAMAGE)) VenomEffect.bite(target, awakeSnakes() == 9 ? 2 : 1);
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && target instanceof LivingEntity victim) Petrify.gain(victim, HIT_PETRIFY);
+        return hit;
+    }
+
+    // ---- 뱀 풀기 ----
+
+    private void releaseSnakes() {
+        hiss(1.4F);
+        for (int i = 0; i < SNAKES; i++) {
+            SmallSnake snake = ModMobs.SNAKE.get().create(level);
+            if (snake == null) return;
+            Vec3 place = position().add(facing().yRot((float) Math.toRadians(35 * (i - 1))).scale(1.2));
+            snake.moveTo(place.x, getY() + 0.3, place.z, yBodyRot, 0);
+            snake.setOwner(this);
+            snake.setTarget(getTarget());
+            snake.setDeltaMovement(facing().yRot((float) Math.toRadians(35 * (i - 1))).scale(0.5).add(0, 0.25, 0));
+            level.addFreshEntity(snake);
+        }
+    }
+
+    // ---- 허물벗기 ----
+
+    private void startMolt() {
+        molted = true;
+        start(Action.MOLT);
+        hiss(0.6F);
+    }
+
+    private void molt(int age) {
+        if (age == MOLT_AT) {
+            moltFrom = position();
+            moltTo = findBack();
+            Statue.shell(this);
+            clearFire();
+            removeAllEffects();
+            playSound(SoundEvents.WET_GRASS_BREAK, 2, 0.5F);
+        }
+        if (age < MOLT_AT || age > MOLT_END) return;
+        Vec3 place = moltFrom.lerp(moltTo, (age - MOLT_AT) / (double) (MOLT_END - MOLT_AT));
+        setPos(place.x, place.y, place.z);
+        setDeltaMovement(Vec3.ZERO);
+        ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()), getX(), getY(), getZ(), 4, 0.4, 0, 0.4, 0);
+        if (age == MOLT_END) gazeCooldown = Math.min(gazeCooldown, 20);
+    }
+
+    /** 벽에 막히지 않고 물러날 수 있는 가장 먼 자리 */
+    private Vec3 findBack() {
+        Vec3 away = getTarget() == null ? facing().scale(-1) : flat(position().subtract(getTarget().position()));
+        for (int turn : new int[]{0, 30, -30, 60, -60}) {
+            for (double distance = MOLT_DISTANCE; distance >= 3; distance--) {
+                Vec3 way = away.yRot((float) Math.toRadians(turn)).scale(distance);
+                Vec3 place = Motion.findFloor(this, getX() + way.x, getZ() + way.z);
+                if (place == null) continue;
+                HitResult wall = level.clip(new ClipContext(position().add(0, 1, 0), place.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+                if (wall.getType() == HitResult.Type.MISS) return place;
+            }
+        }
+        return position();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (action() == Action.MOLT && !source.isBypassInvul()) return false;
+        return super.hurt(source, amount);
+    }
+
+    // ---- 보스 ----
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        bossBar.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bossBar.removePlayer(player);
+    }
+
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        bossBar.setName(getDisplayName());
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceSquared) {
+        return distanceSquared > 96 * 96;
+    }
+
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Molted", molted);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        molted = tag.getBoolean("Molted");
+        if (hasCustomName()) bossBar.setName(getDisplayName());
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        Action action = action();
+        return action == Action.GAZE || action == Action.GAZE_READY ? super.getBoundingBoxForCulling().inflate(GAZE_RANGE) : super.getBoundingBoxForCulling().inflate(1.5);
+    }
+
+    // ---- 소리 ----
+
+    /** 뱀이 많이 깨어날수록 자주, 크게 쉭쉭거린다. */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 960 / awakeSnakes();
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.6F + 0.1F * awakeSnakes();
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SoundEvents.CAT_HISS;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.WITCH_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.WITCH_DEATH;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState block) {
+        playSound(SoundEvents.WET_GRASS_STEP, 0.3F, 0.7F);
+    }
+
+    /** 스킬을 쓰는 동안 멈춰 서서 표적 쪽으로 천천히 돈다. */
+    private class StillGoal extends Goal {
+        private StillGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return action().isStill();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = getTarget();
+            Action action = action();
+            if (target == null || action == Action.STONED || action == Action.MOLT) return;
+            Vec3 gap = target.position().subtract(position());
+            float wanted = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z));
+            float yaw = rotlerp(getYRot(), wanted, action == Action.GAZE ? 1.5F : 12);
+            setYRot(yaw);
+            yBodyRot = yaw;
+            yHeadRot = yaw;
+        }
+
+        private float rotlerp(float from, float to, float most) {
+            float gap = net.minecraft.util.Mth.wrapDegrees(to - from);
+            return from + net.minecraft.util.Mth.clamp(gap, -most, most);
+        }
+    }
+
+    /** 시험에서 재사용 시간을 기다리지 않게 한다. */
+    public void readyGaze() {
+        gazeCooldown = 0;
+    }
+
+    /** 자기가 풀어 놓은 뱀들 */
+    public List<SmallSnake> snakes() {
+        return level.getEntitiesOfClass(SmallSnake.class, getBoundingBox().inflate(48), snake -> getUUID().equals(snake.owner()));
+    }
+}

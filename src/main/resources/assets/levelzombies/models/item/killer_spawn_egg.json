@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "levelzombies:item/killer_spawn_egg"
+  }
+}
