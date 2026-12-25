@@ -66,7 +66,7 @@ public final class CrowdControl {
     }
 
     /** 면역과 상관없이 그 시간 동안 움직이지 못하게 한다. */
-    static void hold(LivingEntity entity, int ticks) {
+    public static void hold(LivingEntity entity, int ticks) {
         set(entity, "StunUntil", entity.level.getGameTime() + ticks);
     }
 

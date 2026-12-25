@@ -17,7 +17,9 @@ import levelzombies.net.Stage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -146,4 +148,20 @@ public final class Growth {
         if (data.growthSound == null || SOUNDS.indexOf(sound) > SOUNDS.indexOf(data.growthSound)) data.growthSound = sound;
     }
 
+    /** 명령어나 소환 알로 정해진 등급, 레벨, 종류의 좀비를 부른다. */
+    @Nullable
+    public static Zombie summon(ServerLevel world, Vec3 place, float yaw, int grade, int level, Kind kind, MobSpawnType reason) {
+        Zombie zombie = EntityType.ZOMBIE.create(world);
+        if (zombie == null) return null;
+        zombie.moveTo(place.x, place.y, place.z, yaw, 0);
+        zombie.finalizeSpawn(world, world.getCurrentDifficultyAt(zombie.blockPosition()), reason, null, null);
+        ZombieData data = ZombieData.get(zombie);
+        data.forceGrade(grade);
+        data.forceKind(kind);
+        initialize(zombie, data);
+        world.addFreshEntityWithPassengers(zombie);
+        for (int i = 1; i < level; i++) levelUp(zombie, data);
+        zombie.setHealth(zombie.getMaxHealth());
+        return zombie;
+    }
 }

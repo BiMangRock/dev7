@@ -23,7 +23,7 @@ public enum Kind {
 
     /** 직접 때리지 않는 종류가 뽑지 않는 능력. 순서 때문에 문자열 하나로 둔다. */
     private static final String HARMLESS = "attack,hunter,venom,blazing,slam,infectious,berserk,vampiric,frost,cursed,wrecker,"
-            + "last_stand,gluttony,soul_siphon,offering,blood_scent,magnet_pull,zeus,medusa,poseidon,midas,aphrodite,apollo";
+            + "last_stand,gluttony,soul_siphon,offering,blood_scent,magnet_pull,zeus,poseidon,midas,aphrodite,apollo";
 
     /** 3등급 이상 중 특수한 종류가 나올 확률 % */
     private static final int SPECIAL_CHANCE = 40;
@@ -47,6 +47,11 @@ public enum Kind {
     /** 서로의 액티브와 패시브를 뽑을 수 있는 4종 */
     public boolean isSpecial() {
         return this == KILLER || isPassive();
+    }
+
+    /** 나올 수 있는 가장 낮은 등급 */
+    public int minGrade() {
+        return this == NORMAL ? 0 : weight3 > 0 ? 3 : 4;
     }
 
     /** 직접 때리지 않는가 */

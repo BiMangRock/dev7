@@ -28,7 +28,7 @@ public final class Evolutions {
     private static final List<Set<String>> SYNERGIES = List.of(
             Set.of("persistent", "barrier"), Set.of("persistent", "giant"), Set.of("persistent", "titan"), Set.of("persistent", "guardian"),
             Set.of("vampiric", "barrier"), Set.of("vampiric", "berserk"), Set.of("swift", "berserk"), Set.of("attack", "berserk"),
-            Set.of("venom", "cursed"), Set.of("frost", "medusa"), Set.of("frost", "chronos"), Set.of("medusa", "chronos"),
+            Set.of("venom", "cursed"), Set.of("frost", "chronos"),
             Set.of("tough", "thorns"), Set.of("heavy", "giant"), Set.of("explosive", "magnet_pull"), Set.of("explosive", "splitting"),
             Set.of("hunter", "gluttony"), Set.of("gluttony", "soul_siphon"), Set.of("infectious", "hunter"), Set.of("last_stand", "hades"),
             Set.of("hades", "titan"), Set.of("invisible", "stealth"), Set.of("flying", "range"), Set.of("zeus", "swift"),

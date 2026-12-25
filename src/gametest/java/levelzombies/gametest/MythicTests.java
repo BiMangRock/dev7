@@ -90,27 +90,6 @@ public class MythicTests {
         });
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 250)
-    public static void medusaStunsWithImmunity(GameTestHelper helper) {
-        Zombie zombie = steady(helper);
-        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, BESIDE);
-        give(zombie, MythicAbilities.MEDUSA, 5);
-        hit(zombie, golem);
-        check(CrowdControl.isStunned(golem), "굳음");
-        zombie.hurt(DamageSource.mobAttack(golem), 5);
-        near(lost(zombie), 0, "굳은 동안은 공격 못 함");
-        helper.runAfterDelay(32, () -> {
-            check(!CrowdControl.isStunned(golem), "1.5초 뒤 풀림");
-            hit(zombie, golem);
-            check(!CrowdControl.isStunned(golem), "8초 동안 다시 안 걸림");
-        });
-        helper.runAfterDelay(165, () -> {
-            hit(zombie, golem);
-            check(CrowdControl.isStunned(golem), "8초 뒤에는 걸림");
-            helper.succeed();
-        });
-    }
-
     @GameTest(template = FLOOR, timeoutTicks = 200)
     public static void hadesRevivesOnce(GameTestHelper helper) {
         Zombie zombie = plain(helper, 0);

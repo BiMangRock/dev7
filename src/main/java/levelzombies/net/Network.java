@@ -5,12 +5,15 @@ import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
 import levelzombies.client.ClientZombies;
+import levelzombies.client.PetrifyView;
 import levelzombies.client.StunView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
+import levelzombies.mob.Petrify;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -25,7 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "6";
+    private static final String VERSION = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -45,6 +48,15 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StunView.start(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3, Petrified.class, Petrified::write, Petrified::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PetrifyView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(4, Struggle.class, Struggle::write, Struggle::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> Petrify.struggle(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(5, Show.class, Show::write, Show::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> EffectScreen.receive(message)));
             context.get().setPacketHandled(true);
@@ -57,6 +69,14 @@ public final class Network {
 
     public static void stun(ServerPlayer player, int ticks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Stun(ticks));
+    }
+
+    public static void petrify(LivingEntity entity, int percent) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), new Petrified(entity.getId(), percent));
+    }
+
+    public static void struggle() {
+        CHANNEL.sendToServer(new Struggle());
     }
 
     /** 플레이어를 그 방향으로 민다. 플레이어가 움직이던 속도에 더해진다. */

@@ -1,0 +1,70 @@
+package levelzombies.mob;
+
+import levelzombies.LevelZombies;
+import levelzombies.data.Kind;
+import levelzombies.data.ZombieData;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** 새 몹과 상태 효과, 소환 알 */
+public final class ModMobs {
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(ForgeRegistries.ENTITIES, LevelZombies.ID);
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, LevelZombies.ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, LevelZombies.ID);
+
+    public static final RegistryObject<EntityType<Medusa>> MEDUSA = TYPES.register("medusa",
+            () -> EntityType.Builder.of(Medusa::new, MobCategory.MONSTER).sized(0.9F, 2.3F).clientTrackingRange(10).build("medusa"));
+    public static final RegistryObject<EntityType<SmallSnake>> SNAKE = TYPES.register("small_snake",
+            () -> EntityType.Builder.of(SmallSnake::new, MobCategory.MONSTER).sized(0.8F, 0.4F).clientTrackingRange(8).build("small_snake"));
+    public static final RegistryObject<EntityType<Statue>> STATUE = TYPES.register("statue",
+            () -> EntityType.Builder.of(Statue::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).build("statue"));
+    public static final RegistryObject<MobEffect> VENOM = EFFECTS.register("snake_venom", VenomEffect::new);
+
+    private static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {
+        @Override
+        public ItemStack makeIcon() {
+            return new ItemStack(MEDUSA_EGG.get());
+        }
+    };
+
+    static {
+        for (int grade = 0; grade <= ZombieData.MAX_GRADE; grade++) egg("zombie_grade_" + grade + "_spawn_egg", Kind.NORMAL, grade, grade);
+        for (Kind kind : Kind.values()) {
+            if (kind != Kind.NORMAL) egg(kind.id() + "_spawn_egg", kind, kind.minGrade(), ZombieData.MAX_GRADE);
+        }
+    }
+
+    // 그림에 이미 색이 있으므로 알에 덧입히는 색은 흰색이다.
+    public static final RegistryObject<Item> MEDUSA_EGG = ITEMS.register("medusa_spawn_egg",
+            () -> new ForgeSpawnEggItem(MEDUSA, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+    public static final RegistryObject<Item> SNAKE_EGG = ITEMS.register("small_snake_spawn_egg",
+            () -> new ForgeSpawnEggItem(SNAKE, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+
+    private ModMobs() {
+    }
+
+    private static void egg(String id, Kind kind, int minGrade, int maxGrade) {
+        ITEMS.register(id, () -> new ZombieEgg(kind, minGrade, maxGrade, new Item.Properties().tab(TAB)));
+    }
+
+    public static void register(IEventBus bus) {
+        TYPES.register(bus);
+        EFFECTS.register(bus);
+        ITEMS.register(bus);
+        bus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(MEDUSA.get(), Medusa.attributes().build());
+            event.put(SNAKE.get(), SmallSnake.attributes().build());
+            event.put(STATUE.get(), Statue.attributes().build());
+        });
+    }
+}
