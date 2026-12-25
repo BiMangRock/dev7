@@ -314,5 +314,10 @@
   "levelzombies.lord.mutant.jumbled": "뒤섞인 %s",
   "death.attack.levelzombies.lord": "%1$s이(가) %2$s에게 짓밟혔습니다",
   "death.attack.levelzombies.lord.item": "%1$s이(가) %2$s에게 짓밟혔습니다",
-  "levelzombies.command.lord_cast": "가까이에 표적을 잡은 망자의 군주가 없거나, 그 모습이 쓸 수 없는 스킬입니다"
+  "levelzombies.command.lord_cast": "가까이에 표적을 잡은 망자의 군주가 없거나, 그 모습이 쓸 수 없는 스킬입니다",
+  "item.levelzombies.three_headed_zombie_spawn_egg": "삼두 좀비 소환 알",
+  "item.levelzombies.corpse_spider_spawn_egg": "시체 거미 소환 알",
+  "item.levelzombies.bone_giant_spawn_egg": "뼈 거인 소환 알",
+  "item.levelzombies.king_of_dead_spawn_egg": "망자의 왕 소환 알",
+  "item.levelzombies.lord_mutant_spawn_egg": "돌연변이 군주 소환 알"
 }

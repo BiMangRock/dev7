@@ -36,12 +36,17 @@
   휘둘러 앞의 부채꼴에 있는 적을 모두 때린다.
 - 이름표의 별, 뒤따라 줄어드는 체력바, 화면 위의 네크로맨서 체력바(해골은 소환수의 수)
 
+- 망자의 군주: 네크로맨서가 소환수를 3초 동안 끌어모아 하나로 합친다. 3마리는 삼두 좀비, 6마리는 시체 거미, 9마리는
+  뼈 거인, 12마리는 네크로맨서가 왕좌에 앉는 망자의 왕이다. 섞인 좀비가 부품과 스킬을 정한다(종류 스킬 18개, 조합
+  스킬 6개, 왕의 스킬 4개). 체력이 깎일 때마다 좀비가 떨어져 나오고, 셋이 떨어지면 한 단계 작아진다. 열에 한 번은
+  돌연변이(거울, 뒤집힌, 폭주, 투명, 뒤섞인)가 나온다.
 - 신화 몹 메두사: 밤에 늪지대에서 아주 드물게 한 마리씩 나타난다. 바라보면 돌이 되는 시선(방패로 반사),
   쌓이는 뱀독, 발을 묶는 작은 뱀, 허물벗기. 체력이 줄수록 머리의 뱀이 더 깨어난다.
 - 보스 꽃의 여신 클로리스: 평원과 꽃 숲에서 꽃이 10송이 이상 모인 곳에 아주 드물게 큰 꽃인 척 나타난다. 걸어간 자리에
   떨어지는 씨앗 7종(넝쿨, 독초, 매혹의 꽃, 수박, 나무, 해바라기, 파리지옥), 화살을 튕겨 내는 꽃봉오리, 만개, 덩굴 채찍,
   수면가루. 남은 체력에 따라 봄, 여름, 가을 색으로 바뀐다.
-- 크리에이티브의 "레벨업 좀비" 탭에 소환 알 16개: 0~5등급, 특수 좀비 7종, 메두사, 작은 뱀, 클로리스
+- 크리에이티브의 "레벨업 좀비" 탭에 소환 알 21개: 0~5등급, 특수 좀비 7종, 메두사, 작은 뱀, 클로리스,
+  망자의 군주 네 모습, 돌연변이 군주
 - 신화 무기 제우스의 검, 하데스의 낫, 메두사의 방패: 25레벨까지 크고 10레벨에 스킬, 20레벨에 궁극기, 25레벨에
   모습이 각성한다. 검과 낫은 우클릭 톡이 스킬, 1초 꾹이 궁극기다. 방패는 2초 막으면 시선, 막으면서 좌클릭이 궁극기다.
 - 생활 도구 판의 낫, 페르세포네의 지팡이, 데메테르의 지팡이, 디오니소스의 잔
@@ -67,10 +72,12 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies clear 대상` | 능력 모두 지우기 |
 | `/levelzombies myth level 레벨` | 손에 든 신화 무기나 도구의 레벨 정하기 (1~25) |
 | `/levelzombies myth gauge` | 손에 든 신화 무기의 게이지와 영혼 채우기 |
+| `/levelzombies lord summon 수 [종류+종류+종류] [돌연변이]` | 3~12마리가 뭉친 망자의 군주 소환. 앞에 쓴 종류가 많이 섞인다. 돌연변이는 mirror, flipped, rampage, ghost, jumbled |
+| `/levelzombies lord cast 스킬` | 가까이에서 싸우고 있는 망자의 군주가 그 스킬을 쓴다. 스킬 이름은 자동 완성으로 나온다 |
 | `/summon levelzombies:medusa` | 메두사 소환. 작은 뱀은 `levelzombies:small_snake` |
 | `/summon levelzombies:chloris` | 클로리스 소환 |
 
-예) `/levelzombies summon 3 10 horseman`, `/levelzombies ability @e[type=zombie,limit=1,sort=nearest] venom 5`
+예) `/levelzombies lord summon 9 killer+healer`, `/levelzombies summon 3 10 horseman`, `/levelzombies ability @e[type=zombie,limit=1,sort=nearest] venom 5`
 
 ## 빌드
 
@@ -83,4 +90,4 @@ JDK 17로 실행한다.
 - `python3 art/mobs/gear.py 폴더` : 신화 무기, 도구, 모루, 저승문의 모델과 텍스처 다시 만들기
 - `python3 art/mobs/medusa.py 폴더` : 메두사와 작은 뱀의 모델, 동작, 텍스처 다시 만들기
 - `python3 art/mobs/chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `export_chloris.py 폴더` : 클로리스, 식물, 꽃가루를 다시 만들어 모드에 넣기
-- `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷을 다시 만들어 모드에 넣기
+- `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기

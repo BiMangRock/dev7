@@ -314,5 +314,10 @@
   "levelzombies.lord.mutant.jumbled": "Jumbled %s",
   "death.attack.levelzombies.lord": "%1$s was crushed by %2$s",
   "death.attack.levelzombies.lord.item": "%1$s was crushed by %2$s",
-  "levelzombies.command.lord_cast": "No nearby Lord of the Dead with a target, or its form cannot use that skill"
+  "levelzombies.command.lord_cast": "No nearby Lord of the Dead with a target, or its form cannot use that skill",
+  "item.levelzombies.three_headed_zombie_spawn_egg": "Three-Headed Zombie Spawn Egg",
+  "item.levelzombies.corpse_spider_spawn_egg": "Corpse Spider Spawn Egg",
+  "item.levelzombies.bone_giant_spawn_egg": "Bone Giant Spawn Egg",
+  "item.levelzombies.king_of_dead_spawn_egg": "King of the Dead Spawn Egg",
+  "item.levelzombies.lord_mutant_spawn_egg": "Mutant Lord Spawn Egg"
 }

@@ -4,6 +4,8 @@ import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.lord.DeadLord;
+import levelzombies.lord.Form;
+import levelzombies.lord.LordEgg;
 import levelzombies.lord.LordProp;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +19,8 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
+import javax.annotation.Nullable;
 
 /** 새 몹과 상태 효과, 소환 알 */
 public final class ModMobs {
@@ -68,11 +72,23 @@ public final class ModMobs {
     public static final RegistryObject<Item> CHLORIS_EGG = ITEMS.register("chloris_spawn_egg",
             () -> new ForgeSpawnEggItem(CHLORIS, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
 
+    static {
+        lordEgg("three_headed_zombie", Form.THREE, false);
+        lordEgg("corpse_spider", Form.SPIDER, false);
+        lordEgg("bone_giant", Form.GIANT, false);
+        lordEgg("king_of_dead", Form.KING, false);
+        lordEgg("lord_mutant", null, true);
+    }
+
     private ModMobs() {
     }
 
     private static void egg(String id, Kind kind, int minGrade, int maxGrade) {
         ITEMS.register(id, () -> new ZombieEgg(kind, minGrade, maxGrade, new Item.Properties().tab(TAB)));
+    }
+
+    private static void lordEgg(String id, @Nullable Form form, boolean mutant) {
+        ITEMS.register(id + "_spawn_egg", () -> new LordEgg(form, mutant, new Item.Properties().tab(TAB)));
     }
 
     public static void register(IEventBus bus) {

@@ -5,6 +5,7 @@ import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.mob.Chloris;
+import levelzombies.lord.DeadLord;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.MedusaSpawner;
 import levelzombies.mob.ModMobs;
@@ -57,6 +58,7 @@ import static levelzombies.gametest.ZombieTests.near;
 public class MedusaTests {
     private static final BlockPos HERE = new BlockPos(3, 2, 1);
     private static final BlockPos THERE = new BlockPos(3, 2, 5);
+    private static final List<String> LORDS = List.of("three_headed_zombie", "corpse_spider", "bone_giant", "king_of_dead", "lord_mutant");
 
     static void clean(GameTestHelper helper) {
         // 앞 시험이 틀려서 남은 플레이어도 내보낸다.
@@ -278,7 +280,7 @@ public class MedusaTests {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
         List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().toString().matches(LevelZombies.ID + ":.*_spawn_egg")).toList();
-        near(eggs.size(), 6 + 7 + 3, "알의 수");
+        near(eggs.size(), 6 + 7 + 3 + 5, "알의 수");
         for (Item egg : eggs) {
             String id = egg.getRegistryName().getPath().replace("_spawn_egg", "");
             check(LevelZombies.class.getClassLoader().getResource("assets/levelzombies/textures/item/" + id + "_spawn_egg.png") != null, "그림 " + id);
@@ -289,6 +291,7 @@ public class MedusaTests {
             if (id.equals("medusa")) near(helper.getLevel().getEntitiesOfClass(Medusa.class, area(helper)).size(), 1, id);
             else if (id.equals("chloris")) near(helper.getLevel().getEntitiesOfClass(Chloris.class, area(helper)).size(), 1, id);
             else if (id.equals("small_snake")) near(helper.getLevel().getEntitiesOfClass(SmallSnake.class, area(helper)).size(), 1, id);
+            else if (LORDS.contains(id)) check(!helper.getLevel().getEntitiesOfClass(DeadLord.class, area(helper)).isEmpty(), id);
             else {
                 check(!zombies.isEmpty(), id);
                 ZombieData data = ZombieData.get(zombies.get(0));
