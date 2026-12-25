@@ -51,6 +51,7 @@ public final class MidAbilities {
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     (int) at(lv, 40, 50, 60, 80, 100), (int) at(lv, 0, 0, 1, 1, 2)), zombie);
+            CrowdControl.markSlowed(victim, 100);
             if (!victim.canFreeze()) return;
             // 게임의 얼음은 다음 공격 전에 다 녹으므로 쌓인 양을 따로 적어 둔다.
             CompoundTag frost = victim.getPersistentData().getCompound(FROST);

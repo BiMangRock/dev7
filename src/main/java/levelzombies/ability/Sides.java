@@ -1,6 +1,7 @@
 package levelzombies.ability;
 
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.IndirectEntityDamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -27,6 +28,19 @@ public final class Sides {
         return entity instanceof AbstractVillager || entity instanceof AbstractGolem
                 || entity instanceof TamableAnimal pet && pet.isTame()
                 || entity instanceof AbstractHorse horse && horse.isTamed();
+    }
+
+    /** 주변 전체에 쓰는 능력이 노리는 상대 */
+    public static boolean isFoe(LivingEntity entity) {
+        if (entity instanceof Player player) return !player.isCreative() && !player.isSpectator();
+        return isVillageSide(entity) && !Charm.isCharmed(entity);
+    }
+
+    /** 신화 능력의 피해. 직접 때린 공격이 아니라서 다른 능력을 다시 부르지 않는다. */
+    static void strike(Zombie zombie, LivingEntity victim, float damage) {
+        // 방금 맞은 직후라도 들어가게 한다.
+        victim.invulnerableTime = 0;
+        victim.hurt(new IndirectEntityDamageSource("levelzombies.power", null, zombie), damage);
     }
 
     /** 잡으면 최대 체력을 빼앗을 수 있는 상대. 가축으로 쉽게 크지 못하게 한다. */

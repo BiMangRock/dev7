@@ -3,7 +3,9 @@ package levelzombies.net;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
+import levelzombies.ability.MythicAbilities;
 import levelzombies.client.ClientZombies;
+import levelzombies.client.StunView;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,7 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -37,6 +39,14 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientZombies.push(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(2, Stun.class, Stun::write, Stun::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StunView.start(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void stun(ServerPlayer player, int ticks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Stun(ticks));
     }
 
     /** 플레이어를 그 방향으로 민다. 플레이어가 움직이던 속도에 더해진다. */
@@ -57,6 +67,7 @@ public final class Network {
         // 중첩은 레벨이 없으므로 대신 마법부여 수를 보여 준다.
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.grade(), data.level(), data.healthScale(),
-                data.bodyScale(), data.barrier(), data.revealed, abilities);
+                data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(),
+                abilities, data.night().keySet());
     }
 }

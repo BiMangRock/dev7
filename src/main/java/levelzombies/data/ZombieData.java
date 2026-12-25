@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.CapabilityToken;
@@ -15,6 +16,7 @@ import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -37,7 +39,16 @@ public class ZombieData {
     private float healthScale = 1;
     /** 첫 틱에 쓸 등급. -1이면 확률로 정한다. */
     private int forcedGrade = -1;
+    /** 뽑아서 얻은 능력 */
+    private final Map<Ability, Integer> own = new LinkedHashMap<>();
+    /** [닉스의 힘]으로 밤에만 더해지는 레벨 */
+    private final Map<Ability, Integer> night = new LinkedHashMap<>();
+    /** 위 둘을 합친 것. 실제로 쓰는 레벨이다. */
     private final Map<Ability, Integer> abilities = new LinkedHashMap<>();
+    /** [하데스의 힘]을 이미 썼는가 */
+    private boolean revived;
+    /** 쓰러졌다가 일어나는 시각. 0이면 쓰러져 있지 않다. */
+    private long fallenUntil;
 
     /** 포식과 영혼 흡수로 얻은 최대 체력 */
     private double absorbedHealth;
@@ -61,6 +72,18 @@ public class ZombieData {
     private boolean twinRage;
 
     // ---- 아래는 저장하지 않는다 ----
+
+    /** [닉스의 힘]으로 어두운 곳에서 강해져 있는가 */
+    public boolean dark;
+    /** [포세이돈의 힘] 지금까지 맞힌 횟수 */
+    public int waveHits;
+    /** [크로노스의 힘]이 끝나는 시각 */
+    public long slowTimeUntil;
+    /** [아폴론의 힘] 조준한 시간과 방향 */
+    public int aimTicks;
+    public Vec3 aim = Vec3.ZERO;
+    /** [제우스의 힘] 적마다 맞힌 횟수 */
+    private final Map<UUID, Hits> hits = new HashMap<>();
 
     /** 불러온 뒤 수치를 다시 계산했는가 */
     public boolean refreshed;
@@ -91,6 +114,9 @@ public class ZombieData {
 
     /** 플레이어 화면에 다시 보내야 하는가 */
     public boolean dirty;
+
+    private record Hits(int count, long time) {
+    }
 
     @Nullable
     public static ZombieData get(@Nullable Entity entity) {
@@ -273,9 +299,66 @@ public class ZombieData {
     }
 
     public void setAbility(Ability ability, int lv) {
-        if (lv <= 0) abilities.remove(ability);
-        else abilities.put(ability, Math.min(lv, ability.maxLevel));
+        put(own, ability, Math.min(lv, ability.maxLevel));
+        merge(ability);
+    }
+
+    /** 뽑아서 얻은 레벨만. 밤에 더해진 것은 뺀다. */
+    public int ownLevel(Ability ability) {
+        return own.getOrDefault(ability, 0);
+    }
+
+    public Map<Ability, Integer> night() {
+        return Collections.unmodifiableMap(night);
+    }
+
+    public void setNight(Ability ability, int bonus) {
+        put(night, ability, bonus);
+        merge(ability);
+    }
+
+    public void clearNight() {
+        List<Ability> old = List.copyOf(night.keySet());
+        night.clear();
+        old.forEach(this::merge);
+    }
+
+    private void merge(Ability ability) {
+        put(abilities, ability, Math.min(ability.maxLevel, ownLevel(ability) + night.getOrDefault(ability, 0)));
         dirty = true;
+    }
+
+    private static void put(Map<Ability, Integer> map, Ability ability, int lv) {
+        if (lv <= 0) map.remove(ability);
+        else map.put(ability, lv);
+    }
+
+    public boolean revived() {
+        return revived;
+    }
+
+    public long fallenUntil() {
+        return fallenUntil;
+    }
+
+    public void fall(long until) {
+        revived = true;
+        fallenUntil = until;
+        dirty = true;
+    }
+
+    public void standUp() {
+        fallenUntil = 0;
+    }
+
+    /** 이번까지 연달아 맞힌 횟수. 10초 동안 못 맞히면 처음부터 센다. */
+    public int countHit(UUID victim, long now) {
+        hits.values().removeIf(old -> now - old.time > 200);
+        return hits.merge(victim, new Hits(1, now), (old, one) -> new Hits(old.count + 1, now)).count;
+    }
+
+    public void resetHits(UUID victim) {
+        hits.remove(victim);
     }
 
     public CompoundTag save() {
@@ -298,10 +381,24 @@ public class ZombieData {
         if (owner != null) tag.putUUID("Owner", owner);
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
-        CompoundTag list = new CompoundTag();
-        abilities.forEach((ability, lv) -> list.putInt(ability.id, lv));
-        tag.put("Abilities", list);
+        tag.putBoolean("Revived", revived);
+        tag.putLong("FallenUntil", fallenUntil);
+        tag.put("Abilities", save(own));
+        tag.put("Night", save(night));
         return tag;
+    }
+
+    private static CompoundTag save(Map<Ability, Integer> map) {
+        CompoundTag list = new CompoundTag();
+        map.forEach((ability, lv) -> list.putInt(ability.id, lv));
+        return list;
+    }
+
+    private static void load(CompoundTag list, BiConsumer<Ability, Integer> action) {
+        for (String id : list.getAllKeys()) {
+            Ability ability = Abilities.byId(id);
+            if (ability != null) action.accept(ability, list.getInt(id));
+        }
     }
 
     public void load(CompoundTag tag) {
@@ -323,12 +420,13 @@ public class ZombieData {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");
+        revived = tag.getBoolean("Revived");
+        fallenUntil = tag.getLong("FallenUntil");
         abilities.clear();
-        CompoundTag list = tag.getCompound("Abilities");
-        for (String id : list.getAllKeys()) {
-            Ability ability = Abilities.byId(id);
-            if (ability != null) setAbility(ability, list.getInt(id));
-        }
+        own.clear();
+        night.clear();
+        load(tag.getCompound("Abilities"), this::setAbility);
+        load(tag.getCompound("Night"), this::setNight);
         dirty = true;
     }
 }

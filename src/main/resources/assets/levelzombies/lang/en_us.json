@@ -43,5 +43,17 @@
   "levelzombies.ability.arrow_proof": "Arrow Proof",
   "levelzombies.ability.magic_proof": "Magic Proof",
   "levelzombies.ability.magnet_pull": "Magnet Pull",
-  "levelzombies.ability.stacking": "Stacking"
+  "levelzombies.ability.stacking": "Stacking",
+  "levelzombies.ability.zeus": "Power of Zeus",
+  "levelzombies.ability.medusa": "Power of Medusa",
+  "levelzombies.ability.hades": "Power of Hades",
+  "levelzombies.ability.poseidon": "Power of Poseidon",
+  "levelzombies.ability.midas": "Midas Touch",
+  "levelzombies.ability.chronos": "Power of Chronos",
+  "levelzombies.ability.nyx": "Power of Nyx",
+  "levelzombies.ability.aphrodite": "Power of Aphrodite",
+  "levelzombies.ability.apollo": "Power of Apollo",
+  "levelzombies.ability.titan": "Power of the Titans",
+  "death.attack.levelzombies.power": "%1$s was struck down by the mythic power of %2$s",
+  "death.attack.levelzombies.power.item": "%1$s was struck down by the mythic power of %2$s"
 }

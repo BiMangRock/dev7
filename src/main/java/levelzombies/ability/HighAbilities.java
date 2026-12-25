@@ -6,7 +6,6 @@ import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Network;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.stream.Stream;
@@ -159,14 +157,14 @@ public final class HighAbilities {
 
     public static final Ability ARROW_PROOF = add(new Ability("arrow_proof", Tier.HIGH, 5, "magic_proof") {
         @Override
-        public float hurtMultiplier(DamageSource source, int lv) {
+        public float hurtMultiplier(Zombie zombie, DamageSource source, int lv) {
             return source.isProjectile() ? 1 - 0.15F * lv : 1;
         }
     });
 
     public static final Ability MAGIC_PROOF = add(new Ability("magic_proof", Tier.HIGH, 5) {
         @Override
-        public float hurtMultiplier(DamageSource source, int lv) {
+        public float hurtMultiplier(Zombie zombie, DamageSource source, int lv) {
             return source.isMagic() || source == DamageSource.LIGHTNING_BOLT ? 1 - 0.15F * lv : 1;
         }
     });
@@ -175,7 +173,6 @@ public final class HighAbilities {
         private static final int WARNING_TICKS = 14;
         private static final int PULL_TICKS = 40;
         private static final double STOP_DISTANCE = 1.5;
-        private static final String PULLER = "LevelZombiesPuller";
 
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
@@ -183,7 +180,7 @@ public final class HighAbilities {
             double range = 3 + lv;
             if (now < data.pullUntil) {
                 if (now % 2 == 0) ring(zombie, range);
-                if (now >= data.pullFrom) pullAll(zombie, range, now);
+                if (now >= data.pullFrom) pullAll(zombie, range);
                 return;
             }
             LivingEntity target = zombie.getTarget();
@@ -202,26 +199,11 @@ public final class HighAbilities {
             }
         }
 
-        private void pullAll(Zombie zombie, double range, long now) {
+        private void pullAll(Zombie zombie, double range) {
             for (LivingEntity victim : zombie.level.getEntitiesOfClass(LivingEntity.class, zombie.getBoundingBox().inflate(range))) {
-                if (!canPull(victim) || victim.distanceToSqr(zombie) > range * range || !zombie.hasLineOfSight(victim)) continue;
-                if (claim(zombie, victim, now)) pull(zombie, victim);
+                if (!Sides.isFoe(victim) || victim.distanceToSqr(zombie) > range * range || !zombie.hasLineOfSight(victim)) continue;
+                if (CrowdControl.claimPull(zombie, victim)) pull(zombie, victim);
             }
-        }
-
-        private boolean canPull(LivingEntity victim) {
-            if (victim instanceof Player player) return !player.isCreative() && !player.isSpectator();
-            return Sides.isVillageSide(victim);
-        }
-
-        /** 여럿이 동시에 써도 한 마리에게만 끌린다. */
-        private boolean claim(Zombie zombie, LivingEntity victim, long now) {
-            CompoundTag puller = victim.getPersistentData().getCompound(PULLER);
-            if (now - puller.getLong("Time") <= 1 && puller.getInt("Id") != zombie.getId()) return false;
-            puller.putLong("Time", now);
-            puller.putInt("Id", zombie.getId());
-            victim.getPersistentData().put(PULLER, puller);
-            return true;
         }
 
         private void pull(Zombie zombie, LivingEntity victim) {

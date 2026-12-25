@@ -71,8 +71,8 @@ public final class Growth {
     private static void drawAbility(Zombie zombie, ZombieData data) {
         Ability ability = AbilityDraw.draw(zombie, data);
         if (ability == null) return;
-        data.setAbility(ability, data.level(ability) + 1);
-        ability.onGain(zombie, data, data.level(ability));
+        data.setAbility(ability, data.ownLevel(ability) + 1);
+        ability.onGain(zombie, data, data.ownLevel(ability));
         // 다음 뽑기가 새 수치(넉백 저항 등)를 보고 고르게 한다.
         ZombieStats.refresh(zombie, data);
     }

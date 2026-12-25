@@ -12,10 +12,12 @@ import levelzombies.growth.Gear;
 import levelzombies.growth.Growth;
 import levelzombies.growth.ZombieStats;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +51,12 @@ public class ZombieTests {
     static final String FLOOR = "floor";
     /** 시험장 바닥은 높이 1에 있다. */
     static final BlockPos MIDDLE = new BlockPos(3, 2, 3);
+
+    /** 앞 묶음이 낮으로 바꿔 놓으면 좀비가 햇빛에 타므로 밤에서 시작한다. */
+    @BeforeBatch(batch = "defaultBatch")
+    public static void startAtNight(ServerLevel level) {
+        level.setDayTime(18000);
+    }
 
     static Zombie spawn(GameTestHelper helper, int grade) {
         Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
@@ -477,6 +485,7 @@ public class ZombieTests {
         Zombie zombie = plain(helper, 0);
         Zombie ally = plain(helper, 0);
         LivingEntity golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(3, 2, 2));
+        ((net.minecraft.world.entity.Mob) golem).setNoAi(true);
         give(zombie, MidAbilities.EXPLOSIVE, 5);
         zombie.hurt(DamageSource.OUT_OF_WORLD, 10000);
         near(golem.getHealth(), golem.getMaxHealth(), "0.5초 전에는 안 터짐");

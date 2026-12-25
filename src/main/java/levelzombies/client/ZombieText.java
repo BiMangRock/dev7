@@ -32,7 +32,10 @@ final class ZombieText {
                 : zombie.getType().getDescription();
         MutableComponent text = new TextComponent("");
         if (info.grade() > 0) text.append(new TextComponent("★".repeat(info.grade()) + " ").withStyle(ChatFormatting.GOLD));
-        return text.append(name).append(new TextComponent(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
+        text.append(name).append(new TextComponent(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
+        // 아직 되살아날 수 있다는 표시
+        if (info.canRevive()) text.append(new TextComponent(" ☠").withStyle(ChatFormatting.DARK_AQUA));
+        return text;
     }
 
     /** 재빠른 3 · 가시 2  +4. 폭을 넘으면 능력 단위로 줄을 바꾼다. */
@@ -47,7 +50,7 @@ final class ZombieText {
         List<MutableComponent> parts = new ArrayList<>();
         for (var entry : sorted.subList(0, Math.min(SHOWN, sorted.size()))) {
             Ability ability = entry.getKey();
-            parts.add(ability.name().append(" " + entry.getValue())
+            parts.add(new TextComponent(info.night().contains(ability) ? "☽" : "").append(ability.name()).append(" " + entry.getValue())
                     .withStyle(ability.tier == Tier.MYTHIC ? ChatFormatting.GOLD : ChatFormatting.WHITE));
         }
         if (sorted.size() > SHOWN) {

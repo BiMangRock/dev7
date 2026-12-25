@@ -4,12 +4,14 @@ import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import net.minecraft.network.FriendlyByteBuf;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /** 화면에 보여 줄 좀비 정보. 서버에서 플레이어에게 보낸다. */
 public record ZombieSync(int entityId, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
-                         Map<Ability, Integer> abilities) {
+                         boolean canRevive, Map<Ability, Integer> abilities, Set<Ability> night) {
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
@@ -19,10 +21,12 @@ public record ZombieSync(int entityId, int grade, int level, float healthScale, 
         buffer.writeFloat(bodyScale);
         buffer.writeFloat(barrier);
         buffer.writeBoolean(revealed);
+        buffer.writeBoolean(canRevive);
         buffer.writeVarInt(abilities.size());
         abilities.forEach((ability, lv) -> {
             buffer.writeUtf(ability.id);
             buffer.writeVarInt(lv);
+            buffer.writeBoolean(night.contains(ability));
         });
     }
 
@@ -34,13 +38,18 @@ public record ZombieSync(int entityId, int grade, int level, float healthScale, 
         float bodyScale = buffer.readFloat();
         float barrier = buffer.readFloat();
         boolean revealed = buffer.readBoolean();
+        boolean canRevive = buffer.readBoolean();
         Map<Ability, Integer> abilities = new LinkedHashMap<>();
+        Set<Ability> night = new HashSet<>();
         int count = buffer.readVarInt();
         for (int i = 0; i < count; i++) {
             Ability ability = Abilities.byId(buffer.readUtf());
             int lv = buffer.readVarInt();
-            if (ability != null) abilities.put(ability, lv);
+            boolean nightly = buffer.readBoolean();
+            if (ability == null) continue;
+            abilities.put(ability, lv);
+            if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, grade, level, healthScale, bodyScale, barrier, revealed, abilities);
+        return new ZombieSync(entityId, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, abilities, night);
     }
 }

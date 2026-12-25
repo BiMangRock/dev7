@@ -2,10 +2,12 @@ package levelzombies.ability;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -28,18 +30,21 @@ public final class AbilityEvents {
     @SubscribeEvent
     public static void beforeArmor(LivingHurtEvent event) {
         LivingEntity victim = event.getEntityLiving();
-        if (event.getSource().getEntity() instanceof Zombie attacker && Sides.isDirectHit(event.getSource(), attacker)) {
+        if (event.getAmount() > 0 && event.getSource().getEntity() instanceof Zombie attacker && Sides.isDirectHit(event.getSource(), attacker)) {
             ZombieData attackerData = ZombieData.ready(attacker);
             if (attackerData != null) {
                 attackerData.forEachAbility((ability, lv) ->
                         event.setAmount(event.getAmount() * ability.damageMultiplier(victim, lv)));
+                attackerData.forEachAbility((ability, lv) -> event.setAmount(event.getAmount() + ability.bonusDamage(lv)));
             }
         }
         ZombieData data = ZombieData.ready(victim);
         if (data != null && !event.getSource().isBypassInvul()) {
             float[] taken = {1 - guard((Zombie) victim)};
-            data.forEachAbility((ability, lv) -> taken[0] *= ability.hurtMultiplier(event.getSource(), lv));
-            event.setAmount(event.getAmount() * Math.max(1 - MAX_REDUCTION, taken[0]));
+            data.forEachAbility((ability, lv) -> taken[0] *= ability.hurtMultiplier((Zombie) victim, event.getSource(), lv));
+            Entity source = event.getSource().getEntity();
+            float weakened = source == null ? 0 : Charm.reduction(source, (Zombie) victim);
+            event.setAmount(event.getAmount() * Math.max(1 - MAX_REDUCTION, taken[0]) * (1 - weakened));
         }
     }
 
@@ -62,6 +67,21 @@ public final class AbilityEvents {
         float damage = event.getAmount();
         event.setAmount(Healing.absorb(data, damage));
         data.forEachAbility((ability, lv) -> ability.onHurt(zombie, data, event.getSource(), damage, lv));
+    }
+
+    /** [하데스의 힘] 다른 처리(보상, 분열, 폭발)보다 먼저 죽음을 막는다. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void beforeDeath(LivingDeathEvent event) {
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data != null && !event.getEntity().level.isClientSide
+                && MythicAbilities.cheatDeath((Zombie) event.getEntity(), data, event.getSource())) event.setCanceled(true);
+    }
+
+    /** 쓰러져 있는 동안은 피해를 받지 않는다. */
+    @SubscribeEvent
+    public static void onAttack(LivingAttackEvent event) {
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data != null && data.fallenUntil() > 0 && !event.getSource().isBypassInvul()) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

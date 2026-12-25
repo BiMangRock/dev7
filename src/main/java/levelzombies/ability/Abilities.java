@@ -138,6 +138,7 @@ public final class Abilities {
     public static void init() {
         MidAbilities.init();
         HighAbilities.init();
+        MythicAbilities.init();
     }
 
     public static Collection<Ability> all() {

@@ -26,6 +26,8 @@ public final class ClientZombies {
     // 정보가 좀비보다 먼저 도착할 수 있어서 좀비가 아니라 번호로 적어 둔다.
     private static final Map<Integer, ZombieSync> KNOWN = new HashMap<>();
 
+    private static final float GROWTH_PER_TICK = 0.015F;
+
     private ClientZombies() {
     }
 
@@ -64,7 +66,11 @@ public final class ClientZombies {
         if (!event.getEntity().level.isClientSide) return;
         ZombieSync info = get(event.getEntity());
         ZombieData data = info == null ? null : ZombieData.get(event.getEntity());
-        if (data != null) data.setBodyScale(info.bodyScale());
+        if (data == null) return;
+        // 처음 볼 때는 바로, 그 뒤에는 0.5초에 걸쳐 커진다.
+        float gap = info.bodyScale() - data.bodyScale();
+        boolean first = event.getEntity().tickCount <= 2;
+        data.setBodyScale(first ? info.bodyScale() : data.bodyScale() + Math.max(-GROWTH_PER_TICK, Math.min(GROWTH_PER_TICK, gap)));
     }
 
     @SubscribeEvent

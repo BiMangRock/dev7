@@ -43,12 +43,12 @@ import static levelzombies.gametest.ZombieTests.plain;
 @GameTestHolder(LevelZombies.ID)
 @PrefixGameTestTemplate(false)
 public class HighTests {
-    private static List<Zombie> zombies(GameTestHelper helper) {
+    static List<Zombie> zombies(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper), Zombie::isAlive);
     }
 
     /** 움직이지도 죽지도 않는 표적 */
-    private static LivingEntity dummy(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
+    static LivingEntity dummy(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
         Mob mob = helper.spawn(type, pos);
         mob.setNoAi(true);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -69,7 +69,7 @@ public class HighTests {
         for (int z = 0; z < 7; z++) for (int y = 2; y <= top; y++) helper.setBlock(new BlockPos(3, y, z), block);
     }
 
-    private static void gain(Zombie zombie, Ability ability, int lv) {
+    static void gain(Zombie zombie, Ability ability, int lv) {
         give(zombie, ability, lv);
         ability.onGain(zombie, ZombieData.get(zombie), lv);
     }
@@ -319,8 +319,8 @@ public class HighTests {
         return sum;
     }
 
-    /** 상급까지 다 섞여서 오래 싸워도 오류가 없어야 한다. */
-    @GameTest(template = FLOOR, timeoutTicks = 700)
+    /** 상급까지 다 섞여서 오래 싸워도 오류가 없어야 한다. 옆 시험장까지 휘말리므로 따로 돌린다. */
+    @GameTest(template = FLOOR, batch = "chaos", timeoutTicks = 700)
     public static void everythingTogether(GameTestHelper helper) {
         LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, MIDDLE);
         for (int i = 0; i < 5; i++) {

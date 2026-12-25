@@ -5,6 +5,8 @@ import levelzombies.ability.Healing;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.Minions;
 import levelzombies.ability.Motion;
+import levelzombies.ability.MythicAbilities;
+import levelzombies.ability.Nyx;
 import levelzombies.ability.Sides;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
@@ -56,18 +58,26 @@ public final class GrowthEvents {
             data.refreshed = true;
             ZombieStats.refresh(zombie, data);
         }
+        if (MythicAbilities.tickFallen(zombie, data)) {
+            sync(zombie, data);
+            return;
+        }
         data.forEachAbility((ability, lv) -> ability.onTick(zombie, data, lv));
         if (zombie.tickCount % 20 == 0) {
             data.forEachAbility((ability, lv) -> ability.onSecond(zombie, data, lv));
             Healing.onSecond(zombie, data);
             HighAbilities.updateCommand(zombie, data);
+            Nyx.onSecond(zombie, data);
             Minions.onSecond(zombie, data);
         }
         Motion.onTick(zombie, data);
-        if (data.dirty) {
-            data.dirty = false;
-            Network.sendToTracking(zombie, data);
-        }
+        sync(zombie, data);
+    }
+
+    private static void sync(Zombie zombie, ZombieData data) {
+        if (!data.dirty) return;
+        data.dirty = false;
+        Network.sendToTracking(zombie, data);
     }
 
     @SubscribeEvent

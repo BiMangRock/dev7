@@ -43,5 +43,17 @@
   "levelzombies.ability.arrow_proof": "화살 면역",
   "levelzombies.ability.magic_proof": "마법 면역",
   "levelzombies.ability.magnet_pull": "끌어당기기",
-  "levelzombies.ability.stacking": "중첩"
+  "levelzombies.ability.stacking": "중첩",
+  "levelzombies.ability.zeus": "제우스의 힘",
+  "levelzombies.ability.medusa": "메두사의 힘",
+  "levelzombies.ability.hades": "하데스의 힘",
+  "levelzombies.ability.poseidon": "포세이돈의 힘",
+  "levelzombies.ability.midas": "미다스의 손",
+  "levelzombies.ability.chronos": "크로노스의 힘",
+  "levelzombies.ability.nyx": "닉스의 힘",
+  "levelzombies.ability.aphrodite": "아프로디테의 힘",
+  "levelzombies.ability.apollo": "아폴론의 힘",
+  "levelzombies.ability.titan": "티탄의 힘",
+  "death.attack.levelzombies.power": "%1$s이(가) %2$s의 신화의 힘에 쓰러졌습니다",
+  "death.attack.levelzombies.power.item": "%1$s이(가) %2$s의 신화의 힘에 쓰러졌습니다"
 }

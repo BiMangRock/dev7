@@ -32,7 +32,7 @@ public abstract class Ability {
 
     /** 지금 이 좀비가 뽑을 수 있는가 */
     public boolean canDraw(Zombie zombie, ZombieData data) {
-        if (data.level(this) >= maxLevel) return false;
+        if (data.ownLevel(this) >= maxLevel || data.level(this) >= maxLevel) return false;
         return data.abilities().keySet().stream()
                 .noneMatch(other -> conflicts.contains(other.id) || other.conflicts.contains(id));
     }
@@ -50,8 +50,13 @@ public abstract class Ability {
         return 1;
     }
 
+    /** 직접 때릴 때 더하는 피해. 막힌 공격에는 더하지 않는다. */
+    public float bonusDamage(int lv) {
+        return 0;
+    }
+
     /** 받는 피해에 곱하는 값. 방어구 계산 전 */
-    public float hurtMultiplier(DamageSource source, int lv) {
+    public float hurtMultiplier(Zombie zombie, DamageSource source, int lv) {
         return 1;
     }
 

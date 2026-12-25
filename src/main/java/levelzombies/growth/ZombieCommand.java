@@ -28,6 +28,7 @@ import net.minecraftforge.fml.common.Mod;
  * /levelzombies summon 등급 [레벨]
  * /levelzombies levelup 대상 횟수
  * /levelzombies ability 대상 능력 레벨
+ * /levelzombies clear 대상
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ZombieCommand {
@@ -50,6 +51,9 @@ public final class ZombieCommand {
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))
                                         .executes(ZombieCommand::levelUp))))
+                .then(Commands.literal("clear")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .executes(ZombieCommand::clear)))
                 .then(Commands.literal("ability")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("ability", StringArgumentType.word())
@@ -95,9 +99,23 @@ public final class ZombieCommand {
         for (Entity entity : EntityArgument.getEntities(context, "targets")) {
             ZombieData data = ZombieData.ready(entity);
             if (data == null) continue;
-            int before = data.level(ability);
+            int before = data.ownLevel(ability);
             data.setAbility(ability, IntegerArgumentType.getInteger(context, "level"));
-            if (data.level(ability) > before) ability.onGain((Zombie) entity, data, data.level(ability));
+            if (data.ownLevel(ability) > before) ability.onGain((Zombie) entity, data, data.ownLevel(ability));
+            ZombieStats.refresh((Zombie) entity, data);
+            count++;
+        }
+        return done(context.getSource(), count);
+    }
+
+    /** 능력을 모두 지운다. */
+    private static int clear(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        int count = 0;
+        for (Entity entity : EntityArgument.getEntities(context, "targets")) {
+            ZombieData data = ZombieData.ready(entity);
+            if (data == null) continue;
+            data.clearNight();
+            data.forEachAbility((ability, lv) -> data.setAbility(ability, 0));
             ZombieStats.refresh((Zombie) entity, data);
             count++;
         }
