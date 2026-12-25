@@ -5,7 +5,6 @@ import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -183,7 +182,7 @@ public final class Mount {
         int lonely = tag.getInt("Lonely") + 1;
         tag.putInt("Lonely", lonely);
         if (lonely < LONELY_TICKS) return;
-        level.sendParticles(ParticleTypes.POOF, horse.getX(), horse.getY(0.5), horse.getZ(), 20, 0.5, 0.5, 0.5, 0.02);
+        Stage.show(Scene.VANISH, horse, 0, 1);
         horse.discard();
     }
 

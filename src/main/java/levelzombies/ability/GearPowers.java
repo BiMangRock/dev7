@@ -12,6 +12,8 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.List;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 모드 마법부여의 효과. 능력과 같은 방식으로 움직이지만 뽑기에는 들어가지 않는다. */
 public final class GearPowers {
@@ -37,6 +39,7 @@ public final class GearPowers {
             data.feedBlade(0.5F, (float) at(lv, 2, 3, 5, 7, 10));
             ZombieStats.refresh(zombie, data);
             if (lv >= 5) Healing.healSelf(zombie, data, 1);
+            Stage.show(Scene.ABSORB, victim, zombie, 0, 1, List.of());
         }
 
         @Override
@@ -119,25 +122,35 @@ public final class GearPowers {
             for (IronGolem golem : zombie.level.getEntitiesOfClass(IronGolem.class, zombie.getBoundingBox().inflate(range))) {
                 boolean taunted = golem.getTarget() instanceof Zombie other
                         && (ZombieData.ready(other) == null || ZombieData.ready(other).level(this) == 0);
-                if (taunted && !Charm.isCharmed(golem) && golem.distanceToSqr(zombie) <= range * range) golem.setTarget(zombie);
+                if (taunted && !Charm.isCharmed(golem) && golem.distanceToSqr(zombie) <= range * range) {
+                    golem.setTarget(zombie);
+                    Stage.show(Scene.TAUNT, zombie, golem, 0, 0, List.of());
+                }
             }
         }
     };
 
     /** 빨라진 공격은 MeleeAttackGoalMixin에서 적용한다. */
     public static final Ability COMMANDERS_HELMET = new Power("commanders_helmet") {
+        private double range(int lv) {
+            return at(lv, 6, 8, 10, 12, 16);
+        }
+
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             boolean fighting = zombie.getTarget() != null;
             long now = zombie.level.getGameTime();
-            if (lv >= 5 && fighting && !data.wasFighting && data.useCooldown(this, now, 1200)) data.rallyUntil = now + 200;
+            if (lv >= 5 && fighting && !data.wasFighting && data.useCooldown(this, now, 1200)) {
+                data.rallyUntil = now + 200;
+                Stage.show(Scene.RALLY, zombie, 0, range(lv));
+            }
             data.wasFighting = fighting;
         }
 
         @Override
         public void onSecond(Zombie zombie, ZombieData data, int lv) {
             float haste = (float) at(lv, 0.1, 0.15, 0.2, 0.3, 0.4) * (zombie.level.getGameTime() < data.rallyUntil ? 2 : 1);
-            Nearby.zombies(zombie, at(lv, 6, 8, 10, 12, 16), (other, otherData) -> {
+            Nearby.zombies(zombie, range(lv), (other, otherData) -> {
                 if (other != zombie) otherData.nextHaste = Math.max(otherData.nextHaste, haste);
             });
         }

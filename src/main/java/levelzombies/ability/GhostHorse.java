@@ -5,7 +5,6 @@ import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -120,7 +119,7 @@ public class GhostHorse extends SkeletonHorse {
     }
 
     private void vanish() {
-        ((ServerLevel) level).sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 10, 0.5, 0.5, 0.5, 0.02);
+        Stage.show(Scene.VANISH, this, 0, 1);
         discard();
     }
 

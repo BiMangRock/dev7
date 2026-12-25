@@ -33,6 +33,11 @@ public final class Stage {
         send(scene, source, null, place, 0, seconds, number, List.of());
     }
 
+    /** 날아가는 것처럼 몸 밖의 한 자리에서 시작하는 장면 */
+    public static void showFrom(Scene scene, Entity source, @Nullable Entity target, Vec3 start, double seconds, List<Vec3> places) {
+        send(scene, source, target, start, places.isEmpty() ? 0 : yawTo(start, places.get(0)), seconds, 0, places);
+    }
+
     private static void send(Scene scene, Entity source, @Nullable Entity target, Vec3 origin, float yaw, double seconds, double number, List<Vec3> places) {
         if (source.level.isClientSide) return;
         Network.show(source, new Show(scene, source.getId(), target == null ? -1 : target.getId(), origin, yaw, (float) seconds, (float) number, places));

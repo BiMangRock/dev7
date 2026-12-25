@@ -53,6 +53,9 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 신화 몹 메두사. 등급과 레벨이 없고, 체력이 줄수록 머리의 뱀이 더 많이 깨어난다. */
 public class Medusa extends Monster {
@@ -228,6 +231,7 @@ public class Medusa extends Monster {
         } else if (releaseCooldown <= 0 && distance <= 16 && getSensing().hasLineOfSight(target)) {
             releaseCooldown = RELEASE_COOLDOWN;
             start(Action.RELEASE);
+            Stage.show(Scene.SERPENTS, this, null, RELEASE_AT / 20.0, 0, snakePlaces());
         } else if (biteCooldown <= 0 && distance <= biteRange()) {
             biteCooldown = awakeSnakes() == 3 ? 40 : 28;
             start(Action.BITE);
@@ -277,12 +281,7 @@ public class Medusa extends Monster {
         start(Action.STONED);
         playSound(SoundEvents.SHIELD_BLOCK, 2, 0.6F);
         playSound(ModSounds.MEDUSA, 1.5F, 0.8F);
-        Vec3 from = player.getEyePosition();
-        Vec3 gap = getEyePosition().subtract(from);
-        for (double at = 0.25; at < 1; at += 0.05) {
-            Vec3 place = from.add(gap.scale(at));
-            ((ServerLevel) level).sendParticles(ParticleTypes.COMPOSTER, place.x, place.y, place.z, 2, 0.05, 0.05, 0.05, 0);
-        }
+        Stage.show(Scene.REFLECT, this, player, 0, 0, List.of());
     }
 
     /** 막아 낸 방패는 닳고 5초 동안 돌처럼 굳어 쓸 수 없다. */
@@ -329,12 +328,16 @@ public class Medusa extends Monster {
 
     // ---- 뱀 풀기 ----
 
+    private List<Vec3> snakePlaces() {
+        return IntStream.range(0, SNAKES).mapToObj(i -> position().add(facing().yRot((float) Math.toRadians(35 * (i - 1))).scale(1.2))).toList();
+    }
+
     private void releaseSnakes() {
         hiss(1.4F);
         for (int i = 0; i < SNAKES; i++) {
             SmallSnake snake = ModMobs.SNAKE.get().create(level);
             if (snake == null) return;
-            Vec3 place = position().add(facing().yRot((float) Math.toRadians(35 * (i - 1))).scale(1.2));
+            Vec3 place = snakePlaces().get(i);
             snake.moveTo(place.x, getY() + 0.3, place.z, yBodyRot, 0);
             snake.setOwner(this);
             snake.setTarget(getTarget());
@@ -356,6 +359,7 @@ public class Medusa extends Monster {
             moltFrom = position();
             moltTo = findBack();
             Statue.shell(this);
+            Stage.show(Scene.MOLT, this, null, (MOLT_END - MOLT_AT) / 20.0, 0, List.of(moltTo));
             clearFire();
             removeAllEffects();
             playSound(SoundEvents.WET_GRASS_BREAK, 2, 0.5F);

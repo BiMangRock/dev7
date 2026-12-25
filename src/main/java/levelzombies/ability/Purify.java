@@ -2,6 +2,8 @@ package levelzombies.ability;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.monster.Zombie;
@@ -19,6 +21,7 @@ public final class Purify {
     }
 
     static void cleanse(Zombie zombie, ZombieData data, int lv) {
+        Stage.show(Scene.PURIFIED, zombie);
         zombie.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         if (lv >= 2) zombie.removeEffect(MobEffects.WEAKNESS);
         if (lv >= 3) zombie.removeEffect(MobEffects.WITHER);

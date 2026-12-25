@@ -13,6 +13,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 능력 목록. 새 능력은 여기에 등록하면 뽑기에 들어간다. */
 public final class Abilities {
@@ -90,6 +92,7 @@ public final class Abilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             victim.addEffect(new MobEffectInstance(MobEffects.POISON, (1 + 2 * lv) * 20), zombie);
+            Stage.show(Scene.VENOM, victim);
         }
     });
 
@@ -97,6 +100,7 @@ public final class Abilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             victim.setSecondsOnFire(2 * lv);
+            Stage.show(Scene.BLAZE, victim);
         }
     });
 
@@ -108,6 +112,7 @@ public final class Abilities {
 
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
+            Stage.show(Scene.SLAM, victim);
             if (lv < 4) return;
             // 밀치기가 끝난 뒤에 띄워야 덮어써지지 않는다.
             TickEndQueue.add(() -> {

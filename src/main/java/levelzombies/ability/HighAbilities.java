@@ -1,13 +1,12 @@
 package levelzombies.ability;
 
+import java.util.List;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Network;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,6 +17,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.stream.Stream;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 import static levelzombies.ability.Abilities.add;
 
@@ -61,11 +62,18 @@ public final class HighAbilities {
     });
 
     public static final Ability SUMMONER = add(new Ability("summoner", Tier.HIGH, 5) {
+        /** 바닥에 자리가 보이고 나서 좀비가 일어날 때까지 */
+        private static final int READY_TICKS = 20;
+
         @Override
         public void onSecond(Zombie zombie, ZombieData data, int lv) {
             if (zombie.getTarget() == null || Minions.countOf(zombie) >= lv || Minions.isCrowded(zombie)) return;
             Vec3 place = Motion.randomFloor(zombie, 1.5, 4);
-            if (place != null && data.useCooldown(this, zombie.level.getGameTime(), 200)) Minions.summon(zombie, place);
+            if (place == null || !data.useCooldown(this, zombie.level.getGameTime(), 200)) return;
+            Stage.show(Scene.SUMMON_READY, zombie, null, READY_TICKS / 20.0, 0, List.of(place));
+            TickEndQueue.add(READY_TICKS, () -> {
+                if (zombie.isAlive()) Minions.summon(zombie, place);
+            });
         }
     });
 
@@ -76,6 +84,8 @@ public final class HighAbilities {
             Nearby.zombies(zombie, 2 + 2 * lv, (other, otherData) -> {
                 if (other != zombie) otherData.nextCommand = Math.max(otherData.nextCommand, lv);
             });
+            boolean fighting = zombie.getTarget() != null;
+            if (fighting && data.useCooldown(this, zombie.level.getGameTime(), 60)) Stage.show(Scene.COMMAND, zombie, 0, 2 + 2 * lv);
         }
     });
 
@@ -95,11 +105,13 @@ public final class HighAbilities {
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (data.revealed && zombie.level.getGameTime() >= data.revealedUntil) {
                 data.revealed = false;
+                Stage.show(Scene.SHIMMER, zombie);
                 data.dirty = true;
             }
         }
 
         private void reveal(Zombie zombie, ZombieData data) {
+            if (!data.revealed) Stage.show(Scene.SHIMMER, zombie);
             data.revealedUntil = zombie.level.getGameTime() + 40;
             data.revealed = true;
             data.dirty = true;
@@ -118,18 +130,12 @@ public final class HighAbilities {
             TickEndQueue.add(() -> {
                 Vec3 place = zombie.isAlive() ? Motion.randomFloor(zombie, 2, 3 + lv) : null;
                 if (place == null) return;
-                portal(zombie);
+                Stage.show(Scene.BLINK, zombie, null, 0, 0, List.of(place));
                 zombie.teleportTo(place.x, place.y, place.z);
                 zombie.setDeltaMovement(Vec3.ZERO);
                 zombie.getNavigation().stop();
                 zombie.playSound(SoundEvents.ENDERMAN_TELEPORT, 1, 1);
-                portal(zombie);
             });
-        }
-
-        private void portal(Zombie zombie) {
-            ((ServerLevel) zombie.level).sendParticles(ParticleTypes.PORTAL,
-                    zombie.getX(), zombie.getY(0.5), zombie.getZ(), 25, 0.3, 0.6, 0.3, 0.3);
         }
     });
 
@@ -162,12 +168,26 @@ public final class HighAbilities {
         public float hurtMultiplier(Zombie zombie, DamageSource source, int lv) {
             return source.isProjectile() ? 1 - 0.15F * lv : 1;
         }
+
+        @Override
+        public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
+            if (source.isProjectile()) Stage.show(Scene.RESISTED, zombie, source.getEntity(), 0, 0, List.of());
+        }
     });
 
     public static final Ability MAGIC_PROOF = add(new Ability("magic_proof", Tier.HIGH, 5) {
         @Override
         public float hurtMultiplier(Zombie zombie, DamageSource source, int lv) {
-            return source.isMagic() || source == DamageSource.LIGHTNING_BOLT ? 1 - 0.15F * lv : 1;
+            return isMagic(source) ? 1 - 0.15F * lv : 1;
+        }
+
+        @Override
+        public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
+            if (isMagic(source)) Stage.show(Scene.RESISTED, zombie, source.getEntity(), 0, 1, List.of());
+        }
+
+        private boolean isMagic(DamageSource source) {
+            return source.isMagic() || source == DamageSource.LIGHTNING_BOLT;
         }
     });
 
@@ -181,8 +201,10 @@ public final class HighAbilities {
             long now = zombie.level.getGameTime();
             double range = 3 + lv;
             if (now < data.pullUntil) {
-                if (now % 2 == 0) ring(zombie, range);
-                if (now == data.pullFrom) zombie.playSound(ModSounds.PULL, 1, 1);
+                if (now == data.pullFrom) {
+                    zombie.playSound(ModSounds.PULL, 1, 1);
+                    Stage.show(Scene.PULL, zombie, PULL_TICKS / 20.0, range);
+                }
                 if (now >= data.pullFrom) pullAll(zombie, range);
                 return;
             }
@@ -192,14 +214,7 @@ public final class HighAbilities {
             data.pullFrom = now + WARNING_TICKS;
             data.pullUntil = data.pullFrom + PULL_TICKS;
             zombie.playSound(ModSounds.WARN_PULL, 1.5F, 1);
-        }
-
-        private void ring(Zombie zombie, double range) {
-            for (int i = 0; i < 32; i++) {
-                double angle = Math.PI * 2 * i / 32;
-                ((ServerLevel) zombie.level).sendParticles(ParticleTypes.WITCH, zombie.getX() + Math.cos(angle) * range,
-                        zombie.getY() + 0.1, zombie.getZ() + Math.sin(angle) * range, 1, 0, 0, 0, 0);
-            }
+            Stage.show(Scene.PULL_READY, zombie, WARNING_TICKS / 20.0, range);
         }
 
         private void pullAll(Zombie zombie, double range) {

@@ -1,14 +1,11 @@
 package levelzombies.ability;
 
-import com.mojang.math.Vector3f;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -72,8 +69,6 @@ public final class Charm {
     private static final DamageSource SHIELD = new DamageSource("levelzombies.shield").bypassArmor();
     private static final int WEAKEN_TICKS = 100;
 
-    static final DustParticleOptions PINK = new DustParticleOptions(new Vector3f(1, 0.45F, 0.7F), 1);
-
     /** 지금 넣는 공격은 밀치지 않는다. */
     private static boolean withoutPush;
 
@@ -102,7 +97,7 @@ public final class Charm {
         tag.putUUID("Zombie", zombie.getUUID());
         tag.putFloat("Reduction", 0.25F + 0.05F * lv);
         player.getPersistentData().put(WEAKENED, tag);
-        ((ServerLevel) player.level).sendParticles(ParticleTypes.HEART, player.getX(), player.getY(1), player.getZ(), 5, 0.4, 0.3, 0.4, 0);
+        Stage.show(Scene.ENTHRALLED, player, zombie, WEAKEN_TICKS / 20.0, 1, List.of());
     }
 
     /** [범위 매혹] 원 안의 몹을 모두 */
@@ -166,6 +161,7 @@ public final class Charm {
         tag.putBoolean("Stolen", stolen);
         tag.putBoolean("Infected", infected);
         mob.getPersistentData().put(CHARM, tag);
+        Stage.show(Scene.ENTHRALLED, mob, zombie, 1, 1, List.of());
     }
 
     /** 이 공격자가 이 좀비에게 주는 피해가 줄어드는 비율 */
@@ -211,10 +207,7 @@ public final class Charm {
             mob.goalSelector.disableControlFlag(flag);
             mob.targetSelector.disableControlFlag(flag);
         }
-        if (mob.tickCount % 10 == 0) {
-            level.sendParticles(ParticleTypes.HEART, mob.getX(), mob.getY(1) + 0.4, mob.getZ(), 1, 0.2, 0.1, 0.2, 0);
-            level.sendParticles(PINK, mob.getX(), mob.getY(0.6), mob.getZ(), 4, 0.4, 0.4, 0.4, 0);
-        }
+        if (mob.tickCount % 20 == 0) Stage.show(Scene.ENTHRALLED, mob, 1, 0);
         if (player == null) {
             // 빼앗긴 골렘은 싸울 상대가 없으면 좀비를 따라다닌다.
             if (mob.tickCount % 10 == 0 && mob.distanceToSqr(zombie) > 36) mob.getNavigation().moveTo(zombie, 1);
@@ -279,7 +272,7 @@ public final class Charm {
         if (!event.getPlayer().getAbilities().instabuild) stack.shrink(1);
         mob.getPersistentData().putLong(FREED, mob.level.getGameTime() + FREED_TICKS);
         release(mob);
-        ((ServerLevel) mob.level).sendParticles(ParticleTypes.HAPPY_VILLAGER, mob.getX(), mob.getY(0.7), mob.getZ(), 15, 0.5, 0.5, 0.5, 0);
+        Stage.show(Scene.FREED, mob);
         mob.playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.6F);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);

@@ -1,10 +1,12 @@
 package levelzombies.ability;
 
+import java.util.List;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
-import net.minecraft.core.particles.ParticleTypes;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -40,6 +42,7 @@ public final class MidAbilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             Healing.healSelf(zombie, data, damage * 0.1F * lv);
+            Stage.show(Scene.DRAIN, zombie, victim, 0, 0, List.of());
         }
     });
 
@@ -52,6 +55,7 @@ public final class MidAbilities {
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     (int) at(lv, 40, 50, 60, 80, 100), (int) at(lv, 0, 0, 1, 1, 2)), zombie);
             CrowdControl.markSlowed(victim, 100);
+            Stage.show(Scene.FROST, victim);
             if (!victim.canFreeze()) return;
             // 게임의 얼음은 다음 공격 전에 다 녹으므로 쌓인 양을 따로 적어 둔다.
             CompoundTag frost = victim.getPersistentData().getCompound(FROST);
@@ -74,6 +78,7 @@ public final class MidAbilities {
             victim.addEffect(zombie.getRandom().nextBoolean()
                     ? new MobEffectInstance(MobEffects.WEAKNESS, (2 + lv) * 20)
                     : new MobEffectInstance(MobEffects.WITHER, (int) at(lv, 40, 50, 60, 80, 100), lv >= 5 ? 1 : 0), zombie);
+            Stage.show(Scene.CURSE, victim);
         }
     });
 
@@ -81,6 +86,11 @@ public final class MidAbilities {
         @Override
         public float damageMultiplier(LivingEntity victim, int lv) {
             return Sides.isVillageSide(victim) ? (float) at(lv, 1.4, 1.6, 1.8, 2, 2.5) : 1;
+        }
+
+        @Override
+        public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
+            if (Sides.isVillageSide(victim)) Stage.show(Scene.WRECK, victim);
         }
     });
 
@@ -90,6 +100,7 @@ public final class MidAbilities {
             if (Sides.isThorns(source) || !(source.getDirectEntity() instanceof LivingEntity attacker)
                     || attacker != source.getEntity()) return;
             attacker.hurt(DamageSource.thorns(zombie), Math.max(1, damage * 0.1F * lv));
+            Stage.show(Scene.THORNS, zombie, attacker, 0, 0, List.of());
         }
     });
 
@@ -100,10 +111,11 @@ public final class MidAbilities {
         public void onDeath(Zombie zombie, int lv) {
             zombie.playSound(ModSounds.WARN_EXPLODE, 1.5F, 1);
             ServerLevel level = (ServerLevel) zombie.level;
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 15, 0.3, 0.5, 0.3, 0.02);
+            float power = (float) at(lv, 1, 1.5, 2, 2.5, 3);
+            Stage.showAt(Scene.EXPLODE_READY, zombie, zombie.position(), FUSE_TICKS / 20.0, power * 2);
             TickEndQueue.add(FUSE_TICKS, () -> {
                 ModSounds.playAt(level, zombie.position(), ModSounds.EXPLODE, 1.5F, 1);
-                HarmlessToAllies.explode(zombie, (float) at(lv, 1, 1.5, 2, 2.5, 3));
+                HarmlessToAllies.explode(zombie, power);
             });
         }
     });
@@ -123,10 +135,6 @@ public final class MidAbilities {
                 data.lastStand = active;
                 ZombieStats.refresh(zombie, data);
             }
-            if (active && zombie.tickCount % 5 == 0) {
-                ((ServerLevel) zombie.level).sendParticles(ParticleTypes.CRIMSON_SPORE,
-                        zombie.getX(), zombie.getY(0.6), zombie.getZ(), 6, 0.3, 0.5, 0.3, 0);
-            }
         }
     });
 
@@ -145,6 +153,7 @@ public final class MidAbilities {
             zombie.setDeltaMovement(toward.x, Motion.jumpSpeed(height), toward.z);
             zombie.hasImpulse = true;
             data.safeFallUntil = now + 100;
+            Stage.show(Scene.LEAP, zombie);
         }
     });
 
@@ -156,11 +165,14 @@ public final class MidAbilities {
         @Override
         public void onSecond(Zombie zombie, ZombieData data, int lv) {
             float amount = (float) at(lv, 0.5, 0.75, 1, 1.5, 2);
+            boolean[] needed = {false};
             Nearby.zombies(zombie, 3 + lv, (other, otherData) -> {
+                needed[0] |= other != zombie && other.getHealth() < other.getMaxHealth();
                 if (other == zombie || amount <= otherData.auraHeal) return;
                 otherData.auraHeal = amount;
                 otherData.auraHealer = zombie;
             });
+            if (needed[0] && data.useCooldown(this, zombie.level.getGameTime(), 40)) Stage.show(Scene.MEND, zombie, 0, 3 + lv);
         }
     });
 
@@ -177,6 +189,7 @@ public final class MidAbilities {
                 if (now < player.getPersistentData().getLong(NEXT)) continue;
                 player.getPersistentData().putLong(NEXT, now + (13 - lv) * 20L);
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, (int) at(lv, 40, 40, 60, 60, 80)), zombie);
+                Stage.show(Scene.TERROR, zombie, player, 0, 0, List.of());
             }
         }
     });
@@ -227,5 +240,6 @@ public final class MidAbilities {
         if (!Sides.givesHealth(victim)) return;
         data.absorbHealth(amount);
         ZombieStats.refresh(zombie, data);
+        Stage.show(Scene.ABSORB, victim, zombie, 0, 0, List.of());
     }
 }

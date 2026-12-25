@@ -14,7 +14,8 @@ public enum State {
     /** [과치유]로 쌓인 보호막 */
     OVERHEAL,
     /** [하데스의 힘]으로 쓰러져 있는 동안은 다치지 않는다. */
-    INVULNERABLE;
+    INVULNERABLE,
+    FLYING;
 
     public static Set<State> of(ZombieData data) {
         Set<State> states = EnumSet.noneOf(State.class);
@@ -23,6 +24,7 @@ public enum State {
         if (raging[0]) states.add(RAGE);
         if (data.barrier() > 0) states.add(data.overhealed ? OVERHEAL : SHIELD);
         if (data.fallenUntil() > 0) states.add(INVULNERABLE);
+        if (data.flying) states.add(FLYING);
         return states;
     }
 

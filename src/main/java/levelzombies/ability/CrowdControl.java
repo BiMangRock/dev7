@@ -2,8 +2,6 @@ package levelzombies.ability;
 
 import levelzombies.LevelZombies;
 import levelzombies.net.Network;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +12,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -24,6 +21,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.UUID;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 기절, 끌림, 느려짐이 한꺼번에 몰려 아무것도 못 하게 되는 일을 막는 공통 규칙 */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
@@ -61,6 +60,7 @@ public final class CrowdControl {
         set(victim, "StunImmuneUntil", now + STUN_IMMUNE_TICKS);
         hold(victim, ticks);
         victim.stopUsingItem();
+        Stage.show(Scene.STUNNED, victim, ticks / 20.0, 0);
         if (victim instanceof ServerPlayer player) Network.stun(player, ticks);
         return true;
     }
@@ -129,16 +129,12 @@ public final class CrowdControl {
     @SubscribeEvent
     public static void onTick(LivingEvent.LivingUpdateEvent event) {
         LivingEntity entity = event.getEntityLiving();
-        if (!(entity.level instanceof ServerLevel level) || !entity.getPersistentData().contains(KEY)) return;
+        if (!(entity.level instanceof ServerLevel) || !entity.getPersistentData().contains(KEY)) return;
         limitSlow(entity);
         if (!isStunned(entity)) return;
         if (entity instanceof Mob mob) {
             mob.getNavigation().stop();
             mob.setDeltaMovement(new Vec3(0, Math.min(0, mob.getDeltaMovement().y), 0));
-        }
-        if (entity.tickCount % 4 == 0) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
-                    entity.getX(), entity.getY(0.6), entity.getZ(), 4, 0.3, 0.5, 0.3, 0);
         }
     }
 

@@ -1,8 +1,11 @@
 package levelzombies.ability;
 
+import java.util.List;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -35,6 +38,7 @@ public final class Weakening {
             tag.putUUID("Zombie", zombie.getUUID());
             victim.getPersistentData().put(COWERED, tag);
         }
+        Stage.show(Scene.COWER, victim);
         if (lv >= 3) {
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks), zombie);
             CrowdControl.markSlowed(victim, ticks);
@@ -67,7 +71,9 @@ public final class Weakening {
         // 자기가 맞은 것일 수 있으므로 이번 피해가 들어간 뒤에 회복한다.
         float amount = event.getAmount();
         TickEndQueue.add(() -> {
-            if (zombie.isAlive()) Healing.healSelf((Zombie) zombie, data, amount);
+            if (!zombie.isAlive()) return;
+            Healing.healSelf((Zombie) zombie, data, amount);
+            Stage.show(Scene.DRAIN, zombie, attacker, 0, 0, List.of());
         });
     }
 }

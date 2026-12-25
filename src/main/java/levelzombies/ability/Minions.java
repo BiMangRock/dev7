@@ -9,7 +9,6 @@ import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -57,7 +56,7 @@ public final class Minions {
         smoke(zombie);
         zombie.discard();
         if (data.decoy() < 3) return;
-        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.EXPLOSION, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 3, 0.6, 0.4, 0.6, 0);
+        Stage.showAt(Scene.EXPLODE, zombie, zombie.position(), 0, 3);
         zombie.playSound(SoundEvents.GENERIC_EXPLODE, 0.8F, 1.2F);
         for (LivingEntity foe : Nearby.foes(zombie, zombie.position(), 3)) Sides.strike(zombie, foe, 6);
     }
@@ -67,6 +66,7 @@ public final class Minions {
     static void split(Zombie parent, int count) {
         ZombieData data = ZombieData.get(parent);
         double health = Math.max(4, Math.min(20, parent.getMaxHealth() * data.healthScale() * 0.1));
+        Stage.showAt(Scene.SPLIT, parent, parent.position(), 0, 0);
         for (int i = 0; i < count; i++) {
             Zombie baby = EntityType.ZOMBIE.create(parent.level);
             if (baby == null) return;
@@ -102,7 +102,7 @@ public final class Minions {
         Zombie zombie = EntityType.ZOMBIE.create(owner.level);
         if (zombie == null) return;
         add(zombie, owner, place, owner.getUUID(), owner.level.getGameTime() + LIFE_TICKS);
-        smoke(zombie);
+        Stage.show(Scene.SUMMON, owner, null, 0, 0, List.of(place));
     }
 
     // ---- 망자 소환 ----
@@ -256,7 +256,7 @@ public final class Minions {
         zombie.level.addFreshEntity(twin);
         twin.setTarget(zombie.getTarget());
         KeptZombies.get(zombie.getServer()).update(twin, twinData);
-        smoke(twin);
+        Stage.show(Scene.TWIN, zombie, null, 0, 0, List.of(twin.position()));
     }
 
     /** 모습, 장비, 등급, 능력까지 똑같은 좀비. 아직 월드에는 없다. */
@@ -289,7 +289,7 @@ public final class Minions {
                 data.loseHorse(false);
                 zombie.level.addFreshEntity(decoy);
                 decoy.setTarget(zombie.getTarget());
-                smoke(decoy);
+                Stage.show(Scene.DECOY, zombie, null, 0, 0, List.of(decoy.position()));
             }
         });
     }
@@ -302,7 +302,7 @@ public final class Minions {
         data.startTwinRage();
         ZombieStats.refresh(twin, data);
         twin.setHealth(twin.getMaxHealth());
-        ((ServerLevel) twin.level).sendParticles(ParticleTypes.ANGRY_VILLAGER, twin.getX(), twin.getY(0.9), twin.getZ(), 10, 0.4, 0.4, 0.4, 0);
+        Stage.show(Scene.TWIN_RAGE, twin, null, 0, 0, List.of(dead.position()));
     }
 
     /** 물에 빠져 드라운드로 변하면 번호가 바뀌므로 짝에게 새 번호를 알려 준다. */
@@ -317,6 +317,6 @@ public final class Minions {
     }
 
     private static void smoke(Zombie zombie) {
-        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.POOF, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+        Stage.show(Scene.VANISH, zombie);
     }
 }

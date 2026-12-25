@@ -31,6 +31,8 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 메두사가 풀어 놓는 작은 뱀. 물고 나서 발에 감겨 3초 동안 못 움직이게 한다. 한두 대면 죽고, 죽으면 바로 풀린다. */
 public class SmallSnake extends Monster {
@@ -146,6 +148,7 @@ public class SmallSnake extends Monster {
         LivingEntity victim = coiled();
         if (victim != null) victim.getPersistentData().putLong(FREE_UNTIL, level.getGameTime() + FREE_TICKS);
         entityData.set(COILED, -1);
+        Stage.show(Scene.STOP, this);
     }
 
     private boolean bite(LivingEntity victim) {
@@ -165,6 +168,7 @@ public class SmallSnake extends Monster {
         if (!free && !taken && victim.getBbWidth() < 1.6F) {
             coilAge = 0;
             entityData.set(COILED, victim.getId());
+            Stage.show(Scene.COILED, this, COIL_TICKS / 20.0, 0);
         }
         return true;
     }
