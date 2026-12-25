@@ -189,6 +189,8 @@ public class SpecialTests {
     @GameTest(template = FLOOR, batch = "levelzombies_heal", timeoutTicks = 200)
     public static void healerHealsWeakest(GameTestHelper helper) {
         clean(helper);
+        // 약한 좀비가 햇빛에 타지 않게
+        helper.getLevel().setDayTime(18000);
         Zombie healer = born(helper, Kind.HEALER, 3, CORNER);
         healer.setNoAi(false);
         give(healer, SpecialAbilities.SHARING, 5);

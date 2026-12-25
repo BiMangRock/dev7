@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
@@ -49,7 +50,10 @@ public class PollenPouch extends ThrowableProjectile {
     @Override
     protected void onHit(HitResult hit) {
         super.onHit(hit);
-        if (!level.isClientSide && isAlive()) burst();
+        if (level.isClientSide || !isAlive()) return;
+        // 직접 맞으면 가루가 맞은 상대를 감싼다.
+        if (hit instanceof EntityHitResult struck) setPos(struck.getEntity().position());
+        burst();
     }
 
     /** 화살로 맞힐 수 있다. */
