@@ -2,6 +2,7 @@ package levelzombies.gametest;
 
 import com.mojang.authlib.GameProfile;
 import levelzombies.LevelZombies;
+import levelzombies.dawn.DawnPriest;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.jack.Jack;
@@ -285,7 +286,7 @@ public class MedusaTests {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
         List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().toString().matches(LevelZombies.ID + ":.*_spawn_egg")).toList();
-        near(eggs.size(), 6 + 7 + 8 + 6, "알의 수");
+        near(eggs.size(), 6 + 7 + 8 + 7, "알의 수");
         for (Item egg : eggs) {
             String id = egg.getRegistryName().getPath().replace("_spawn_egg", "");
             check(LevelZombies.class.getClassLoader().getResource("assets/levelzombies/textures/item/" + id + "_spawn_egg.png") != null, "그림 " + id);
@@ -295,6 +296,7 @@ public class MedusaTests {
             List<Zombie> zombies = helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper), Zombie::isAlive);
             if (id.equals("medusa")) near(helper.getLevel().getEntitiesOfClass(Medusa.class, area(helper)).size(), 1, id);
             else if (id.equals("jack") || id.equals("jack_hard")) near(helper.getLevel().getEntitiesOfClass(Jack.class, area(helper)).size(), 1, id);
+            else if (id.equals("dawn_priest")) near(helper.getLevel().getEntitiesOfClass(DawnPriest.class, area(helper).inflate(16)).size(), 1, id);
             else if (id.equals("chloris")) near(helper.getLevel().getEntitiesOfClass(Chloris.class, area(helper)).size(), 1, id);
             else if (id.equals("chloris_hard")) near(helper.getLevel().getEntitiesOfClass(HardChloris.class, area(helper)).size(), 1, id);
             else if (id.equals("medusa_hard")) near(helper.getLevel().getEntitiesOfClass(HardMedusa.class, area(helper)).size(), 1, id);

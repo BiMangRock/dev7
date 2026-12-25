@@ -3,6 +3,9 @@ package levelzombies.mob;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.dawn.DawnPriest;
+import levelzombies.dawn.DawnProp;
+import levelzombies.dawn.Follower;
 import levelzombies.jack.HardJack;
 import levelzombies.jack.Invitation;
 import levelzombies.jack.Jack;
@@ -82,9 +85,17 @@ public final class ModMobs {
             () -> EntityType.Builder.<JackProp>of(JackProp::new, MobCategory.MISC).sized(0.5F, 0.5F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("jack_prop"));
     public static final RegistryObject<EntityType<TrickBox>> TRICK_BOX = TYPES.register("trick_box",
             () -> EntityType.Builder.<TrickBox>of(TrickBox::new, MobCategory.MISC).sized(0.9F, 0.9F).fireImmune().clientTrackingRange(8).updateInterval(4).build("trick_box"));
+    public static final RegistryObject<EntityType<DawnPriest>> DAWN_PRIEST = TYPES.register("dawn_priest",
+            () -> EntityType.Builder.of(DawnPriest::new, MobCategory.MONSTER).sized(1, 3).fireImmune().clientTrackingRange(10).updateInterval(1).build("dawn_priest"));
+    /** 여명 교단의 신도. 교주가 부른다. */
+    public static final RegistryObject<EntityType<Follower>> DAWN_FOLLOWER = TYPES.register("dawn_follower",
+            () -> EntityType.Builder.<Follower>of(Follower::new, MobCategory.MONSTER).sized(0.6F, 1.95F).noSave().noSummon().clientTrackingRange(8).build("dawn_follower"));
+    /** 교주가 세우거나 내보내는 빛 */
+    public static final RegistryObject<EntityType<DawnProp>> DAWN_PROP = TYPES.register("dawn_prop",
+            () -> EntityType.Builder.<DawnProp>of(DawnProp::new, MobCategory.MISC).sized(0.5F, 0.5F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("dawn_prop"));
     public static final RegistryObject<MobEffect> VENOM = EFFECTS.register("snake_venom", VenomEffect::new);
 
-    private static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {
+    public static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {
         @Override
         public ItemStack makeIcon() {
             return new ItemStack(MEDUSA_EGG.get());
@@ -128,6 +139,9 @@ public final class ModMobs {
     public static final RegistryObject<Item> TRICK_BOX_ITEM = ITEMS.register("trick_box",
             () -> new TrickBoxItem(new Item.Properties().tab(TAB).stacksTo(16).rarity(Rarity.RARE)));
 
+    public static final RegistryObject<Item> DAWN_PRIEST_EGG = ITEMS.register("dawn_priest_spawn_egg",
+            () -> new ForgeSpawnEggItem(DAWN_PRIEST, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+
     static {
         lordEgg("three_headed_zombie", Form.THREE, false);
         lordEgg("corpse_spider", Form.SPIDER, false);
@@ -167,6 +181,8 @@ public final class ModMobs {
             event.put(JACK.get(), Jack.attributes().build());
             event.put(HARD_JACK.get(), HardJack.attributes().build());
             event.put(JACK_CLONE.get(), Jack.attributes().build());
+            event.put(DAWN_PRIEST.get(), DawnPriest.attributes().build());
+            event.put(DAWN_FOLLOWER.get(), Follower.attributes().build());
         });
     }
 }

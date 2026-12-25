@@ -1,0 +1,207 @@
+package levelzombies.client.dawn;
+
+import levelzombies.LevelZombies;
+import levelzombies.client.fx.EffectScreen;
+import levelzombies.dawn.DawnItems;
+import levelzombies.dawn.DawnProp;
+import levelzombies.dawn.Follower;
+import levelzombies.net.Vision;
+import levelzombies.net.Vision.Kind;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** 재생 중인 신의 빛을 모아 두고 세계 위에 그린다. */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
+public final class DawnScreen {
+    private static final double RANGE = 110;
+    private static final int MOST = 90;
+    private static final double SAFE = 2.5;
+    private static final double SAFE_FRONT = 0.5;
+    /** 프리즘을 지나는 빛의 높이 */
+    private static final double LIGHT_UP = 30;
+
+    private static final List<Sight> SIGHTS = new ArrayList<>();
+
+    private DawnScreen() {
+    }
+
+    // ---- 알림 ----
+
+    static void receive(Vision vision) {
+        double now = EffectScreen.now();
+        switch (vision.kind()) {
+            case STOP -> SIGHTS.removeIf(sight -> sight.breaks && sight.vision.boss() == vision.boss());
+            case TOTEM_SAFE -> last(Sights.Totem.class, vision, true, sight -> sight.stop(now - sight.start));
+            case SOULS_FREE -> last(Sights.Souls.class, vision, true, sight -> sight.stop(now - sight.start));
+            case SPEAR -> last(Sights.Spears.class, vision, false, sight -> sight.aim((int) vision.number(), vision.origin()));
+            case AIM -> last(Sights.Mirrors.class, vision, false, sight -> sight.aim(vision));
+            case PARRY -> last(Sights.Mirrors.class, vision, false, sight -> sight.parry(now - sight.start));
+            case PRISM_DONE -> last(Sights.Prisms.class, vision, false, sight -> sight.finish(now - sight.start));
+            case ECHO_AIM -> last(Sights.Echo.class, vision, false, sight -> sight.aim(vision.origin()));
+            default -> {
+                if (vision.kind() == Kind.PRISM_FAIL) SIGHTS.removeIf(sight -> sight instanceof Sights.Prisms);
+                Sight sight = Sights.of(vision);
+                if (sight == null) return;
+                if (SIGHTS.size() >= MOST) SIGHTS.remove(0);
+                sight.start = now;
+                SIGHTS.add(sight);
+            }
+        }
+    }
+
+    /** 같은 교주가 가장 나중에 보인 그 빛. mine이면 같은 몸에 일어난 것만 */
+    private static <T extends Sight> void last(Class<T> type, Vision vision, boolean mine, Consumer<T> then) {
+        for (int i = SIGHTS.size() - 1; i >= 0; i--) {
+            Sight sight = SIGHTS.get(i);
+            if (!type.isInstance(sight) || sight.vision.boss() != vision.boss() || mine && sight.vision.subject() != vision.subject()) continue;
+            then.accept(type.cast(sight));
+            return;
+        }
+    }
+
+    static void clear() {
+        SIGHTS.clear();
+    }
+
+    /** 지금 나오는 그 종류의 빛이 시작된 지 몇 초인가. 없으면 -1 */
+    static double age(Kind kind) {
+        for (Sight sight : SIGHTS) if (sight.vision.kind() == kind) return EffectScreen.now() - sight.start;
+        return -1;
+    }
+
+    /** 프리즘 기둥이 바닥에서 솟은 정도. 0에서 1까지 */
+    public static float raised() {
+        Sights.Prisms prisms = prisms();
+        return prisms == null ? 1 : (float) prisms.raised(EffectScreen.now() - prisms.start);
+    }
+
+    @Nullable
+    private static Sights.Prisms prisms() {
+        for (Sight sight : SIGHTS) if (sight instanceof Sights.Prisms prisms) return prisms;
+        return null;
+    }
+
+    /** 제단 앞의 원 안에서 누가 웅크렸는가 */
+    static boolean someoneKneels(Vec3 altar) {
+        for (AbstractClientPlayer player : Minecraft.getInstance().level.players()) {
+            if (player.isCrouching() && player.position().subtract(altar.add(0, 0, -SAFE_FRONT)).horizontalDistance() < SAFE) return true;
+        }
+        return false;
+    }
+
+    // ---- 그리기 ----
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && !Minecraft.getInstance().isPaused()) SIGHTS.removeIf(sight -> EffectScreen.now() - sight.start > sight.life);
+    }
+
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        Minecraft game = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || game.level == null) return;
+        List<Entity> bright = new ArrayList<>();
+        for (Entity entity : game.level.entitiesForRendering()) if (shines(entity)) bright.add(entity);
+        if (SIGHTS.isEmpty() && bright.isEmpty()) return;
+        Vec3 camera = event.getCamera().getPosition();
+        double now = EffectScreen.now();
+        Brush brush = new Brush(event.getPoseStack(), event.getCamera(), now);
+        for (Sight sight : SIGHTS) {
+            if (sight.vision.origin().distanceTo(camera) > RANGE) continue;
+            brush.at(sight.vision.origin());
+            sight.draw(brush, now - sight.start);
+            if (sight instanceof Sights.Prisms prisms) links(brush, prisms, now - sight.start, event.getPartialTick());
+        }
+        for (Entity entity : bright) {
+            brush.at(entity.getPosition(event.getPartialTick()));
+            glow(brush, entity, entity.tickCount + event.getPartialTick());
+        }
+        brush.finish();
+    }
+
+    private static boolean shines(Entity entity) {
+        return entity instanceof DawnProp prop && prop.type() == DawnProp.Type.ORB
+                || entity instanceof Follower follower && follower.doing() == Follower.Act.FLOAT
+                || entity instanceof ItemEntity item && item.getItem().is(DawnItems.SHARD.get());
+    }
+
+    /** 스스로 빛나는 것들: 쫓아오는 빛, 하늘로 가는 신도, 바닥에 남은 결백의 파편 */
+    private static void glow(Brush b, Entity entity, double age) {
+        double clock = b.clock;
+        if (entity instanceof DawnProp) {
+            double k = Math.min(1, age / 5);
+            b.glow(0, 4, 0, 44 * k, Brush.GOLD, 0.9);
+            b.glow(0, 4, 0, 22 * k, Brush.WHITE, 1.4);
+            for (int i = 0; i < 5; i++) {
+                double a = clock * 6 + i * 1.257;
+                b.bit(Math.sin(a) * 7, 4 + Math.sin(a * 1.3 + i) * 5, Math.cos(a) * 7, 2 * k, Brush.LIGHT[i % 4], a);
+            }
+            Vec3 back = entity.getDeltaMovement().lengthSqr() > 0 ? entity.getDeltaMovement() : entity.position().subtract(entity.xOld, entity.yOld, entity.zOld);
+            if (back.lengthSqr() > 1e-4) for (int i = 1; i < 6; i++) {
+                Vec3 at = back.normalize().scale(-6 * i).add(0, 4, 0);
+                b.glow(at, (20 - 2.6 * i) * k, Brush.GOLD, 0.7 - 0.11 * i);
+            }
+        } else if (entity instanceof Follower follower) {
+            double u = (entity.tickCount - follower.actStart() + age - entity.tickCount) / 20, k = Brush.ramp(0.2, 1, u) * (1 - Brush.ramp(3.6, 4.4, u));
+            b.beam(0, 0, 10 * k, 300, Brush.CREAM, 0.8 * k, -20, clock * 0.4);
+            b.glow(0, 16, 0, 80 * k, Brush.WHITE, 0.8 * k);
+            b.falling(0, 0, u, 10, 20, 40, entity.getId() % 50, 4);
+        } else {
+            double pulse = 1 + 0.08 * Math.sin(clock * 2.4);
+            b.beam(0, 0, 5 * pulse, 340, Brush.CREAM, 0.7, -8, clock * 0.4);
+            b.glow(0, 6, 0, 60 * pulse, Brush.GOLD, 0.7);
+            b.sigil(0, 0, 14 * pulse, Brush.GOLD, 0.8, clock * 0.4, -18);
+        }
+    }
+
+    /** 빛은 돌려 놓은 프리즘까지만 이어지고, 거기서 엉뚱한 쪽으로 흩어진다. */
+    private static void links(Brush b, Sights.Prisms sight, double u, float partial) {
+        double live = sight.strength(u), reach = sight.vision.number();
+        if (live <= 0.01) return;
+        double pulse = 1 + 0.06 * Math.sin(b.clock * 17);
+        Vec3 center = sight.vision.origin(), from = new Vec3(0, LIGHT_UP, 0);
+        Vec3[] order = {center.add(-reach, 0, 0), center.add(0, 0, -reach), center.add(reach, 0, 0)};
+        for (int i = 0; i < order.length; i++) {
+            DawnProp prism = prismAt(order[i]);
+            if (prism == null) return;
+            Vec3 to = b.local(prism.position()).multiply(1, 0, 1).add(0, LIGHT_UP, 0);
+            b.laser(from, to, 4.6 * pulse, 0.8 * live);
+            b.glow(to, 96, Brush.CREAM, live);
+            from = to;
+            double face = prism.turned(partial);
+            if (prism.left() > 0 || Math.abs(Mth.wrapDegrees(face - prism.facing())) > 4) {
+                double radians = Math.toRadians(face);
+                Vec3 way = new Vec3(-Math.sin(radians), 0, -Math.cos(radians));
+                b.laser(from, from.add(way.scale(150)), 2, 0.4 * live);
+                for (int j = 0; j < 7; j++) b.bit(from.add(way.scale(150 * (j + b.clock * 2 % 1) / 7)), 2, Brush.GLASS[j], b.clock * 4);
+                return;
+            }
+        }
+        double k = sight.reach(u);
+        if (k < 0) return;
+        Vec3 shield = sight.boss(b).add(0, 48, -40);
+        b.laser(from, from.add(shield.subtract(from).scale(k)), 7 * pulse, 1.4 * live);
+    }
+
+    @Nullable
+    private static DawnProp prismAt(Vec3 place) {
+        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+            if (entity instanceof DawnProp prop && prop.type() == DawnProp.Type.PRISM && prop.position().subtract(place).horizontalDistance() < 1) return prop;
+        }
+        return null;
+    }
+}

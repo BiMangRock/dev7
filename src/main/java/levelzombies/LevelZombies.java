@@ -3,6 +3,7 @@ package levelzombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.GhostHorse;
 import levelzombies.data.ZombieData;
+import levelzombies.dawn.DawnItems;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.MythConfig;
@@ -39,6 +40,7 @@ public class LevelZombies {
         ModMobs.register(bus);
         MythItems.register(bus);
         RelicItems.register(bus);
+        DawnItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
         bus.addGenericListener(SoundEvent.class, ModSounds::register);

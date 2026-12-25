@@ -25,6 +25,7 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
         private BoneModel bones;
         private float shade = 1;
         private float partial;
+        private T shown;
 
         private Shown() {
             super(RenderType::entityCutoutNoCull);
@@ -37,6 +38,7 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
 
         @Override
         public void setupAnim(T entity, float walk, float walkAmount, float age, float headYaw, float headPitch) {
+            shown = entity;
             bones = renderer.model(entity);
             shade = renderer.shade(entity);
             bones.reset();
@@ -45,7 +47,7 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
 
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-            bones.render(pose, buffer, light, overlay, red * shade, green * shade, blue * shade, alpha);
+            bones.render(pose, buffer, light, renderer.overlay(shown, overlay), red * shade, green * shade, blue * shade, alpha);
         }
     }
 
@@ -76,6 +78,11 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
 
     float shade(T entity) {
         return 1;
+    }
+
+    /** 다쳤을 때 몸에 덮이는 색. normal은 붉은색이다. */
+    int overlay(T entity, int normal) {
+        return normal;
     }
 
     @Override

@@ -10,6 +10,7 @@ import levelzombies.client.JackView;
 import levelzombies.client.PetrifyView;
 import levelzombies.client.SleepView;
 import levelzombies.client.StunView;
+import levelzombies.client.dawn.DawnView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
@@ -31,7 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "13";
+    private static final String VERSION = "14";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -70,6 +71,10 @@ public final class Network {
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(12, Trick.class, Trick::write, Trick::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> JackView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(13, Vision.class, Vision::write, Vision::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DawnView.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(5, Show.class, Show::write, Show::read, (message, context) -> {
@@ -121,6 +126,15 @@ public final class Network {
     /** 늦게 온 사람에게 알린다. */
     public static void trick(ServerPlayer watcher, Trick trick) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), trick);
+    }
+
+    /** 여명 교단의 싸움을 보고 있는 모두에게 알린다. */
+    public static void vision(Entity source, Vision vision) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> source), vision);
+    }
+
+    public static void vision(ServerPlayer player, Vision vision) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), vision);
     }
 
     public static void petrify(LivingEntity entity, int percent) {

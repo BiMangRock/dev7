@@ -1666,5 +1666,374 @@
     "sounds": [
       "levelzombies:rallied"
     ]
+  },
+  "dawn_altar": {
+    "subtitle": "levelzombies.subtitle.dawn_altar",
+    "sounds": [
+      "levelzombies:dawn_altar"
+    ]
+  },
+  "dawn_ascend": {
+    "subtitle": "levelzombies.subtitle.dawn_ascend",
+    "sounds": [
+      "levelzombies:dawn_ascend"
+    ]
+  },
+  "dawn_bell": {
+    "subtitle": "levelzombies.subtitle.dawn_bell",
+    "sounds": [
+      "levelzombies:dawn_bell"
+    ]
+  },
+  "dawn_blind": {
+    "subtitle": "levelzombies.subtitle.dawn_blind",
+    "sounds": [
+      "levelzombies:dawn_blind"
+    ]
+  },
+  "dawn_brand": {
+    "subtitle": "levelzombies.subtitle.dawn_brand",
+    "sounds": [
+      "levelzombies:dawn_brand"
+    ]
+  },
+  "dawn_candle": {
+    "subtitle": "levelzombies.subtitle.dawn_candle",
+    "sounds": [
+      "levelzombies:dawn_candle"
+    ]
+  },
+  "dawn_choir": {
+    "subtitle": "levelzombies.subtitle.dawn_choir",
+    "sounds": [
+      "levelzombies:dawn_choir"
+    ]
+  },
+  "dawn_confess": {
+    "subtitle": "levelzombies.subtitle.dawn_confess",
+    "sounds": [
+      "levelzombies:dawn_confess"
+    ]
+  },
+  "dawn_descend": {
+    "subtitle": "levelzombies.subtitle.dawn_descend",
+    "sounds": [
+      "levelzombies:dawn_descend"
+    ]
+  },
+  "dawn_echo_mirror": {
+    "subtitle": "levelzombies.subtitle.dawn_echo_mirror",
+    "sounds": [
+      "levelzombies:dawn_echo_mirror"
+    ]
+  },
+  "dawn_echo_return": {
+    "subtitle": "levelzombies.subtitle.dawn_echo_return",
+    "sounds": [
+      "levelzombies:dawn_echo_return"
+    ]
+  },
+  "dawn_follower_ascend": {
+    "subtitle": "levelzombies.subtitle.dawn_follower_ascend",
+    "sounds": [
+      "levelzombies:dawn_follower_ascend"
+    ]
+  },
+  "dawn_follower_push": {
+    "subtitle": "levelzombies.subtitle.dawn_follower_push",
+    "sounds": [
+      "levelzombies:dawn_follower_push"
+    ]
+  },
+  "dawn_genesis": {
+    "subtitle": "levelzombies.subtitle.dawn_genesis",
+    "sounds": [
+      "levelzombies:dawn_genesis"
+    ]
+  },
+  "dawn_genesis_charge": {
+    "subtitle": "levelzombies.subtitle.dawn_genesis_charge",
+    "sounds": [
+      "levelzombies:dawn_genesis_charge"
+    ]
+  },
+  "dawn_glass_fall": {
+    "subtitle": "levelzombies.subtitle.dawn_glass_fall",
+    "sounds": [
+      "levelzombies:dawn_glass_fall"
+    ]
+  },
+  "dawn_glass_floor": {
+    "subtitle": "levelzombies.subtitle.dawn_glass_floor",
+    "sounds": [
+      "levelzombies:dawn_glass_floor"
+    ]
+  },
+  "dawn_handbell": {
+    "subtitle": "levelzombies.subtitle.dawn_handbell",
+    "sounds": [
+      "levelzombies:dawn_handbell"
+    ]
+  },
+  "dawn_hurt": {
+    "subtitle": "levelzombies.subtitle.dawn_hurt",
+    "sounds": [
+      "levelzombies:dawn_hurt"
+    ]
+  },
+  "dawn_idle": {
+    "subtitle": "levelzombies.subtitle.dawn_idle",
+    "sounds": [
+      "levelzombies:dawn_idle"
+    ]
+  },
+  "dawn_judge": {
+    "subtitle": "levelzombies.subtitle.dawn_judge",
+    "sounds": [
+      "levelzombies:dawn_judge"
+    ]
+  },
+  "dawn_knight": {
+    "subtitle": "levelzombies.subtitle.dawn_knight",
+    "sounds": [
+      "levelzombies:dawn_knight"
+    ]
+  },
+  "dawn_lane": {
+    "subtitle": "levelzombies.subtitle.dawn_lane",
+    "sounds": [
+      "levelzombies:dawn_lane"
+    ]
+  },
+  "dawn_martyr": {
+    "subtitle": "levelzombies.subtitle.dawn_martyr",
+    "sounds": [
+      "levelzombies:dawn_martyr"
+    ]
+  },
+  "dawn_mask_crack": {
+    "subtitle": "levelzombies.subtitle.dawn_mask_crack",
+    "sounds": [
+      "levelzombies:dawn_mask_crack"
+    ]
+  },
+  "dawn_mirror_break": {
+    "subtitle": "levelzombies.subtitle.dawn_mirror_break",
+    "sounds": [
+      "levelzombies:dawn_mirror_break"
+    ]
+  },
+  "dawn_mirrors": {
+    "subtitle": "levelzombies.subtitle.dawn_mirrors",
+    "sounds": [
+      "levelzombies:dawn_mirrors"
+    ]
+  },
+  "dawn_orb": {
+    "subtitle": "levelzombies.subtitle.dawn_orb",
+    "sounds": [
+      "levelzombies:dawn_orb"
+    ]
+  },
+  "dawn_orb_hit": {
+    "subtitle": "levelzombies.subtitle.dawn_orb_hit",
+    "sounds": [
+      "levelzombies:dawn_orb_hit"
+    ]
+  },
+  "dawn_parry": {
+    "subtitle": "levelzombies.subtitle.dawn_parry",
+    "sounds": [
+      "levelzombies:dawn_parry"
+    ]
+  },
+  "dawn_pillar": {
+    "subtitle": "levelzombies.subtitle.dawn_pillar",
+    "sounds": [
+      "levelzombies:dawn_pillar"
+    ]
+  },
+  "dawn_prism_beam": {
+    "subtitle": "levelzombies.subtitle.dawn_prism_beam",
+    "sounds": [
+      "levelzombies:dawn_prism_beam"
+    ]
+  },
+  "dawn_prism_rise": {
+    "subtitle": "levelzombies.subtitle.dawn_prism_rise",
+    "sounds": [
+      "levelzombies:dawn_prism_rise"
+    ]
+  },
+  "dawn_prism_turn": {
+    "subtitle": "levelzombies.subtitle.dawn_prism_turn",
+    "sounds": [
+      "levelzombies:dawn_prism_turn"
+    ]
+  },
+  "dawn_ray": {
+    "subtitle": "levelzombies.subtitle.dawn_ray",
+    "sounds": [
+      "levelzombies:dawn_ray"
+    ]
+  },
+  "dawn_rest": {
+    "subtitle": "levelzombies.subtitle.dawn_rest",
+    "sounds": [
+      "levelzombies:dawn_rest"
+    ]
+  },
+  "dawn_scales": {
+    "subtitle": "levelzombies.subtitle.dawn_scales",
+    "sounds": [
+      "levelzombies:dawn_scales"
+    ]
+  },
+  "dawn_shard": {
+    "subtitle": "levelzombies.subtitle.dawn_shard",
+    "sounds": [
+      "levelzombies:dawn_shard"
+    ]
+  },
+  "dawn_shield_break": {
+    "subtitle": "levelzombies.subtitle.dawn_shield_break",
+    "sounds": [
+      "levelzombies:dawn_shield_break"
+    ]
+  },
+  "dawn_souls": {
+    "subtitle": "levelzombies.subtitle.dawn_souls",
+    "sounds": [
+      "levelzombies:dawn_souls"
+    ]
+  },
+  "dawn_souls_free": {
+    "subtitle": "levelzombies.subtitle.dawn_souls_free",
+    "sounds": [
+      "levelzombies:dawn_souls_free"
+    ]
+  },
+  "dawn_spear_hit": {
+    "subtitle": "levelzombies.subtitle.dawn_spear_hit",
+    "sounds": [
+      "levelzombies:dawn_spear_hit"
+    ]
+  },
+  "dawn_spear_throw": {
+    "subtitle": "levelzombies.subtitle.dawn_spear_throw",
+    "sounds": [
+      "levelzombies:dawn_spear_throw"
+    ]
+  },
+  "dawn_spears": {
+    "subtitle": "levelzombies.subtitle.dawn_spears",
+    "sounds": [
+      "levelzombies:dawn_spears"
+    ]
+  },
+  "dawn_sword_draw": {
+    "subtitle": "levelzombies.subtitle.dawn_sword_draw",
+    "sounds": [
+      "levelzombies:dawn_sword_draw"
+    ]
+  },
+  "dawn_sword_plant": {
+    "subtitle": "levelzombies.subtitle.dawn_sword_plant",
+    "sounds": [
+      "levelzombies:dawn_sword_plant"
+    ]
+  },
+  "dawn_titan": {
+    "subtitle": "levelzombies.subtitle.dawn_titan",
+    "sounds": [
+      "levelzombies:dawn_titan"
+    ]
+  },
+  "dawn_totem_burn": {
+    "subtitle": "levelzombies.subtitle.dawn_totem_burn",
+    "sounds": [
+      "levelzombies:dawn_totem_burn"
+    ]
+  },
+  "dawn_totem_safe": {
+    "subtitle": "levelzombies.subtitle.dawn_totem_safe",
+    "sounds": [
+      "levelzombies:dawn_totem_safe"
+    ]
+  },
+  "dawn_unmask": {
+    "subtitle": "levelzombies.subtitle.dawn_unmask",
+    "sounds": [
+      "levelzombies:dawn_unmask"
+    ]
+  },
+  "dawn_wings": {
+    "subtitle": "levelzombies.subtitle.dawn_wings",
+    "sounds": [
+      "levelzombies:dawn_wings"
+    ]
+  },
+  "dawn_music_open": {
+    "subtitle": "levelzombies.subtitle.dawn_music_open",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_open",
+        "stream": true
+      }
+    ]
+  },
+  "dawn_music_law": {
+    "subtitle": "levelzombies.subtitle.dawn_music_law",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_law",
+        "stream": true
+      }
+    ]
+  },
+  "dawn_music_unmask": {
+    "subtitle": "levelzombies.subtitle.dawn_music_unmask",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_unmask",
+        "stream": true
+      }
+    ]
+  },
+  "dawn_music_purge": {
+    "subtitle": "levelzombies.subtitle.dawn_music_purge",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_purge",
+        "stream": true
+      }
+    ]
+  },
+  "dawn_music_genesis": {
+    "subtitle": "levelzombies.subtitle.dawn_music_genesis",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_genesis",
+        "stream": true
+      }
+    ]
+  },
+  "dawn_music_rest": {
+    "subtitle": "levelzombies.subtitle.dawn_music_rest",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_rest",
+        "stream": true
+      }
+    ]
+  },
+  "dawn_music_end": {
+    "subtitle": "levelzombies.subtitle.dawn_music_end",
+    "sounds": [
+      {
+        "name": "levelzombies:dawn_music_end",
+        "stream": true
+      }
+    ]
   }
 }
