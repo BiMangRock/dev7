@@ -7,6 +7,7 @@ import levelzombies.ability.AbilityDraw;
 import levelzombies.ability.Archery;
 import levelzombies.ability.KindAbilities;
 import levelzombies.ability.Mount;
+import levelzombies.ability.SpecialAbilities;
 import levelzombies.ability.Tier;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -56,9 +57,16 @@ public class KindTests {
     private static final BlockPos FAR = new BlockPos(5, 2, 5);
 
     /** 레벨업하지 않고 추가 능력도 없는, 움직이지 않는 좀비 */
-    private static Zombie kind(GameTestHelper helper, Kind kind, int grade) {
+    static Zombie kind(GameTestHelper helper, Kind kind, int grade) {
+        Zombie zombie = born(helper, kind, grade, CORNER);
+        ZombieData.get(zombie).makeMinion(null, 0);
+        return zombie;
+    }
+
+    /** 타고난 능력만 있는, 움직이지 않는 좀비 */
+    static Zombie born(GameTestHelper helper, Kind kind, int grade, BlockPos pos) {
         Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
-        Vec3 place = Vec3.atBottomCenterOf(helper.absolutePos(CORNER));
+        Vec3 place = Vec3.atBottomCenterOf(helper.absolutePos(pos));
         zombie.moveTo(place.x, place.y, place.z);
         zombie.setPersistenceRequired();
         zombie.setNoAi(true);
@@ -66,12 +74,10 @@ public class KindTests {
         data.forceGrade(grade);
         data.forceKind(kind);
         Growth.initialize(zombie, data);
-        data.makeMinion(null, 0);
+        data.setGear(Map.of());
         ZombieTests.clear(zombie);
-        if (kind == Kind.HORSEMAN) {
-            give(zombie, KindAbilities.PRECISE_SHOT, 1);
-            give(zombie, KindAbilities.RAPID_VOLLEY, 1);
-        }
+        for (Ability ability : SpecialAbilities.innate(kind)) give(zombie, ability, 1);
+        zombie.setHealth(zombie.getMaxHealth());
         helper.getLevel().addFreshEntity(zombie);
         return zombie;
     }
@@ -103,19 +109,19 @@ public class KindTests {
 
     @GameTest(template = FLOOR, batch = BATCH)
     public static void drawsOnlyOwnUpgrades(GameTestHelper helper) {
-        Zombie rider = kind(helper, Kind.HORSEMAN, 5);
-        Zombie storm = kind(helper, Kind.STORM_TRIDENT, 5);
-        Zombie normal = kind(helper, Kind.NORMAL, 5);
+        Zombie rider = born(helper, Kind.HORSEMAN, 5, CORNER);
+        Zombie storm = born(helper, Kind.STORM_TRIDENT, 5, CORNER);
+        Zombie normal = born(helper, Kind.NORMAL, 5, CORNER);
         int mythic = 0;
         int exclusive = 0;
         for (int i = 0; i < 2000; i++) {
-            Ability ability = AbilityDraw.draw(rider, ZombieData.get(rider));
+            Ability ability = AbilityDraw.draw(rider, ZombieData.get(rider), true);
             check(!Set.of("leaper", "flying", "digger", "blink", "pierce").contains(ability.id), "기마병이 뽑음: " + ability.id);
             if (ability.tier == Tier.MYTHIC) mythic++;
             if (ability.tier == Tier.SPECIAL) exclusive++;
-            Ability other = AbilityDraw.draw(storm, ZombieData.get(storm));
+            Ability other = AbilityDraw.draw(storm, ZombieData.get(storm), true);
             check(other != KindAbilities.WAR_HORSE && other != KindAbilities.PRECISE_SHOT, "폭풍이 뽑음: " + other.id);
-            Ability plain = AbilityDraw.draw(normal, ZombieData.get(normal));
+            Ability plain = AbilityDraw.draw(normal, ZombieData.get(normal), true);
             check(plain.tier != Tier.SPECIAL && plain != KindAbilities.CRUELTY, "일반이 뽑음: " + plain.id);
         }
         check(mythic > 200 && mythic < 320, "신화 13%: " + mythic);

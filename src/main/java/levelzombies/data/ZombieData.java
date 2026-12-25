@@ -3,9 +3,12 @@ package levelzombies.data;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import levelzombies.ability.Boost;
+import levelzombies.ability.SpecialAbilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
@@ -14,6 +17,7 @@ import net.minecraftforge.common.capabilities.CapabilityToken;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -85,6 +89,11 @@ public class ZombieData {
     private boolean rewardless;
     /** 소환수가 사라지는 시각. 0이면 사라지지 않는다. */
     private long expiresAt;
+    /** [망자 소환]으로 나왔는가 */
+    private boolean raised;
+    /** 부른 좀비의 [단단한 뼈]와 [날카로운 손톱] */
+    private int masterBone;
+    private int masterClaw;
     /** 소환한 좀비 */
     @Nullable
     private UUID owner;
@@ -94,6 +103,32 @@ public class ZombieData {
     private boolean twinRage;
 
     // ---- 아래는 저장하지 않는다 ----
+
+    /** 다른 좀비에게서 받고 있는 강화 */
+    private final Map<Boost, Boosted> boosts = new EnumMap<>(Boost.class);
+    /** 시전 중인 액티브 */
+    @Nullable
+    public Ability casting;
+    public long castUntil;
+    @Nullable
+    public LivingEntity castTarget;
+    /** [치유]하러 다가가고 있는 좀비 */
+    @Nullable
+    public Zombie patient;
+    /** 힐러가 맞고 도망가는 시각까지와 피하는 자리 */
+    public long fleeUntil;
+    public Vec3 fleeFrom = Vec3.ZERO;
+    /** [정화]로 나쁜 효과에 걸리지 않는 시각까지 */
+    public long purifiedUntil;
+    /** 지난 1초 동안 다른 좀비를 가장 많이 회복시킨 양 */
+    public float shareHeal;
+    /** [피 냄새]를 맡고 있는가 */
+    public boolean smellsBlood;
+    /** 받고 있는 [철벽 대형]의 레벨과, 이번 1초 동안 새로 받은 레벨 */
+    public int formation;
+    public int nextFormation;
+    /** 부른 좀비를 따라 쓰러지는 중인가 */
+    public boolean collapsed;
 
     /** 공격력 능력이 더한 값과 비율. 화살과 삼지창에 쓴다. */
     public double attackBonus;
@@ -146,9 +181,14 @@ public class ZombieData {
     public long safeFallUntil;
     /** 이번에 받을 [치유 오라]. 여럿이어도 가장 높은 하나만 받는다. */
     public float auraHeal;
+    @Nullable
+    public Zombie auraHealer;
 
     /** 플레이어 화면에 다시 보내야 하는가 */
     public boolean dirty;
+
+    private record Boosted(int lv, long until, UUID giver) {
+    }
 
     private record Hits(int count, long time) {
     }
@@ -213,7 +253,8 @@ public class ZombieData {
 
     /** 다음 레벨까지 필요한 경험치 */
     public int experienceToNext() {
-        return 10 + 5 * (level - 1);
+        // [살육 본능]
+        return Math.round((10 + 5 * (level - 1)) * (1 - 0.1F * level(SpecialAbilities.KILLING_INSTINCT)));
     }
 
     public double birthHealth() {
@@ -246,6 +287,58 @@ public class ZombieData {
 
     public void makeRewardless() {
         rewardless = true;
+    }
+
+    public boolean isRaised() {
+        return raised;
+    }
+
+    public void setRaised() {
+        raised = true;
+    }
+
+    public void setMaster(int bone, int claw) {
+        masterBone = bone;
+        masterClaw = claw;
+    }
+
+    public int masterBone() {
+        return masterBone;
+    }
+
+    public int masterClaw() {
+        return masterClaw;
+    }
+
+    public void setExpiresAt(long expiresAt) {
+        this.expiresAt = expiresAt;
+    }
+
+    public void setOwner(UUID owner) {
+        this.owner = owner;
+    }
+
+    /** 더 높은 강화를 받고 있으면 그대로 둔다. 수치가 달라졌으면 true */
+    public boolean boost(Boost boost, int lv, long until, UUID giver) {
+        Boosted old = boosts.get(boost);
+        if (old != null && old.lv > lv) return false;
+        boosts.put(boost, new Boosted(lv, until, giver));
+        return old == null || old.lv != lv;
+    }
+
+    /** 시간이 다 된 강화를 지운다. 지운 것이 있으면 true */
+    public boolean expireBoosts(long now) {
+        return boosts.values().removeIf(boosted -> now >= boosted.until);
+    }
+
+    public void forEachBoost(BiConsumer<Boost, Integer> action) {
+        boosts.forEach((boost, boosted) -> action.accept(boost, boosted.lv));
+    }
+
+    @Nullable
+    public UUID boostGiver(Boost boost) {
+        Boosted boosted = boosts.get(boost);
+        return boosted == null ? null : boosted.giver;
     }
 
     public long expiresAt() {
@@ -305,9 +398,13 @@ public class ZombieData {
         dirty = true;
     }
 
+    public boolean isOnCooldown(Ability ability, long now) {
+        return now < cooldowns.getOrDefault(ability, 0L);
+    }
+
     /** 쓸 수 있으면 true를 돌려주고 재사용 시간을 시작한다. */
     public boolean useCooldown(Ability ability, long now, int ticks) {
-        if (now < cooldowns.getOrDefault(ability, 0L)) return false;
+        if (isOnCooldown(ability, now)) return false;
         cooldowns.put(ability, now + ticks);
         return true;
     }
@@ -496,6 +593,9 @@ public class ZombieData {
         tag.putBoolean("Minion", minion);
         tag.putBoolean("Rewardless", rewardless);
         tag.putLong("ExpiresAt", expiresAt);
+        tag.putBoolean("Raised", raised);
+        tag.putInt("MasterBone", masterBone);
+        tag.putInt("MasterClaw", masterClaw);
         if (owner != null) tag.putUUID("Owner", owner);
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
@@ -543,6 +643,9 @@ public class ZombieData {
         minion = tag.getBoolean("Minion");
         rewardless = tag.getBoolean("Rewardless");
         expiresAt = tag.getLong("ExpiresAt");
+        raised = tag.getBoolean("Raised");
+        masterBone = tag.getInt("MasterBone");
+        masterClaw = tag.getInt("MasterClaw");
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");

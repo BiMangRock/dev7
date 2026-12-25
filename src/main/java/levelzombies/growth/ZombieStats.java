@@ -31,6 +31,9 @@ public final class ZombieStats {
         Stats stats = new Stats();
         data.forEachAbility((ability, lv) -> ability.addStats(stats, data, lv));
 
+        data.forEachBoost((boost, lv) -> boost.addStats(stats, lv));
+        stats.healthMultiplier *= 1 + 0.1 * data.masterBone();
+        stats.attackPercent += 0.1 * data.masterClaw();
         if (data.command > 0) {
             stats.attack += data.command;
             stats.speedPercent += 0.05 + 0.05 * data.command;

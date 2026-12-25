@@ -154,7 +154,9 @@ public final class MidAbilities {
         public void onSecond(Zombie zombie, ZombieData data, int lv) {
             float amount = (float) at(lv, 0.5, 0.75, 1, 1.5, 2);
             Nearby.zombies(zombie, 3 + lv, (other, otherData) -> {
-                if (other != zombie) otherData.auraHeal = Math.max(otherData.auraHeal, amount);
+                if (other == zombie || amount <= otherData.auraHeal) return;
+                otherData.auraHeal = amount;
+                otherData.auraHealer = zombie;
             });
         }
     });

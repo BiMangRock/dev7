@@ -4,5 +4,7 @@ package levelzombies.ability;
 public enum Tier {
     BASIC, LOW, MID, HIGH, MYTHIC,
     /** 정해진 종류의 좀비만 뽑는 능력 */
-    SPECIAL
+    SPECIAL,
+    /** 특수 좀비 4종의 액티브와 패시브. 레벨업할 때만 뽑는다. */
+    CROSS
 }

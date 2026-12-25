@@ -45,7 +45,7 @@ public final class KindAbilities {
 
         @Override
         public boolean canDraw(Zombie zombie, ZombieData data) {
-            return data.kind() != Kind.NORMAL && super.canDraw(zombie, data);
+            return (THROWERS.contains(data.kind()) || HORSEMEN.contains(data.kind())) && super.canDraw(zombie, data);
         }
 
         @Override

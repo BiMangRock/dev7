@@ -23,16 +23,22 @@ public final class KindGoals {
 
     /** 월드에 나오거나 불러올 때마다 한 번 */
     public static void install(Zombie zombie, ZombieData data) {
+        if (data.kind().isSpecial()) SpecialGoals.install(zombie, data);
+        if (data.kind().isPassive()) removeMelee(zombie);
         Goal goal = switch (data.kind()) {
             case TRIDENT, STORM_TRIDENT -> new ThrowGoal(zombie, data);
             case HORSEMAN -> new RiderGoal(zombie, data);
             default -> null;
         };
         if (goal == null) return;
+        removeMelee(zombie);
+        zombie.goalSelector.addGoal(GOAL_PRIORITY, goal);
+    }
+
+    private static void removeMelee(Zombie zombie) {
         List<Goal> melee = zombie.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal)
                 .filter(old -> old instanceof MeleeAttackGoal).toList();
         melee.forEach(zombie.goalSelector::removeGoal);
-        zombie.goalSelector.addGoal(GOAL_PRIORITY, goal);
     }
 
     private abstract static class FightGoal extends Goal {

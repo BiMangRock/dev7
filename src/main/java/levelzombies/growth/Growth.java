@@ -2,9 +2,11 @@ package levelzombies.growth;
 
 import levelzombies.ability.Ability;
 import levelzombies.ability.AbilityDraw;
+import levelzombies.ability.Boost;
 import levelzombies.ability.HighAbilities;
-import levelzombies.ability.KindAbilities;
+import levelzombies.ability.Minions;
 import levelzombies.ability.Mount;
+import levelzombies.ability.SpecialAbilities;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -16,6 +18,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 
+import javax.annotation.Nullable;
 import java.util.Random;
 
 /** 태어나기, 경험치, 레벨업, 승급 */
@@ -32,7 +35,7 @@ public final class Growth {
         data.start(grade, zombie.getMaxHealth());
         chooseKind(zombie, data, grade);
         Gear.equip(zombie, grade);
-        for (int i = 0; i < grade; i++) drawAbility(zombie, data);
+        for (int i = 0; i < grade; i++) drawAbility(zombie, data, false);
         ZombieStats.refresh(zombie, data);
         zombie.setHealth(zombie.getMaxHealth());
     }
@@ -45,9 +48,9 @@ public final class Growth {
         if (kind == Kind.NORMAL) return;
         zombie.setBaby(false);
         Gear.giveWeapon(zombie, kind);
-        if (kind == Kind.HORSEMAN) {
-            data.setAbility(KindAbilities.PRECISE_SHOT, 1);
-            data.setAbility(KindAbilities.RAPID_VOLLEY, 1);
+        for (Ability ability : SpecialAbilities.innate(kind)) {
+            // 불려 나온 살인자는 제물을 부르지 않는다.
+            if (ability != SpecialAbilities.OFFERING || !data.isMinion()) data.setAbility(ability, 1);
         }
     }
 
@@ -60,8 +63,29 @@ public final class Growth {
         throw new IllegalStateException("등장 확률의 합이 100이 아님");
     }
 
+    /** 부르는 좀비보다 낮은 등급을 등장 확률의 비율대로 */
+    public static int rollGradeBelow(int limit, Random random) {
+        int grade = rollGrade(random);
+        while (grade > 0 && grade >= limit) grade = rollGrade(random);
+        return grade;
+    }
+
+    /** 버프를 준 지휘관과 소환수를 부른 좀비도 일부를 받는다. 번 좀비의 몫은 줄지 않는다. */
     public static void addExperience(Zombie zombie, ZombieData data, float amount) {
-        if (amount <= 0 || !zombie.isAlive() || data.isMinion()) return;
+        if (amount <= 0 || !zombie.isAlive()) return;
+        if (data.boostGiver(Boost.BANNER) != null
+                && ((ServerLevel) zombie.level).getEntity(data.boostGiver(Boost.BANNER)) instanceof Zombie commander) {
+            grant(commander, ZombieData.ready(commander), amount * 0.2F);
+        }
+        if (data.isRaised()) {
+            Zombie owner = Minions.ownerOf(zombie, data);
+            grant(owner, ZombieData.ready(owner), amount * 0.3F);
+        }
+        grant(zombie, data, amount);
+    }
+
+    private static void grant(@Nullable Zombie zombie, @Nullable ZombieData data, float amount) {
+        if (data == null || !zombie.isAlive() || data.isMinion()) return;
         data.setExperience(data.experience() + amount);
         while (data.experience() >= data.experienceToNext()) {
             data.setExperience(data.experience() - data.experienceToNext());
@@ -80,7 +104,8 @@ public final class Growth {
             Gear.equip(zombie, newGrade);
             Mount.onPromote(zombie, data);
         }
-        drawAbility(zombie, data);
+        drawAbility(zombie, data, true);
+        if (data.level(SpecialAbilities.RAISE_DEAD) > 0) Minions.growRaised(zombie);
         // 중첩을 뽑은 레벨업에서는 얻지 않고 다음 레벨업부터 얻는다.
         if (stacking) Gear.addEnchantment(zombie);
         ZombieStats.refresh(zombie, data);
@@ -88,8 +113,8 @@ public final class Growth {
         showEffect(zombie, promoted);
     }
 
-    private static void drawAbility(Zombie zombie, ZombieData data) {
-        Ability ability = AbilityDraw.draw(zombie, data);
+    public static void drawAbility(Zombie zombie, ZombieData data, boolean atLevelUp) {
+        Ability ability = AbilityDraw.draw(zombie, data, atLevelUp);
         if (ability == null) return;
         data.setAbility(ability, data.ownLevel(ability) + 1);
         ability.onGain(zombie, data, data.ownLevel(ability));

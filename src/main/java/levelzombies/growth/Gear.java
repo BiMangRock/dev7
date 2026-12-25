@@ -45,9 +45,9 @@ public final class Gear {
         for (int i = 0; i < SLOTS.length; i++) {
             EquipmentSlot slot = SLOTS[i];
             ItemStack old = zombie.getItemBySlot(slot);
-            // 활이나 삼지창처럼 원래 들고 있던 무기는 바꾸지 않는다.
+            // 활이나 삼지창처럼 원래 들고 있던 무기와 특수 좀비의 물건은 바꾸지 않는다.
             boolean keep = slot == EquipmentSlot.MAINHAND
-                    && (old.getItem() instanceof TridentItem || old.getItem() instanceof BowItem);
+                    && (old.getItem() instanceof TridentItem || old.getItem() instanceof BowItem || isKeepsake(old));
             ItemStack stack = keep ? old : set.length == 0 ? ItemStack.EMPTY : mark(new ItemStack(set[i]));
             if (grade >= 5) enchant(stack, slot, zombie.getRandom());
             if (keep) continue;
@@ -62,8 +62,10 @@ public final class Gear {
     /** 장비마다 50% 확률로 모드 마법부여를 하나 더. 한 마리에 최소 하나는 붙는다. */
     private static void addModEnchantments(Zombie zombie) {
         Random random = zombie.getRandom();
-        int sure = random.nextInt(SLOTS.length);
-        for (int i = 0; i < SLOTS.length; i++) {
+        // 손에 든 것이 무기가 아니면 갑옷에서만 고른다.
+        int first = isKeepsake(zombie.getMainHandItem()) ? 1 : 0;
+        int sure = first + random.nextInt(SLOTS.length - first);
+        for (int i = first; i < SLOTS.length; i++) {
             ItemStack stack = zombie.getItemBySlot(SLOTS[i]);
             if (stack.isEmpty() || i != sure && random.nextBoolean()) continue;
             List<Enchantment> pool = GearEnchantments.pool(stack, SLOTS[i]);
@@ -75,12 +77,17 @@ public final class Gear {
 
     /** 종류마다 정해진 무기. 등급이 올라도 바뀌지 않는다. */
     static void giveWeapon(Zombie zombie, Kind kind) {
-        Item weapon = kind.throwsTridents() ? Items.TRIDENT : kind == Kind.HORSEMAN ? Items.BOW : null;
+        Item weapon = kind.weapon();
         if (weapon == null) return;
         dropIfPickedUp(zombie, EquipmentSlot.MAINHAND, zombie.getMainHandItem());
         zombie.setItemSlot(EquipmentSlot.MAINHAND, mark(new ItemStack(weapon)));
         zombie.setDropChance(EquipmentSlot.MAINHAND, 0);
         zombie.setCanPickUpLoot(false);
+    }
+
+    /** 힐러의 사과처럼 무기가 아니라서 마법부여가 붙지 않는 것 */
+    private static boolean isKeepsake(ItemStack stack) {
+        return isGear(stack) && (stack.is(Items.GOLDEN_APPLE) || stack.is(Items.BONE) || stack.is(Items.RED_BANNER));
     }
 
     public static boolean isGear(ItemStack stack) {
@@ -121,7 +128,7 @@ public final class Gear {
         Collections.shuffle(slots, zombie.getRandom());
         for (EquipmentSlot slot : slots) {
             ItemStack stack = zombie.getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty() || isKeepsake(stack)) continue;
             Map<Enchantment, Integer> owned = EnchantmentHelper.getEnchantments(stack);
             List<Enchantment> open = Stream.concat(pool(stack, slot).stream(), GearEnchantments.pool(stack, slot).stream())
                     .filter(enchantment -> owned.getOrDefault(enchantment, 0) < maxLevel(enchantment)).toList();
@@ -152,7 +159,7 @@ public final class Gear {
 
     /** 장비마다 기본 마법부여 하나, 2~4단계 */
     private static void enchant(ItemStack stack, EquipmentSlot slot, Random random) {
-        if (stack.isEmpty() || stack.isEnchanted()) return;
+        if (stack.isEmpty() || stack.isEnchanted() || isKeepsake(stack)) return;
         List<Enchantment> pool = pool(stack, slot);
         Enchantment enchantment = pool.get(random.nextInt(pool.size()));
         int level = Math.min(2 + random.nextInt(3), enchantment.getMaxLevel());

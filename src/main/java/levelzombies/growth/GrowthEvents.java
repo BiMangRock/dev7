@@ -12,6 +12,7 @@ import levelzombies.ability.MythicAbilities;
 import levelzombies.ability.Nyx;
 import levelzombies.ability.Shots;
 import levelzombies.ability.Sides;
+import levelzombies.ability.SpecialAbilities;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -72,11 +73,13 @@ public final class GrowthEvents {
         }
         if (data.kind() == Kind.HORSEMAN) Mount.onTick(zombie, data);
         data.forEachAbility((ability, lv) -> ability.onTick(zombie, data, lv));
+        SpecialAbilities.tickCast(zombie, data);
         if (zombie.tickCount % 20 == 0) {
             data.forEachAbility((ability, lv) -> ability.onSecond(zombie, data, lv));
             Healing.onSecond(zombie, data);
             HighAbilities.updateCommand(zombie, data);
             Nyx.onSecond(zombie, data);
+            if (data.expireBoosts(zombie.level.getGameTime())) ZombieStats.refresh(zombie, data);
             Minions.onSecond(zombie, data);
         }
         Motion.onTick(zombie, data);
@@ -157,6 +160,7 @@ public final class GrowthEvents {
         ZombieStats.refresh(to, data);
         to.setHealth(to.getMaxHealth() * ratio);
         Minions.relinkTwin(to, data);
+        Minions.relinkSummons(event.getEntity().getUUID(), to);
         KeptZombies.get(to.getServer()).update(to, data);
     }
 

@@ -50,7 +50,9 @@ public final class AbilityEvents {
 
     /** 주변 수호자 중 가장 높은 하나의 피해 감소 */
     private static float guard(Zombie zombie) {
-        float[] best = {0};
+        ZombieData own = ZombieData.ready(zombie);
+        // [철벽 대형]과 겹치지 않고 높은 쪽만
+        float[] best = {own == null ? 0 : 0.05F * own.formation};
         Nearby.zombies(zombie, MAX_GUARD_RANGE, (other, data) -> {
             int lv = data.level(MidAbilities.GUARDIAN);
             if (lv > 0 && other.distanceToSqr(zombie) <= (3 + lv) * (3 + lv)) best[0] = Math.max(best[0], 0.05F + 0.05F * lv);
@@ -64,9 +66,10 @@ public final class AbilityEvents {
         ZombieData data = ZombieData.ready(event.getEntity());
         if (data == null || event.getAmount() <= 0) return;
         Zombie zombie = (Zombie) event.getEntity();
-        float damage = event.getAmount();
+        float damage = Minions.sacrifice(zombie, data, event.getSource(), event.getAmount());
         event.setAmount(Healing.absorb(data, damage));
         data.forEachAbility((ability, lv) -> ability.onHurt(zombie, data, event.getSource(), damage, lv));
+        SpecialGoals.onHurt(zombie, data, event.getSource());
     }
 
     /** [하데스의 힘] 다른 처리(보상, 분열, 폭발)보다 먼저 죽음을 막는다. */
@@ -99,7 +102,10 @@ public final class AbilityEvents {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDeath(LivingDeathEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
-        if (data != null) data.forEachAbility((ability, lv) -> ability.onDeath((Zombie) event.getEntity(), lv));
+        // 부른 좀비를 따라 쓰러지는 소환수는 죽을 때의 능력이 발동하지 않는다.
+        if (data == null || data.collapsed) return;
+        data.forEachAbility((ability, lv) -> ability.onDeath((Zombie) event.getEntity(), lv));
+        Minions.harvest((Zombie) event.getEntity(), data);
     }
 
     @SubscribeEvent

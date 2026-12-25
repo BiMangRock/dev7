@@ -21,11 +21,15 @@ public final class AbilityDraw {
     /** 전용 강화를 뽑을 수 있는 좀비가 그쪽에서 뽑을 확률 % */
     private static final int EXCLUSIVE_CHANCE = 40;
 
+    /** 특수 좀비가 레벨업할 때 액티브와 패시브를 뽑을 확률 % */
+    private static final int CROSS_CHANCE = 10;
+
     private AbilityDraw() {
     }
 
+    /** atLevelUp이 false면 태어날 때의 시작 능력 */
     @Nullable
-    public static Ability draw(Zombie zombie, ZombieData data) {
+    public static Ability draw(Zombie zombie, ZombieData data, boolean atLevelUp) {
         Random random = zombie.getRandom();
         // 신화를 가장 먼저 확인하므로 어떤 종류든 신화가 나올 확률은 표와 같다.
         if (random.nextInt(100) < CHANCES[data.grade()][Tier.MYTHIC.ordinal()]) {
@@ -35,6 +39,10 @@ public final class AbilityDraw {
         if (random.nextInt(100) < EXCLUSIVE_CHANCE) {
             Ability exclusive = pick(zombie, data, Tier.SPECIAL);
             if (exclusive != null) return exclusive;
+        }
+        if (atLevelUp && random.nextInt(100) < CROSS_CHANCE) {
+            Ability cross = pick(zombie, data, Tier.CROSS);
+            if (cross != null) return cross;
         }
         // 뽑힌 단계에 남은 능력이 없으면 한 단계 아래에서 뽑는다.
         for (int tier = rollCommonTier(data.grade(), random).ordinal(); tier >= 0; tier--) {

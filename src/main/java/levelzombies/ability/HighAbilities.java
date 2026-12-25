@@ -269,6 +269,8 @@ public final class HighAbilities {
 
     /** 지난 1초 동안 받은 [지휘관]과 [지휘관의 투구] 중 가장 높은 하나를 적용한다. */
     public static void updateCommand(Zombie zombie, ZombieData data) {
+        data.formation = data.nextFormation;
+        data.nextFormation = 0;
         if (data.command != data.nextCommand) {
             data.command = data.nextCommand;
             ZombieStats.refresh(zombie, data);

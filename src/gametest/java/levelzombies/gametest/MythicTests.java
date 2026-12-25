@@ -258,12 +258,12 @@ public class MythicTests {
     public static void mythicNeedsGradeThree(GameTestHelper helper) {
         Zombie low = plain(helper, 2);
         for (int i = 0; i < 300; i++) {
-            check(AbilityDraw.draw(low, ZombieData.get(low)).tier != Tier.MYTHIC, "2등급은 신화를 못 뽑음");
+            check(AbilityDraw.draw(low, ZombieData.get(low), true).tier != Tier.MYTHIC, "2등급은 신화를 못 뽑음");
         }
         Zombie high = plain(helper, 5);
         int mythic = 0;
         for (int i = 0; i < 2000; i++) {
-            if (AbilityDraw.draw(high, ZombieData.get(high)).tier == Tier.MYTHIC) mythic++;
+            if (AbilityDraw.draw(high, ZombieData.get(high), true).tier == Tier.MYTHIC) mythic++;
         }
         check(mythic > 180 && mythic < 340, "5등급 13%: 2000번 중 " + mythic);
         helper.succeed();

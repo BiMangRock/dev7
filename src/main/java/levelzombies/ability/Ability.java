@@ -13,6 +13,9 @@ import java.util.Set;
  * lv는 1부터 시작한다.
  */
 public abstract class Ability {
+    /** 소환수까지 좀비를 부르면 끝없이 늘어난다. */
+    private static final Set<String> NOT_FOR_MINIONS = Set.of("raise_dead", "summoner", "twin", "offering");
+
     public final String id;
     public final Tier tier;
     public final int maxLevel;
@@ -32,6 +35,7 @@ public abstract class Ability {
 
     /** 지금 이 좀비가 뽑을 수 있는가 */
     public boolean canDraw(Zombie zombie, ZombieData data) {
+        if (data.isMinion() && (tier == Tier.MYTHIC || NOT_FOR_MINIONS.contains(id))) return false;
         if (!data.kind().allows(this) || data.ownLevel(this) >= maxLevel || data.level(this) >= maxLevel) return false;
         return data.abilities().keySet().stream()
                 .noneMatch(other -> conflicts.contains(other.id) || other.conflicts.contains(id));

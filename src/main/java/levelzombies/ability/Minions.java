@@ -1,6 +1,7 @@
 package levelzombies.ability;
 
 import levelzombies.data.KeptZombies;
+import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.growth.TickEndQueue;
@@ -9,6 +10,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -19,9 +21,15 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /** 소환수, 분열로 나온 아기, 쌍둥이의 짝 */
 public final class Minions {
+    private static final DamageSource SACRIFICE = new DamageSource("levelzombies.sacrifice").bypassArmor().bypassMagic().bypassInvul();
+    private static final int DOOM_TICKS = 200;
+    private static final int MAX_EXTRA_ABILITIES = 5;
+    /** 희생과 영혼 수확이 닿는 거리 */
+    private static final double POWER_RANGE = 16;
     private static final int LIFE_TICKS = 1200;
     private static final double COUNT_RANGE = 64;
     /** 소환된 좀비는 주변에 모두 합쳐 이만큼까지 */
@@ -32,7 +40,8 @@ public final class Minions {
 
     public static void onSecond(Zombie zombie, ZombieData data) {
         if (data.expiresAt() > 0 && zombie.level.getGameTime() >= data.expiresAt()) {
-            vanish(zombie, data);
+            if (data.isRaised()) collapse(zombie, data);
+            else vanish(zombie, data);
         }
     }
 
@@ -77,7 +86,7 @@ public final class Minions {
     private static int count(Zombie center, @Nullable UUID owner) {
         int[] count = {0};
         Nearby.zombies(center, COUNT_RANGE, (zombie, data) -> {
-            if (data.expiresAt() > 0 && data.decoy() == 0 && (owner == null || owner.equals(data.owner()))) count[0]++;
+            if (data.owner() != null && data.decoy() == 0 && (owner == null || owner.equals(data.owner()))) count[0]++;
         });
         return count[0];
     }
@@ -87,6 +96,104 @@ public final class Minions {
         if (zombie == null) return;
         add(zombie, owner, place, owner.getUUID(), owner.level.getGameTime() + LIFE_TICKS);
         smoke(zombie);
+    }
+
+    // ---- 망자 소환 ----
+
+    static void raise(Zombie owner, ZombieData ownerData, Vec3 place) {
+        Zombie zombie = EntityType.ZOMBIE.create(owner.level);
+        if (zombie == null) return;
+        int grade = Growth.rollGradeBelow(ownerData.grade(), owner.getRandom());
+        Kind kind = Kind.roll(grade, owner.getRandom());
+        zombie.moveTo(place.x, place.y, place.z, owner.getYRot(), 0);
+        ZombieData data = ZombieData.get(zombie);
+        data.forceGrade(grade);
+        data.forceKind(kind == Kind.NECROMANCER ? Kind.NORMAL : kind);
+        data.makeMinion(owner.getUUID(), 0);
+        data.setRaised();
+        data.setMaster(ownerData.level(SpecialAbilities.HARD_BONE), ownerData.level(SpecialAbilities.SHARP_CLAW));
+        Growth.initialize(zombie, data);
+        for (int i = 0; i < Math.min(MAX_EXTRA_ABILITIES, ownerData.level() - 1); i++) Growth.drawAbility(zombie, data, false);
+        zombie.setHealth(zombie.getMaxHealth());
+        owner.level.addFreshEntity(zombie);
+        zombie.setTarget(owner.getTarget());
+        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.SOUL, zombie.getX(), zombie.getY(0.3), zombie.getZ(), 15, 0.3, 0.6, 0.3, 0.03);
+    }
+
+    private static void eachRaised(Zombie owner, BiConsumer<Zombie, ZombieData> action) {
+        Nearby.zombies(owner, COUNT_RANGE, (zombie, data) -> {
+            if (data.isRaised() && owner.getUUID().equals(data.owner())) action.accept(zombie, data);
+        });
+    }
+
+    static void strengthenRaised(Zombie owner, ZombieData ownerData) {
+        if (!owner.isAddedToWorld()) return;
+        eachRaised(owner, (zombie, data) -> {
+            data.setMaster(ownerData.level(SpecialAbilities.HARD_BONE), ownerData.level(SpecialAbilities.SHARP_CLAW));
+            ZombieStats.refresh(zombie, data);
+        });
+    }
+
+    /** 부른 쪽이 레벨업하면 소환수도 능력을 하나씩 얻는다. */
+    public static void growRaised(Zombie owner) {
+        eachRaised(owner, (zombie, data) -> Growth.drawAbility(zombie, data, true));
+    }
+
+    /** 부른 쪽이 죽으면 소환수도 10초 뒤 쓰러진다. */
+    static void doomRaised(Zombie owner) {
+        eachRaised(owner, (zombie, data) -> data.setExpiresAt(owner.level.getGameTime() + DOOM_TICKS));
+    }
+
+    private static void collapse(Zombie zombie, ZombieData data) {
+        data.collapsed = true;
+        zombie.kill();
+    }
+
+    /** 소환수를 부른 좀비. 주변에 없으면 null */
+    @Nullable
+    public static Zombie ownerOf(Zombie zombie, ZombieData data) {
+        Zombie owner = find(zombie, data.owner());
+        return owner != null && owner.isAlive() ? owner : null;
+    }
+
+    /** 물에 빠져 변하면 번호가 바뀌므로 소환수에게 새 번호를 알려 준다. */
+    public static void relinkSummons(UUID oldId, Zombie owner) {
+        Nearby.zombies(owner, COUNT_RANGE, (zombie, data) -> {
+            if (oldId.equals(data.owner())) data.setOwner(owner.getUUID());
+        });
+    }
+
+    /** [희생] 가장 가까운 소환수가 피해의 일부를 대신 받는다. 본인이 받을 피해를 돌려준다. */
+    static float sacrifice(Zombie owner, ZombieData ownerData, DamageSource source, float damage) {
+        int lv = ownerData.level(SpecialAbilities.SACRIFICE);
+        if (lv == 0 || source.isBypassInvul()) return damage;
+        Zombie[] nearest = {null};
+        Nearby.zombies(owner, POWER_RANGE, (zombie, data) -> {
+            if (!owner.getUUID().equals(data.owner()) || data.decoy() > 0) return;
+            if (nearest[0] == null || zombie.distanceToSqr(owner) < nearest[0].distanceToSqr(owner)) nearest[0] = zombie;
+        });
+        if (nearest[0] == null) return damage;
+        float health = nearest[0].getHealth() * ZombieData.get(nearest[0]).healthScale();
+        float moved = Math.min(health, damage * (0.1F + 0.1F * lv));
+        // 때린 상대가 없는 피해라서 가시 같은 반격이 발동하지 않는다.
+        nearest[0].invulnerableTime = 0;
+        nearest[0].hurt(SACRIFICE, moved);
+        return damage - moved;
+    }
+
+    /** [영혼 수확] 소환수가 죽으면 부른 좀비가 회복한다. */
+    static void harvest(Zombie zombie, ZombieData data) {
+        if (data.owner() == null || data.decoy() > 0) return;
+        Zombie owner = ownerOf(zombie, data);
+        ZombieData ownerData = ZombieData.ready(owner);
+        if (ownerData == null || owner.distanceToSqr(zombie) > POWER_RANGE * POWER_RANGE) return;
+        int lv = ownerData.level(SpecialAbilities.SOUL_HARVEST);
+        if (lv == 0 || !ownerData.useCooldown(SpecialAbilities.SOUL_HARVEST, owner.level.getGameTime(), 20)) return;
+        float amount = owner.getMaxHealth() * ownerData.healthScale() * (0.02F + 0.02F * lv);
+        // 희생으로 대신 맞다 죽었을 때는 부른 좀비의 피해 계산이 끝난 뒤에 회복한다.
+        TickEndQueue.add(() -> {
+            if (owner.isAlive()) Healing.healSelf(owner, ownerData, amount);
+        });
     }
 
     private static void add(Zombie zombie, Zombie source, Vec3 place, @Nullable UUID owner, long expiresAt) {
