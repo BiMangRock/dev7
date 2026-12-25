@@ -25,6 +25,8 @@ import static levelzombies.client.fx.Effect.sheet;
 final class MythScenes {
     private static final double CIRCLE = Math.PI * 2;
     private static final double BLOCK = 16;
+    /** 모루 앞에 서면 보이는 별의 높이 */
+    private static final double STARS = 47;
 
     private final SceneView view;
     private final Show show;
@@ -438,7 +440,7 @@ final class MythScenes {
     /** 별 열다섯 개. at초에 before개에서 after개로 바뀐다. 앞에서 보면 왼쪽부터 찬다. */
     private void stars(int before, int after, double at, double to) {
         for (int i = 0; i < 15; i++) {
-            Vec3 place = new Vec3((7 - i) * 6.6, 64, 0);
+            Vec3 place = new Vec3((7 - i) * 6.6, STARS, 0);
             add(sheet("sf_off").at(place).size(6.4).time(0, to).frame(0));
             double from = i < before ? 0 : at, until = i < after ? to : at;
             if (until <= from) continue;
@@ -461,7 +463,7 @@ final class MythScenes {
         if (success) {
             add(decal("circle_forge").size(104).time(last, 5).spin(60), pillar("gold", Vec3.ZERO, 60, 130).time(last, last + 2.2), burst("spark_gold", last, new Vec3(0, 30, 0), 34, 90, 10, 30, 1));
             for (int i = 0; i < 3; i++) add(ring("ring_gold", last + i * 0.25, 150, 0.7));
-            say("tx_success", last + 0.3, 42, 34);
+            say("tx_success", last + 0.3, 30, 26);
             return;
         }
         add(parts("smoke", 26).at(0, 25, 0).spread(13, 1, 4).speed(0, 18, 0).jitter(6, 5, 6).size(14).life(1.1).time(last, last + 1.8), decal("crack").size(broken ? 120 : 90).time(last, 5).grow(0.06),
@@ -471,12 +473,12 @@ final class MythScenes {
             double x = (7 - (before - 1)) * 6.6;
             add(sheet("sf_on").size(6.4).frame(0).time(last, last + 1.1).at(time -> {
                 double age = time - last;
-                return new Vec3(x - age * 12, Math.max(4, 64 + age * 22 - 95 * age * age), -4 - age * 14);
+                return new Vec3(x - age * 12, Math.max(4, STARS + age * 22 - 95 * age * age), -4 - age * 14);
             }));
         }
         if (broken) add(ring("ring_red", last, 160, 0.6), burst("spark_yellow", last, new Vec3(0, 26, 0), 30, 90, 8, 30, 0.9),
                 sheet("it_broken").at(-13, 38, -12).size(20).frame(0).time(3.3, 5).scale(new double[]{3.3, 0.2}, new double[]{3.5, 1.1}, new double[]{3.6, 1}));
-        say(broken ? "tx_broken" : "tx_fail", last + 0.2, 42, broken ? 44 : 24);
+        say(broken ? "tx_broken" : "tx_fail", last + 0.2, 30, broken ? 36 : 20);
     }
 
     private void cube() {
@@ -500,7 +502,7 @@ final class MythScenes {
                 return new Vec3(side * k, 46 + Math.sin(k * Math.PI) * 10 + Math.sin(time * 2 + index) * 1.4, 0);
             }));
         }
-        say("tx_" + tiers[tier], open + 0.5, 52, 34);
+        say("tx_" + tiers[tier], open + 0.5, 28, 28);
     }
 
     private void repair() {
@@ -518,6 +520,6 @@ final class MythScenes {
         add(pillar("green", Vec3.ZERO, 40, 100).time(hit, hit + 1.5), burst("plus_heal", hit, new Vec3(0, 32, 0), 22, 60, 9, 26, 1),
                 new ModelEffect(modelOnAnvil()).play(0, "loop", true).time(hit + 0.05, 3.75).at(path(new double[]{hit, 0, 26, 0}, new double[]{hit + 0.9, 0, 44, 0}))
                         .turn(time -> new Vec3(0, (time - hit) * 160, 0)).scale(new double[]{hit, 0.3}, new double[]{hit + 0.4, 1.1}, new double[]{hit + 0.6, 1}));
-        say("tx_repair", hit + 0.4, 64, 40);
+        say("tx_repair", hit + 0.4, 28, 34);
     }
 }

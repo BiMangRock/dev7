@@ -103,6 +103,11 @@ public class MythGearTests {
         return player;
     }
 
+    /** 좀비는 무작위 갑옷과 능력으로 피해를 줄이므로 다른 적을 세운다. */
+    private static LivingEntity foe(GameTestHelper helper, BlockPos pos) {
+        return dummy(helper, EntityType.VINDICATOR, pos);
+    }
+
     private static void leave(GameTestHelper helper, Tester player) {
         player.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         helper.succeed();
@@ -131,7 +136,7 @@ public class MythGearTests {
     public static void zeusSword(GameTestHelper helper) {
         Tester player = join(helper, MythItems.ZEUS_SWORD.get(), 1);
         ItemStack sword = player.getMainHandItem();
-        LivingEntity near = dummy(helper, EntityType.HUSK, THERE), side = dummy(helper, EntityType.HUSK, THERE.east(2));
+        LivingEntity near = foe(helper, THERE), side = foe(helper, THERE.east(2));
         LivingEntity cow = dummy(helper, EntityType.COW, THERE.west(2));
         sword.getItem().hurtEnemy(sword, near, player);
         sword.getItem().hurtEnemy(sword, near, player);
@@ -176,7 +181,7 @@ public class MythGearTests {
         check(ForgeHooks.onLivingDeath(player, DamageSource.GENERIC), "영혼 다섯으로 죽음을 막음");
         near(MythGear.data(scythe).getInt("Souls"), 0, "막으면 다 씀");
         check(!ForgeHooks.onLivingDeath(player, DamageSource.GENERIC), "두 번은 못 막음");
-        LivingEntity target = dummy(helper, EntityType.HUSK, THERE);
+        LivingEntity target = foe(helper, THERE);
         MythGear.edit(scythe).putInt("Souls", 3);
         tap(player);
         near(MythGear.data(scythe).getInt("Souls"), 0, "영혼을 쏨");
@@ -207,7 +212,7 @@ public class MythGearTests {
     public static void medusaShield(GameTestHelper helper) {
         Tester player = join(helper, MythItems.MEDUSA_SHIELD.get(), 20);
         ItemStack shield = player.getMainHandItem();
-        LivingEntity foe = dummy(helper, EntityType.HUSK, THERE);
+        LivingEntity foe = foe(helper, THERE);
         check(!player.canBeAffected(new MobEffectInstance(MobEffects.POISON, 100)), "독에 안 걸림");
         Petrify.gain(player, 50);
         near(Petrify.amount(player), 0, "석화에 안 걸림");
@@ -219,7 +224,7 @@ public class MythGearTests {
         check(Petrify.isStatue(foe), "세 번이면 돌");
         foe.discard();
 
-        LivingEntity watched = dummy(helper, EntityType.HUSK, THERE), behind = dummy(helper, EntityType.HUSK, HERE.north());
+        LivingEntity watched = foe(helper, THERE), behind = foe(helper, HERE.north());
         shield.onUseTick(player.level, player, shield.getUseDuration() - 40);
         check(MedusaShield.isGazing(shield, player.level), "2초 막으면 눈이 뜸");
         for (int i = 0; i < 50; i++) shield.onUseTick(player.level, player, shield.getUseDuration() - 41);
@@ -260,7 +265,7 @@ public class MythGearTests {
     public static void panSickle(GameTestHelper helper) {
         Tester player = join(helper, MythItems.PAN_SICKLE.get(), 25);
         ItemStack sickle = player.getMainHandItem();
-        LivingEntity foe = dummy(helper, EntityType.HUSK, THERE);
+        LivingEntity foe = foe(helper, THERE);
         tap(player);
         check(player.getCooldowns().isOnCooldown(sickle.getItem()), "쿨타임");
         player.getCooldowns().removeCooldown(sickle.getItem());
