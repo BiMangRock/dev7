@@ -90,6 +90,11 @@ public final class ModSounds {
     /** 신화 획득 */
     public static final SoundEvent MYTHIC = add("mythic");
 
+    // ---- 석상 정원 ----
+
+    /** 아직 살아 있는 석상의 희미한 심장 소리 */
+    public static final SoundEvent HEARTBEAT = add("heartbeat");
+
     private ModSounds() {
     }
 

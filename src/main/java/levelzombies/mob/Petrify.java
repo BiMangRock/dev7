@@ -10,12 +10,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.EntityDamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -24,6 +29,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -44,6 +50,10 @@ public final class Petrify {
     private static final float SHATTER_DAMAGE = 6;
     private static final float STATUE_DAMAGE = 1.3F;
     private static final float SHATTERED_DAMAGE = 1.5F;
+    /** 하드 메두사가 만든 석상은 최대 체력의 이만큼씩 깎이고, 큰 공격 두 대에 깨지며 풀린다. */
+    private static final float HARD_BLOW = 0.4F;
+    private static final float HARD_SNAKE_BLOW = 0.1F;
+    private static final int HARD_BLOWS = 2;
     private static final UUID SPEED_ID = UUID.fromString("8c1b61b4-5c55-44a5-9b4f-3d1d6d0b7a11");
     private static final Map<LivingEntity, State> STATES = new WeakHashMap<>();
 
@@ -56,6 +66,10 @@ public final class Petrify {
         private long pressedAt;
         private int stage;
         private int sent = -1;
+        /** 이 석화를 쌓은 하드 메두사. 이지가 쌓았으면 null */
+        @Nullable
+        private HardMedusa hard;
+        private int blows;
     }
 
     private Petrify() {
@@ -73,11 +87,16 @@ public final class Petrify {
 
     /** 뱀독이 1중첩 쌓일 때마다 10% 빨리 굳는다. 풀린 뒤 8초 동안은 쌓이지 않는다. */
     public static void gain(LivingEntity victim, float percent) {
+        gain(victim, percent, null);
+    }
+
+    static void gain(LivingEntity victim, float percent, @Nullable Medusa by) {
         long now = victim.level.getGameTime();
         State state = STATES.computeIfAbsent(victim, key -> new State());
         if (state.statueLeft > 0 || now < state.immuneUntil || !victim.isAlive()) return;
         state.amount += percent * (1 + 0.1F * VenomEffect.stacks(victim));
         state.gainedAt = now;
+        state.hard = by instanceof HardMedusa medusa ? medusa : null;
         if (state.amount >= 100) turn(victim, state);
         else setStage(victim, state, state.amount >= 60 ? 2 : state.amount >= 30 ? 1 : 0);
     }
@@ -86,6 +105,7 @@ public final class Petrify {
         state.amount = 100;
         state.statueLeft = STATUE_TICKS;
         state.statueAge = 0;
+        state.blows = 0;
         setStage(victim, state, 3);
         victim.stopUsingItem();
         CrowdControl.hold(victim, STATUE_TICKS);
@@ -129,6 +149,12 @@ public final class Petrify {
         dust(player, 3);
     }
 
+    /** 하드에서는 굳은 몹이 풀려나지 못하고 돌 병사로 일어난다. 플레이어는 죽었을 때만 그렇다. */
+    private static void rise(LivingEntity victim, HardMedusa medusa) {
+        victim.invulnerableTime = 0;
+        victim.hurt(new EntityDamageSource("mob", medusa).bypassArmor().bypassMagic().bypassInvul(), Float.MAX_VALUE);
+    }
+
     private static void dust(LivingEntity entity, int count) {
         ((ServerLevel) entity.level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
                 entity.getX(), entity.getY(0.5), entity.getZ(), count, entity.getBbWidth() / 2, entity.getBbHeight() / 3, entity.getBbWidth() / 2, 0.05);
@@ -143,7 +169,11 @@ public final class Petrify {
         long now = entity.level.getGameTime();
         if (state.statueLeft > 0) {
             state.statueAge++;
-            if (--state.statueLeft == 0) free(entity, state);
+            if (--state.statueLeft == 0) {
+                if (state.hard != null && state.hard.isAlive() && entity instanceof Mob) rise(entity, state.hard);
+                if (entity.isAlive()) free(entity, state);
+                else return;
+            }
         } else if (state.amount > 0 && now - state.gainedAt > KEEP_TICKS) {
             state.amount = Math.max(0, state.amount - FADE_PER_TICK);
             setStage(entity, state, state.amount >= 60 ? 2 : state.amount >= 30 ? 1 : 0);
@@ -163,14 +193,38 @@ public final class Petrify {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide || !isStatue(victim) || event.getSource().isBypassInvul()) return;
         State state = STATES.get(victim);
+        if (state.hard != null && hardShare(event.getSource()) > 0) return;
         if (state.statueLeft > SHATTER_TICKS || event.getAmount() < SHATTER_DAMAGE) {
             event.setAmount(event.getAmount() * STATUE_DAMAGE);
             return;
         }
         event.setAmount(event.getAmount() * SHATTERED_DAMAGE);
+        shatter(victim, state);
+    }
+
+    private static void shatter(LivingEntity victim, State state) {
         free(victim, state);
         dust(victim, 60);
         victim.level.playSound(null, victim.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 0.6F, 1.8F);
+    }
+
+    /** 하드의 석상이 그 공격 한 대에 잃는 최대 체력의 비율. 메두사의 편이 아니면 0 */
+    private static float hardShare(DamageSource source) {
+        Entity attacker = source.getEntity();
+        if (attacker instanceof HardMedusa || attacker instanceof StoneSoldier) return HARD_BLOW;
+        return attacker instanceof SmallSnake || attacker instanceof HeadSnake ? HARD_SNAKE_BLOW : 0;
+    }
+
+    /** 방어구로 줄어든 뒤에 정하므로 무엇을 입어도 똑같이 깎인다. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamage(LivingDamageEvent event) {
+        LivingEntity victim = event.getEntityLiving();
+        if (victim.level.isClientSide || !isStatue(victim) || event.getSource().isBypassInvul()) return;
+        State state = STATES.get(victim);
+        float share = state.hard == null ? 0 : hardShare(event.getSource());
+        if (share == 0) return;
+        event.setAmount(victim.getMaxHealth() * share);
+        if (share == HARD_BLOW && ++state.blows >= HARD_BLOWS) shatter(victim, state);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -185,7 +239,10 @@ public final class Petrify {
             if (victim instanceof ServerPlayer player) Network.stun(player, 0);
             Network.petrify(victim, 0);
         }
-        if (event.getSource().getEntity() instanceof Medusa) Statue.leave(victim);
+        Entity killer = event.getSource().getEntity();
+        HardMedusa hard = killer instanceof HardMedusa medusa ? medusa : state != null && state.statueLeft > 0 ? state.hard : null;
+        if (hard != null && StoneSoldier.raise(victim, hard)) return;
+        if (killer instanceof Medusa) Statue.leave(victim);
     }
 
     @SubscribeEvent

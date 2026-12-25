@@ -26,6 +26,8 @@ public final class BoneModel {
     private static final float RAD = Mth.PI / 180;
     private static final float SHELL = 0.6F;
     private static final int SHELL_TEXTURE = 32;
+    /** 두께가 없는 판의 앞뒤 그림이 겹쳐서 번쩍이지 않게 벌리는 거리 */
+    private static final float SHEET = 0.06F;
 
     // ---- 파일 모양 ----
 
@@ -167,7 +169,11 @@ public final class BoneModel {
 
     private static ModelPart.Cube cube(BoxData box, float[] pivot, int u, int v, float grow, int width, int height) {
         return new ModelPart.Cube(u, v, -(box.org[0] + box.size[0] - pivot[0]), -(box.org[1] + box.size[1] - pivot[1]), box.org[2] - pivot[2],
-                box.size[0], box.size[1], box.size[2], grow, grow, grow, false, width, height);
+                box.size[0], box.size[1], box.size[2], thicken(box.size[0], grow), thicken(box.size[1], grow), thicken(box.size[2], grow), false, width, height);
+    }
+
+    private static float thicken(float size, float grow) {
+        return size == 0 ? Math.max(grow, SHEET) : grow;
     }
 
     public Bone bone(String name) {

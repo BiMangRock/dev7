@@ -4,12 +4,15 @@ import com.mojang.authlib.GameProfile;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.mob.HardMedusa;
+import levelzombies.mob.HeadSnake;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.MedusaSpawner;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.Petrify;
 import levelzombies.mob.SmallSnake;
 import levelzombies.mob.Statue;
+import levelzombies.mob.StoneSoldier;
 import levelzombies.mob.VenomEffect;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,10 +57,10 @@ import static levelzombies.gametest.ZombieTests.near;
 @GameTestHolder(LevelZombies.ID)
 @PrefixGameTestTemplate(false)
 public class MedusaTests {
-    private static final BlockPos HERE = new BlockPos(3, 2, 1);
-    private static final BlockPos THERE = new BlockPos(3, 2, 5);
+    static final BlockPos HERE = new BlockPos(3, 2, 1);
+    static final BlockPos THERE = new BlockPos(3, 2, 5);
 
-    private static void clean(GameTestHelper helper) {
+    static void clean(GameTestHelper helper) {
         // 앞 시험이 틀려서 남은 플레이어도 내보낸다.
         List.copyOf(helper.getLevel().players()).stream().filter(player -> player instanceof FakePlayer)
                 .forEach(player -> helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED));
@@ -79,8 +82,8 @@ public class MedusaTests {
         return medusa;
     }
 
-    private static final class Tester extends FakePlayer {
-        private boolean blocking;
+    static final class Tester extends FakePlayer {
+        boolean blocking;
 
         private Tester(ServerLevel level) {
             super(level, new GameProfile(UUID.randomUUID(), "tester"));
@@ -103,7 +106,7 @@ public class MedusaTests {
         }
     }
 
-    private static Tester join(GameTestHelper helper, Entity lookAt, boolean away) {
+    static Tester join(GameTestHelper helper, Entity lookAt, boolean away) {
         Tester player = new Tester(helper.getLevel());
         player.setGameMode(GameType.SURVIVAL);
         Vec3 place = Vec3.atBottomCenterOf(helper.absolutePos(THERE));
@@ -115,12 +118,12 @@ public class MedusaTests {
         return player;
     }
 
-    private static void leave(Tester player) {
+    static void leave(Tester player) {
         player.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
     }
 
     /** 준비는 건너뛰고 시선부터 */
-    private static void gaze(Medusa medusa, LivingEntity target) {
+    static void gaze(Medusa medusa, LivingEntity target) {
         medusa.setTarget(target);
         medusa.start(Medusa.Action.GAZE);
     }
@@ -276,8 +279,9 @@ public class MedusaTests {
     public static void everyEggSpawnsItsMob(GameTestHelper helper) {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
-        List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().getNamespace().equals(LevelZombies.ID)).toList();
-        near(eggs.size(), 6 + 7 + 2, "알의 수");
+        List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().getNamespace().equals(LevelZombies.ID)
+                && item.getRegistryName().getPath().endsWith("_spawn_egg")).toList();
+        near(eggs.size(), 6 + 7 + 5, "알의 수");
         for (Item egg : eggs) {
             String id = egg.getRegistryName().getPath().replace("_spawn_egg", "");
             check(LevelZombies.class.getClassLoader().getResource("assets/levelzombies/textures/item/" + id + "_spawn_egg.png") != null, "그림 " + id);
@@ -286,6 +290,9 @@ public class MedusaTests {
             egg.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false)));
             List<Zombie> zombies = helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper), Zombie::isAlive);
             if (id.equals("medusa")) near(helper.getLevel().getEntitiesOfClass(Medusa.class, area(helper)).size(), 1, id);
+            else if (id.equals("medusa_hard")) near(helper.getLevel().getEntitiesOfClass(HardMedusa.class, area(helper)).size(), 1, id);
+            else if (id.equals("head_snake")) near(helper.getLevel().getEntitiesOfClass(HeadSnake.class, area(helper)).size(), 1, id);
+            else if (id.equals("stone_soldier")) check(helper.getLevel().getEntitiesOfClass(StoneSoldier.class, area(helper)).stream().anyMatch(StoneSoldier::isAwake), id);
             else if (id.equals("small_snake")) near(helper.getLevel().getEntitiesOfClass(SmallSnake.class, area(helper)).size(), 1, id);
             else {
                 check(!zombies.isEmpty(), id);
@@ -323,7 +330,7 @@ public class MedusaTests {
         });
     }
 
-    private static void paint(ServerLevel level, BlockPos center, Holder<Biome> biome) {
+    static void paint(ServerLevel level, BlockPos center, Holder<Biome> biome) {
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) level.getChunk((center.getX() >> 4) + x, (center.getZ() >> 4) + z).fillBiomesFromNoise((a, b, c, sampler) -> biome, null);
         }

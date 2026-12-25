@@ -343,10 +343,10 @@ public class ZombieTests {
         Zombie high = plain(helper, 0);
         for (int i = 0; i < 4; i++) Growth.levelUp(high, ZombieData.get(high));
         high.setItemSlot(EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
-        // 다른 시험에서 남은 골렘이 공격하지 못하게 높은 곳에 띄운다.
+        // 다른 시험에서 남은 골렘이 공격하지 못하고 산에도 묻히지 않게 높은 곳에 띄운다.
         for (Zombie zombie : new Zombie[]{low, high}) {
             zombie.setNoGravity(true);
-            zombie.setPos(zombie.getX(), 100, zombie.getZ());
+            zombie.setPos(zombie.getX(), 200, zombie.getZ());
         }
         helper.runAfterDelay(300, () -> {
             check(!low.isAlive() || low.isOnFire(), "0등급 1레벨은 낮에 탐");

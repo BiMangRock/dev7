@@ -202,5 +202,14 @@
     "sounds": [
       "levelzombies:mythic"
     ]
+  },
+  "heartbeat": {
+    "subtitle": "levelzombies.subtitle.heartbeat",
+    "sounds": [
+      {
+        "name": "levelzombies:heartbeat",
+        "attenuation_distance": 8
+      }
+    ]
   }
 }
