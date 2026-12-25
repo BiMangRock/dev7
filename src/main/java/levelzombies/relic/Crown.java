@@ -2,6 +2,7 @@ package levelzombies.relic;
 
 import levelzombies.ModSounds;
 import levelzombies.client.relic.CrownScreen;
+import levelzombies.ability.Mount;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.myth.MythGear;
@@ -152,7 +153,9 @@ public final class Crown extends MythGear.Base {
         if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player.level, player, eye, end, player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
                 entity -> entity instanceof Mob mob && mob.isAlive() && !(entity instanceof Friend) && !entity.isSpectator());
-        return hit == null ? null : (Mob) hit.getEntity();
+        if (hit == null) return null;
+        // 기마병의 말을 봐도 기마병을 본 것이다.
+        return Mount.isMount(hit.getEntity()) && hit.getEntity().getFirstPassenger() instanceof Mob rider ? rider : (Mob) hit.getEntity();
     }
 
     @Override

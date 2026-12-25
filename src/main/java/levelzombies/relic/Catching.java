@@ -10,7 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -84,8 +83,9 @@ final class Catching {
         }
     }
 
-    private ServerPlayer owner() {
-        return level.getServer().getPlayerList().getPlayer(player);
+    private Player owner() {
+        Player here = level.getPlayerByUUID(player);
+        return here != null ? here : level.getServer().getPlayerList().getPlayer(player);
     }
 
     private void finish(boolean caught) {

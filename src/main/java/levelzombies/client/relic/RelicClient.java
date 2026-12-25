@@ -33,6 +33,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
+import java.util.Locale;
+
 /** 유물의 키와 화면 글, 그리기 등록 */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class RelicClient {
@@ -86,7 +88,7 @@ public final class RelicClient {
     }
 
     private static Component line(KeyMapping key, TranslatableComponent name, int left) {
-        TranslatableComponent text = key == null ? name : new TranslatableComponent("levelzombies.relic.key", key.getTranslatedKeyMessage(), name);
+        TranslatableComponent text = key == null ? name : new TranslatableComponent("levelzombies.relic.key", key.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT), name);
         return left == 0 ? text.withStyle(ChatFormatting.WHITE) : new TranslatableComponent("levelzombies.relic.left", text, (left + 19) / 20).withStyle(ChatFormatting.GRAY);
     }
 

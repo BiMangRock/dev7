@@ -33,9 +33,9 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         }
     }
 
-    private static final Grip CROWN = new Grip(0.42F, 80, 4, 0.26F, 0, 4, new double[]{0, 12, 0});
-    private static final Grip MASK = new Grip(0.42F, 80, -10, 0.26F, 0, -14, new double[]{0, 20, -10});
-    private static final Grip SOUL = new Grip(0.3F, 80, 0, 0.2F, 0, 0, new double[]{0, 20, 0});
+    private static final Grip CROWN = new Grip(0.42F, 80, 4, 0.15F, 12, 10, new double[]{0, 12, 0});
+    private static final Grip MASK = new Grip(0.42F, 80, -10, 0.15F, 0, -4, new double[]{0, 20, -10});
+    private static final Grip SOUL = new Grip(0.3F, 80, 0, 0.15F, 0, 0, new double[]{0, 20, 0});
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
             Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),
@@ -48,10 +48,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("persephone_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
             Map.entry("demeter_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
             Map.entry("dionysus_cup", new Grip(80, 0, 0.42F, 0, 2, new double[]{0, 10, 0})),
-            Map.entry("crown_1", CROWN), Map.entry("crown_10", CROWN), Map.entry("crown_25", CROWN), Map.entry("mask_1", MASK), Map.entry("mask_25", MASK),
-            Map.entry("medusa_eye", new Grip(0.32F, 80, 0, 0.21F, 0, -6, new double[]{0, 30, -12})),
-            Map.entry("flower_wings", new Grip(0.24F, 80, 0, 0.15F, 0, 0, new double[]{0, 16, 0})),
-            Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.17F, 0, -8, new double[]{0, 16, 0})),
+            Map.entry("crown_1", CROWN), Map.entry("crown_10", CROWN), Map.entry("crown_25", new Grip(0.42F, 80, 4, 0.12F, 12, 10, new double[]{0, 12, 0})), Map.entry("mask_1", MASK), Map.entry("mask_25", MASK),
+            Map.entry("medusa_eye", new Grip(0.32F, 80, 0, 0.12F, 0, -4, new double[]{0, 30, -12})),
+            Map.entry("flower_wings", new Grip(0.24F, 80, 0, 0.09F, 0, 0, new double[]{0, 16, 0})),
+            Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
             Map.entry("soul_healer", SOUL), Map.entry("soul_killer", SOUL), Map.entry("soul_trident", SOUL), Map.entry("soul_horse", SOUL), Map.entry("soul_chief", SOUL));
 
     private static final float WORN = 0.5F;
@@ -84,6 +84,11 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         if (first) {
             if (shield) placeFirstShield(pose, left, using);
             else pose.mulPose(Vector3f.XP.rotationDegrees(grip.firstTilt));
+            // 유물은 얼굴이 보이게 나를 향해 든다. 쓰는 동안에는 앞을 본다.
+            if (!MythGear.isForged(stack)) {
+                pose.translate(0, 0.2, 0);
+                if (!using) pose.mulPose(Vector3f.YP.rotationDegrees(left ? 215 : 145));
+            }
             pose.scale(grip.firstScale, grip.firstScale, grip.firstScale);
             pose.translate(0, grip.firstDrop / 16, 0);
         } else if (shield) {

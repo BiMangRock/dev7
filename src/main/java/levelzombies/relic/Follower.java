@@ -75,7 +75,8 @@ public final class Follower extends Friend {
 
     /** side는 주인 앞의 왼쪽(0)부터 오른쪽(1)까지 */
     static void call(Player player, Captive captive, double side) {
-        Vec3 place = player.position().add(Vec3.directionFromRotation(0, player.getYRot() - 90 + 180 * (float) side).scale(2));
+        // 앞을 가리지 않게 양옆과 뒤에 선다.
+        Vec3 place = player.position().add(Vec3.directionFromRotation(0, player.getYRot() + 50 + 260 * (float) side).scale(2.5));
         Follower follower = add(player, captive.breed(), captive.level(), place);
         if (follower == null) return;
         follower.captive = captive.id();

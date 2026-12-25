@@ -14,8 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /** 무기에 끼운 영혼이 하는 일 */
@@ -112,7 +114,7 @@ public final class SoulPowers {
         Vec3 way = Vec3.directionFromRotation(0, player.getYRot());
         RelicCue.RIDE.show(player, null, RIDE_TICKS / 20.0, List.of());
         Crown.sound(player, ModSounds.GHOST_RIDERS, 1, 1.1F);
-        java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+        Set<LivingEntity> hit = new HashSet<>();
         float damage = 8 + 2 * MythGear.rank(weapon);
         for (int i = 0; i < RIDE_TICKS; i++) {
             boolean last = i == RIDE_TICKS - 1;
