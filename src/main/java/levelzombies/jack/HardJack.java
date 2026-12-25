@@ -111,7 +111,6 @@ public class HardJack extends Jack {
         xpReward = XP;
         setSkin(Skin.HARD);
         crowd.setProgress(CHEER_START / 100F);
-        setFloor(1);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -451,6 +450,12 @@ public class HardJack extends Jack {
 
     // ---- 앙코르 ----
 
+    /** 거대 잭이 되기 전에는 죽지 않는다. */
+    @Override
+    float floorOf(Phase phase) {
+        return isGiant() ? 0 : 1;
+    }
+
     @Override
     boolean nextPhase() {
         if (encore) {
@@ -461,10 +466,8 @@ public class HardJack extends Jack {
                 start(Action.POP);
                 return true;
             }
-            setFloor(0);
             return false;
         }
-        setFloor(1);
         if (getHealth() > 1.01F) return false;
         encore = true;
         clearStage();

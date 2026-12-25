@@ -15,6 +15,11 @@
           0.55,
           0.55,
           0.55
+        ],
+        "rotation": [
+          0,
+          180,
+          0
         ]
       },
       "thirdperson_lefthand": {
@@ -27,12 +32,17 @@
           0.55,
           0.55,
           0.55
+        ],
+        "rotation": [
+          0,
+          180,
+          0
         ]
       },
       "firstperson_righthand": {
         "rotation": [
           0,
-          20,
+          200,
           0
         ],
         "translation": [
@@ -49,7 +59,7 @@
       "firstperson_lefthand": {
         "rotation": [
           0,
-          20,
+          200,
           0
         ],
         "translation": [

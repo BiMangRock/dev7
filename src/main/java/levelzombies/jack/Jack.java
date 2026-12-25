@@ -231,6 +231,7 @@ public class Jack extends Monster {
         xpReward = XP;
         maxUpStep = 1;
         setPersistenceRequired();
+        setFloor(floorOf(phase));
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -740,7 +741,6 @@ public class Jack extends Monster {
 
     /** 넘어갈 때가 되었으면 넘어간다. */
     boolean nextPhase() {
-        if (floor == 0 && phase != Phase.MAD) setFloor(floorOf(phase));
         if (phase == Phase.WHOLE && getHealth() <= floor + 0.01F) {
             start(Action.SPLIT);
             return true;
@@ -1005,15 +1005,21 @@ public class Jack extends Monster {
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        // 저장해 둔 체력이 막히지 않게 바닥은 나중에 다시 정한다.
+        setFloor(0);
         super.readAdditionalSaveData(tag);
         if (hasCustomName()) bossBar.setName(getDisplayName());
-        if (!tag.contains("Phase")) return;
+        if (!tag.contains("Phase")) {
+            setFloor(floorOf(phase));
+            return;
+        }
         phase = Phase.valueOf(tag.getString("Phase"));
         setSkin(Skin.valueOf(tag.getString("Skin")));
         entityData.set(GROWN, tag.getBoolean("Grown"));
         blueLeft = tag.getFloat("BlueLeft");
         inTent = tag.getBoolean("InTent");
         stage = new Vec3(tag.getDouble("StageX"), tag.getDouble("StageY"), tag.getDouble("StageZ"));
+        setFloor(floorOf(phase));
     }
 
     // ---- 소리 ----
