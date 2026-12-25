@@ -68,7 +68,7 @@
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.15.1)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.16.0)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
