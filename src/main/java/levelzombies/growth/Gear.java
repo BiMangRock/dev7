@@ -1,0 +1,90 @@
+package levelzombies.growth;
+
+import levelzombies.mixin.MobAccess;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/** 등급에 맞는 장비를 입힌다. 장비는 떨어지지 않는다. */
+public final class Gear {
+    private static final String MARK = "LevelZombiesGear";
+
+    /** 검, 투구, 흉갑, 레깅스, 부츠 순서. 5등급은 4등급 장비에 마법부여를 붙인다. */
+    private static final Item[][] SETS = {
+            {},
+            {Items.WOODEN_SWORD, Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS},
+            {Items.IRON_SWORD, Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS},
+            {Items.DIAMOND_SWORD, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS},
+            {Items.NETHERITE_SWORD, Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS},
+    };
+    private static final EquipmentSlot[] SLOTS = {
+            EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    private Gear() {
+    }
+
+    public static void equip(Zombie zombie, int grade) {
+        Item[] set = SETS[Math.min(grade, SETS.length - 1)];
+        for (int i = 0; i < SLOTS.length; i++) {
+            EquipmentSlot slot = SLOTS[i];
+            ItemStack old = zombie.getItemBySlot(slot);
+            // 활이나 삼지창처럼 원래 들고 있던 무기는 바꾸지 않는다.
+            boolean keep = slot == EquipmentSlot.MAINHAND
+                    && (old.getItem() instanceof TridentItem || old.getItem() instanceof BowItem);
+            ItemStack stack = keep ? old : set.length == 0 ? ItemStack.EMPTY : mark(new ItemStack(set[i]));
+            if (grade >= 5) enchant(stack, slot, zombie.getRandom());
+            if (keep) continue;
+            dropIfPickedUp(zombie, slot, old);
+            zombie.setItemSlot(slot, stack);
+            zombie.setDropChance(slot, 0);
+        }
+    }
+
+    public static boolean isGear(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean(MARK);
+    }
+
+    private static ItemStack mark(ItemStack stack) {
+        stack.getOrCreateTag().putBoolean(MARK, true);
+        // 투구가 햇빛에 닳아 부서지지 않게 한다.
+        stack.getOrCreateTag().putBoolean("Unbreakable", true);
+        return stack;
+    }
+
+    /** 플레이어가 떨어뜨린 것을 주워 입었으면 없애지 않고 돌려준다. */
+    private static void dropIfPickedUp(Zombie zombie, EquipmentSlot slot, ItemStack old) {
+        float chance = ((MobAccess) zombie).levelzombies$dropChance(slot);
+        if (!old.isEmpty() && !isGear(old) && chance >= 1) {
+            zombie.spawnAtLocation(old.copy());
+        }
+    }
+
+    /** 장비마다 기본 마법부여 하나, 2~4단계 */
+    private static void enchant(ItemStack stack, EquipmentSlot slot, Random random) {
+        if (stack.isEmpty() || stack.isEnchanted()) return;
+        List<Enchantment> pool;
+        if (slot != EquipmentSlot.MAINHAND) {
+            pool = List.of(Enchantments.ALL_DAMAGE_PROTECTION, Enchantments.PROJECTILE_PROTECTION, Enchantments.BLAST_PROTECTION);
+        } else if (stack.getItem() instanceof TridentItem) {
+            pool = List.of(Enchantments.IMPALING);
+        } else if (stack.getItem() instanceof BowItem) {
+            pool = List.of(Enchantments.POWER_ARROWS, Enchantments.FLAMING_ARROWS, Enchantments.PUNCH_ARROWS);
+        } else {
+            pool = List.of(Enchantments.SHARPNESS, Enchantments.FIRE_ASPECT);
+        }
+        Enchantment enchantment = pool.get(random.nextInt(pool.size()));
+        int level = Math.min(2 + random.nextInt(3), enchantment.getMaxLevel());
+        EnchantmentHelper.setEnchantments(Map.of(enchantment, level), stack);
+    }
+}

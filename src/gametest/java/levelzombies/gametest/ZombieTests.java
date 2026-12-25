@@ -1,0 +1,341 @@
+package levelzombies.gametest;
+
+import levelzombies.LevelZombies;
+import levelzombies.ability.Abilities;
+import levelzombies.ability.Ability;
+import levelzombies.data.KeptZombies;
+import levelzombies.data.ZombieData;
+import levelzombies.growth.Gear;
+import levelzombies.growth.Growth;
+import levelzombies.growth.ZombieStats;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Set;
+import java.util.UUID;
+
+@GameTestHolder(LevelZombies.ID)
+@PrefixGameTestTemplate(false)
+public class ZombieTests {
+    private static final String FLOOR = "floor";
+    private static final BlockPos MIDDLE = new BlockPos(3, 1, 3);
+
+    private static Zombie spawn(GameTestHelper helper, int grade) {
+        Zombie zombie = EntityType.ZOMBIE.create(helper.getLevel());
+        BlockPos at = helper.absolutePos(MIDDLE);
+        zombie.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        zombie.setNoAi(true);
+        ZombieData.get(zombie).forceGrade(grade);
+        helper.getLevel().addFreshEntity(zombie);
+        Growth.initialize(zombie, ZombieData.get(zombie));
+        return zombie;
+    }
+
+    /** 시작 능력을 지워서 수치를 정확히 비교할 수 있게 한다. */
+    private static Zombie plain(GameTestHelper helper, int grade) {
+        Zombie zombie = spawn(helper, grade);
+        clear(zombie);
+        zombie.setHealth(zombie.getMaxHealth());
+        return zombie;
+    }
+
+    private static void clear(Zombie zombie) {
+        ZombieData data = ZombieData.get(zombie);
+        Set.copyOf(data.abilities().keySet()).forEach(ability -> data.setAbility(ability, 0));
+        ZombieStats.refresh(zombie, data);
+    }
+
+    private static void give(Zombie zombie, Ability ability, int lv) {
+        ZombieData.get(zombie).setAbility(ability, lv);
+        ZombieStats.refresh(zombie, ZombieData.get(zombie));
+    }
+
+    private static void check(boolean ok, String message) {
+        if (!ok) throw new GameTestAssertException(message);
+    }
+
+    private static void near(double actual, double wanted, String what) {
+        check(Math.abs(actual - wanted) < 0.01, what + ": " + wanted + "이어야 하는데 " + actual);
+    }
+
+    @GameTest(template = FLOOR)
+    public static void birth(GameTestHelper helper) {
+        for (int grade = 0; grade <= 5; grade++) {
+            Zombie zombie = spawn(helper, grade);
+            ZombieData data = ZombieData.get(zombie);
+            int total = data.abilities().values().stream().mapToInt(Integer::intValue).sum();
+            near(total, grade, "시작 능력 수");
+            near(zombie.getHealth(), zombie.getMaxHealth(), "태어날 때 체력");
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                if (slot == EquipmentSlot.OFFHAND) continue;
+                check(zombie.getItemBySlot(slot).isEmpty() == (grade == 0), grade + "등급 장비 " + slot);
+                check(zombie.getItemBySlot(slot).isEnchanted() == (grade == 5), grade + "등급 마법부여 " + slot);
+            }
+            if (grade > 0) check(!zombie.getItemBySlot(EquipmentSlot.HEAD).isDamageableItem(), "투구가 닳으면 안 됨");
+            zombie.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void naturalSpawnGetsGrade(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityType.ZOMBIE, MIDDLE);
+        Entity pig = helper.spawn(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(1, 1, 1));
+        helper.runAfterDelay(3, () -> {
+            check(ZombieData.ready(zombie) != null, "첫 틱에 등급이 정해져야 함");
+            check(ZombieData.ready(pig) == null, "좀비화 피글린은 대상이 아님");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR)
+    public static void levelUpAddsOneHealthWithoutHealing(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        ZombieData data = ZombieData.get(zombie);
+        double before = zombie.getMaxHealth();
+        // "가벼운"이 뽑혀 최대 체력이 절반이 되어도 잘리지 않을 만큼 낮게 둔다.
+        zombie.setHealth(5);
+        Growth.addExperience(zombie, data, 9.5F);
+        near(data.level(), 1, "레벨");
+        Growth.addExperience(zombie, data, 0.5F);
+        near(data.level(), 2, "레벨");
+        near(data.abilities().size(), 1, "레벨업 능력 수");
+        clear(zombie);
+        near(zombie.getMaxHealth(), before + 1, "최대 체력");
+        near(zombie.getHealth(), 5, "현재 체력");
+        Growth.addExperience(zombie, data, 1610);
+        near(data.level(), 25, "경험치 1620의 레벨");
+        near(data.grade(), 5, "25레벨의 등급");
+        clear(zombie);
+        near(zombie.getMaxHealth(), (before + 24) * Math.pow(1.5, 5), "5번 승급한 체력");
+        check(zombie.getItemBySlot(EquipmentSlot.HEAD).is(Items.NETHERITE_HELMET), "승급 장비");
+        check(zombie.getItemBySlot(EquipmentSlot.HEAD).isEnchanted(), "5등급 승급은 마법부여");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void highBornPromotesLater(GameTestHelper helper) {
+        Zombie zombie = spawn(helper, 3);
+        ZombieData data = ZombieData.get(zombie);
+        for (int i = 1; i < 19; i++) Growth.levelUp(zombie, data);
+        near(data.grade(), 3, "19레벨 등급");
+        Growth.levelUp(zombie, data);
+        near(data.grade(), 4, "20레벨 등급");
+        near(data.promotions(), 1, "승급 횟수");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void healthAboveGameLimit(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        ZombieData data = ZombieData.get(zombie);
+        double birth = data.birthHealth();
+        zombie.setHealth(10);
+        give(zombie, Abilities.MAX_HEALTH, (int) ((2048 - birth) / 5));
+        double wanted = birth + 5 * (int) ((2048 - birth) / 5);
+        near(zombie.getMaxHealth(), 1024, "실제 최대 체력");
+        near(zombie.getMaxHealth() * data.healthScale(), wanted, "보여 줄 최대 체력");
+        near(zombie.getHealth() * data.healthScale(), 10, "보여 줄 현재 체력");
+        zombie.heal(20);
+        near(zombie.getHealth() * data.healthScale(), 30, "회복도 비율대로");
+        zombie.hurt(DamageSource.OUT_OF_WORLD, 6);
+        near(zombie.getHealth() * data.healthScale(), 24, "피해도 비율대로");
+        give(zombie, Abilities.MAX_HEALTH, 0);
+        near(zombie.getMaxHealth(), birth, "능력을 지우면 원래대로");
+        near(zombie.getHealth(), Math.min(24, birth), "현재 체력은 그대로");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void hitsGiveExperienceAndEffects(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        give(zombie, Abilities.VENOM, 2);
+        give(zombie, Abilities.BLAZING, 1);
+        LivingEntity victim = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(1, 1, 1));
+        float before = victim.getHealth();
+        zombie.doHurtTarget(victim);
+        float dealt = before - victim.getHealth();
+        check(dealt > 0, "피해가 들어가야 함");
+        near(ZombieData.get(zombie).experience(), dealt, "경험치는 준 피해만큼");
+        check(victim.isOnFire(), "화염");
+        LivingEntity villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 3));
+        zombie.doHurtTarget(villager);
+        near(villager.getEffect(MobEffects.POISON).getDuration(), 100, "독니 2레벨 지속 시간");
+        float now = ZombieData.get(zombie).experience();
+        LivingEntity skeleton = helper.spawn(EntityType.SKELETON, new BlockPos(5, 1, 5));
+        zombie.doHurtTarget(skeleton);
+        near(ZombieData.get(zombie).experience(), now, "적대적 몹은 경험치 없음");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void statAbilities(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        double speed = zombie.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        double base = zombie.getAttributeBaseValue(Attributes.MOVEMENT_SPEED);
+        double attack = zombie.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        double armor = zombie.getAttributeValue(Attributes.ARMOR);
+        double health = zombie.getMaxHealth();
+        give(zombie, Abilities.SWIFT, 3);
+        near(zombie.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed, base * 0.3, "재빠른 3");
+        give(zombie, Abilities.SWIFT, 5);
+        give(zombie, Abilities.LIGHT, 5);
+        near(zombie.getAttributeValue(Attributes.MOVEMENT_SPEED) - speed, base, "속도 합계 상한 +100%");
+        near(zombie.getMaxHealth(), health / 2, "가벼운은 체력 절반");
+        give(zombie, Abilities.ATTACK, 4);
+        near(zombie.getAttributeValue(Attributes.ATTACK_DAMAGE) - attack, 4, "공격력 4");
+        give(zombie, Abilities.TOUGH, 5);
+        near(zombie.getAttributeValue(Attributes.ARMOR) - armor, 10, "단단한 5");
+        give(zombie, Abilities.HEAVY, 5);
+        near(zombie.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 1, "묵직한 5");
+        check(!Abilities.HEAVY.canDraw(zombie, ZombieData.get(zombie)), "5레벨은 뽑기에서 빠짐");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void persistentHeals(GameTestHelper helper) {
+        Zombie with = plain(helper, 0);
+        Zombie without = plain(helper, 0);
+        give(with, Abilities.PERSISTENT, 5);
+        with.setHealth(5);
+        without.setHealth(5);
+        helper.runAfterDelay(41, () -> {
+            check(with.getHealth() >= 11 - 0.01, "2초에 6 회복: " + with.getHealth());
+            near(without.getHealth(), 5, "능력이 없으면 회복 안 함");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR)
+    public static void infection(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        give(zombie, Abilities.INFECTIOUS, 5);
+        LivingEntity villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 1));
+        villager.setHealth(1);
+        zombie.doHurtTarget(villager);
+        helper.runAfterDelay(3, () -> {
+            var found = helper.getLevel().getEntitiesOfClass(ZombieVillager.class, area(helper));
+            near(found.size(), 1, "좀비 주민 수");
+            near(ZombieData.ready(found.get(0)).grade(), 2, "새 좀비 등급");
+            check(villager.isRemoved(), "주민은 사라져야 함");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR)
+    public static void drowningKeepsData(GameTestHelper helper) throws Exception {
+        Zombie zombie = plain(helper, 3);
+        ZombieData data = ZombieData.get(zombie);
+        for (int i = 0; i < 5; i++) Growth.levelUp(zombie, data);
+        double max = zombie.getMaxHealth();
+        zombie.setHealth((float) max / 2);
+        var method = Zombie.class.getDeclaredMethod("doUnderWaterConversion");
+        method.setAccessible(true);
+        method.invoke(zombie);
+        helper.runAfterDelay(2, () -> {
+            var found = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Drowned.class, area(helper));
+            near(found.size(), 1, "드라운드 수");
+            near(ZombieData.ready(found.get(0)).level(), 6, "레벨");
+            near(found.get(0).getMaxHealth(), max, "최대 체력");
+            check(Gear.isGear(found.get(0).getItemBySlot(EquipmentSlot.HEAD)), "장비");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR)
+    public static void saveAndLoad(GameTestHelper helper) {
+        Zombie zombie = spawn(helper, 5);
+        for (int i = 0; i < 12; i++) Growth.levelUp(zombie, ZombieData.get(zombie));
+        zombie.setHealth(zombie.getMaxHealth() - 1);
+        CompoundTag tag = new CompoundTag();
+        zombie.saveWithoutId(tag);
+        Zombie loaded = EntityType.ZOMBIE.create(helper.getLevel());
+        loaded.load(tag);
+        check(ZombieData.get(loaded).save().equals(ZombieData.get(zombie).save()), "저장한 정보가 같아야 함");
+        near(loaded.getHealth(), zombie.getHealth(), "불러온 체력");
+        near(loaded.getMaxHealth(), zombie.getMaxHealth(), "불러온 최대 체력");
+        zombie.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void keepsTwentyHighest(GameTestHelper helper) {
+        KeptZombies ranking = new KeptZombies();
+        UUID[] ids = new UUID[25];
+        for (int i = 0; i < 25; i++) ranking.put(ids[i] = UUID.randomUUID(), 10 + i, 2);
+        check(!ranking.isKept(ids[4]) && ranking.isKept(ids[5]), "레벨 높은 순서로 20마리");
+        ranking.put(ids[0], 99, 2);
+        check(ranking.isKept(ids[0]) && !ranking.isKept(ids[5]), "레벨이 오르면 다시 정렬");
+        ranking.remove(ids[24]);
+        check(ranking.isKept(ids[5]), "빈자리는 다음 순위가 채움");
+
+        Zombie zombie = spawn(helper, 0);
+        ZombieData data = ZombieData.get(zombie);
+        for (int i = 1; i < 9; i++) Growth.levelUp(zombie, data);
+        check(ForgeEventFactory.canEntityDespawn(zombie) == Event.Result.DEFAULT, "9레벨은 원래대로 사라짐");
+        for (int i = 0; i < 90; i++) Growth.levelUp(zombie, data);
+        check(ForgeEventFactory.canEntityDespawn(zombie) == Event.Result.DENY, "순위 안이면 안 사라짐");
+        zombie.discard();
+        check(!KeptZombies.get(helper.getLevel().getServer()).isKept(zombie.getUUID()), "없어지면 순위에서 빠짐");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR)
+    public static void rewards(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 5);
+        Player player = helper.makeMockPlayer();
+        zombie.hurt(DamageSource.playerAttack(player), 10000);
+        helper.runAfterDelay(25, () -> {
+            int total = helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area(helper)).stream()
+                    .mapToInt(ExperienceOrb::getValue).sum();
+            near(total, 32, "5등급 1레벨 경험치");
+            check(helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper)).stream()
+                    .noneMatch(item -> Gear.isGear(item.getItem())), "장비는 떨어지지 않음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "day", timeoutTicks = 400)
+    public static void sunlight(GameTestHelper helper) {
+        helper.getLevel().setDayTime(6000);
+        Zombie low = plain(helper, 0);
+        Zombie high = plain(helper, 0);
+        for (int i = 0; i < 4; i++) Growth.levelUp(high, ZombieData.get(high));
+        high.setItemSlot(EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
+        // 시험장 바닥은 하늘이 막혀 있어서 높은 곳에 띄운다.
+        for (Zombie zombie : new Zombie[]{low, high}) {
+            zombie.setNoGravity(true);
+            zombie.setPos(zombie.getX(), 100, zombie.getZ());
+        }
+        helper.runAfterDelay(300, () -> {
+            check(!low.isAlive() || low.isOnFire(), "0등급 1레벨은 낮에 탐");
+            check(high.isAlive() && !high.isOnFire(), "5레벨은 안 탐");
+            helper.succeed();
+        });
+    }
+
+    private static AABB area(GameTestHelper helper) {
+        return new AABB(helper.absolutePos(MIDDLE)).inflate(4);
+    }
+}

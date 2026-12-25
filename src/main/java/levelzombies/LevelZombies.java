@@ -1,0 +1,32 @@
+package levelzombies;
+
+import levelzombies.ability.Abilities;
+import levelzombies.data.ZombieData;
+import levelzombies.net.Network;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+@Mod(LevelZombies.ID)
+public class LevelZombies {
+    public static final String ID = "levelzombies";
+
+    /** 등급과 레벨을 적용할 몹 목록. 데이터팩으로 바꿀 수 있다. */
+    public static final TagKey<EntityType<?>> LEVELED =
+            TagKey.create(Registry.ENTITY_TYPE_REGISTRY, id("leveled"));
+
+    public LevelZombies() {
+        Abilities.init();
+        Network.init();
+        FMLJavaModLoadingContext.get().getModEventBus()
+                .addListener((RegisterCapabilitiesEvent event) -> event.register(ZombieData.class));
+    }
+
+    public static ResourceLocation id(String path) {
+        return new ResourceLocation(ID, path);
+    }
+}

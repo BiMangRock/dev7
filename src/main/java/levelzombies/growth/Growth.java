@@ -1,0 +1,90 @@
+package levelzombies.growth;
+
+import levelzombies.ability.Ability;
+import levelzombies.ability.AbilityDraw;
+import levelzombies.data.KeptZombies;
+import levelzombies.data.ZombieData;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.monster.Zombie;
+
+import java.util.Random;
+
+/** 태어나기, 경험치, 레벨업, 승급 */
+public final class Growth {
+    /** 등급별 등장 확률 % */
+    private static final int[] GRADE_CHANCES = {40, 25, 15, 10, 7, 3};
+
+    private Growth() {
+    }
+
+    /** 처음 한 번만 등급, 장비, 시작 능력을 정한다. */
+    public static void initialize(Zombie zombie, ZombieData data) {
+        int grade = data.forcedGrade() >= 0 ? data.forcedGrade() : rollGrade(zombie.getRandom());
+        data.start(grade, zombie.getMaxHealth());
+        Gear.equip(zombie, grade);
+        for (int i = 0; i < grade; i++) drawAbility(zombie, data);
+        ZombieStats.refresh(zombie, data);
+        zombie.setHealth(zombie.getMaxHealth());
+    }
+
+    static int rollGrade(Random random) {
+        int roll = random.nextInt(100);
+        for (int grade = 0; grade < GRADE_CHANCES.length; grade++) {
+            roll -= GRADE_CHANCES[grade];
+            if (roll < 0) return grade;
+        }
+        throw new IllegalStateException("등장 확률의 합이 100이 아님");
+    }
+
+    public static void addExperience(Zombie zombie, ZombieData data, float amount) {
+        if (amount <= 0 || !zombie.isAlive()) return;
+        data.setExperience(data.experience() + amount);
+        while (data.experience() >= data.experienceToNext()) {
+            data.setExperience(data.experience() - data.experienceToNext());
+            levelUp(zombie, data);
+        }
+    }
+
+    public static void levelUp(Zombie zombie, ZombieData data) {
+        data.addLevel();
+        // 승급을 먼저 하고 새 등급의 확률표로 뽑는다.
+        int newGrade = Math.min(ZombieData.MAX_GRADE, data.level() / 5);
+        boolean promoted = data.level() % 5 == 0 && newGrade > data.grade();
+        if (promoted) {
+            data.promote(newGrade);
+            Gear.equip(zombie, newGrade);
+        }
+        drawAbility(zombie, data);
+        ZombieStats.refresh(zombie, data);
+        KeptZombies.get(zombie.getServer()).update(zombie, data);
+        showEffect(zombie, promoted);
+    }
+
+    private static void drawAbility(Zombie zombie, ZombieData data) {
+        Ability ability = AbilityDraw.draw(zombie, data);
+        if (ability == null) return;
+        data.setAbility(ability, data.level(ability) + 1);
+        // 다음 뽑기가 새 수치(넉백 저항 등)를 보고 고르게 한다.
+        ZombieStats.refresh(zombie, data);
+    }
+
+    private static void showEffect(Zombie zombie, boolean promoted) {
+        ServerLevel level = (ServerLevel) zombie.level;
+        if (promoted) {
+            for (int i = 0; i < 16; i++) {
+                particles(level, ParticleTypes.END_ROD, zombie, i * 0.4, 3, 0.1);
+            }
+            level.playSound(null, zombie.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.5F, 0.8F);
+        } else {
+            particles(level, ParticleTypes.HAPPY_VILLAGER, zombie, zombie.getBbHeight() * 0.6, 12, 0.4);
+        }
+    }
+
+    private static void particles(ServerLevel level, ParticleOptions type, Zombie zombie, double height, int count, double spread) {
+        level.sendParticles(type, zombie.getX(), zombie.getY() + height, zombie.getZ(), count, spread, spread, spread, 0);
+    }
+}

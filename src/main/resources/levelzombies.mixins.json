@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "levelzombies.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "levelzombies.refmap.json",
+  "mixins": ["MobAccess", "ZombieMixin"],
+  "injectors": {"defaultRequire": 1}
+}

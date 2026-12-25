@@ -1,0 +1,17 @@
+{
+  "levelzombies.kind.normal": "Zombie",
+  "levelzombies.ability.max_health": "Max Health",
+  "levelzombies.ability.attack": "Attack",
+  "levelzombies.ability.hunter": "Hunter",
+  "levelzombies.ability.swift": "Swift",
+  "levelzombies.ability.tough": "Tough",
+  "levelzombies.ability.heavy": "Heavy",
+  "levelzombies.ability.persistent": "Persistent",
+  "levelzombies.ability.light": "Light",
+  "levelzombies.ability.venom": "Venom",
+  "levelzombies.ability.blazing": "Blazing",
+  "levelzombies.ability.slam": "Slam",
+  "levelzombies.ability.infectious": "Infectious",
+  "levelzombies.command.done": "Applied to %s zombie(s)",
+  "levelzombies.command.unknown_ability": "Unknown ability: %s"
+}

@@ -1,0 +1,17 @@
+{
+  "levelzombies.kind.normal": "일반 좀비",
+  "levelzombies.ability.max_health": "최대 체력",
+  "levelzombies.ability.attack": "공격력",
+  "levelzombies.ability.hunter": "사냥꾼",
+  "levelzombies.ability.swift": "재빠른",
+  "levelzombies.ability.tough": "단단한",
+  "levelzombies.ability.heavy": "묵직한",
+  "levelzombies.ability.persistent": "끈질긴",
+  "levelzombies.ability.light": "가벼운",
+  "levelzombies.ability.venom": "독니",
+  "levelzombies.ability.blazing": "화염",
+  "levelzombies.ability.slam": "강타",
+  "levelzombies.ability.infectious": "전염",
+  "levelzombies.command.done": "좀비 %s마리에 적용했습니다",
+  "levelzombies.command.unknown_ability": "없는 능력입니다: %s"
+}
