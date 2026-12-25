@@ -2,6 +2,7 @@ package levelzombies.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.LevelZombies;
+import levelzombies.ability.Ability;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -22,11 +23,14 @@ import net.minecraftforge.fml.common.Mod;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
-/** 바라보는 좀비의 능력을 화면 왼쪽에 보여 준다. */
+/** 바라보는 좀비의 능력을 화면 왼쪽에 그림으로 보여 준다. 웅크리면 이름이 나온다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class LookPanel {
     private static final int MARGIN = 6;
+    private static final int PER_ROW = 6;
+    private static final int MAX_ICONS = 18;
 
     @Nullable
     private static Zombie target;
@@ -70,15 +74,29 @@ public final class LookPanel {
         int maxWidth = event.getWindow().getGuiScaledWidth() * 2 / 5;
         List<Component> lines = new ArrayList<>();
         lines.add(ZombieText.title(target, info));
-        lines.addAll(ZombieText.abilities(info, font, maxWidth));
+        // 그림이 무엇인지 모르겠으면 웅크려서 이름을 볼 수 있다.
+        boolean names = game.player != null && game.player.isShiftKeyDown();
+        if (names) lines.addAll(ZombieText.abilities(info, font, maxWidth));
 
-        int width = lines.stream().mapToInt(font::width).max().orElse(0);
+        List<Map.Entry<Ability, Integer>> icons = names ? List.of() : ZombieText.sorted(info);
+        int shown = Math.min(MAX_ICONS, icons.size());
+        int hidden = icons.size() - shown;
+        int rows = (shown + PER_ROW - 1) / PER_ROW;
+
+        int width = Math.max(lines.stream().mapToInt(font::width).max().orElse(0), Math.min(shown, PER_ROW) * AbilityIcons.CELL);
         int lineHeight = font.lineHeight + 2;
         int top = event.getWindow().getGuiScaledHeight() / 3;
+        int iconTop = top + lines.size() * lineHeight;
+        int bottom = iconTop + rows * AbilityIcons.CELL + (hidden > 0 ? lineHeight : 0);
         PoseStack pose = event.getMatrixStack();
-        GuiComponent.fill(pose, MARGIN - 4, top - 4, MARGIN + width + 4, top + lines.size() * lineHeight + 2, 0x90000000);
+        GuiComponent.fill(pose, MARGIN - 4, top - 4, MARGIN + width + 4, bottom + 2, 0x90000000);
         for (int i = 0; i < lines.size(); i++) {
             font.drawShadow(pose, lines.get(i), MARGIN, top + i * lineHeight, 0xFFFFFF);
         }
+        for (int i = 0; i < shown; i++) {
+            AbilityIcons.draw(pose, font, icons.get(i), info.night().contains(icons.get(i).getKey()),
+                    MARGIN + i % PER_ROW * AbilityIcons.CELL, iconTop + i / PER_ROW * AbilityIcons.CELL);
+        }
+        if (hidden > 0) font.drawShadow(pose, "+" + hidden, MARGIN, bottom - font.lineHeight, 0xAAAAAA);
     }
 }

@@ -1,0 +1,221 @@
+{
+ "zeus": [
+  {
+   "a": "#fff7b0",
+   "b": "#ffd92e",
+   "c": "#e89a12"
+  },
+  "#5a3308",
+  [
+   "................",
+   "........aabb....",
+   ".......aabbb....",
+   ".......abbb.....",
+   "......aabbb.....",
+   "......abbb......",
+   ".....aabbb......",
+   ".....abbbbbbb...",
+   "....aaabbbbc....",
+   "....ccccbbbc....",
+   ".......bbbc.....",
+   "......bbbc......",
+   "......bbc.......",
+   ".....bbc........",
+   ".....bc.........",
+   "................"
+  ]
+ ],
+ "aphrodite": [
+  {
+   "a": "#ffd3e6",
+   "b": "#ff6fae",
+   "c": "#e23b86",
+   "d": "#a81d62"
+  },
+  "#4a0c2c",
+  [
+   "................",
+   "................",
+   "...bbb....bbb...",
+   "..baabb..bbbbc..",
+   ".baaabbbbbbbbcc.",
+   ".baabbbbbbbbbcc.",
+   ".bbbbbbbbbbbccd.",
+   ".bbbbbbbbbbbccd.",
+   "..bbbbbbbbbccd..",
+   "...bbbbbbbccd...",
+   "....bbbbbccd....",
+   ".....bbbccd.....",
+   "......bccd......",
+   ".......cd.......",
+   "................",
+   "................"
+  ]
+ ],
+ "hades": [
+  {
+   "a": "#f4f1e4",
+   "b": "#d2cdb8",
+   "c": "#9d967f",
+   "k": "#1d1430",
+   "e": "#7df0ff"
+  },
+  "#2a2140",
+  [
+   "................",
+   ".....aaaaaa.....",
+   "...aaaaaaaabb...",
+   "..aaaaaaaaaabb..",
+   "..aaaaaaaaaabb..",
+   "..akkkaaakkkbb..",
+   "..akekaaakekbb..",
+   "..akkkaaakkkbc..",
+   "..aaaaakaaabbc..",
+   "...aaakkkabbc...",
+   "....aaaaabbc....",
+   "....akakakbc....",
+   "....akakakbc....",
+   "....bbbbbbcc....",
+   "................",
+   "................"
+  ]
+ ],
+ "medusa": [
+  {
+   "a": "#c8f58a",
+   "b": "#6fcf4a",
+   "c": "#2f8f3a",
+   "w": "#fbfbe6",
+   "y": "#ffd23d",
+   "k": "#14210f",
+   "r": "#e8384f"
+  },
+  "#123018",
+  [
+   "................",
+   ".bb...bb...bb...",
+   ".kb...kb...kb...",
+   "..bb...bb...bb..",
+   "...bb..bb..bb...",
+   "...cbb.bb.bbc...",
+   "....cbbbbbbc....",
+   "...bbwwwwwwbb...",
+   "..bwwwyyyywwwb..",
+   ".bwwwyykkyywwwb.",
+   ".cwwwyykkyywwwc.",
+   "..cwwwyyyywwwc..",
+   "...ccwwwwwwcc...",
+   ".....cccccc.....",
+   "................",
+   "................"
+  ]
+ ],
+ "frost": [
+  {
+   "a": "#ffffff",
+   "b": "#a9e8ff",
+   "c": "#4fb4ee"
+  },
+  "#17406b",
+  [
+   "................",
+   ".......bc.......",
+   ".....a.bc.a.....",
+   "..b...abca...c..",
+   "..bb...bc...cc..",
+   "...bb..bc..cc...",
+   "..a.bb.bc.cc.a..",
+   "...bbbbaacccc...",
+   "...bbbbaacccc...",
+   "..a.bb.bc.cc.a..",
+   "...bb..bc..cc...",
+   "..bb...bc...cc..",
+   "..b...abca...c..",
+   ".....a.bc.a.....",
+   ".......bc.......",
+   "................"
+  ]
+ ],
+ "blazing": [
+  {
+   "a": "#fffbd0",
+   "b": "#ffd447",
+   "c": "#ff8a1f",
+   "d": "#e0401a"
+  },
+  "#5c1408",
+  [
+   "................",
+   ".......d........",
+   ".......dd.......",
+   "......dcd...d...",
+   "......dccd..d...",
+   "...d.dcccd.dd...",
+   "...dddcccdddd...",
+   "..ddccccccdcdd..",
+   "..dcccbbccccdd..",
+   "..dccbbbbccccd..",
+   "..dccbbabbcccd..",
+   "..dccbaaabbccd..",
+   "...dcbaaabbcd...",
+   "...ddcbaabcdd...",
+   ".....ddddddd....",
+   "................"
+  ]
+ ],
+ "barrier": [
+  {
+   "a": "#e6fbff",
+   "b": "#7fd8ff",
+   "c": "#3b96e0",
+   "d": "#2560ad",
+   "w": "#ffffff"
+  },
+  "#12305c",
+  [
+   "................",
+   ".......bb.......",
+   ".....bbbccc.....",
+   "..bbbbabcccccd..",
+   "..baaabbcccccd..",
+   "..baabbbcccccd..",
+   "..babbwwwwcccd..",
+   "..babbwwwwcccd..",
+   "..bbwwwwwwwwcd..",
+   "..bbwwwwwwwwcd..",
+   "...bbbwwwwccd...",
+   "...bbbwwwwccd...",
+   "....bbbbcccd....",
+   ".....bbbccd.....",
+   ".......bc.......",
+   "................"
+  ]
+ ],
+ "vampiric": [
+  {
+   "a": "#ffc2c2",
+   "b": "#f0394a",
+   "c": "#b8152f",
+   "d": "#7c0a22"
+  },
+  "#3a0412",
+  [
+   "................",
+   ".......b........",
+   ".......bb.......",
+   "......bbb.......",
+   "......bbbc......",
+   ".....bbbbc......",
+   ".....bbbbbc.....",
+   "....babbbbcc....",
+   "...bbabbbbbcc...",
+   "...baabbbbbcd...",
+   "...baabbbbbcd...",
+   "...babbbbbccd...",
+   "...bbbbbbbccd...",
+   "....bbbbcccd....",
+   ".....ccccdd.....",
+   "................"
+  ]
+ ]
+}

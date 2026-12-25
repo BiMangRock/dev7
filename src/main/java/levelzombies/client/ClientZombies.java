@@ -54,6 +54,18 @@ public final class ClientZombies {
         return lv > 0 && entity.distanceToSqr(player) > HighAbilities.sightRange(lv) * HighAbilities.sightRange(lv);
     }
 
+    /** 가까이에서 [피의 축제]를 열고 있는 좀비가 있는가 */
+    static boolean isFeastNear(double range) {
+        Player player = Minecraft.getInstance().player;
+        if (player == null) return false;
+        for (ZombieSync info : KNOWN.values()) {
+            if (!info.feasting()) continue;
+            Entity zombie = player.level.getEntity(info.entityId());
+            if (zombie != null && zombie.isAlive() && zombie.distanceToSqr(player) <= range * range) return true;
+        }
+        return false;
+    }
+
     /** 머리 위 글과 능력 목록이 보이는 거리 */
     static double labelRange(ZombieSync info) {
         int stealth = info.abilities().getOrDefault(HighAbilities.STEALTH, 0);

@@ -115,13 +115,13 @@ public class KindTests {
         int mythic = 0;
         int exclusive = 0;
         for (int i = 0; i < 2000; i++) {
-            Ability ability = AbilityDraw.draw(rider, ZombieData.get(rider), true);
+            Ability ability = AbilityDraw.draw(rider, ZombieData.get(rider), false);
             check(!Set.of("leaper", "flying", "digger", "blink", "pierce").contains(ability.id), "기마병이 뽑음: " + ability.id);
             if (ability.tier == Tier.MYTHIC) mythic++;
             if (ability.tier == Tier.SPECIAL) exclusive++;
-            Ability other = AbilityDraw.draw(storm, ZombieData.get(storm), true);
+            Ability other = AbilityDraw.draw(storm, ZombieData.get(storm), i % 2 == 0);
             check(other != KindAbilities.WAR_HORSE && other != KindAbilities.PRECISE_SHOT, "폭풍이 뽑음: " + other.id);
-            Ability plain = AbilityDraw.draw(normal, ZombieData.get(normal), true);
+            Ability plain = AbilityDraw.draw(normal, ZombieData.get(normal), i % 2 == 0);
             check(plain.tier != Tier.SPECIAL && plain != KindAbilities.CRUELTY, "일반이 뽑음: " + plain.id);
         }
         check(mythic > 200 && mythic < 320, "신화 13%: " + mythic);

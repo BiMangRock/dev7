@@ -11,6 +11,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -153,6 +154,10 @@ public final class KindGoals {
             }
             wasRiding = horse != null;
             if (isHeld()) return;
+            if (zombie.level.getGameTime() < data.chargeUntil) {
+                runWithGhosts(horse);
+                return;
+            }
             if (charging > 0 && horse != null) {
                 charge(horse);
                 return;
@@ -193,12 +198,27 @@ public final class KindGoals {
                     .getType() == HitResult.Type.MISS;
         }
 
-        private void charge(SkeletonHorse horse) {
-            charging++;
-            float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
+        /** [유령 기마대] 말이 없으면 그 자리에서 나팔만 분다. */
+        private void runWithGhosts(@Nullable SkeletonHorse horse) {
+            charging = 0;
+            zombie.getNavigation().stop();
+            if (horse == null) return;
+            face(horse, data.chargeDirection);
+            horse.setStanding(zombie.level.getGameTime() < data.chargeFrom);
+            if (zombie.level.getGameTime() < data.chargeFrom) return;
+            horse.setDeltaMovement(data.chargeDirection.x * GhostHorse.SPEED, horse.getDeltaMovement().y, data.chargeDirection.z * GhostHorse.SPEED);
+        }
+
+        private void face(SkeletonHorse horse, Vec3 toward) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-toward.x, toward.z));
             horse.setYRot(yaw);
             horse.yBodyRot = yaw;
             horse.yHeadRot = yaw;
+        }
+
+        private void charge(SkeletonHorse horse) {
+            charging++;
+            face(horse, direction);
             if (charging <= WARNING_TICKS) {
                 chargeStart = horse.position();
                 return;

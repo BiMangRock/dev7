@@ -11,13 +11,14 @@ import java.util.Map;
 import java.util.Set;
 
 /** 화면에 보여 줄 좀비 정보. 서버에서 플레이어에게 보낸다. */
-public record ZombieSync(int entityId, Kind kind, boolean raging, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
+public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
                          boolean canRevive, Map<Ability, Integer> abilities, Set<Ability> night) {
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
         buffer.writeEnum(kind);
         buffer.writeBoolean(raging);
+        buffer.writeBoolean(feasting);
         buffer.writeByte(grade);
         buffer.writeVarInt(level);
         buffer.writeFloat(healthScale);
@@ -37,6 +38,7 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, int grade, int
         int entityId = buffer.readVarInt();
         Kind kind = buffer.readEnum(Kind.class);
         boolean raging = buffer.readBoolean();
+        boolean feasting = buffer.readBoolean();
         int grade = buffer.readByte();
         int level = buffer.readVarInt();
         float healthScale = buffer.readFloat();
@@ -55,6 +57,6 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, int grade, int
             abilities.put(ability, lv);
             if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, kind, raging, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, abilities, night);
+        return new ZombieSync(entityId, kind, raging, feasting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, abilities, night);
     }
 }

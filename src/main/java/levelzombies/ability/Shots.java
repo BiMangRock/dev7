@@ -72,8 +72,8 @@ public final class Shots {
         /** 게임의 마법부여 "밀어내기" 단계 */
         int punch;
         Consumer<LivingEntity> onKill = victim -> { };
-        /** 날아가기를 끝냈을 때 */
-        Runnable onEnd = () -> { };
+        /** 날아가기를 끝냈을 때. 끝난 자리를 받는다. */
+        Consumer<Vec3> onEnd = place -> { };
         private final Set<UUID> hit = new HashSet<>();
 
         Shot(Zombie owner, Volley volley, float damage) {
@@ -117,8 +117,8 @@ public final class Shots {
         if (event.getRayTraceResult().getType() == HitResult.Type.BLOCK) {
             // 박힌 채로 오래 남으면 렉이 생기므로 곧 없앤다.
             TickEndQueue.add(arrow instanceof ThrownTrident ? 100 : 40, arrow::discard);
-            shot.onEnd.run();
-            shot.onEnd = () -> { };
+            shot.onEnd.accept(event.getRayTraceResult().getLocation());
+            shot.onEnd = place -> { };
             return;
         }
         event.setCanceled(true);
@@ -127,7 +127,7 @@ public final class Shots {
             if (isSpared(shot, victim) || !shot.hit.add(victim.getUUID())) continue;
             strike(arrow, shot, victim);
             if (shot.pierce-- > 0) continue;
-            shot.onEnd.run();
+            shot.onEnd.accept(victim.position());
             arrow.discard();
             return;
         }

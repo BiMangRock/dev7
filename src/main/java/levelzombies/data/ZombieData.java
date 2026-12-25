@@ -4,11 +4,13 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.ability.Boost;
+import levelzombies.ability.Corpses;
 import levelzombies.ability.SpecialAbilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
@@ -94,6 +96,12 @@ public class ZombieData {
     /** 부른 좀비의 [단단한 뼈]와 [날카로운 손톱] */
     private int masterBone;
     private int masterClaw;
+    /** [망자의 군주]로 합쳐진 좀비면 그 레벨, 아니면 0 */
+    private int mergedLevel;
+    /** [부활의 빛]으로 한 번 되살아났는가 */
+    private boolean resurrected;
+    /** [아이온의 힘]으로 다음 레벨까지 쌓인 시간(초) */
+    private int aionSeconds;
     /** 소환한 좀비 */
     @Nullable
     private UUID owner;
@@ -127,6 +135,20 @@ public class ZombieData {
     /** 받고 있는 [철벽 대형]의 레벨과, 이번 1초 동안 새로 받은 레벨 */
     public int formation;
     public int nextFormation;
+    /** [피의 축제]가 끝나는 시각과, 제물을 잡아 쌓인 강화 */
+    public long feastUntil;
+    public int feastStacks;
+    public long feastStackUntil;
+    /** [부활의 빛]으로 되살리고 있는 시체 */
+    @Nullable
+    public Corpses.Corpse corpse;
+    /** [유령 기마대]가 달리는 시각과 방향 */
+    public long chargeFrom;
+    public long chargeUntil;
+    public Vec3 chargeDirection = Vec3.ZERO;
+    /** [사랑의 방패]로 앞을 막고 있는 동물 */
+    @Nullable
+    public Mob guard;
     /** 부른 좀비를 따라 쓰러지는 중인가 */
     public boolean collapsed;
 
@@ -300,6 +322,32 @@ public class ZombieData {
     public void setMaster(int bone, int claw) {
         masterBone = bone;
         masterClaw = claw;
+    }
+
+    public int mergedLevel() {
+        return mergedLevel;
+    }
+
+    public void setMergedLevel(int lv) {
+        mergedLevel = lv;
+        dirty = true;
+    }
+
+    public boolean isResurrected() {
+        return resurrected;
+    }
+
+    public void setResurrected() {
+        resurrected = true;
+        rewardless = true;
+    }
+
+    public int addAionSecond() {
+        return ++aionSeconds;
+    }
+
+    public void resetAion() {
+        aionSeconds = 0;
     }
 
     public int masterBone() {
@@ -596,6 +644,9 @@ public class ZombieData {
         tag.putBoolean("Raised", raised);
         tag.putInt("MasterBone", masterBone);
         tag.putInt("MasterClaw", masterClaw);
+        tag.putInt("MergedLevel", mergedLevel);
+        tag.putBoolean("Resurrected", resurrected);
+        tag.putInt("AionSeconds", aionSeconds);
         if (owner != null) tag.putUUID("Owner", owner);
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
@@ -646,6 +697,9 @@ public class ZombieData {
         raised = tag.getBoolean("Raised");
         masterBone = tag.getInt("MasterBone");
         masterClaw = tag.getInt("MasterClaw");
+        mergedLevel = tag.getInt("MergedLevel");
+        resurrected = tag.getBoolean("Resurrected");
+        aionSeconds = tag.getInt("AionSeconds");
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");

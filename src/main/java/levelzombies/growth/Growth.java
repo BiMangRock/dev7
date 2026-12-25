@@ -7,6 +7,7 @@ import levelzombies.ability.HighAbilities;
 import levelzombies.ability.Minions;
 import levelzombies.ability.Mount;
 import levelzombies.ability.SpecialAbilities;
+import levelzombies.ability.Tier;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -118,6 +119,7 @@ public final class Growth {
         if (ability == null) return;
         data.setAbility(ability, data.ownLevel(ability) + 1);
         ability.onGain(zombie, data, data.ownLevel(ability));
+        if (ability.tier == Tier.EVOLVED && data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) showEvolution(zombie);
         // 다음 뽑기가 새 수치(넉백 저항 등)를 보고 고르게 한다.
         ZombieStats.refresh(zombie, data);
     }
@@ -132,6 +134,13 @@ public final class Growth {
         } else {
             particles(level, ParticleTypes.HAPPY_VILLAGER, zombie, zombie.getBbHeight() * 0.6, 12, 0.4);
         }
+    }
+
+    /** 상위 스킬을 처음 얻었을 때의 붉은 빛기둥 */
+    private static void showEvolution(Zombie zombie) {
+        ServerLevel level = (ServerLevel) zombie.level;
+        for (int i = 0; i < 24; i++) particles(level, ParticleTypes.FLAME, zombie, i * 0.3, 4, 0.15);
+        level.playSound(null, zombie.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2, 1.3F);
     }
 
     private static void particles(ServerLevel level, ParticleOptions type, Zombie zombie, double height, int count, double spread) {

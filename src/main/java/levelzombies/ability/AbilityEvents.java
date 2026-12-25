@@ -66,7 +66,12 @@ public final class AbilityEvents {
         ZombieData data = ZombieData.ready(event.getEntity());
         if (data == null || event.getAmount() <= 0) return;
         Zombie zombie = (Zombie) event.getEntity();
-        float damage = Minions.sacrifice(zombie, data, event.getSource(), event.getAmount());
+        float left = Charm.shield(zombie, data, event.getSource(), event.getAmount());
+        float damage = Minions.sacrifice(zombie, data, event.getSource(), left);
+        if (damage <= 0) {
+            event.setAmount(0);
+            return;
+        }
         event.setAmount(Healing.absorb(data, damage));
         data.forEachAbility((ability, lv) -> ability.onHurt(zombie, data, event.getSource(), damage, lv));
         SpecialGoals.onHurt(zombie, data, event.getSource());

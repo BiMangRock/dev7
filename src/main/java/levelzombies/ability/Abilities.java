@@ -141,6 +141,7 @@ public final class Abilities {
         MythicAbilities.init();
         KindAbilities.init();
         SpecialAbilities.init();
+        EvolvedAbilities.init();
     }
 
     public static Collection<Ability> all() {

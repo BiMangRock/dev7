@@ -8,18 +8,27 @@ import net.minecraft.world.entity.monster.Zombie;
 
 import javax.annotation.Nullable;
 
-/** 특수 좀비의 액티브. 잠깐 멈춰 서서 시전하고, 끝나면 효과가 난다. */
+/** 특수 좀비의 액티브와 상위 스킬. 잠깐 멈춰 서서 시전하고, 끝나면 효과가 난다. */
 abstract class Active extends Ability {
     private final ParticleOptions particle;
 
-    Active(String id, ParticleOptions particle, String... conflicts) {
-        super(id, Tier.CROSS, 5, conflicts);
+    Active(String id, Tier tier, ParticleOptions particle, String... conflicts) {
+        super(id, tier, 5, conflicts);
         this.particle = particle;
     }
 
     @Override
     public boolean canDraw(Zombie zombie, ZombieData data) {
         return data.kind().isSpecial() && super.canDraw(zombie, data);
+    }
+
+    /** 상한, 좀비 종류, 함께 못 붙는 능력만 본다. */
+    final boolean isDrawable(Zombie zombie, ZombieData data) {
+        return super.canDraw(zombie, data);
+    }
+
+    /** 시전하는 동안 4틱마다. 무엇이 올지 알리는 표시를 그린다. */
+    void whileCasting(Zombie zombie, ZombieData data) {
     }
 
     /** 시전이 끝났을 때 */
@@ -49,6 +58,7 @@ abstract class Active extends Ability {
             if (zombie.tickCount % 3 == 0) {
                 ((ServerLevel) zombie.level).sendParticles(active.particle, zombie.getX(), zombie.getY(0.6), zombie.getZ(), 4, 0.5, 0.5, 0.5, 0.05);
             }
+            if (zombie.tickCount % 4 == 0) active.whileCasting(zombie, data);
             return;
         }
         LivingEntity target = data.castTarget;

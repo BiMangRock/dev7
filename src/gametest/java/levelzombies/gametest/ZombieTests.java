@@ -500,7 +500,7 @@ public class ZombieTests {
         });
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 400)
+    @GameTest(template = FLOOR, batch = "levelzombies_revenge", timeoutTicks = 400)
     public static void revenge(GameTestHelper helper) {
         Zombie zombie = plain(helper, 0);
         LivingEntity golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(0, 2, 0));

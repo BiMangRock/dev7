@@ -20,12 +20,16 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /** 소환수, 분열로 나온 아기, 쌍둥이의 짝 */
 public final class Minions {
     private static final DamageSource SACRIFICE = new DamageSource("levelzombies.sacrifice").bypassArmor().bypassMagic().bypassInvul();
+    static final int MERGED = 3;
     private static final int DOOM_TICKS = 200;
     private static final int MAX_EXTRA_ABILITIES = 5;
     /** 희생과 영혼 수확이 닿는 거리 */
@@ -132,6 +136,36 @@ public final class Minions {
             data.setMaster(ownerData.level(SpecialAbilities.HARD_BONE), ownerData.level(SpecialAbilities.SHARP_CLAW));
             ZombieStats.refresh(zombie, data);
         });
+    }
+
+    /** [망자의 군주]가 합칠 소환수. 이미 거대한 좀비가 있으면 비어 있다. */
+    static List<Zombie> mergeable(Zombie owner) {
+        List<Zombie> found = new ArrayList<>();
+        boolean[] giant = {false};
+        eachRaised(owner, (zombie, data) -> {
+            giant[0] |= data.mergedLevel() > 0;
+            if (data.expiresAt() == 0 && zombie.distanceToSqr(owner) <= POWER_RANGE * POWER_RANGE) found.add(zombie);
+        });
+        found.sort(Comparator.comparingInt((Zombie zombie) -> ZombieData.get(zombie).grade()).reversed());
+        return giant[0] ? List.of() : found.subList(0, Math.min(MERGED, found.size()));
+    }
+
+    /** 가장 등급 높은 하나가 거대해지고 나머지 둘은 사라진다. */
+    static void merge(Zombie owner, int lv) {
+        List<Zombie> minions = mergeable(owner);
+        if (minions.size() < MERGED) return;
+        for (Zombie other : minions.subList(1, MERGED)) {
+            smoke(other);
+            other.ejectPassengers();
+            other.discard();
+        }
+        Zombie giant = minions.get(0);
+        ZombieData data = ZombieData.get(giant);
+        data.setMergedLevel(lv);
+        ZombieStats.refresh(giant, data);
+        giant.setHealth(giant.getMaxHealth());
+        giant.playSound(SoundEvents.RAVAGER_ROAR, 2, 0.5F);
+        ((ServerLevel) giant.level).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, giant.getX(), giant.getY(0.8), giant.getZ(), 60, 0.8, 1, 0.8, 0.05);
     }
 
     /** 부른 쪽이 레벨업하면 소환수도 능력을 하나씩 얻는다. */

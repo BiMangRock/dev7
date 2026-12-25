@@ -23,7 +23,7 @@ import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 머리 위의 등급, 이름, 레벨, 체력바 */
+/** 머리 위의 등급, 이름, 레벨, 체력바, 신화와 상위 스킬 그림 */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class HeadLabel {
     static final double RANGE = 24;
@@ -54,6 +54,8 @@ public final class HeadLabel {
         int background = (int) (game.options.getBackgroundOpacity(0.25F) * 255) << 24;
         font.drawInBatch(title, -font.width(title) / 2F, 0, 0xFFFFFFFF, false, pose.last().pose(),
                 event.getMultiBufferSource(), false, background, LightTexture.FULL_BRIGHT);
+
+        AbilityIcons.drawAbove(pose, event.getMultiBufferSource(), info);
 
         // 체력바보다 조금 앞에 숫자를 쓴다.
         pose.translate(0, 11.5, -0.1);

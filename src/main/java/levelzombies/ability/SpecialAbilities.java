@@ -23,7 +23,7 @@ public final class SpecialAbilities {
 
     // ---- 네크로맨서 ----
 
-    public static final Ability RAISE_DEAD = add(new Active("raise_dead", ParticleTypes.SOUL, "summoner") {
+    public static final Ability RAISE_DEAD = add(new Active("raise_dead", Tier.CROSS, ParticleTypes.SOUL, "summoner") {
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 10 != 0 || zombie.getTarget() == null || !canCast(zombie, data)) return;
@@ -62,7 +62,7 @@ public final class SpecialAbilities {
 
     // ---- 살인자 ----
 
-    public static final Ability OFFERING = add(new Active("offering", ParticleTypes.CRIMSON_SPORE) {
+    public static final Ability OFFERING = add(new Active("offering", Tier.CROSS, ParticleTypes.CRIMSON_SPORE) {
         private static final double PLAYER_RANGE = 32;
 
         @Override
@@ -72,7 +72,7 @@ public final class SpecialAbilities {
 
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
-            if (zombie.tickCount % 10 != 0 || data.isMinion()) return;
+            if (zombie.tickCount % 10 != 0 || data.isMinion() || data.feastUntil > 0) return;
             Offerings.hunt(zombie);
             if (!canCast(zombie, data) || !zombie.level.hasNearbyAlivePlayer(zombie.getX(), zombie.getY(), zombie.getZ(), PLAYER_RANGE)) return;
             cast(zombie, data, null, 20, (int) (20 * at(lv, 25, 22, 19, 16, 13)));
@@ -111,7 +111,7 @@ public final class SpecialAbilities {
     // ---- 힐러 ----
 
     /** 멀리 있는 환자에게 다가가는 일은 SpecialGoals에 있다. */
-    public static final Ability HEAL = add(new Active("heal", ParticleTypes.HAPPY_VILLAGER) {
+    public static final Ability HEAL = add(new Active("heal", Tier.CROSS, ParticleTypes.HAPPY_VILLAGER) {
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 5 != 0) return;
@@ -168,7 +168,7 @@ public final class SpecialAbilities {
 
     // ---- 지휘관 ----
 
-    public static final Ability BANNER = add(new Active("banner", ParticleTypes.FLAME) {
+    public static final Ability BANNER = add(new Active("banner", Tier.CROSS, ParticleTypes.FLAME) {
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
             if (zombie.tickCount % 10 != 0 || !canCast(zombie, data) || countOthers(zombie, commandRange(data)) == 0) return;
@@ -286,11 +286,11 @@ public final class SpecialAbilities {
         return best[0] != null ? best[0] : best[1];
     }
 
-    private static double commandRange(ZombieData data) {
+    static double commandRange(ZombieData data) {
         return 10 + 2 * data.level(COMMAND_RANGE);
     }
 
-    private static int countOthers(Zombie center, double range) {
+    static int countOthers(Zombie center, double range) {
         int[] count = {0};
         Nearby.zombies(center, range, (zombie, data) -> {
             if (zombie != center && data.decoy() == 0) count[0]++;

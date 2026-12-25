@@ -52,6 +52,7 @@ public final class Archery {
         int volleyLv = data.level(KindAbilities.TRIDENT_VOLLEY);
         int count = 1 + volleyLv;
         double spread = volleyLv == 0 ? 0 : 10 + 10 * volleyLv;
+        int stormLv = data.level(EvolvedAbilities.STORM_EYE);
         Volley volley = new Volley(Float.MAX_VALUE, false);
         for (int i = 0; i < count; i++) {
             Shot shot = new Shot(zombie, volley, damage(data, base, 1));
@@ -63,6 +64,9 @@ public final class Archery {
             // 물건은 틱마다 0.05씩 더 떨어지므로 그만큼 위를 겨눈다.
             Vec3 aim = aim(trident, target.position().add(0, target.getBbHeight() * 0.5, 0), speed).yRot((float) Math.toRadians(angle));
             trident.shoot(aim.x, aim.y, aim.z, speed, 2);
+            if (i == count / 2 && stormLv > 0 && data.useCooldown(EvolvedAbilities.STORM_EYE, zombie.level.getGameTime(), (9 - stormLv) * 20)) {
+                shot.onEnd = place -> EvolvedAbilities.startStorm(zombie, place);
+            }
             Shots.launch(trident, shot);
         }
         zombie.swing(InteractionHand.MAIN_HAND);
@@ -188,7 +192,7 @@ public final class Archery {
             shot.ignore(victim);
             if (lv >= 3) shot.fireSeconds = 3;
             shot.onKill = next -> firework(zombie, data, next, chain + 1);
-            if (lv >= 5 && i == count - 1) shot.onEnd = () -> HarmlessToAllies.explode(zombie, arrow.position(), 1.5F);
+            if (lv >= 5 && i == count - 1) shot.onEnd = place -> HarmlessToAllies.explode(zombie, arrow.position(), 1.5F);
             Shots.launch(arrow, shot);
         }
     }

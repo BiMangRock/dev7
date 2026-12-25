@@ -34,6 +34,13 @@ public final class ZombieStats {
         data.forEachBoost((boost, lv) -> boost.addStats(stats, lv));
         stats.healthMultiplier *= 1 + 0.1 * data.masterBone();
         stats.attackPercent += 0.1 * data.masterClaw();
+        if (data.mergedLevel() > 0) {
+            // [망자의 군주]로 합쳐진 좀비
+            stats.healthMultiplier *= 4 + data.mergedLevel();
+            stats.attackPercent += 0.5;
+            stats.knockbackResistance += 0.5;
+            stats.bodyScale *= 1.6;
+        }
         if (data.command > 0) {
             stats.attack += data.command;
             stats.speedPercent += 0.05 + 0.05 * data.command;

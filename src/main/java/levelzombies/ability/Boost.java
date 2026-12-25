@@ -16,6 +16,13 @@ public enum Boost {
             stats.attackPercent += 0.1 * lv;
         }
     },
+    /** [총공격 명령] */
+    RUSH {
+        @Override
+        public void addStats(Stats stats, int lv) {
+            stats.speedPercent += 0.3 + 0.05 * lv;
+        }
+    },
     /** [복수 명령] */
     FURY {
         @Override

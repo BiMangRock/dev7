@@ -110,5 +110,14 @@
   "levelzombies.kind.healer": "Healer",
   "levelzombies.kind.killer": "Killer",
   "levelzombies.kind.necromancer": "Necromancer",
-  "levelzombies.kind.commander": "Zombie Commander"
+  "levelzombies.kind.commander": "Zombie Commander",
+  "levelzombies.ability.aion": "Power of Aion",
+  "levelzombies.ability.dead_lord": "Lord of the Dead",
+  "levelzombies.ability.blood_feast": "Blood Feast",
+  "levelzombies.ability.revival_light": "Light of Revival",
+  "levelzombies.ability.all_out_attack": "All-Out Attack",
+  "levelzombies.ability.ghost_cavalry": "Ghost Cavalry",
+  "levelzombies.ability.storm_eye": "Eye of the Storm",
+  "levelzombies.ability.mass_charm": "Mass Charm",
+  "entity.levelzombies.ghost_horse": "Ghost Horse"
 }

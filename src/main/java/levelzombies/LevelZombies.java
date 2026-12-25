@@ -1,6 +1,7 @@
 package levelzombies;
 
 import levelzombies.ability.Abilities;
+import levelzombies.ability.GhostHorse;
 import levelzombies.data.ZombieData;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.net.Network;
@@ -27,6 +28,7 @@ public class LevelZombies {
         Network.init();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         bus.addListener((RegisterCapabilitiesEvent event) -> event.register(ZombieData.class));
+        GhostHorse.register(bus);
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
     }
 

@@ -1,6 +1,7 @@
 package levelzombies.ability;
 
 import levelzombies.data.ZombieData;
+import levelzombies.growth.Growth;
 import levelzombies.growth.TickEndQueue;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -191,8 +192,22 @@ public final class MythicAbilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             if (victim instanceof Player player && data.useCooldown(this, zombie.level.getGameTime(), (22 - 2 * lv) * 20)) {
-                Charm.cast(zombie, player, lv);
+                Charm.cast(zombie, data, player);
             }
+        }
+    });
+
+    /** 플레이어가 가까이 있는 동안 시간이 지나면 저절로 레벨이 오른다. */
+    public static final Ability AION = add(new Mythic("aion") {
+        private static final double PLAYER_RANGE = 64;
+
+        @Override
+        public void onSecond(Zombie zombie, ZombieData data, int lv) {
+            if (data.isMinion() || !zombie.level.hasNearbyAlivePlayer(zombie.getX(), zombie.getY(), zombie.getZ(), PLAYER_RANGE)) return;
+            if (data.addAionSecond() < 60 * at(lv, 5, 4, 3, 2.5, 2)) return;
+            data.resetAion();
+            Growth.levelUp(zombie, data);
+            zombie.playSound(SoundEvents.BELL_RESONATE, 1, 1.4F);
         }
     });
 

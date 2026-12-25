@@ -110,5 +110,14 @@
   "levelzombies.kind.healer": "힐러",
   "levelzombies.kind.killer": "살인자",
   "levelzombies.kind.necromancer": "네크로맨서",
-  "levelzombies.kind.commander": "좀비 지휘관"
+  "levelzombies.kind.commander": "좀비 지휘관",
+  "levelzombies.ability.aion": "아이온의 힘",
+  "levelzombies.ability.dead_lord": "망자의 군주",
+  "levelzombies.ability.blood_feast": "피의 축제",
+  "levelzombies.ability.revival_light": "부활의 빛",
+  "levelzombies.ability.all_out_attack": "총공격 명령",
+  "levelzombies.ability.ghost_cavalry": "유령 기마대",
+  "levelzombies.ability.storm_eye": "폭풍의 눈",
+  "levelzombies.ability.mass_charm": "범위 매혹",
+  "entity.levelzombies.ghost_horse": "유령 말"
 }
