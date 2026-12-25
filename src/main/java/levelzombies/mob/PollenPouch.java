@@ -2,6 +2,9 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +18,7 @@ import net.minecraftforge.network.NetworkHooks;
 
 /** 클로리스가 느린 포물선으로 던지는 꽃가루 주머니. 떨어지거나, 날아오는 동안 맞으면 터져서 구름이 된다. */
 public class PollenPouch extends ThrowableProjectile {
+    private static final EntityDataAccessor<Integer> POWDER = SynchedEntityData.defineId(PollenPouch.class, EntityDataSerializers.INT);
     private static final int FLY_TICKS = 30;
     private static final float GRAVITY = 0.04F;
     /** 주인 바로 위에서 터뜨리면 주인이 자기 가루를 뒤집어쓴다. */
@@ -25,7 +29,8 @@ public class PollenPouch extends ThrowableProjectile {
     }
 
     /** 30틱 뒤에 그 자리에 떨어지게 던진다. */
-    void throwAt(Entity thrower, Vec3 place) {
+    void throwAt(Entity thrower, Vec3 place, Powder powder) {
+        entityData.set(POWDER, powder.ordinal());
         setOwner(thrower);
         setPos(thrower.getX(), thrower.getEyeY(), thrower.getZ());
         Vec3 gap = place.subtract(position());
@@ -35,6 +40,11 @@ public class PollenPouch extends ThrowableProjectile {
 
     @Override
     protected void defineSynchedData() {
+        entityData.define(POWDER, 0);
+    }
+
+    public Powder powder() {
+        return Powder.values()[entityData.get(POWDER)];
     }
 
     @Override
@@ -73,12 +83,7 @@ public class PollenPouch extends ThrowableProjectile {
 
     private void burst() {
         playSound(ModSounds.POLLEN_BURST, 1.5F, 1);
-        PollenCloud cloud = ModMobs.POLLEN_CLOUD.get().create(level);
-        if (cloud != null) {
-            cloud.setPos(position());
-            cloud.setOwner(getOwner());
-            level.addFreshEntity(cloud);
-        }
+        PollenCloud.release(level, position(), powder(), getOwner());
         discard();
     }
 

@@ -6,6 +6,7 @@ import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.mob.Chloris;
 import levelzombies.lord.DeadLord;
+import levelzombies.mob.HardChloris;
 import levelzombies.mob.HardMedusa;
 import levelzombies.mob.HeadSnake;
 import levelzombies.mob.Medusa;
@@ -283,7 +284,7 @@ public class MedusaTests {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
         List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().toString().matches(LevelZombies.ID + ":.*_spawn_egg")).toList();
-        near(eggs.size(), 6 + 7 + 6 + 5, "알의 수");
+        near(eggs.size(), 6 + 7 + 6 + 6, "알의 수");
         for (Item egg : eggs) {
             String id = egg.getRegistryName().getPath().replace("_spawn_egg", "");
             check(LevelZombies.class.getClassLoader().getResource("assets/levelzombies/textures/item/" + id + "_spawn_egg.png") != null, "그림 " + id);
@@ -293,6 +294,7 @@ public class MedusaTests {
             List<Zombie> zombies = helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper), Zombie::isAlive);
             if (id.equals("medusa")) near(helper.getLevel().getEntitiesOfClass(Medusa.class, area(helper)).size(), 1, id);
             else if (id.equals("chloris")) near(helper.getLevel().getEntitiesOfClass(Chloris.class, area(helper)).size(), 1, id);
+            else if (id.equals("chloris_hard")) near(helper.getLevel().getEntitiesOfClass(HardChloris.class, area(helper)).size(), 1, id);
             else if (id.equals("medusa_hard")) near(helper.getLevel().getEntitiesOfClass(HardMedusa.class, area(helper)).size(), 1, id);
             else if (id.equals("head_snake")) near(helper.getLevel().getEntitiesOfClass(HeadSnake.class, area(helper)).size(), 1, id);
             else if (id.equals("stone_soldier")) check(helper.getLevel().getEntitiesOfClass(StoneSoldier.class, area(helper)).stream().anyMatch(StoneSoldier::isAwake), id);
@@ -314,8 +316,10 @@ public class MedusaTests {
         clean(helper);
         ServerLevel level = helper.getLevel();
         BlockPos center = helper.absolutePos(HERE);
-        check(!MedusaSpawner.spawnNear(level, center), "늪이 아니면 안 나타남");
         Holder<Biome> old = level.getBiome(center);
+        // 시험 세계의 땅은 매번 달라서 원래 늪일 수도 있다.
+        paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.DESERT));
+        check(!MedusaSpawner.spawnNear(level, center), "늪이 아니면 안 나타남");
         paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.SWAMP));
         // 시험장은 바다 밑이라서 물 위에 땅을 깐다.
         List<BlockPos> ground = BlockPos.betweenClosedStream(center.offset(-42, 0, -42), center.offset(42, 0, 42))

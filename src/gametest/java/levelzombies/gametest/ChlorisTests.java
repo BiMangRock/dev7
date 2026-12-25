@@ -125,7 +125,7 @@ public class ChlorisTests {
             near(chloris.seeds().size(), Chloris.MAX_SEEDS, "최대 개수");
             List<ItemEntity> drops = new ArrayList<>();
             MythEvents.addDrops(chloris, drops, 0);
-            near(drops.size(), 3, "조각, 정수, 큐브");
+            near(drops.size(), 4, "검은 꽃씨, 조각, 정수, 큐브");
             chloris.hurt(DamageSource.OUT_OF_WORLD, 1000);
             check(chloris.seeds().isEmpty(), "클로리스가 죽으면 모두 시듦");
             helper.succeed();
