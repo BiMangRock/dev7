@@ -1,6 +1,8 @@
 package levelzombies.ability;
 
 import levelzombies.LevelZombies;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +23,7 @@ public final class HarmlessToAllies {
     }
 
     static void explode(Zombie zombie, Vec3 place, float power) {
+        Stage.showAt(Scene.EXPLODE, zombie, place, 0, power * 2);
         exploding = true;
         try {
             zombie.level.explode(zombie, place.x, place.y, place.z, power, false, Explosion.BlockInteraction.NONE);

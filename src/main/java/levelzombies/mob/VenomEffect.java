@@ -1,5 +1,7 @@
 package levelzombies.mob;
 
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -24,6 +26,7 @@ public class VenomEffect extends MobEffect {
 
     static void bite(LivingEntity victim, int count) {
         victim.addEffect(new MobEffectInstance(ModMobs.VENOM.get(), TICKS, Math.min(MAX_STACKS, stacks(victim) + count) - 1));
+        Stage.show(Scene.VENOM_BITE, victim, 0, stacks(victim));
     }
 
     /** 게임의 독처럼 이것만으로는 죽지 않는다. */

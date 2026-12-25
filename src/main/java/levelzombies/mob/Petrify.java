@@ -26,6 +26,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 석화. 30%와 60%에서 느려지고 100%가 되면 2초 동안 석상으로 굳는다. 저장하지 않는다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
@@ -90,6 +92,7 @@ public final class Petrify {
         CrowdControl.hold(victim, STATUE_TICKS);
         if (victim instanceof ServerPlayer player) Network.stun(player, STATUE_TICKS);
         dust(victim, 30);
+        Stage.show(Scene.PETRIFIED, victim);
     }
 
     private static void setStage(LivingEntity victim, State state, int stage) {
@@ -112,7 +115,7 @@ public final class Petrify {
         setStage(victim, state, 0);
         CrowdControl.hold(victim, 0);
         if (victim instanceof ServerPlayer player) Network.stun(player, 0);
-        dust(victim, 20);
+        Stage.show(Scene.SHATTER, victim);
     }
 
     /** 굳은 플레이어가 움직이는 키를 누를 때마다 조금 빨리 풀린다. */

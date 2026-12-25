@@ -1,9 +1,9 @@
 package levelzombies.ability;
 
 import levelzombies.LevelZombies;
-import net.minecraft.core.particles.ParticleTypes;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -74,7 +74,7 @@ public final class Offerings {
     }
 
     private static void smoke(Villager villager) {
-        ((ServerLevel) villager.level).sendParticles(ParticleTypes.LARGE_SMOKE, villager.getX(), villager.getY(0.5), villager.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+        Stage.show(Scene.VANISH, villager);
     }
 
     @SubscribeEvent

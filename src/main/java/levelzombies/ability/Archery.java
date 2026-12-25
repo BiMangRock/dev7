@@ -8,7 +8,6 @@ import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -220,7 +219,7 @@ public final class Archery {
         }
         int count = Math.min((int) Ability.at(lv, 3, 5, 8, 10, 12), MAX_FIREWORK_PER_SECOND - fireworkCount);
         fireworkCount += Math.max(0, count);
-        level.sendParticles(ParticleTypes.FIREWORK, victim.getX(), victim.getY(0.5), victim.getZ(), 20, 0.2, 0.2, 0.2, 0.2);
+        Stage.show(Scene.FIREWORK, victim);
         victim.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 1);
         Volley volley = new Volley(MAX_LIMIT, true);
         for (int i = 0; i < count; i++) {

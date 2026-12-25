@@ -2,6 +2,7 @@ package levelzombies.client.look;
 
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
+import levelzombies.ability.HealingTotem;
 import levelzombies.ability.Tier;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.fx.EffectScreen;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
@@ -49,6 +51,7 @@ public final class Looks {
     private static ShotRenderer trident;
     private static ShotRenderer stormTrident;
     private static ShotRenderer arrow;
+    private static TotemRenderer totem;
 
     /** 주인이 죽어도 말과 날아가던 화살의 모습은 바뀌지 않는다. */
     private static final Map<Entity, EntityRenderer<?>> CHOSEN = new WeakHashMap<>();
@@ -73,6 +76,7 @@ public final class Looks {
         trident = new ShotRenderer(context, "trident_projectile");
         stormTrident = new ShotRenderer(context, "storm_trident_projectile");
         arrow = new ShotRenderer(context, "raider_arrow");
+        totem = new TotemRenderer(context);
         Abilities.all().stream().filter(ability -> ability.tier == Tier.MYTHIC)
                 .forEach(ability -> MYTHICS.put(ability.id, new Decoration(resources, "myth_" + ability.id, box -> true)));
         ARMORS.clear();
@@ -113,6 +117,7 @@ public final class Looks {
             ZombieSync info = ZombieData.isTarget(entity) ? ClientZombies.get(entity) : null;
             return info == null ? null : BODIES.get(info.kind());
         }
+        if (entity instanceof ArmorStand stand) return HealingTotem.looksLikeTotem(stand) ? totem : null;
         if (entity.getClass() != SkeletonHorse.class && !(entity instanceof AbstractArrow)) return null;
         EntityRenderer<?> chosen = CHOSEN.get(entity);
         if (chosen == null) {

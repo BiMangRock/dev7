@@ -50,6 +50,12 @@ public final class Acts {
         ACTS.put(entity, new Act(clip + "_ready", EffectScreen.now(), 0, Math.max(0.05, seconds)));
     }
 
+    /** 특수 좀비가 아닌 좀비도 함께 쓰는 스킬의 자세. 하고 있던 동작이 있으면 그대로 둔다. */
+    public static void pose(int entity, String clip, double seconds) {
+        Act now = ACTS.get(entity);
+        if (now == null || EffectScreen.now() - now.start > now.ready + 1) ready(entity, clip, seconds);
+    }
+
     public static void play(int entity, String clip, double skip) {
         ACTS.put(entity, new Act(clip, EffectScreen.now(), skip, 0));
     }

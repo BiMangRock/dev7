@@ -38,7 +38,7 @@ enum Aura {
 
     static Set<Aura> of(ZombieSync info) {
         Set<Aura> auras = EnumSet.noneOf(Aura.class);
-        for (State state : info.states()) auras.add(valueOf(state.name()));
+        for (State state : info.states()) if (state != State.FLYING) auras.add(valueOf(state.name()));
         if (info.abilities().containsKey(MythicAbilities.ZEUS)) auras.add(BOLT);
         return auras;
     }

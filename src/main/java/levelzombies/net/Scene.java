@@ -35,5 +35,20 @@ public enum Scene {
     /** number는 백의 자리부터 결과(별 * 4 + 결과, 단계), 아래 두 자리가 무기의 번호 * 2 + 각성 */
     ANVIL_STAR,
     ANVIL_CUBE,
-    ANVIL_REPAIR
+    ANVIL_REPAIR,
+
+    // 때렸을 때
+    VENOM, BLAZE, SLAM, INFECT, DRAIN, FROST, CURSE, WRECK, ABSORB, COWER, FIREWORK,
+    // 맞았을 때
+    THORNS, GUARDED, RESISTED, COUNTER, POTION, BLINK, DECOY,
+    // 움직임과 둘레
+    LEAP, LANDED, DIG, MEND, TERROR, COMMAND, SHIMMER, SCENT, PURIFIED, TAUNT, STUNNED, ENTHRALLED, FREED,
+    // 나타나고 사라지기
+    EXPLODE_READY, EXPLODE, SUMMON_READY, SUMMON, SPLIT, TWIN, TWIN_RAGE, VANISH,
+    PULL_READY, PULL,
+    // 과충전의 마법구와 응급 토템
+    ORB, ORB_HIT, TOTEM, TOTEM_BREAK,
+
+    // 메두사
+    SERPENTS, VENOM_BITE, REFLECT, MOLT, COILED, PETRIFIED, SHATTER
 }

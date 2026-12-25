@@ -2,7 +2,6 @@ package levelzombies.ability;
 
 import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -14,8 +13,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** [과충전]의 마법구. 입자로만 그려지고 적을 따라간다. */
 final class MagicOrb {
@@ -46,7 +48,17 @@ final class MagicOrb {
     static void shoot(Zombie zombie, LivingEntity target, float damage, boolean bursts, int bounces) {
         zombie.playSound(ModSounds.ORB, 0.9F, 1);
         MagicOrb orb = new MagicOrb(zombie, target, damage, bursts, bounces);
+        orb.show();
         TickEndQueue.add(1, orb::fly);
+    }
+
+    /** 다음 적까지 날아가는 모습. 벽에 막히면 거기까지만 보인다. */
+    private void show() {
+        Vec3 goal = target.position().add(0, target.getBbHeight() / 2, 0);
+        HitResult wall = zombie.level.clip(new ClipContext(position, goal, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, zombie));
+        boolean blocked = wall.getType() != HitResult.Type.MISS;
+        Vec3 end = blocked ? wall.getLocation() : goal;
+        Stage.showFrom(Scene.ORB, zombie, blocked ? null : target, position, Math.min(MAX_TICKS, end.distanceTo(position) / SPEED + 1) / 20, List.of(end));
     }
 
     private void fly() {
@@ -59,8 +71,6 @@ final class MagicOrb {
                 .getType() != HitResult.Type.MISS;
         if (wall) return;
         position = next;
-        level.sendParticles(ParticleTypes.ENCHANTED_HIT, position.x, position.y, position.z, 6, 0.1, 0.1, 0.1, 0.05);
-        level.sendParticles(ParticleTypes.DRAGON_BREATH, position.x, position.y, position.z, 3, 0.05, 0.05, 0.05, 0);
         if (next == goal) land(level);
         else TickEndQueue.add(1, this::fly);
     }
@@ -68,8 +78,8 @@ final class MagicOrb {
     private void land(ServerLevel level) {
         hit.add(target.getUUID());
         strike(target);
+        Stage.showAt(Scene.ORB_HIT, zombie, position, 0, bursts ? BURST_RANGE : 0);
         if (bursts) {
-            level.sendParticles(ParticleTypes.EXPLOSION, position.x, position.y, position.z, 1, 0, 0, 0, 0);
             ModSounds.playAt(level, position, ModSounds.ORB_BURST, 1, 1);
             Nearby.foes(zombie, position, BURST_RANGE).stream().filter(foe -> foe != target).forEach(this::strike);
         }
@@ -78,6 +88,7 @@ final class MagicOrb {
                 .min(Comparator.comparingDouble(foe -> foe.distanceToSqr(position))).ifPresent(foe -> {
                     target = foe;
                     ticks = 0;
+                    show();
                     TickEndQueue.add(1, this::fly);
                 });
     }

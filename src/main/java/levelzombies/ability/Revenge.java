@@ -3,7 +3,6 @@ package levelzombies.ability;
 import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.growth.TickEndQueue;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
@@ -33,6 +32,8 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
 import java.util.Random;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** [삼지창의 복수] 삼지창, 벌, 물약 중 하나로 반격한다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
@@ -45,6 +46,7 @@ public final class Revenge {
     private static final float TRIDENT_DAMAGE = 5;
     private static final int MAX_BEES = 5;
     private static final int BEE_TICKS = 300;
+    private static final List<MobEffect> KINDS = List.of(MobEffects.POISON, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.WITHER);
 
     private Revenge() {
     }
@@ -71,6 +73,7 @@ public final class Revenge {
             zombie.level.addFreshEntity(trident);
             TickEndQueue.add(100, trident::discard);
         }
+        showCounter(zombie, target, 1.6);
         zombie.playSound(ModSounds.TRIDENT_THROW, 1, 1);
     }
 
@@ -92,6 +95,7 @@ public final class Revenge {
             bee.setTarget(target);
             zombie.level.addFreshEntity(bee);
         }
+        Stage.show(Scene.COUNTER, zombie);
     }
 
     /** kinds는 독, 감속, 나약함, 위더 중 앞에서부터 몇 가지를 쓰는지 */
@@ -109,13 +113,18 @@ public final class Revenge {
             zombie.level.addFreshEntity(potion);
         }
         zombie.playSound(SoundEvents.WITCH_THROW, 1, 1);
+        showCounter(zombie, target, 0.75);
+    }
+
+    /** 던진 것이 떨어질 자리. speed는 한 틱에 날아가는 거리 */
+    private static void showCounter(Zombie zombie, LivingEntity target, double speed) {
+        Stage.show(Scene.COUNTER, zombie, null, zombie.distanceTo(target) / speed / 20, 0, List.of(Motion.floorBelow(target)));
     }
 
     static MobEffectInstance randomEffect(Random random, int kinds) {
-        MobEffect[] effects = {MobEffects.POISON, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.WITHER};
         int[] seconds = {5, 10, 10, 4};
         int pick = random.nextInt(kinds);
-        return new MobEffectInstance(effects[pick], seconds[pick] * 20);
+        return new MobEffectInstance(KINDS.get(pick), seconds[pick] * 20);
     }
 
     /** 떨어지는 만큼 조금 위를 겨눈다. */
@@ -146,6 +155,12 @@ public final class Revenge {
         });
     }
 
+    @SubscribeEvent
+    public static void onLanded(ProjectileImpactEvent event) {
+        if (!(event.getProjectile() instanceof ThrownTrident trident) || !isRevenge(trident) || trident.level.isClientSide) return;
+        Stage.showAt(Scene.TRIDENT_LANDED, trident, event.getRayTraceResult().getLocation(), 0, 0);
+    }
+
     /** 물약이 깨질 때 같은 편을 빼고 효과를 준다. 범위와 세기는 게임의 투척 물약과 같다. */
     @SubscribeEvent
     public static void onImpact(ProjectileImpactEvent event) {
@@ -159,6 +174,7 @@ public final class Revenge {
             int duration = (int) (effect.getDuration() * (1 - distance / 4) + 0.5);
             if (duration > 20) victim.addEffect(new MobEffectInstance(effect.getEffect(), duration, effect.getAmplifier()), potion.getOwner());
         }
+        Stage.showAt(Scene.POTION, potion, potion.position(), 0, KINDS.indexOf(effect.getEffect()));
         level.levelEvent(2002, potion.blockPosition(), effect.getEffect().getColor());
         potion.discard();
     }
@@ -167,7 +183,7 @@ public final class Revenge {
     public static void onTick(LivingEvent.LivingUpdateEvent event) {
         if (!(event.getEntity() instanceof Bee bee) || !(bee.level instanceof ServerLevel level) || !isRevenge(bee)) return;
         if (level.getGameTime() < bee.getPersistentData().getLong(EXPIRES)) return;
-        level.sendParticles(ParticleTypes.POOF, bee.getX(), bee.getY(), bee.getZ(), 5, 0.2, 0.2, 0.2, 0);
+        Stage.show(Scene.VANISH, bee);
         bee.discard();
     }
 

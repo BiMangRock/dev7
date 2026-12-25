@@ -14,10 +14,12 @@
     "defaultRequire": 1
   },
   "client": [
+    "AbstractZombieModelMixin",
     "EntityRenderDispatcherMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelMixin",
     "ItemInHandRendererMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "ZombieVillagerModelMixin"
   ]
 }

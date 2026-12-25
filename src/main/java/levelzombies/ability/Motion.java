@@ -3,8 +3,6 @@ package levelzombies.ability;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
@@ -15,6 +13,8 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 움직임을 바꾸는 능력들이 함께 쓰는 계산 */
 public final class Motion {
@@ -90,6 +90,7 @@ public final class Motion {
         // 이번 틱에는 아직 땅에 있으므로 다음 틱부터 땅에 닿았는지 본다.
         zombie.setOnGround(false);
         data.flying = true;
+        Stage.show(Scene.LEAP, zombie);
         zombie.playSound(ModSounds.FLY, 1, 1);
     }
 
@@ -110,8 +111,5 @@ public final class Motion {
         }
         zombie.setDeltaMovement(toward.x, Math.max(speed.y, -SINK_SPEED), toward.z);
         zombie.hasImpulse = true;
-        if (zombie.tickCount % 3 == 0) {
-            ((ServerLevel) zombie.level).sendParticles(ParticleTypes.CLOUD, zombie.getX(), zombie.getY(), zombie.getZ(), 1, 0.2, 0, 0.2, 0);
-        }
     }
 }

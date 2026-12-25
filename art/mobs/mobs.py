@@ -1,5 +1,5 @@
 """특수 좀비 6종 + 해골 말. 실행: python3 mobs.py <결과 폴더>"""
-import sys,os
+import math,sys,os
 from boxkit import *
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'; os.makedirs(OUT,exist_ok=True)
 R='rotation';P='position';S='scale'
@@ -370,6 +370,19 @@ def projectiles():
     m=Model('raider_arrow',64,32); m.G('root',None,(0,0,0)); m.C('shaft','root',(-.5,-.5,-2),(1,1,14),m.bar(WOOD,3.4,9)); m.C('tip','root',(-1,-1,-4),(2,2,2),m.plain(STEEL,4.4,.2)); m.C('tip2','root',(-.5,-.5,-5.5),(1,1,2),m.plain(STEEL,5,.1))
     m.C('fletch_v','root',(-.5,-1.5,8),(1,3,4),m.plain(RED,3,.4)); m.C('fletch_h','root',(-1.5,-.5,8),(3,1,4),m.plain(RED,3,.4)); m.save(OUT)
 
+# ============================================================ 응급 토템: 돌받침, 금빛 얼굴 기둥, 떠 있는 초록 보석과 고리
+def healing_totem():
+    m=Model('healing_totem',64,64); m.G('root',None,(0,0,0)); ST=ramp('2b2a33 45434f 63616f 85838f a9a7b2'); EM=ramp('0f3d22 1d6b3a 3fbf5f 9bf58a efffd9'); st=m.plain(ST,2.4,.5); gd=m.plate(GOLD,2.2,rivet=False)
+    m.C('base','root',(-5,0,-5),(10,2,10),st); m.C('step','root',(-4,2,-4),(8,1,8),gd)
+    face=["g.gggg.g","gggggggg","gkkggkkg","gkeggekg","gkkggkkg","gggkkggg","ggkggkgg","gkgkkgkg","ggkkkkgg"]
+    m.C('post','root',(-3,3,-3),(6,11,6),m.on(gd,'north',[r[1:7] for r in face],dict(g=GOLD[2],k=GOLD[0],e=lit(EM[3])),0,1)); m.C('brow','root',(-4,13,-4),(8,2,8),gd)
+    for s,q in(('r',1),('l',-1)): m.G('wing_'+s,'root',(q*3,10,0),(0,0,q*-18)); m.C('wing_'+s,'wing_'+s,(3 if q==1 else -8,7,-1),(5,5,2),m.plain(GOLD,2,.5),share='wing')
+    m.G('gem','root',(0,20,0)); m.C('gem','gem',(-1.5,17,-1.5),(3,6,3),m.gem(EM)); m.C('gem2','gem',(-2.5,18.5,-2.5),(5,3,5),m.gem(EM))
+    m.G('halo','root',(0,20,0))
+    for i in range(12): a=i/12*2*math.pi; m.C('h%d'%i,'halo',(math.sin(a)*7-1,19.5,math.cos(a)*7-1),(2,1,2),lambda f,x,y,w,h: lit(GOLD[3]),share='h')
+    turn=lambda q: {R:[[0,0,0,0],[2,0,q*180,0],[4,0,q*360,0]]}
+    m.anim=dict(loop=dict(length=4,tracks={'gem':{**turn(1),P:[[0,0,0,0],[1,0,1.2,0],[2,0,0,0],[3,0,1.2,0],[4,0,0,0]]},'halo':turn(-1)})); m.save(OUT)
+
 # ============================================================ 장면에 세울 연습 상대 (모드에 넣을 것이 아니다)
 def dummies():
     def body(name,skin,shirt,pants,rows,pal,arm,hair=None):
@@ -398,4 +411,4 @@ def dummies():
     for s,q in(('right',1),('left',-1)): m.G(s+'_arm','body',(q*11,31,0)); m.C(s+'_arm',s+'_arm',(9 if q==1 else -13,3,-3),(4,30,6),ir,share='arm'); m.G(s+'_leg','root',(q*4,16,0)); m.C(s+'_leg',s+'_leg',(1.5 if q==1 else -7.5,0,-3),(6,16,5),ir,share='leg')
     m.anim=dict(idle=dict(length=2,tracks={'head':{R:hold((0,0,-8,0),(1,0,8,0),(2,0,-8,0))}}),walk=dict(length=1,tracks=LEGWALK(1,26))); m.save(OUT)
 
-healer();killer();commander();trident_mob();storm();horseman();horse();projectiles();dummies()
+healer();killer();commander();trident_mob();storm();horseman();horse();projectiles();healing_totem();dummies()

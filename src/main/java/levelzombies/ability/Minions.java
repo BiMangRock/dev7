@@ -9,7 +9,6 @@ import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -59,7 +58,7 @@ public final class Minions {
             zombie.playSound(ModSounds.VANISH, 0.7F, 1);
             return;
         }
-        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.EXPLOSION, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 3, 0.6, 0.4, 0.6, 0);
+        Stage.showAt(Scene.EXPLODE, zombie, zombie.position(), 0, 3);
         zombie.playSound(ModSounds.EXPLODE, 0.8F, 1.2F);
         for (LivingEntity foe : Nearby.foes(zombie, zombie.position(), 3)) Sides.strike(zombie, foe, 6);
     }
@@ -70,6 +69,7 @@ public final class Minions {
         ZombieData data = ZombieData.get(parent);
         parent.playSound(ModSounds.SPLIT, 1, 1);
         double health = Math.max(4, Math.min(20, parent.getMaxHealth() * data.healthScale() * 0.1));
+        Stage.showAt(Scene.SPLIT, parent, parent.position(), 0, 0);
         for (int i = 0; i < count; i++) {
             Zombie baby = EntityType.ZOMBIE.create(parent.level);
             if (baby == null) return;
@@ -105,7 +105,7 @@ public final class Minions {
         Zombie zombie = EntityType.ZOMBIE.create(owner.level);
         if (zombie == null) return;
         add(zombie, owner, place, owner.getUUID(), owner.level.getGameTime() + LIFE_TICKS);
-        smoke(zombie);
+        Stage.show(Scene.SUMMON, owner, null, 0, 0, List.of(place));
         zombie.playSound(ModSounds.SUMMON, 1, 1);
     }
 
@@ -262,7 +262,7 @@ public final class Minions {
         zombie.level.addFreshEntity(twin);
         twin.setTarget(zombie.getTarget());
         KeptZombies.get(zombie.getServer()).update(twin, twinData);
-        smoke(twin);
+        Stage.show(Scene.TWIN, zombie, null, 0, 0, List.of(twin.position()));
         twin.playSound(ModSounds.DECOY, 1, 0.8F);
     }
 
@@ -296,7 +296,7 @@ public final class Minions {
                 data.loseHorse(false);
                 zombie.level.addFreshEntity(decoy);
                 decoy.setTarget(zombie.getTarget());
-                smoke(decoy);
+                Stage.show(Scene.DECOY, zombie, null, 0, 0, List.of(decoy.position()));
                 if (i == 0) decoy.playSound(ModSounds.DECOY, 1, 1);
             }
         });
@@ -310,8 +310,8 @@ public final class Minions {
         data.startTwinRage();
         ZombieStats.refresh(twin, data);
         twin.setHealth(twin.getMaxHealth());
+        Stage.show(Scene.TWIN_RAGE, twin, null, 0, 0, List.of(dead.position()));
         twin.playSound(ModSounds.TWIN_RAGE, 1.5F, 1);
-        ((ServerLevel) twin.level).sendParticles(ParticleTypes.ANGRY_VILLAGER, twin.getX(), twin.getY(0.9), twin.getZ(), 10, 0.4, 0.4, 0.4, 0);
     }
 
     /** 물에 빠져 드라운드로 변하면 번호가 바뀌므로 짝에게 새 번호를 알려 준다. */
@@ -326,6 +326,6 @@ public final class Minions {
     }
 
     private static void smoke(Zombie zombie) {
-        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.POOF, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+        Stage.show(Scene.VANISH, zombie);
     }
 }
