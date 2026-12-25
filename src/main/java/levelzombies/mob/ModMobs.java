@@ -36,6 +36,8 @@ public final class ModMobs {
             () -> EntityType.Builder.<PollenPouch>of(PollenPouch::new, MobCategory.MISC).sized(0.6F, 0.7F).noSave().noSummon().clientTrackingRange(6).updateInterval(2).build("pollen_pouch"));
     public static final RegistryObject<EntityType<PollenCloud>> POLLEN_CLOUD = TYPES.register("pollen_cloud",
             () -> EntityType.Builder.<PollenCloud>of(PollenCloud::new, MobCategory.MISC).sized(0.8F, 0.8F).noSave().noSummon().fireImmune().clientTrackingRange(6).updateInterval(10).build("pollen_cloud"));
+    public static final RegistryObject<EntityType<ChlorisFlower>> CHLORIS_FLOWER = TYPES.register("chloris_flower",
+            () -> EntityType.Builder.<ChlorisFlower>of(ChlorisFlower::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("chloris_flower"));
     public static final RegistryObject<MobEffect> VENOM = EFFECTS.register("snake_venom", VenomEffect::new);
 
     private static final CreativeModeTab TAB = new CreativeModeTab(LevelZombies.ID) {

@@ -89,6 +89,11 @@ public final class BoneModel {
             this.offset = offset;
         }
 
+        /** 동작이 없을 때의 기울기 (도) */
+        public float rest(int axis) {
+            return rest[axis];
+        }
+
         private void move(PoseStack pose) {
             // 게임의 모델 좌표는 X와 Y가 뒤집혀 있다.
             pose.translate(-(offset[0] + position[0]) / 16, -(offset[1] + position[1]) / 16, (offset[2] + position[2]) / 16);

@@ -3,6 +3,8 @@ package levelzombies.mob;
 import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
 import levelzombies.net.Network;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -22,6 +25,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -39,18 +43,27 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-/** 보스 꽃의 여신 클로리스(이지). 걸어간 자리에 씨앗을 떨어뜨리고, 멀리서 쏘면 꽃봉오리로 막고, 붙으면 덩굴로 휩쓴다. */
+/**
+ * 보스 꽃의 여신 클로리스(이지). 걸어간 자리에 씨앗을 떨어뜨리고, 멀리서 쏘면 꽃봉오리로 막고, 붙으면 덩굴로 휩쓴다.
+ * 꽃 숲에서는 체력이 절반 아래로 내려가면 날아올라 도는 꽃, 꽃길 돌진, 하늘 꽃을 쓴다.
+ */
 public class Chloris extends Monster {
     /** 지금 하고 있는 동작. ticks가 지나면 저절로 끝난다. 0이면 다른 일이 생길 때까지 이어진다. */
     public enum Action {
@@ -71,7 +84,15 @@ public class Chloris extends Monster {
         STAGGER(74, "guard_break"),
         WHIP(38, "whip"),
         SPIN(40, "spin"),
-        STOMP(60, "stomp");
+        STOMP(60, "stomp"),
+        /** 날개를 펴고 떠오른다. */
+        TAKEOFF(60, ""),
+        /** 도는 꽃을 모두 잃고 내려앉아 쉰다. */
+        TIRED(100, "guard_break"),
+        /** 꽃길 돌진 */
+        DASH(48, ""),
+        /** 하늘 꽃을 피운다. */
+        SKY(200, "");
 
         public final int ticks;
         public final String clip;
@@ -82,13 +103,43 @@ public class Chloris extends Monster {
         }
 
         private boolean turnsToTarget() {
-            return this == RAISE || this == THROW || this == POWDER || this == STOMP || this == WHIP;
+            return this == RAISE || this == THROW || this == POWDER || this == STOMP || this == WHIP || this == SKY || this == TAKEOFF;
+        }
+    }
+
+    /** 깨어난 땅에 따라 세기와 보상이 달라진다. */
+    public enum Soil {
+        /** 꽃 숲. 강하고, 날아오르고, 두 배로 준다. */
+        LUSH(1.3F, 1, 2),
+        PLAIN(1, 1, 1),
+        /** 추운 곳과 사막. 꽃잎이 시들어 약하고 절반만 준다. */
+        BARREN(0.7F, 0.7F, 0.5F);
+
+        private final float health;
+        private final float power;
+        public final float reward;
+
+        Soil(float health, float power, float reward) {
+            this.health = health;
+            this.power = power;
+            this.reward = reward;
+        }
+
+        static Soil at(Level level, BlockPos pos) {
+            Holder<Biome> biome = level.getBiome(pos);
+            if (biome.is(Biomes.FLOWER_FOREST)) return LUSH;
+            return biome.is(Biomes.DESERT) || biome.is(BiomeTags.IS_BADLANDS) || biome.value().coldEnoughToSnow(pos) ? BARREN : PLAIN;
         }
     }
 
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
     /** 뜯긴 꽃잎. 한 장이 비트 하나다. */
     private static final EntityDataAccessor<Integer> TORN = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+
+    private static final EntityDataAccessor<Integer> SOIL = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.BOOLEAN);
+    /** 둘레를 도는 꽃. 한 송이가 비트 하나다. */
+    private static final EntityDataAccessor<Integer> FLOWERS = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
 
     public static final int PETALS = 5;
     public static final int MAX_SEEDS = 12;
@@ -123,6 +174,31 @@ public class Chloris extends Monster {
     private static final int STOMP_COOLDOWN = 180;
     private static final double STOMP_RANGE = 10;
 
+    private static final double MAX_HEALTH = 240;
+    private static final double ATTACK = 7;
+    private static final int XP = 100;
+    public static final int MAX_FLOWERS = 6;
+    private static final int ALL_FLOWERS = (1 << MAX_FLOWERS) - 1;
+    /** 도는 꽃 한 송이가 막아 주는 피해 */
+    private static final float FLOWER_SHIELD = 0.1F;
+    private static final int FLOWER_EVERY = 25;
+    private static final int FLOWER_REGROW = 200;
+    private static final double FLOWER_RANGE = 24;
+    private static final int LIFT_AT = 26;
+    private static final double HOVER_HEIGHT = 4.5;
+    private static final double HOVER_AWAY = 6;
+    private static final int DASH_AT = 16;
+    private static final int DASH_COOLDOWN = 170;
+    private static final double DASH_RANGE = 18;
+    private static final double DASH_PAST = 7;
+    private static final double DASH_SPEED = 1;
+    private static final float DASH_DAMAGE = 6;
+    private static final double DASH_WIDTH = 1.3;
+    private static final double DASH_FLOWER_GAP = 1.6;
+    private static final int SKY_AT = 24;
+    private static final int SKY_COOLDOWN = 700;
+    private static final double SKY_HEIGHT = 8;
+
     private final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS);
     private final float[] petals = new float[PETALS];
     /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
@@ -141,15 +217,32 @@ public class Chloris extends Monster {
     private int lonely;
     private Vec3 lastDrop = Vec3.ZERO;
 
+    private boolean settled;
+    private int flowerCooldown;
+    private int flowersBackAt;
+    private int dashCooldown = 60;
+    private int skyCooldown = 200;
+    private float hoverAngle;
+    private int climbing;
+    private Vec3 dashEnd = Vec3.ZERO;
+    private Vec3 lastPath = Vec3.ZERO;
+    private int pathFlowers;
+    private final Set<LivingEntity> trampled = new HashSet<>();
+    /** 화면 쪽에서 날개가 펴진 정도와 돌진하며 앞으로 숙인 정도 (0~1). 하나는 지난 틱의 값 */
+    private float spread;
+    private float oldSpread;
+    private float lean;
+    private float oldLean;
+
     public Chloris(EntityType<? extends Chloris> type, Level level) {
         super(type, level);
-        xpReward = 100;
+        xpReward = XP;
         maxUpStep = 1;
         bossBar.setVisible(false);
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 240).add(Attributes.ARMOR, 4).add(Attributes.ATTACK_DAMAGE, 7)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, MAX_HEALTH).add(Attributes.ARMOR, 4).add(Attributes.ATTACK_DAMAGE, ATTACK)
                 .add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.FOLLOW_RANGE, 32);
     }
 
@@ -158,6 +251,9 @@ public class Chloris extends Monster {
         super.defineSynchedData();
         entityData.define(ACTION, Action.DISGUISE.ordinal());
         entityData.define(TORN, 0);
+        entityData.define(SOIL, Soil.PLAIN.ordinal());
+        entityData.define(FLYING, false);
+        entityData.define(FLOWERS, 0);
     }
 
     @Override
@@ -193,7 +289,7 @@ public class Chloris extends Monster {
         entityData.set(ACTION, action.ordinal());
         actionStart = tickCount;
         if (action == Action.GUARD) {
-            Arrays.fill(petals, PETAL_HEALTH);
+            Arrays.fill(petals, PETAL_HEALTH * soil().power);
             entityData.set(TORN, 0);
             playSound(SoundEvents.BIG_DRIPLEAF_TILT_UP, 2, 0.6F);
         }
@@ -240,6 +336,7 @@ public class Chloris extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (!settled) settle(Soil.at(level, blockPosition()));
         bossBar.setProgress(getHealth() / getMaxHealth());
         raiseCooldown--;
         guardCooldown--;
@@ -248,6 +345,9 @@ public class Chloris extends Monster {
         whipCooldown--;
         spinCooldown--;
         stompCooldown--;
+        flowerCooldown--;
+        dashCooldown--;
+        skyCooldown--;
         Action action = action();
         if (action == Action.DISGUISE) {
             heal(SLEEP_HEAL);
@@ -259,8 +359,12 @@ public class Chloris extends Monster {
             lonely = getTarget() != null || isSomeoneNear() ? 0 : lonely + 1;
         }
         LivingEntity target = getTarget();
+        setNoGravity(isAirborne());
+        if (isFlying()) fly(target);
         if (action != Action.NONE) act(action, tickCount - actionStart);
         else if (lonely > SLEEP_AFTER) hide();
+        else if (isFlying()) chooseInAir(target);
+        else if (soil() == Soil.LUSH && getHealth() < getMaxHealth() / 2) takeOff();
         else if (target != null && target.isAlive()) choose(target);
     }
 
@@ -295,6 +399,17 @@ public class Chloris extends Monster {
             }
             case STOMP -> {
                 if (age == STOMP_AT) stomp();
+            }
+            case TAKEOFF -> {
+                if (age == LIFT_AT) {
+                    burstOfPetals(60);
+                    playSound(SoundEvents.ENDER_DRAGON_FLAP, 2, 1.2F);
+                    entityData.set(FLOWERS, ALL_FLOWERS);
+                }
+            }
+            case DASH -> dash(age);
+            case SKY -> {
+                if (age == SKY_AT) openSkyFlower();
             }
             default -> {
             }
@@ -349,6 +464,7 @@ public class Chloris extends Monster {
     }
 
     private void hide() {
+        land();
         start(Action.HIDE);
         seeds().forEach(ChlorisSeed::wither);
     }
@@ -371,15 +487,19 @@ public class Chloris extends Monster {
     }
 
     private void dropWhileWalking() {
-        if (tickCount % DROP_TICKS != 0 || !onGround || position().distanceToSqr(lastDrop) < 1) return;
-        if (dropSeed(position()) != null) lastDrop = position();
+        if (tickCount % DROP_TICKS != 0 || !onGround && !isAirborne() || position().distanceToSqr(lastDrop) < 1) return;
+        Vec3 place = isAirborne() ? groundBelow(position()) : position();
+        if (place == null || dropSeed(place) == null) return;
+        lastDrop = position();
+        // 꽃 숲에서는 두 배로 떨어진다.
+        if (soil() == Soil.LUSH) dropSeed(place.add(Vec3.directionFromRotation(0, random.nextFloat() * 360).scale(1.8)));
     }
 
     /** 흙이나 풀 위에만 떨어지고, 이미 많으면 더 떨어지지 않는다. */
     @Nullable
     public ChlorisSeed dropSeed(Vec3 place) {
         List<ChlorisSeed> old = seeds();
-        if (old.size() >= MAX_SEEDS || !ChlorisSeed.canGrowAt(level, place)
+        if (old.size() >= maxSeeds() || !ChlorisSeed.canGrowAt(level, place)
                 || old.stream().anyMatch(seed -> seed.position().distanceToSqr(place) < 1)) return null;
         ChlorisSeed seed = ModMobs.CHLORIS_SEED.get().create(level);
         if (seed == null) return null;
@@ -487,6 +607,217 @@ public class Chloris extends Monster {
         return -(72 * petal + 36);
     }
 
+    // ---- 땅에 따른 세기 ----
+
+    public Soil soil() {
+        return Soil.values()[entityData.get(SOIL)];
+    }
+
+    /** 뿌리내린 땅에 맞춰 세기를 정한다. 남은 체력의 비율은 그대로다. */
+    public void settle(Soil soil) {
+        settled = true;
+        entityData.set(SOIL, soil.ordinal());
+        float left = getHealth() / getMaxHealth();
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(MAX_HEALTH * soil.health);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(ATTACK * soil.power);
+        setHealth(getMaxHealth() * left);
+        xpReward = Math.round(XP * soil.reward);
+    }
+
+    public int maxSeeds() {
+        return soil() == Soil.LUSH ? MAX_SEEDS * 2 : MAX_SEEDS;
+    }
+
+    // ---- 꽃 숲의 비행 ----
+
+    public boolean isFlying() {
+        return entityData.get(FLYING);
+    }
+
+    /** 지금 땅에서 떠 있는가. 지치거나 비틀거리면 내려앉는다. */
+    public boolean isAirborne() {
+        Action action = action();
+        return isFlying() && action != Action.TIRED && action != Action.STAGGER && (action != Action.TAKEOFF || tickCount - actionStart >= LIFT_AT);
+    }
+
+    public int flowers() {
+        return Integer.bitCount(entityData.get(FLOWERS));
+    }
+
+    public boolean hasFlower(int index) {
+        return (entityData.get(FLOWERS) & 1 << index) != 0;
+    }
+
+    private void takeOff() {
+        entityData.set(FLYING, true);
+        start(Action.TAKEOFF);
+        playSound(ModSounds.CHARM_WIDE, 2, 1.4F);
+    }
+
+    private void land() {
+        entityData.set(FLYING, false);
+        entityData.set(FLOWERS, 0);
+        setNoGravity(false);
+    }
+
+    /** 하는 일에 맞는 자리로 부드럽게 움직인다. */
+    private void fly(@Nullable LivingEntity target) {
+        if (!isAirborne() || action() == Action.DASH && tickCount - actionStart > DASH_AT) return;
+        Vec3 ground = groundBelow(position());
+        double base = target != null ? target.getY() : ground != null ? ground.y : getY() - HOVER_HEIGHT;
+        Vec3 goal = new Vec3(getX(), base + HOVER_HEIGHT, getZ());
+        if (action() == Action.DASH) {
+            goal = new Vec3(getX(), dashEnd.y, getZ());
+        } else if (action() == Action.SKY) {
+            goal = goal.add(0, SKY_HEIGHT - HOVER_HEIGHT, 0);
+        } else if (target != null) {
+            hoverAngle += 0.6F;
+            goal = target.position().add(Vec3.directionFromRotation(0, hoverAngle).scale(HOVER_AWAY)).add(0, HOVER_HEIGHT, 0);
+        }
+        // 나무에 막히면 넘어간다.
+        if (horizontalCollision) climbing = 20;
+        if (climbing-- > 0) goal = goal.add(0, 5, 0);
+        Vec3 way = goal.subtract(position()).scale(0.15);
+        if (way.length() > 0.45) way = way.normalize().scale(0.45);
+        setDeltaMovement(getDeltaMovement().scale(0.8).add(way.scale(0.2)));
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (level.isClientSide || !isAirborne()) {
+            super.travel(input);
+            return;
+        }
+        move(MoverType.SELF, getDeltaMovement());
+        fallDistance = 0;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    private void chooseInAir(@Nullable LivingEntity target) {
+        if (flowers() == 0) {
+            if (flowersBackAt == 0) {
+                // 꽃을 다 잃었다.
+                flowersBackAt = tickCount + FLOWER_REGROW;
+                playSound(SoundEvents.WITCH_HURT, 1.5F, 0.8F);
+                start(Action.TIRED);
+                return;
+            }
+            if (tickCount >= flowersBackAt) {
+                flowersBackAt = 0;
+                entityData.set(FLOWERS, ALL_FLOWERS);
+                playSound(ModSounds.CHARM_WIDE, 1.5F, 1.4F);
+                burstOfPetals(30);
+            }
+        }
+        if (target == null || !target.isAlive() || !hasLineOfSight(target) || Drowsiness.isAsleep(target)) return;
+        double distance = distanceTo(target);
+        if (skyCooldown <= 0 && distance < DASH_RANGE && level.canSeeSky(target.blockPosition().above())) {
+            skyCooldown = SKY_COOLDOWN;
+            start(Action.SKY);
+            playSound(ModSounds.CHARM_WIDE, 3, 0.6F);
+        } else if (dashCooldown <= 0 && distance < DASH_RANGE) {
+            dashCooldown = DASH_COOLDOWN;
+            Vec3 way = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+            dashEnd = target.position().add(way.scale(DASH_PAST)).add(0, 0.3, 0);
+            start(Action.DASH);
+            playSound(SoundEvents.ENDER_DRAGON_FLAP, 2, 1.6F);
+        } else if (powderCooldown <= 0 && distance < POWDER_RANGE) {
+            powderCooldown = POWDER_COOLDOWN;
+            start(Action.POWDER);
+        } else if (raiseCooldown <= 0 && sleepingSeeds(RAISE_RANGE).size() >= RAISE_SEEDS) {
+            raiseCooldown = RAISE_COOLDOWN;
+            start(Action.RAISE);
+        } else if (flowerCooldown <= 0 && flowers() > 0 && distance < FLOWER_RANGE) {
+            flowerCooldown = FLOWER_EVERY;
+            Vec3 from = loseFlower();
+            ChlorisFlower.shoot(this, from, target);
+        }
+    }
+
+    /** 도는 꽃이 있는 자리. 화면에 그리는 자리와 같은 식을 쓴다. */
+    public Vec3 flowerPlace(int index, float time) {
+        float angle = time * 0.075F + index * Mth.TWO_PI / MAX_FLOWERS;
+        return new Vec3(Mth.sin(angle) * 2.25, 1.6 + Mth.sin(angle * 2) * 0.2, Mth.cos(angle) * 2.25);
+    }
+
+    /** 한 송이를 떼어 내고 그 자리를 돌려준다. */
+    private Vec3 loseFlower() {
+        int index = Integer.numberOfTrailingZeros(entityData.get(FLOWERS));
+        entityData.set(FLOWERS, entityData.get(FLOWERS) & ~(1 << index));
+        Vec3 place = position().add(flowerPlace(index, tickCount));
+        ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TULIP.defaultBlockState()), place.x, place.y, place.z, 10, 0.2, 0.2, 0.2, 0.05);
+        playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 1.2F, 1.4F);
+        return place;
+    }
+
+    /** 낮게 내려온 뒤 상대가 있던 자리를 지나간다. 지나간 자리마다 꽃이 핀다. */
+    private void dash(int age) {
+        ServerLevel world = (ServerLevel) level;
+        Vec3 left = dashEnd.subtract(position());
+        Vec3 way = left.multiply(1, 0, 1).normalize();
+        setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        if (age <= DASH_AT) {
+            // 지나갈 길을 미리 보여 준다.
+            for (double at = 1; at < left.horizontalDistance(); at += 0.8) {
+                world.sendParticles(ParticleTypes.END_ROD, getX() + way.x * at, dashEnd.y + 0.1, getZ() + way.z * at, 1, 0.2, 0.05, 0.2, 0);
+            }
+            if (age == DASH_AT) {
+                trampled.clear();
+                pathFlowers = 0;
+                lastPath = Vec3.ZERO;
+                playSound(SoundEvents.ENDER_DRAGON_FLAP, 2, 0.9F);
+            }
+            return;
+        }
+        if (left.horizontalDistance() < 0.8) {
+            start(Action.NONE);
+            return;
+        }
+        double speed = Math.min(DASH_SPEED, left.horizontalDistance());
+        setDeltaMovement(way.x * speed, horizontalCollision ? 0.6 : Mth.clamp(left.y, -0.5, 0.5), way.z * speed);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(DASH_WIDTH, 0.3, DASH_WIDTH), this::isFoe)) {
+            if (trampled.add(victim) && victim.hurt(DamageSource.mobAttack(this), DASH_DAMAGE)) push(victim, 0.7, 0.35);
+        }
+        Vec3 ground = groundBelow(position());
+        if (ground != null && ground.distanceToSqr(lastPath) > DASH_FLOWER_GAP * DASH_FLOWER_GAP) {
+            lastPath = ground;
+            ChlorisFlower.plant(this, ground, pathFlowers++);
+        }
+    }
+
+    private void openSkyFlower() {
+        Vec3 place = getTarget() == null ? groundBelow(position()) : getTarget().position();
+        if (place != null) ChlorisFlower.openSky(this, place);
+    }
+
+    @Nullable
+    private Vec3 groundBelow(Vec3 from) {
+        HitResult hit = level.clip(new ClipContext(from.add(0, 0.5, 0), from.add(0, -16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        return hit.getType() == HitResult.Type.MISS ? null : hit.getLocation();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level.isClientSide) return;
+        oldSpread = spread;
+        oldLean = lean;
+        spread += ((isAirborne() || action() == Action.TAKEOFF ? 1 : isFlying() ? 0.55F : 0) - spread) * 0.12F;
+        lean += ((action() == Action.DASH ? 1 : 0) - lean) * 0.25F;
+    }
+
+    public float spread(float partial) {
+        return Mth.lerp(partial, oldSpread, spread);
+    }
+
+    public float lean(float partial) {
+        return Mth.lerp(partial, oldLean, lean);
+    }
+
     // ---- 근접 공격 ----
 
     private List<LivingEntity> foes(double range) {
@@ -527,14 +858,16 @@ public class Chloris extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         if (level.isClientSide || source.isBypassInvul()) return super.hurt(source, amount);
         Action action = action();
-        if (action == Action.BLOOM || action == Action.HIDE) return false;
+        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF) return false;
         if (action == Action.GUARD) {
             Entity direct = source.getDirectEntity();
             if (direct instanceof Projectile) playSound(SoundEvents.SHIELD_BLOCK, 1, 1.3F);
             else if (direct instanceof LivingEntity && !(direct instanceof Enemy) && !source.isMagic()) tear(direct.position(), amount);
             return false;
         }
-        boolean hurt = super.hurt(source, amount);
+        int flowers = flowers();
+        boolean hurt = super.hurt(source, amount * (1 - FLOWER_SHIELD * flowers));
+        if (hurt && flowers > 0 && source.getEntity() != null) loseFlower();
         if (hurt && source.getDirectEntity() instanceof Projectile) shot = true;
         if (hurt && isAlive()) wakeUp();
         return hurt;
@@ -587,12 +920,21 @@ public class Chloris extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Awake", isAwake());
+        if (settled) tag.putString("Soil", soil().name());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         start(tag.getBoolean("Awake") ? Action.NONE : Action.DISGUISE);
+        // 체력은 이미 저장된 값으로 돌아와 있으므로 땅만 기억해 낸다.
+        for (Soil soil : Soil.values()) {
+            if (!soil.name().equals(tag.getString("Soil"))) continue;
+            entityData.set(SOIL, soil.ordinal());
+            settled = true;
+            xpReward = Math.round(XP * soil.reward);
+        }
+        setNoGravity(false);
         if (hasCustomName()) bossBar.setName(getDisplayName());
     }
 
@@ -628,7 +970,7 @@ public class Chloris extends Monster {
 
         @Override
         public boolean canUse() {
-            return action() != Action.NONE;
+            return action() != Action.NONE || isFlying();
         }
 
         @Override
@@ -646,7 +988,7 @@ public class Chloris extends Monster {
             LivingEntity target = getTarget();
             Action action = action();
             // 채찍은 휘두르기 전까지만 따라 돌아서 옆으로 피할 수 있다.
-            boolean aims = target != null && action.turnsToTarget() && (action != Action.WHIP || tickCount - actionStart < WHIP_AT - 6);
+            boolean aims = target != null && (action.turnsToTarget() || action == Action.NONE) && (action != Action.WHIP || tickCount - actionStart < WHIP_AT - 6);
             if (aims) {
                 Vec3 gap = target.position().subtract(position());
                 setYRot(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)), 12));
@@ -658,6 +1000,7 @@ public class Chloris extends Monster {
 
     /** 시험에서 재사용 시간을 기다리지 않게 한다. */
     public void readyAll() {
+        dashCooldown = skyCooldown = flowerCooldown = 0;
         raiseCooldown = guardCooldown = throwCooldown = powderCooldown = whipCooldown = spinCooldown = stompCooldown = 0;
     }
 }

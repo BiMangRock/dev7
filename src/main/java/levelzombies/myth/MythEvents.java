@@ -159,11 +159,12 @@ public final class MythEvents {
             drop(victim, drops, MythItems.CUBE.get(), 1);
             return;
         }
-        if (victim instanceof Chloris) {
+        if (victim instanceof Chloris chloris) {
+            float share = chloris.soil().reward;
             // 꽃과 사랑의 신의 조각. 생활 도구의 재료다.
-            drop(victim, drops, MythItems.fragment(God.APHRODITE), 3 + random.nextInt(3) + random.nextInt(looting + 1));
-            drop(victim, drops, MythItems.ESSENCE.get(), 5 + random.nextInt(4));
-            drop(victim, drops, MythItems.CUBE.get(), 1);
+            drop(victim, drops, MythItems.fragment(God.APHRODITE), roll(random, share * (3 + random.nextInt(3) + random.nextInt(looting + 1))));
+            drop(victim, drops, MythItems.ESSENCE.get(), roll(random, share * (5 + random.nextInt(4))));
+            drop(victim, drops, MythItems.CUBE.get(), roll(random, share));
             return;
         }
         ZombieData data = ZombieData.ready(victim);

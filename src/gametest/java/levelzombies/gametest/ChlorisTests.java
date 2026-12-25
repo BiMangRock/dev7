@@ -2,6 +2,7 @@ package levelzombies.gametest;
 
 import levelzombies.LevelZombies;
 import levelzombies.mob.Chloris;
+import levelzombies.mob.ChlorisFlower;
 import levelzombies.mob.ChlorisSeed;
 import levelzombies.mob.ChlorisSeed.Plant;
 import levelzombies.mob.ChlorisSeed.Stage;
@@ -315,6 +316,130 @@ public class ChlorisTests {
             pouches.get(0).hurt(DamageSource.arrow(new Arrow(helper.getLevel(), golem), golem), 5);
             check(!pouches.get(0).isAlive(), "공중에서 터짐");
             check(chloris.action() == Chloris.Action.STAGGER, "가까이서 터지면 뒤집어씀");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_soil", timeoutTicks = 100)
+    public static void soilDecidesStrengthAndReward(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Chloris chloris = chloris(helper);
+        BlockPos center = helper.absolutePos(HERE);
+        Holder<Biome> old = level.getBiome(center);
+        MedusaTests.paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.FLOWER_FOREST));
+        helper.runAfterDelay(3, () -> {
+            // 저절로 정해진 뒤에는 바이옴이 바뀌어도 그대로다.
+            check(chloris.soil() == Chloris.Soil.LUSH, "꽃 숲 " + chloris.soil());
+            near(chloris.getHealth(), 312, "체력 +30%");
+            near(chloris.maxSeeds(), 24, "씨앗 두 배");
+            MedusaTests.paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.DESERT));
+            Chloris dry = helper.spawn(ModMobs.CHLORIS.get(), THERE);
+            helper.runAfterDelay(3, () -> {
+                MedusaTests.paint(level, center, old);
+                check(chloris.soil() == Chloris.Soil.LUSH, "그대로");
+                check(dry.soil() == Chloris.Soil.BARREN && dry.getMaxHealth() == 168, "사막에서는 약함 " + dry.getMaxHealth());
+                Chloris copy = ModMobs.CHLORIS.get().create(level);
+                copy.load(chloris.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                check(copy.soil() == Chloris.Soil.LUSH && copy.getMaxHealth() == 312, "저장해도 기억함");
+                List<ItemEntity> drops = new ArrayList<>();
+                MythEvents.addDrops(chloris, drops, 0);
+                int fragments = drops.get(0).getItem().getCount();
+                check(fragments >= 6 && fragments <= 10, "조각 두 배 " + fragments);
+                drops.clear();
+                MythEvents.addDrops(dry, drops, 0);
+                check(drops.get(0).getItem().getCount() <= 3, "조각 절반");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** 꽃 숲에서 날아올라 있는 클로리스 */
+    private static Chloris flying(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        helper.getLevel().setWeatherParameters(6000, 0, false, false);
+        chloris.settle(Chloris.Soil.LUSH);
+        chloris.setHealth(150);
+        return chloris;
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_fly", timeoutTicks = 500)
+    public static void takesOffThrowsFlowersAndTires(GameTestHelper helper) {
+        Chloris chloris = flying(helper);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        helper.runAfterDelay(5, () -> check(chloris.action() == Chloris.Action.TAKEOFF, "체력이 절반 아래면 날아오름"));
+        helper.runAfterDelay(75, () -> {
+            near(chloris.flowers(), 6, "도는 꽃 여섯");
+            check(chloris.isAirborne() && chloris.getY() - golem.getY() > 2.5, "떠 있음 " + (chloris.getY() - golem.getY()));
+            float before = chloris.getHealth();
+            chloris.hurt(DamageSource.mobAttack(golem), 20);
+            // 여섯 송이가 60%를 막고, 방어력이 조금 더 줄인다.
+            check(before - chloris.getHealth() < 8.1F, "꽃이 막아 줌 " + (before - chloris.getHealth()));
+            near(chloris.flowers(), 5, "맞으면 한 송이가 떨어짐");
+            chloris.setTarget(golem);
+        });
+        helper.runAfterDelay(125, () -> {
+            check(chloris.flowers() < 5, "한 송이씩 날림 " + chloris.flowers());
+            check(golem.getHealth() < 1000, "날아가 맞음");
+        });
+        helper.succeedWhen(() -> {
+            check(chloris.flowers() == 0 && chloris.action() == Chloris.Action.TIRED, "다 날리면 지침");
+            check(chloris.isOnGround(), "내려앉음");
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_dash", timeoutTicks = 400)
+    public static void dashLeavesBurstingFlowers(GameTestHelper helper) {
+        Chloris chloris = flying(helper);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        LivingEntity[] later = new LivingEntity[1];
+        helper.runAfterDelay(70, () -> {
+            chloris.setTarget(golem);
+            chloris.readyAll();
+            chloris.start(Chloris.Action.NONE);
+        });
+        helper.runAfterDelay(74, () -> {
+            // 하늘 꽃이 먼저라서, 하늘 꽃 대신 돌진하게 한다.
+            if (chloris.action() == Chloris.Action.SKY) chloris.start(Chloris.Action.NONE);
+        });
+        helper.succeedWhen(() -> {
+            List<ChlorisFlower> path = helper.getLevel().getEntitiesOfClass(ChlorisFlower.class, area(helper).inflate(10), flower -> flower.form() == ChlorisFlower.Form.PATH);
+            if (later[0] == null && !path.isEmpty()) {
+                later[0] = helper.spawn(EntityType.VILLAGER, THERE);
+                later[0].moveTo(path.get(0).position());
+                ((net.minecraft.world.entity.Mob) later[0]).setNoAi(true);
+            }
+            check(golem.getHealth() < 1000, "스쳐 가며 때림");
+            check(later[0] != null && later[0].getHealth() < 20, "꽃이 터짐");
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_sky", timeoutTicks = 400)
+    public static void skyFlowerSparesTheSheltered(GameTestHelper helper) {
+        Chloris chloris = flying(helper);
+        BlockPos center = helper.absolutePos(HERE);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        LivingEntity hidden = dummy(helper, EntityType.VILLAGER, new BlockPos(6, 2, 6));
+        // 시험장 위에는 물이 있어서 하늘이 보이는 높은 곳에서 한다.
+        ServerLevel level = helper.getLevel();
+        BlockPos high = center.atY(200);
+        BlockPos.betweenClosed(high.offset(-5, -1, -5), high.offset(5, -1, 5)).forEach(pos -> level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
+        level.setBlock(high.offset(4, 3, 4), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+        chloris.moveTo(Vec3.atBottomCenterOf(high));
+        golem.moveTo(Vec3.atBottomCenterOf(high.south(4)));
+        hidden.moveTo(Vec3.atBottomCenterOf(high.offset(4, 0, 4)));
+        helper.runAfterDelay(70, () -> {
+            chloris.setTarget(golem);
+            chloris.start(Chloris.Action.SKY);
+        });
+        helper.runAfterDelay(110, () -> {
+            check(!helper.getLevel().getEntitiesOfClass(ChlorisFlower.class, new net.minecraft.world.phys.AABB(high).inflate(20), flower -> flower.form() == ChlorisFlower.Form.SKY).isEmpty(), "하늘 꽃이 핌");
+            chloris.setTarget(null);
+            near(golem.getHealth(), 1000, "아직 안 쏟아짐");
+        });
+        helper.runAfterDelay(260, () -> {
+            check(golem.getHealth() <= 980, "빛을 맞음 " + golem.getHealth());
+            BlockPos.betweenClosed(high.offset(-5, -1, -5), high.offset(5, 3, 5)).forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            near(hidden.getHealth(), 1000, "지붕 밑은 안전");
             helper.succeed();
         });
     }
