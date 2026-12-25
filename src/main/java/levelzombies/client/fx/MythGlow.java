@@ -26,8 +26,11 @@ final class MythGlow {
     private static final double CIRCLE = Math.PI * 2;
     private static final double STEP = 1.1;
 
-    /** stage는 0, 10, 20, 25레벨 중 지금 모습 */
-    private record Key(int player, String item, int stage) {
+    /** 1인칭에서는 무기가 눈앞에 있어서 빛도 작게 그린다. */
+    private static final double CLOSE = 0.35;
+
+    /** stage는 0, 10, 20, 25레벨 중 지금 모습. close는 1인칭으로 보는 내 것 */
+    private record Key(int player, String item, int stage, boolean close) {
     }
 
     private static final Map<Key, SceneView> SHOWN = new HashMap<>();
@@ -48,6 +51,7 @@ final class MythGlow {
         Minecraft game = Minecraft.getInstance();
         Entity viewer = game.getCameraEntity();
         if (viewer == null || game.level == null) return;
+        boolean firstPerson = game.options.getCameraType().isFirstPerson();
         Set<Key> wanted = new HashSet<>();
         for (Player player : game.level.players()) {
             if (!player.isAlive() || player.isInvisible() || player.isSpectator() || player.distanceToSqr(viewer) > RANGE * RANGE) continue;
@@ -55,7 +59,7 @@ final class MythGlow {
                 if (!MythGear.is(stack)) continue;
                 int level = MythGear.level(stack);
                 int stage = level >= 25 ? 25 : level >= 20 ? 20 : level >= 10 ? 10 : 0;
-                wanted.add(new Key(player.getId(), stack.getItem().getRegistryName().getPath(), stage));
+                wanted.add(new Key(player.getId(), stack.getItem().getRegistryName().getPath(), stage, firstPerson && player == viewer));
                 if (stage == 25 && stack.getItem() instanceof MythWeapon) footprint(player, stack);
             }
         }
@@ -86,44 +90,45 @@ final class MythGlow {
     // ---- 늘 나는 빛 ----
 
     private static SceneView create(Key key, Player player) {
-        SceneView view = new SceneView(new Spot(player.position(), 0, 1), player.position(), key.player, false, EffectScreen.now()).follow(key.player).forever();
-        boolean strong = key.stage >= 20;
+        SceneView view = new SceneView(new Spot(player.position(), 0, key.close ? CLOSE : 1), player.position(), key.player, false, EffectScreen.now()).follow(key.player).forever();
+        // 몸 둘레의 것은 1인칭에서 눈앞을 가리므로 뺀다.
+        boolean strong = key.stage >= 20, body = !key.close;
         switch (key.item) {
             case "zeus_sword" -> {
                 twinkle(view, player, "spark_yellow", key.stage < 10 ? 2 : 4, 6, 2);
                 if (key.stage >= 10) view.add(new Trail(player, 0xFFB020, 0xFFF6A0, strong ? 0.28 : 0.18));
                 if (strong) {
-                    view.add(decal("circle_zeus").size(44).spin(24).alpha(0.45));
+                    if (body) view.add(decal("circle_zeus").size(44).spin(24).alpha(0.45));
                     for (int i = 0; i < 2; i++) {
                         int index = i;
                         view.add(new Zap(blade(view, player, 0), blade(view, player, 1), 5, 0.7, i).spread(4)
                                 .when(time -> Held.of(key.player) != null && random(Math.floor(time * 5) + index * 9) > 0.45));
                     }
-                    for (int i = 0; i < 4; i++) view.add(arc(i));
+                    for (int i = 0; body && i < 4; i++) view.add(arc(i));
                 }
             }
             case "hades_scythe" -> {
                 view.add(parts("soul_flame", 0).at(time -> along(view, player, 0.7 + 0.3 * random(Math.floor(time * 60)))).speed(0, 12, 0).size(key.stage < 10 ? 5 : 7).life(0.6)
                         .forever(key.stage < 10 ? 6 : 11));
-                for (int i = 0; i < 5; i++) view.add(soul(player, i));
+                for (int i = 0; body && i < 5; i++) view.add(soul(player, i));
                 if (key.stage >= 10) view.add(new Trail(player, 0x1F9FD0, 0xCFFAFF, strong ? 0.3 : 0.2));
-                if (strong) {
+                if (strong && body) {
                     view.add(decal("circle_hades").size(48).spin(-20).alpha(0.45), parts("mist", 0).at(0, 2, 0).spread(16, 1, 16).speed(0, 3, 0).size(9).life(1.4).forever(5));
                 }
-                if (key.stage == 25) view.add(parts("black_flame", 0).at(0, 4, 0).spread(9, 3, 9).speed(0, 20, 0).size(10).life(0.8).forever(9));
+                if (key.stage == 25 && body) view.add(parts("black_flame", 0).at(0, 4, 0).spread(9, 3, 9).speed(0, 20, 0).size(10).life(0.8).forever(9));
             }
             case "medusa_shield" -> {
                 twinkle(view, player, "spark_green", key.stage < 10 ? 2 : 4, 6, 8);
                 if (key.stage >= 10) view.add(new Trail(player, 0x3F9F3A, 0xE0FF9A, 0.2));
-                if (strong) view.add(decal("circle_garden").size(48).spin(20).alpha(0.45), parts("poison", 0).at(time -> along(view, player, 0.5)).spread(8, 8, 8).speed(0, 9, 0).size(7).life(1.1).forever(5));
+                if (strong && body) view.add(decal("circle_garden").size(48).spin(20).alpha(0.45), parts("poison", 0).at(time -> along(view, player, 0.5)).spread(8, 8, 8).speed(0, 9, 0).size(7).life(1.1).forever(5));
             }
             case "pan_sickle" -> twinkle(view, player, "leaf", 2, 6, 5);
             case "persephone_staff" -> {
-                falling(view, "petal", 4, 5);
+                if (body) falling(view, "petal", 4, 5);
                 twinkle(view, player, "spark_pink", 2, 6, 3);
             }
             case "demeter_staff" -> {
-                falling(view, "gold_mote", 7, 3.4);
+                if (body) falling(view, "gold_mote", 7, 3.4);
                 twinkle(view, player, "spark_gold", 2, 6, 3);
             }
             case "dionysus_cup" -> view.add(parts("grape", 0).at(time -> along(view, player, 1)).spread(2, 0, 2).jitter(4, 3, 4).speed(0, 13, 0).size(4.5).life(1.3).forever(3),

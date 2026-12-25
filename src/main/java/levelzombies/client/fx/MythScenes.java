@@ -62,7 +62,7 @@ final class MythScenes {
             case GATE -> gate();
             case REVENANT -> {
                 view.follow(id);
-                add(sheet("heart").at(time -> new Vec3(0, 40 + Math.sin(time * 4), 0)).size(7).time(0.4, end).frames(time -> time * 2 % 2),
+                add(sheet("heart").at(time -> new Vec3(0, source != null && source.isAlive() ? 40 + Math.sin(time * 4) : -900, 0)).size(5).time(0.4, end).frames(time -> time * 2 % 2),
                         parts("soul_flame", 14).at(0, 4, 0).spread(8, 2, 8).speed(0, 24, 0).size(12).life(0.7).time(0, 1.2), ring("ring_cyan", 0, 50, 0.5));
             }
             case REVENANT_LEAVE -> {
@@ -230,7 +230,7 @@ final class MythScenes {
     private void gate() {
         Poses.play(id, Act.PLANT, 0, 2.6);
         SkyView.darken(3.5, 0.34F, 0x061018);
-        double back = 52, open = 2.75, close = end;
+        double back = 88, open = 2.75, close = end;
         Vec3 foot = new Vec3(0, 0, back);
         add(decal("circle_gate").size(130).time(0.9, close + 0.8).spin(-14).grow(0.8), decal("rift").at(new Vec3(0, 0, back - 8)).size(150).time(0.9, close + 1).grow(0.5),
                 decal("crack").size(50).time(0.9, 6).grow(0.06), ring("ring_cyan", 0.9, 120, 0.6),

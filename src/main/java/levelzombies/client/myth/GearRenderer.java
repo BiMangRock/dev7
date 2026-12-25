@@ -30,16 +30,16 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
-            Map.entry("zeus_sword", new Grip(35, 0, 0.62F, -8, 0, new double[]{0, 34, 0})),
-            Map.entry("zeus_sword_25", new Grip(35, 0, 0.6F, -8, 0, new double[]{0, 42, 0})),
-            Map.entry("hades_scythe", new Grip(60, -4, 0.5F, -4, -7, new double[]{0, 22, -26})),
-            Map.entry("hades_scythe_25", new Grip(60, -4, 0.5F, -4, -7, new double[]{0, 22, -26})),
-            Map.entry("medusa_shield", new Grip(0, 0, 0.62F, 0, 4, new double[]{0, 0, -8})),
-            Map.entry("medusa_shield_25", new Grip(0, 0, 0.62F, 0, 4, new double[]{0, 0, -8})),
-            Map.entry("pan_sickle", new Grip(35, 0, 0.7F, -5, 0, new double[]{0, 22, -6})),
-            Map.entry("persephone_staff", new Grip(65, -6, 0.5F, -4, -7, new double[]{0, 34, 0})),
-            Map.entry("demeter_staff", new Grip(65, -6, 0.5F, -4, -7, new double[]{0, 34, 0})),
-            Map.entry("dionysus_cup", new Grip(80, 0, 0.8F, 0, 2, new double[]{0, 10, 0})));
+            Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),
+            Map.entry("zeus_sword_25", new Grip(35, 0, 0.44F, -8, 0, new double[]{0, 42, 0})),
+            Map.entry("hades_scythe", new Grip(60, -4, 0.42F, -4, -7, new double[]{0, 22, -26})),
+            Map.entry("hades_scythe_25", new Grip(60, -4, 0.42F, -4, -7, new double[]{0, 22, -26})),
+            Map.entry("medusa_shield", new Grip(0, 0, 0.48F, 0, 4, new double[]{0, 0, -8})),
+            Map.entry("medusa_shield_25", new Grip(0, 0, 0.48F, 0, 4, new double[]{0, 0, -8})),
+            Map.entry("pan_sickle", new Grip(35, 0, 0.45F, -5, 2, new double[]{0, 22, -6})),
+            Map.entry("persephone_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
+            Map.entry("demeter_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
+            Map.entry("dionysus_cup", new Grip(80, 0, 0.42F, 0, 2, new double[]{0, 10, 0})));
 
     private static GearRenderer instance;
 
@@ -107,10 +107,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     private static void placeFirstShield(PoseStack pose, boolean left, boolean using) {
         int side = left ? -1 : 1;
         if (using) {
-            pose.translate(-side * 0.28, 0.05, 0.05);
+            pose.translate(-side * 0.3, -0.05, 0.05);
             pose.mulPose(Vector3f.YP.rotationDegrees(side * 12));
         } else {
-            pose.translate(side * 0.05, -0.2, 0);
+            pose.translate(side * 0.02, -0.05, 0);
             pose.mulPose(Vector3f.YP.rotationDegrees(side * 28));
         }
     }

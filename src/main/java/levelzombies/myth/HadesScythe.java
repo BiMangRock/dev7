@@ -32,6 +32,8 @@ public final class HadesScythe extends MythWeapon.Blade {
     private static final double BURST_RANGE = 2.5;
     /** 문이 열릴 때까지와 죽은 좀비가 싸우는 시간 */
     private static final int GATE_OPEN_TICKS = 55;
+    /** 뒤에서 보는 3인칭 화면을 가리지 않을 만큼 떨어져서 솟는다. */
+    private static final double GATE_BEHIND = 5.5;
     static final int GATE_TICKS = 300;
     /** 기억하는 죽은 좀비의 수. 25레벨에는 모두 나온다. */
     private static final int MAX_DEAD = 6;
@@ -139,7 +141,7 @@ public final class HadesScythe extends MythWeapon.Blade {
     void ultimate(Player player, ItemStack stack) {
         // 문은 등 뒤에서 솟고, 죽은 좀비가 앞으로 걸어 나온다.
         Vec3 front = Vec3.directionFromRotation(0, player.getYRot());
-        Vec3 gate = player.position().subtract(front.scale(3.2));
+        Vec3 gate = player.position().subtract(front.scale(GATE_BEHIND));
         Stage.showFrom(Scene.GATE, player, player.position(), player.position().add(front), (GATE_OPEN_TICKS + GATE_TICKS) / 20.0, 0, List.of());
         player.level.playSound(null, player.blockPosition(), ModSounds.NECRO_LORD, SoundSource.PLAYERS, 1, 0.8F);
         ListTag dead = dead(stack);

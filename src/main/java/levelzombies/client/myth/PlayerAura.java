@@ -33,12 +33,17 @@ final class PlayerAura extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         double now = EffectScreen.now();
         boolean quick = aura.equals("aura_bolt");
         var buffer = buffers.getBuffer(RenderType.energySwirl(Sprite.of(aura).texture(), (float) (now * (quick ? 1.7 : 0.2) % 1), (float) (now * (quick ? 2.3 : 0.5) % 1)));
-        float bright = 0.32F;
+        float bright = quick ? 0.28F : 0.17F;
+        PlayerModel<AbstractClientPlayer> body = getParentModel();
+        boolean hat = body.hat.visible;
+        // 비어 있는 모자까지 칠하면 머리에 상자를 쓴 것처럼 보인다.
+        body.hat.visible = false;
         pose.pushPose();
         // 겉옷 위로 나오게 조금 크게 그린다.
         pose.scale(1.04F, 1.04F, 1.04F);
-        getParentModel().renderToBuffer(pose, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, bright, bright, bright, 1);
+        body.renderToBuffer(pose, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, bright, bright, bright, 1);
         pose.popPose();
+        body.hat.visible = hat;
     }
 
     @Nullable
