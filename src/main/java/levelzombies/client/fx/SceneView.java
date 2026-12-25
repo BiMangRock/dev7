@@ -15,7 +15,7 @@ final class SceneView {
     private final Spot spot;
     private final Vec3 origin;
     final int source;
-    /** 시전이 끊기면 지워지는가 */
+    /** 시전이 끊기거나 시전하던 몹이 죽으면 지워지는가 */
     final boolean cancelable;
     private int followed = -1;
     private boolean endless;
@@ -65,6 +65,8 @@ final class SceneView {
 
     boolean isOver(double now) {
         if (endless) return false;
+        Entity caster = cancelable ? Minecraft.getInstance().level.getEntity(source) : null;
+        if (cancelable && (caster == null || !caster.isAlive())) return true;
         for (Effect effect : effects) if (now - start < effect.to) return false;
         return true;
     }
