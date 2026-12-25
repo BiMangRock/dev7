@@ -69,6 +69,14 @@ public class HighTests {
         for (int z = 0; z < 7; z++) for (int y = 2; y <= top; y++) helper.setBlock(new BlockPos(3, y, z), block);
     }
 
+    /** 벽 앞에 가둔다. 벽의 끝을 돌아가면 파지 않고도 지나갈 수 있다. */
+    private static void pen(GameTestHelper helper) {
+        for (int y = 2; y <= 4; y++) {
+            for (int x = 0; x < 3; x++) for (int z : new int[]{1, 5}) helper.setBlock(new BlockPos(x, y, z), Blocks.BEDROCK);
+            for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(0, y, z), Blocks.BEDROCK);
+        }
+    }
+
     static void gain(Zombie zombie, Ability ability, int lv) {
         give(zombie, ability, lv);
         ability.onGain(zombie, ZombieData.get(zombie), lv);
@@ -242,6 +250,7 @@ public class HighTests {
     @GameTest(template = FLOOR, timeoutTicks = 400)
     public static void digsThroughWood(GameTestHelper helper) {
         wall(helper, Blocks.OAK_PLANKS, 4);
+        pen(helper);
         Zombie zombie = walker(helper, new BlockPos(1, 2, 3));
         give(zombie, HighAbilities.DIGGER, 1);
         LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(5, 2, 3));
@@ -253,6 +262,7 @@ public class HighTests {
     @GameTest(template = FLOOR, timeoutTicks = 300)
     public static void lowDiggerCannotBreakStone(GameTestHelper helper) {
         wall(helper, Blocks.STONE, 4);
+        pen(helper);
         Zombie zombie = walker(helper, new BlockPos(1, 2, 3));
         give(zombie, HighAbilities.DIGGER, 3);
         LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(5, 2, 3));

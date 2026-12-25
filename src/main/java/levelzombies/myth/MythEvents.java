@@ -2,6 +2,7 @@ package levelzombies.myth;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
+import levelzombies.mob.Chloris;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.Potential.Option;
@@ -154,6 +155,13 @@ public final class MythEvents {
         Random random = victim.getRandom();
         if (victim instanceof Medusa) {
             drop(victim, drops, MythItems.fragment(God.MEDUSA), 4 + random.nextInt(3) + random.nextInt(looting + 1));
+            drop(victim, drops, MythItems.ESSENCE.get(), 5 + random.nextInt(4));
+            drop(victim, drops, MythItems.CUBE.get(), 1);
+            return;
+        }
+        if (victim instanceof Chloris) {
+            // 꽃과 사랑의 신의 조각. 생활 도구의 재료다.
+            drop(victim, drops, MythItems.fragment(God.APHRODITE), 3 + random.nextInt(3) + random.nextInt(looting + 1));
             drop(victim, drops, MythItems.ESSENCE.get(), 5 + random.nextInt(4));
             drop(victim, drops, MythItems.CUBE.get(), 1);
             return;

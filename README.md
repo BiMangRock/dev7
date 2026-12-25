@@ -40,7 +40,10 @@
 
 - 신화 몹 메두사: 밤에 늪지대에서 아주 드물게 한 마리씩 나타난다. 바라보면 돌이 되는 시선(방패로 반사),
   쌓이는 뱀독, 발을 묶는 작은 뱀, 허물벗기. 체력이 줄수록 머리의 뱀이 더 깨어난다.
-- 크리에이티브의 "레벨업 좀비" 탭에 소환 알 15개: 0~5등급, 특수 좀비 7종, 메두사, 작은 뱀
+- 보스 꽃의 여신 클로리스: 평원과 꽃 숲에서 꽃이 10송이 이상 모인 곳에 아주 드물게 큰 꽃인 척 나타난다. 걸어간 자리에
+  떨어지는 씨앗 7종(넝쿨, 독초, 매혹의 꽃, 수박, 나무, 해바라기, 파리지옥), 화살을 튕겨 내는 꽃봉오리, 만개, 덩굴 채찍,
+  수면가루. 남은 체력에 따라 봄, 여름, 가을 색으로 바뀐다.
+- 크리에이티브의 "레벨업 좀비" 탭에 소환 알 16개: 0~5등급, 특수 좀비 7종, 메두사, 작은 뱀, 클로리스
 - 신화 무기 제우스의 검, 하데스의 낫, 메두사의 방패: 25레벨까지 크고 10레벨에 스킬, 20레벨에 궁극기, 25레벨에
   모습이 각성한다. 검과 낫은 우클릭 톡이 스킬, 1초 꾹이 궁극기다. 방패는 2초 막으면 시선, 막으면서 좌클릭이 궁극기다.
 - 생활 도구 판의 낫, 페르세포네의 지팡이, 데메테르의 지팡이, 디오니소스의 잔
@@ -51,7 +54,7 @@
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.11.2)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.12.1)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
@@ -67,6 +70,7 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies myth level 레벨` | 손에 든 신화 무기나 도구의 레벨 정하기 (1~25) |
 | `/levelzombies myth gauge` | 손에 든 신화 무기의 게이지와 영혼 채우기 |
 | `/summon levelzombies:medusa` | 메두사 소환. 작은 뱀은 `levelzombies:small_snake` |
+| `/summon levelzombies:chloris` | 클로리스 소환 |
 
 예) `/levelzombies summon 3 10 horseman`, `/levelzombies ability @e[type=zombie,limit=1,sort=nearest] venom 5`
 
@@ -80,4 +84,5 @@ JDK 17로 실행한다.
 - `python3 art/draw_icons.py` : 능력과 소환 알 그림 다시 그리기 (Pillow 필요)
 - `python3 art/mobs/gear.py 폴더` : 신화 무기, 도구, 모루, 저승문의 모델과 텍스처 다시 만들기
 - `python3 art/mobs/medusa.py 폴더` : 메두사와 작은 뱀의 모델, 동작, 텍스처 다시 만들기
+- `python3 art/mobs/chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `export_chloris.py 폴더` : 클로리스, 식물, 꽃가루를 다시 만들어 모드에 넣기
 - `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷을 다시 만들어 모드에 넣기
