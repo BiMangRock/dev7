@@ -1,0 +1,663 @@
+package levelzombies.mob;
+
+import levelzombies.ModSounds;
+import levelzombies.ability.Sides;
+import levelzombies.net.Network;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.List;
+
+/** 보스 꽃의 여신 클로리스(이지). 걸어간 자리에 씨앗을 떨어뜨리고, 멀리서 쏘면 꽃봉오리로 막고, 붙으면 덩굴로 휩쓴다. */
+public class Chloris extends Monster {
+    /** 지금 하고 있는 동작. ticks가 지나면 저절로 끝난다. 0이면 다른 일이 생길 때까지 이어진다. */
+    public enum Action {
+        NONE(0, ""),
+        /** 큰 꽃인 척한다. */
+        DISGUISE(0, "disguise"),
+        BLOOM(68, "bloom"),
+        HIDE(68, "hide"),
+        RAISE(88, "raise"),
+        THROW(36, "throw"),
+        /** 수면가루 주머니를 던진다. */
+        POWDER(36, "throw"),
+        /** 꽃잎 다섯 장이 몸을 감싼다. */
+        GUARD(100, "guard"),
+        /** 못 뜯은 꽃봉오리가 확 피면서 밀쳐 낸다. */
+        BURST(30, "guard"),
+        /** 꽃잎이 다 뜯겨 비틀거린다. */
+        STAGGER(74, "guard_break"),
+        WHIP(38, "whip"),
+        SPIN(40, "spin"),
+        STOMP(60, "stomp");
+
+        public final int ticks;
+        public final String clip;
+
+        Action(int ticks, String clip) {
+            this.ticks = ticks;
+            this.clip = clip;
+        }
+
+        private boolean turnsToTarget() {
+            return this == RAISE || this == THROW || this == POWDER || this == STOMP || this == WHIP;
+        }
+    }
+
+    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+    /** 뜯긴 꽃잎. 한 장이 비트 하나다. */
+    private static final EntityDataAccessor<Integer> TORN = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+
+    public static final int PETALS = 5;
+    public static final int MAX_SEEDS = 12;
+    private static final int ALL_TORN = (1 << PETALS) - 1;
+    private static final float PETAL_HEALTH = 8;
+
+    private static final double WAKE_RANGE = 5;
+    private static final int SLEEP_AFTER = 600;
+    private static final float SLEEP_HEAL = 0.1F;
+    private static final int DROP_TICKS = 40;
+    private static final double SEED_RANGE = 32;
+    private static final double RAISE_RANGE = 12;
+    private static final int RAISE_AT = 20;
+    private static final int RAISE_COOLDOWN = 500;
+    private static final int RAISE_SEEDS = 3;
+    private static final int GUARD_COOLDOWN = 400;
+    private static final double BURST_RANGE = 5;
+    private static final float BURST_DAMAGE = 4;
+    private static final int THROW_AT = 16;
+    private static final int THROW_COOLDOWN = 200;
+    private static final int POWDER_COOLDOWN = 320;
+    private static final double POWDER_RANGE = 16;
+    private static final double WHIP_RANGE = 4.6;
+    /** 채찍이 휩쓰는 부채꼴의 절반 각도 */
+    private static final double WHIP_COS = Math.cos(Math.toRadians(75));
+    private static final int WHIP_AT = 15;
+    private static final int WHIP_COOLDOWN = 50;
+    private static final double SPIN_RANGE = 3.4;
+    private static final float SPIN_DAMAGE = 4;
+    private static final int SPIN_COOLDOWN = 140;
+    private static final int STOMP_AT = 12;
+    private static final int STOMP_COOLDOWN = 180;
+    private static final double STOMP_RANGE = 10;
+
+    private final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS);
+    private final float[] petals = new float[PETALS];
+    /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
+    private int actionStart;
+    /** 화면 쪽에서 꽃잎이 뜯긴 때 */
+    private final int[] tornAt = new int[PETALS];
+    private int raiseCooldown = 200;
+    private int guardCooldown;
+    private int throwCooldown = 100;
+    private int powderCooldown = 160;
+    private int whipCooldown;
+    private int spinCooldown;
+    private int stompCooldown = 100;
+    /** 화살에 맞아서 다음에 꽃봉오리로 막으려 한다. */
+    private boolean shot;
+    private int lonely;
+    private Vec3 lastDrop = Vec3.ZERO;
+
+    public Chloris(EntityType<? extends Chloris> type, Level level) {
+        super(type, level);
+        xpReward = 100;
+        maxUpStep = 1;
+        bossBar.setVisible(false);
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 240).add(Attributes.ARMOR, 4).add(Attributes.ATTACK_DAMAGE, 7)
+                .add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.FOLLOW_RANGE, 32);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(ACTION, Action.DISGUISE.ordinal());
+        entityData.define(TORN, 0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new StillGoal());
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1, true) {
+            /** 다가가기만 한다. 때리는 것은 choose에서 고른다. */
+            @Override
+            protected void checkAndPerformAttack(LivingEntity target, double distance) {
+            }
+        });
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, Enemy.class));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    // ---- 동작 ----
+
+    public Action action() {
+        return Action.values()[entityData.get(ACTION)];
+    }
+
+    public int actionStart() {
+        return actionStart;
+    }
+
+    public void start(Action action) {
+        entityData.set(ACTION, action.ordinal());
+        actionStart = tickCount;
+        if (action == Action.GUARD) {
+            Arrays.fill(petals, PETAL_HEALTH);
+            entityData.set(TORN, 0);
+            playSound(SoundEvents.BIG_DRIPLEAF_TILT_UP, 2, 0.6F);
+        }
+        bossBar.setVisible(isAwake());
+    }
+
+    /** 꽃인 척하거나 꽃으로 돌아가는 중이 아닌가 */
+    public boolean isAwake() {
+        return action() != Action.DISGUISE && action() != Action.HIDE;
+    }
+
+    public boolean isTorn(int petal) {
+        return (entityData.get(TORN) & 1 << petal) != 0;
+    }
+
+    public int tornAt(int petal) {
+        return tornAt[petal];
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        if (level.isClientSide && TORN.equals(key)) {
+            for (int i = 0; i < PETALS; i++) {
+                if (!isTorn(i)) tornAt[i] = Integer.MAX_VALUE;
+                else if (tornAt[i] == Integer.MAX_VALUE) tornAt[i] = tickCount;
+            }
+        }
+        super.onSyncedDataUpdated(key);
+        if (!ACTION.equals(key)) return;
+        if (level.isClientSide) actionStart = tickCount;
+        refreshDimensions();
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return action() == Action.DISGUISE ? EntityDimensions.scalable(1.4F, 1.2F) : super.getDimensions(pose);
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
+        return size.height * 0.75F;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        bossBar.setProgress(getHealth() / getMaxHealth());
+        raiseCooldown--;
+        guardCooldown--;
+        throwCooldown--;
+        powderCooldown--;
+        whipCooldown--;
+        spinCooldown--;
+        stompCooldown--;
+        Action action = action();
+        if (action == Action.DISGUISE) {
+            heal(SLEEP_HEAL);
+            if (isSomeoneNear()) wakeUp();
+            return;
+        }
+        if (isAwake()) {
+            dropWhileWalking();
+            lonely = getTarget() != null || isSomeoneNear() ? 0 : lonely + 1;
+        }
+        LivingEntity target = getTarget();
+        if (action != Action.NONE) act(action, tickCount - actionStart);
+        else if (lonely > SLEEP_AFTER) hide();
+        else if (target != null && target.isAlive()) choose(target);
+    }
+
+    private void act(Action action, int age) {
+        switch (action) {
+            case BLOOM -> {
+                if (age == 22) burstOfPetals(30);
+            }
+            case RAISE -> {
+                if (age == RAISE_AT) wakeAllSeeds();
+            }
+            case THROW -> {
+                if (age == THROW_AT) throwSeeds();
+            }
+            case POWDER -> {
+                if (age == THROW_AT) throwPowder();
+            }
+            case GUARD -> {
+                if (entityData.get(TORN) == ALL_TORN) {
+                    playSound(SoundEvents.WITCH_HURT, 1.5F, 0.8F);
+                    start(Action.STAGGER);
+                }
+            }
+            case BURST -> {
+                if (age == 3) burst();
+            }
+            case WHIP -> {
+                if (age == WHIP_AT) whip();
+            }
+            case SPIN -> {
+                if (age == 16 || age == 24) spin();
+            }
+            case STOMP -> {
+                if (age == STOMP_AT) stomp();
+            }
+            default -> {
+            }
+        }
+        if (action() != action || age < action.ticks) return;
+        start(action == Action.GUARD ? Action.BURST : action == Action.HIDE ? Action.DISGUISE : Action.NONE);
+    }
+
+    private void choose(LivingEntity target) {
+        double distance = distanceTo(target);
+        // 잠든 상대는 깨우지 않고 씨앗으로 둘러싼 채 기다린다.
+        if (!hasLineOfSight(target) || Drowsiness.isAsleep(target)) return;
+        if (guardCooldown <= 0 && (shot || getHealth() < getMaxHealth() * 0.7F && distance < 12)) {
+            shot = false;
+            guardCooldown = GUARD_COOLDOWN;
+            start(Action.GUARD);
+        } else if (raiseCooldown <= 0 && sleepingSeeds(RAISE_RANGE).size() >= RAISE_SEEDS) {
+            raiseCooldown = RAISE_COOLDOWN;
+            start(Action.RAISE);
+        } else if (spinCooldown <= 0 && foes(SPIN_RANGE).size() >= 2) {
+            spinCooldown = SPIN_COOLDOWN;
+            start(Action.SPIN);
+        } else if (stompCooldown <= 0 && distance < STOMP_RANGE && !sleepingSeeds(STOMP_RANGE).isEmpty()) {
+            stompCooldown = STOMP_COOLDOWN;
+            start(Action.STOMP);
+        } else if (powderCooldown <= 0 && distance > 4 && distance < POWDER_RANGE) {
+            powderCooldown = POWDER_COOLDOWN;
+            start(Action.POWDER);
+        } else if (whipCooldown <= 0 && distance < WHIP_RANGE - 0.6) {
+            whipCooldown = WHIP_COOLDOWN;
+            start(Action.WHIP);
+        } else if (throwCooldown <= 0 && distance > 7) {
+            throwCooldown = THROW_COOLDOWN;
+            start(Action.THROW);
+        }
+    }
+
+    // ---- 꽃인 척하기 ----
+
+    private boolean isSomeoneNear() {
+        return !level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(WAKE_RANGE), player -> player.isAlive() && !player.isSpectator()
+                && player.distanceToSqr(this) < WAKE_RANGE * WAKE_RANGE).isEmpty();
+    }
+
+    /** 가까이 가거나, 때리거나, 옆의 꽃을 꺾으면 피어난다. */
+    public void wakeUp() {
+        if (action() != Action.DISGUISE) return;
+        lonely = 0;
+        start(Action.BLOOM);
+        playSound(SoundEvents.FLOWERING_AZALEA_PLACE, 3, 0.5F);
+        playSound(ModSounds.CHARM_WIDE, 1, 1.2F);
+    }
+
+    private void hide() {
+        start(Action.HIDE);
+        seeds().forEach(ChlorisSeed::wither);
+    }
+
+    private void burstOfPetals(int count) {
+        ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TULIP.defaultBlockState()),
+                getX(), getY(0.5), getZ(), count, 0.8, 0.8, 0.8, 0.1);
+        ((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(0.5), getZ(), count / 2, 1, 0.8, 1, 0);
+    }
+
+    // ---- 씨앗 ----
+
+    /** 자기가 떨어뜨린 씨앗과 식물들 */
+    public List<ChlorisSeed> seeds() {
+        return level.getEntitiesOfClass(ChlorisSeed.class, getBoundingBox().inflate(SEED_RANGE), seed -> seed.isAlive() && getUUID().equals(seed.owner()));
+    }
+
+    private List<ChlorisSeed> sleepingSeeds(double range) {
+        return seeds().stream().filter(seed -> seed.stage() == ChlorisSeed.Stage.SLEEP && seed.distanceToSqr(this) < range * range).toList();
+    }
+
+    private void dropWhileWalking() {
+        if (tickCount % DROP_TICKS != 0 || !onGround || position().distanceToSqr(lastDrop) < 1) return;
+        if (dropSeed(position()) != null) lastDrop = position();
+    }
+
+    /** 흙이나 풀 위에만 떨어지고, 이미 많으면 더 떨어지지 않는다. */
+    @Nullable
+    public ChlorisSeed dropSeed(Vec3 place) {
+        List<ChlorisSeed> old = seeds();
+        if (old.size() >= MAX_SEEDS || !ChlorisSeed.canGrowAt(level, place)
+                || old.stream().anyMatch(seed -> seed.position().distanceToSqr(place) < 1)) return null;
+        ChlorisSeed seed = ModMobs.CHLORIS_SEED.get().create(level);
+        if (seed == null) return null;
+        // 모자란 종류부터 골라 한 가지만 몰리지 않게 한다.
+        int start = random.nextInt(ChlorisSeed.Plant.values().length);
+        ChlorisSeed.Plant plant = Arrays.stream(ChlorisSeed.Plant.values())
+                .min(Comparator.<ChlorisSeed.Plant>comparingLong(type -> old.stream().filter(other -> other.plant() == type).count())
+                        .thenComparingInt(type -> Math.floorMod(type.ordinal() - start, ChlorisSeed.Plant.values().length))).orElseThrow();
+        seed.moveTo(place.x, place.y, place.z, random.nextFloat() * 360, 0);
+        seed.plant(this, plant, 20 + 20 * (1 - getHealth() / getMaxHealth()));
+        level.addFreshEntity(seed);
+        playSound(SoundEvents.ROOTED_DIRT_PLACE, 0.8F, 1.4F);
+        return seed;
+    }
+
+    /** 만개. 범위 안의 자는 씨앗을 한꺼번에 깨운다. */
+    private void wakeAllSeeds() {
+        playSound(ModSounds.CHARM_WIDE, 2, 0.8F);
+        burstOfPetals(40);
+        sleepingSeeds(RAISE_RANGE).forEach(ChlorisSeed::wake);
+    }
+
+    /** 멀리 있는 상대의 발밑으로 씨앗 둘을 던진다. */
+    private void throwSeeds() {
+        LivingEntity target = getTarget();
+        if (target == null) return;
+        playSound(SoundEvents.SNOWBALL_THROW, 1.5F, 0.6F);
+        for (int side = -1; side <= 1; side += 2) {
+            ChlorisSeed seed = dropSeed(position());
+            if (seed == null) return;
+            Vec3 gap = target.position().subtract(position()).multiply(1, 0, 1);
+            seed.toss(gap.add(gap.normalize().yRot(Mth.HALF_PI * side).scale(1.3)));
+        }
+    }
+
+    // ---- 수면가루 ----
+
+    private void throwPowder() {
+        PollenPouch pouch = getTarget() == null ? null : ModMobs.POLLEN_POUCH.get().create(level);
+        if (pouch == null) return;
+        pouch.throwAt(this, getTarget().position());
+        level.addFreshEntity(pouch);
+        playSound(SoundEvents.SNOWBALL_THROW, 1.5F, 0.5F);
+    }
+
+    /** 자기 위에서 터진 가루를 뒤집어쓰고 비틀거린다. */
+    void dustItself() {
+        if (action() == Action.NONE || action() == Action.POWDER) start(Action.STAGGER);
+    }
+
+    /** 잠든 상대의 둘레에 씨앗을 심는다. */
+    void surround(LivingEntity victim) {
+        float turn = random.nextFloat() * 360;
+        for (int i = 0; i < 3; i++) dropSeed(victim.position().add(Vec3.directionFromRotation(0, turn + 120 * i).scale(2.2)));
+    }
+
+    private void stomp() {
+        playSound(SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5F);
+        ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), getX(), getY(), getZ(), 40, 1.5, 0.1, 1.5, 0);
+        LivingEntity near = getTarget() == null ? this : getTarget();
+        sleepingSeeds(STOMP_RANGE).stream().min(Comparator.comparingDouble(near::distanceToSqr)).ifPresent(ChlorisSeed::grow);
+    }
+
+    // ---- 꽃봉오리 ----
+
+    /** 못 뜯으면 확 피면서 밀쳐 내고 씨앗 셋을 뿌린다. */
+    private void burst() {
+        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.6F);
+        playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 2, 0.6F);
+        burstOfPetals(50);
+        for (LivingEntity victim : foes(BURST_RANGE)) {
+            victim.hurt(DamageSource.mobAttack(this), BURST_DAMAGE);
+            push(victim, 1.1, 0.45);
+        }
+        for (int i = 0; i < 3; i++) dropSeed(position().add(Vec3.directionFromRotation(0, yBodyRot + 60 + 120 * i).scale(2.5)));
+    }
+
+    /** 때린 쪽의 꽃잎부터 뜯긴다. 남은 힘은 옆 꽃잎으로 이어진다. */
+    private void tear(Vec3 from, float amount) {
+        Vec3 gap = from.subtract(position());
+        float side = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)) - yBodyRot;
+        int torn = entityData.get(TORN);
+        while (amount > 0 && torn != ALL_TORN) {
+            int best = -1;
+            float nearest = 360;
+            for (int i = 0; i < PETALS; i++) {
+                float away = Mth.degreesDifferenceAbs(side, petalAngle(i));
+                if ((torn & 1 << i) != 0 || away >= nearest) continue;
+                best = i;
+                nearest = away;
+            }
+            float used = Math.min(amount, petals[best]);
+            petals[best] -= used;
+            amount -= used;
+            if (petals[best] > 0) continue;
+            torn |= 1 << best;
+            playSound(SoundEvents.FLOWERING_AZALEA_BREAK, 1.5F, 0.7F + 0.1F * Integer.bitCount(torn));
+        }
+        entityData.set(TORN, torn);
+        playSound(SoundEvents.AZALEA_HIT, 1.2F, 0.8F);
+    }
+
+    /** 몸이 보는 쪽에서 잰 꽃잎의 방향. 모델의 꽃잎 자리와 같다. */
+    private static float petalAngle(int petal) {
+        return -(72 * petal + 36);
+    }
+
+    // ---- 근접 공격 ----
+
+    private List<LivingEntity> foes(double range) {
+        return level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), entity -> isFoe(entity)
+                && entity.distanceToSqr(this) < range * range && hasLineOfSight(entity));
+    }
+
+    boolean isFoe(LivingEntity entity) {
+        return entity.isAlive() && !(entity instanceof Enemy) && (Sides.isFoe(entity) || entity == getTarget());
+    }
+
+    /** 앞을 넓게 휩쓴다. */
+    private void whip() {
+        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 0.7F);
+        Vec3 facing = Vec3.directionFromRotation(0, yBodyRot);
+        for (LivingEntity victim : foes(WHIP_RANGE)) {
+            Vec3 gap = victim.position().subtract(position()).multiply(1, 0, 1).normalize();
+            if (gap.dot(facing) >= WHIP_COS && victim.hurt(DamageSource.mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))) push(victim, 0.4, 0.2);
+        }
+    }
+
+    private void spin() {
+        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 1.1F);
+        burstOfPetals(12);
+        for (LivingEntity victim : foes(SPIN_RANGE)) {
+            victim.invulnerableTime = 0;
+            if (victim.hurt(DamageSource.mobAttack(this), SPIN_DAMAGE)) push(victim, 0.6, 0.25);
+        }
+    }
+
+    private void push(LivingEntity victim, double speed, double up) {
+        Vec3 way = victim.position().subtract(position()).multiply(1, 0, 1).normalize().scale(speed).add(0, up, 0);
+        if (victim instanceof ServerPlayer player) Network.push(player, way);
+        else victim.setDeltaMovement(way);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level.isClientSide || source.isBypassInvul()) return super.hurt(source, amount);
+        Action action = action();
+        if (action == Action.BLOOM || action == Action.HIDE) return false;
+        if (action == Action.GUARD) {
+            Entity direct = source.getDirectEntity();
+            if (direct instanceof Projectile) playSound(SoundEvents.SHIELD_BLOCK, 1, 1.3F);
+            else if (direct instanceof LivingEntity && !(direct instanceof Enemy) && !source.isMagic()) tear(direct.position(), amount);
+            return false;
+        }
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && source.getDirectEntity() instanceof Projectile) shot = true;
+        if (hurt && isAlive()) wakeUp();
+        return hurt;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level.isClientSide) return;
+        burstOfPetals(80);
+        seeds().forEach(ChlorisSeed::wither);
+    }
+
+    // ---- 보스 ----
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        bossBar.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bossBar.removePlayer(player);
+    }
+
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        bossBar.setName(getDisplayName());
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceSquared) {
+        return distanceSquared > 96 * 96;
+    }
+
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return isAwake() && super.isPushable();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Awake", isAwake());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        start(tag.getBoolean("Awake") ? Action.NONE : Action.DISGUISE);
+        if (hasCustomName()) bossBar.setName(getDisplayName());
+    }
+
+    /** 뿌리와 채찍은 몸보다 훨씬 넓다. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(4);
+    }
+
+    // ---- 소리 ----
+
+    @Nullable
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return isAwake() ? SoundEvents.AMETHYST_BLOCK_CHIME : null;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.AZALEA_LEAVES_HIT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.FLOWERING_AZALEA_BREAK;
+    }
+
+    /** 스킬을 쓰는 동안 멈춰 서서 표적 쪽으로 돈다. */
+    private class StillGoal extends Goal {
+        private StillGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return action() != Action.NONE;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = getTarget();
+            Action action = action();
+            // 채찍은 휘두르기 전까지만 따라 돌아서 옆으로 피할 수 있다.
+            boolean aims = target != null && action.turnsToTarget() && (action != Action.WHIP || tickCount - actionStart < WHIP_AT - 6);
+            if (aims) {
+                Vec3 gap = target.position().subtract(position());
+                setYRot(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)), 12));
+            }
+            yBodyRot = getYRot();
+            yHeadRot = getYRot();
+        }
+    }
+
+    /** 시험에서 재사용 시간을 기다리지 않게 한다. */
+    public void readyAll() {
+        raiseCooldown = guardCooldown = throwCooldown = powderCooldown = whipCooldown = spinCooldown = stompCooldown = 0;
+    }
+}

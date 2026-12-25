@@ -3,6 +3,7 @@ package levelzombies.mob;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.ability.CrowdControl;
+import levelzombies.myth.MedusaShield;
 import levelzombies.net.Network;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -93,7 +94,7 @@ public final class Petrify {
     static void gain(LivingEntity victim, float percent, @Nullable Medusa by) {
         long now = victim.level.getGameTime();
         State state = STATES.computeIfAbsent(victim, key -> new State());
-        if (state.statueLeft > 0 || now < state.immuneUntil || !victim.isAlive()) return;
+        if (state.statueLeft > 0 || now < state.immuneUntil || !victim.isAlive() || percent <= 0 || MedusaShield.blocksPetrify(victim)) return;
         state.amount += percent * (1 + 0.1F * VenomEffect.stacks(victim));
         state.gainedAt = now;
         state.hard = by instanceof HardMedusa medusa ? medusa : null;

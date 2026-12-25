@@ -1,0 +1,350 @@
+package levelzombies.gametest;
+
+import levelzombies.LevelZombies;
+import levelzombies.mob.Chloris;
+import levelzombies.mob.ChlorisSeed;
+import levelzombies.mob.ChlorisSeed.Plant;
+import levelzombies.mob.ChlorisSeed.Stage;
+import levelzombies.mob.ChlorisSpawner;
+import levelzombies.mob.Drowsiness;
+import levelzombies.mob.ModMobs;
+import levelzombies.mob.PollenCloud;
+import levelzombies.mob.PollenPouch;
+import levelzombies.myth.MythEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static levelzombies.gametest.HighTests.dummy;
+import static levelzombies.gametest.MedusaTests.clean;
+import static levelzombies.gametest.ZombieTests.FLOOR;
+import static levelzombies.gametest.ZombieTests.area;
+import static levelzombies.gametest.ZombieTests.check;
+import static levelzombies.gametest.ZombieTests.near;
+
+/** 클로리스와 씨앗, 수면가루. 스킬이 옆 시험장까지 닿으므로 하나씩 따로 돌린다. */
+@GameTestHolder(LevelZombies.ID)
+@PrefixGameTestTemplate(false)
+public class ChlorisTests {
+    private static final BlockPos HERE = new BlockPos(3, 2, 1);
+    private static final BlockPos THERE = new BlockPos(3, 2, 5);
+
+    /** 풀밭 위에서 남쪽(+Z)을 보고 제자리에 서 있는, 이미 깨어난 클로리스 */
+    private static Chloris chloris(GameTestHelper helper) {
+        clean(helper);
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+        }
+        Chloris chloris = helper.spawn(ModMobs.CHLORIS.get(), HERE);
+        chloris.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        chloris.setYRot(0);
+        chloris.yBodyRot = 0;
+        chloris.yHeadRot = 0;
+        chloris.targetSelector.removeAllGoals();
+        chloris.setPersistenceRequired();
+        chloris.start(Chloris.Action.NONE);
+        return chloris;
+    }
+
+    private static Vec3 at(GameTestHelper helper, BlockPos pos) {
+        return Vec3.atBottomCenterOf(helper.absolutePos(pos));
+    }
+
+    private static ChlorisSeed seed(GameTestHelper helper, Chloris chloris, Plant plant, BlockPos pos) {
+        ChlorisSeed seed = chloris.dropSeed(at(helper, pos));
+        check(seed != null, "씨앗이 떨어짐");
+        seed.plant(chloris, plant, 20);
+        return seed;
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_wake", timeoutTicks = 900)
+    public static void bloomsWhenHurtAndHidesWhenAlone(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        chloris.start(Chloris.Action.DISGUISE);
+        check(!chloris.isAwake() && chloris.getBbHeight() < 1.5F, "꽃인 척하면 낮음");
+        chloris.hurt(DamageSource.GENERIC, 5);
+        check(chloris.action() == Chloris.Action.BLOOM && chloris.getBbHeight() > 2, "맞으면 피어남");
+        chloris.invulnerableTime = 0;
+        check(!chloris.hurt(DamageSource.GENERIC, 5), "피어나는 동안은 안 다침");
+        helper.runAfterDelay(75, () -> check(chloris.action() == Chloris.Action.NONE, "다 피어남"));
+        helper.runAfterDelay(800, () -> {
+            check(chloris.action() == Chloris.Action.DISGUISE, "혼자 있으면 다시 꽃이 됨 " + chloris.action());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_seeds", timeoutTicks = 200)
+    public static void seedsNeedSoilAndGrowAfterTwoSeconds(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        helper.setBlock(new BlockPos(6, 1, 6), Blocks.STONE);
+        check(chloris.dropSeed(at(helper, new BlockPos(6, 2, 6))) == null, "돌 위에는 안 떨어짐");
+        chloris.setHealth(chloris.getMaxHealth() / 2);
+        ChlorisSeed strong = chloris.dropSeed(at(helper, new BlockPos(0, 2, 0)));
+        near(strong.getMaxHealth(), 30, "체력이 절반이면 씨앗 체력 30");
+        ChlorisSeed broken = seed(helper, chloris, Plant.MELON, new BlockPos(0, 2, 6));
+        ChlorisSeed grown = seed(helper, chloris, Plant.POISON, new BlockPos(6, 2, 0));
+        broken.wake();
+        grown.wake();
+        helper.runAfterDelay(20, () -> {
+            check(grown.stage() == Stage.GROWING, "자라는 중");
+            broken.hurt(DamageSource.GENERIC, 25);
+            check(!broken.isAlive(), "자라기 전에 부숨");
+        });
+        helper.runAfterDelay(45, () -> {
+            check(grown.stage() == Stage.GROWN, "2초 뒤 자람");
+            check(strong.stage() == Stage.SLEEP, "아무도 없으면 계속 잠");
+            check(helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper), item -> item.getItem().is(Items.MELON_SLICE)).isEmpty(), "자라기 전에는 수박이 없음");
+            for (int x = 0; x < 7; x++) {
+                for (int z = 0; z < 7; z++) chloris.dropSeed(at(helper, new BlockPos(x, 2, z)));
+            }
+        });
+        helper.runAfterDelay(47, () -> {
+            near(chloris.seeds().size(), Chloris.MAX_SEEDS, "최대 개수");
+            List<ItemEntity> drops = new ArrayList<>();
+            MythEvents.addDrops(chloris, drops, 0);
+            near(drops.size(), 3, "조각, 정수, 큐브");
+            chloris.hurt(DamageSource.OUT_OF_WORLD, 1000);
+            check(chloris.seeds().isEmpty(), "클로리스가 죽으면 모두 시듦");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_vine", timeoutTicks = 200)
+    public static void vineHoldsUntilCut(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        ChlorisSeed vine = seed(helper, chloris, Plant.VINE, new BlockPos(4, 2, 5));
+        ChlorisSeed trap = seed(helper, chloris, Plant.TRAP, new BlockPos(2, 2, 5));
+        vine.grow();
+        helper.runAfterDelay(8, () -> {
+            check(vine.held() == golem, "발을 묶음");
+            trap.grow();
+        });
+        helper.runAfterDelay(20, () -> {
+            check(!trap.isHolding(), "함께 묶이지는 않음");
+            LivingEntity cutter = dummy(helper, EntityType.VILLAGER, new BlockPos(5, 2, 6));
+            vine.hurt(DamageSource.mobAttack(cutter), 1);
+            check(vine.isAlive(), "맨손으로는 안 끊김");
+            vine.invulnerableTime = 0;
+            cutter.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+            vine.hurt(DamageSource.mobAttack(cutter), 1);
+            check(!vine.isAlive() && !vine.isHolding(), "가위로 끊음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_trap", timeoutTicks = 200)
+    public static void trapBitesAndLetsGo(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity villager = dummy(helper, EntityType.VILLAGER, THERE);
+        ChlorisSeed trap = seed(helper, chloris, Plant.TRAP, new BlockPos(4, 2, 5));
+        trap.grow();
+        helper.runAfterDelay(10, () -> {
+            check(trap.held() == villager, "덥석 묾");
+            check(villager.getHealth() <= 996, "물면 다침");
+        });
+        helper.runAfterDelay(75, () -> {
+            check(!trap.isHolding(), "3초 뒤 놓음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_plants", timeoutTicks = 200)
+    public static void poisonMelonAndSun(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        chloris.setHealth(100);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        LivingEntity villager = dummy(helper, EntityType.VILLAGER, new BlockPos(1, 2, 5));
+        ChlorisSeed eaten = seed(helper, chloris, Plant.MELON, new BlockPos(0, 2, 0));
+        seed(helper, chloris, Plant.POISON, new BlockPos(2, 2, 4)).grow();
+        seed(helper, chloris, Plant.MELON, new BlockPos(5, 2, 5)).grow();
+        seed(helper, chloris, Plant.SUN, new BlockPos(6, 2, 0)).grow();
+        eaten.grow();
+        helper.runAfterDelay(30, () -> {
+            check(villager.hasEffect(MobEffects.POISON), "독");
+            check(golem.getHealth() > 996, "독만 닿고 아직 안 터짐");
+            eaten.hurt(DamageSource.GENERIC, 30);
+        });
+        helper.runAfterDelay(65, () -> {
+            check(golem.getHealth() < 995, "수박이 터짐 " + golem.getHealth());
+            near(helper.getLevel().getEntitiesOfClass(ChlorisSeed.class, area(helper), seed -> seed.isAlive() && seed.plant() == Plant.MELON).size(), 0, "터진 수박은 사라짐");
+            check(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper), item -> item.getItem().is(Items.MELON_SLICE)).isEmpty(), "먼저 캐면 수박 조각");
+            near(chloris.getHealth(), 106, "해바라기가 1초마다 치유");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_tree", timeoutTicks = 200)
+    public static void treeLiftsAndCanBeStoodOn(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity villager = dummy(helper, EntityType.VILLAGER, THERE);
+        villager.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ((net.minecraft.world.entity.Mob) villager).setNoAi(false);
+        ChlorisSeed tree = seed(helper, chloris, Plant.TREE, new BlockPos(4, 2, 5));
+        tree.grow();
+        helper.runAfterDelay(25, () -> {
+            check(villager.getY() - tree.getY() > 2.5, "나무 꼭대기에 서 있음 " + villager.position().subtract(tree.position()));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_charm", timeoutTicks = 200)
+    public static void charmWalksTowardChloris(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        net.minecraft.world.entity.Mob villager = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 6));
+        villager.goalSelector.removeAllGoals();
+        seed(helper, chloris, Plant.CHARM, new BlockPos(5, 2, 5)).grow();
+        double before = villager.distanceTo(chloris);
+        helper.runAfterDelay(40, () -> {
+            check(villager.distanceTo(chloris) < before - 1, "클로리스 쪽으로 걸어감 " + villager.distanceTo(chloris));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_raise", timeoutTicks = 200)
+    public static void raiseWakesAllAndStompGrowsOne(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        for (int i = 0; i < 4; i++) seed(helper, chloris, Plant.POISON, new BlockPos(2 * i, 2, 5));
+        chloris.start(Chloris.Action.STOMP);
+        helper.runAfterDelay(16, () -> {
+            near(chloris.seeds().stream().filter(seed -> seed.stage() == Stage.GROWN).count(), 1, "하나만 바로 핌");
+            near(chloris.seeds().stream().filter(seed -> seed.stage() == Stage.SLEEP).count(), 3, "나머지는 잠");
+            chloris.start(Chloris.Action.RAISE);
+        });
+        helper.runAfterDelay(80, () -> {
+            near(chloris.seeds().stream().filter(seed -> seed.stage() == Stage.GROWN).count(), 4, "만개하면 모두 핌");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_guard", timeoutTicks = 300)
+    public static void budBlocksArrowsButPetalsTear(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        float full = chloris.getHealth();
+        chloris.start(Chloris.Action.GUARD);
+        Arrow arrow = new Arrow(helper.getLevel(), golem);
+        check(!chloris.hurt(DamageSource.arrow(arrow, golem), 10), "화살을 튕겨 냄");
+        check(!chloris.isTorn(0) && !chloris.isTorn(1) && !chloris.isTorn(2) && !chloris.isTorn(3) && !chloris.isTorn(4), "화살로는 안 뜯김");
+        chloris.hurt(DamageSource.mobAttack(golem), 9);
+        // 앞(+Z)에서 때렸으므로 앞쪽 두 장 가운데 하나가 뜯긴다.
+        check(chloris.isTorn(0) ^ chloris.isTorn(4), "때린 쪽 꽃잎부터 뜯김");
+        check(!chloris.isTorn(2), "뒤쪽은 그대로");
+        near(chloris.getHealth(), full, "꽃잎이 대신 맞음");
+        chloris.hurt(DamageSource.mobAttack(golem), 40);
+        helper.runAfterDelay(3, () -> {
+            check(chloris.action() == Chloris.Action.STAGGER, "다 뜯으면 비틀거림");
+            check(chloris.hurt(DamageSource.mobAttack(golem), 10), "이때는 다침");
+            chloris.start(Chloris.Action.GUARD);
+            check(!chloris.isTorn(0), "다시 막으면 새 꽃잎");
+        });
+        helper.runAfterDelay(110, () -> {
+            check(chloris.action() == Chloris.Action.BURST, "못 뜯으면 터짐");
+            check(golem.getHealth() < 1000, "밀쳐 내며 다침");
+            near(chloris.seeds().size(), 3, "씨앗 셋");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_melee", timeoutTicks = 200)
+    public static void whipSweepsFrontAndSpinHitsAll(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity front = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(3, 2, 4));
+        LivingEntity back = dummy(helper, EntityType.VILLAGER, new BlockPos(3, 2, 0));
+        chloris.start(Chloris.Action.WHIP);
+        helper.runAfterDelay(20, () -> {
+            near(front.getHealth(), 1000 - chloris.getAttributeValue(Attributes.ATTACK_DAMAGE), "앞을 휩쓺");
+            near(back.getHealth(), 1000, "뒤는 안 맞음");
+            chloris.start(Chloris.Action.SPIN);
+        });
+        helper.runAfterDelay(50, () -> {
+            check(front.getHealth() < 990 && back.getHealth() < 1000, "둘레를 모두 때림");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_powder", timeoutTicks = 300)
+    public static void powderPutsToSleepUntilHit(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(3, 2, 6));
+        chloris.setTarget(golem);
+        chloris.start(Chloris.Action.POWDER);
+        helper.runAfterDelay(20, () -> check(!helper.getLevel().getEntitiesOfClass(PollenPouch.class, area(helper).inflate(8)).isEmpty(), "주머니를 던짐"));
+        helper.runAfterDelay(55, () -> check(!helper.getLevel().getEntitiesOfClass(PollenCloud.class, area(helper).inflate(4)).isEmpty(), "구름이 됨"));
+        helper.runAfterDelay(65, () -> check(Drowsiness.amount(golem) > 0 && !Drowsiness.isAsleep(golem), "졸음이 쌓임"));
+        helper.succeedWhen(() -> {
+            check(Drowsiness.isAsleep(golem), "잠듦");
+            check(!chloris.seeds().isEmpty(), "둘레에 씨앗을 심음");
+            golem.invulnerableTime = 0;
+            golem.hurt(DamageSource.GENERIC, 1);
+            check(!Drowsiness.isAsleep(golem), "맞으면 깸");
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_pouch", timeoutTicks = 200)
+    public static void shotPouchBurstsOverItsOwner(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, THERE);
+        chloris.setTarget(golem);
+        chloris.start(Chloris.Action.POWDER);
+        helper.runAfterDelay(19, () -> {
+            List<PollenPouch> pouches = helper.getLevel().getEntitiesOfClass(PollenPouch.class, area(helper).inflate(8));
+            near(pouches.size(), 1, "날아가는 주머니");
+            pouches.get(0).hurt(DamageSource.arrow(new Arrow(helper.getLevel(), golem), golem), 5);
+            check(!pouches.get(0).isAlive(), "공중에서 터짐");
+            check(chloris.action() == Chloris.Action.STAGGER, "가까이서 터지면 뒤집어씀");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_spawn")
+    public static void appearsOnlyInFlowerFields(GameTestHelper helper) {
+        clean(helper);
+        ServerLevel level = helper.getLevel();
+        level.getEntities(ModMobs.CHLORIS.get(), chloris -> true).forEach(Chloris::discard);
+        // 원래 지형의 꽃이 섞이지 않게 높은 하늘에 풀밭을 깐다.
+        BlockPos center = helper.absolutePos(HERE).atY(200);
+        Holder<Biome> old = level.getBiome(center);
+        MedusaTests.paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.PLAINS));
+        List<BlockPos> ground = BlockPos.betweenClosedStream(center.offset(-48, -1, -48), center.offset(48, -1, 48))
+                .map(BlockPos::immutable).filter(level::isLoaded).toList();
+        ground.forEach(pos -> level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
+        boolean bare = ChlorisSpawner.spawnNear(level, center);
+        List<BlockPos> flowers = ground.stream().filter(pos -> pos.getX() % 3 == 0 && pos.getZ() % 3 == 0).map(BlockPos::above).toList();
+        flowers.forEach(pos -> level.setBlock(pos, Blocks.POPPY.defaultBlockState(), 2));
+        boolean first = ChlorisSpawner.spawnNear(level, center);
+        helper.runAfterDelay(2, () -> {
+            boolean second = ChlorisSpawner.spawnNear(level, center);
+            MedusaTests.paint(level, center, old);
+            flowers.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            ground.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            level.getEntities(ModMobs.CHLORIS.get(), chloris -> true).forEach(Chloris::discard);
+            check(!bare, "꽃이 없으면 안 나타남");
+            check(first, "꽃밭에는 나타남");
+            check(!second, "한 마리만");
+            helper.succeed();
+        });
+    }
+}

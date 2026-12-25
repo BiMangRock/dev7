@@ -121,8 +121,13 @@ public class SpecialTests {
             Growth.levelUp(zombie, ZombieData.get(zombie));
             int after = ZombieData.get(minion).abilities().values().stream().mapToInt(Integer::intValue).sum();
             near(after, before + 1, "함께 성장");
-            double health = minion.getMaxHealth();
+            // 무작위로 뽑힌 능력이 최대 체력 계산에 섞이지 않게 비운다.
+            ZombieTests.clear(minion);
             Ability bone = SpecialAbilities.HARD_BONE;
+            // 레벨업에서 단단한 뼈를 이미 뽑았을 수 있다.
+            ZombieData.get(zombie).setAbility(bone, 0);
+            bone.onGain(zombie, ZombieData.get(zombie), 0);
+            double health = minion.getMaxHealth();
             ZombieData.get(zombie).setAbility(bone, 5);
             bone.onGain(zombie, ZombieData.get(zombie), 5);
             near(minion.getMaxHealth(), health * 1.5, "단단한 뼈");
@@ -187,6 +192,8 @@ public class SpecialTests {
     @GameTest(template = FLOOR, batch = "levelzombies_heal", timeoutTicks = 200)
     public static void healerHealsWeakest(GameTestHelper helper) {
         clean(helper);
+        // 약한 좀비가 햇빛에 타지 않게
+        helper.getLevel().setDayTime(18000);
         Zombie healer = born(helper, Kind.HEALER, 3, CORNER);
         healer.setNoAi(false);
         give(healer, SpecialAbilities.SHARING, 5);

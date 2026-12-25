@@ -1,0 +1,117 @@
+package levelzombies.client.myth;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Vector3f;
+import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.mob.BoneModel;
+import levelzombies.client.mob.Models;
+import levelzombies.myth.MedusaShield;
+import levelzombies.myth.MythGear;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.IItemRenderProperties;
+
+import java.util.Map;
+
+/** 손에 든 신화 아이템을 도안의 모델로 그린다. 창과 바닥에서는 평면 그림을 쓴다. */
+public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
+    public static final IItemRenderProperties PROPERTIES = new IItemRenderProperties() {
+        @Override
+        public BlockEntityWithoutLevelRenderer getItemStackRenderer() {
+            return instance();
+        }
+    };
+
+    /** 아이템마다의 자리. 각도는 도, 길이는 1/16블록 */
+    private record Grip(float tilt, float drop, float firstScale, float firstTilt, float firstDrop, double[] tip) {
+    }
+
+    private static final Map<String, Grip> GRIPS = Map.ofEntries(
+            Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),
+            Map.entry("zeus_sword_25", new Grip(35, 0, 0.44F, -8, 0, new double[]{0, 42, 0})),
+            Map.entry("hades_scythe", new Grip(60, -4, 0.42F, -4, -7, new double[]{0, 22, -26})),
+            Map.entry("hades_scythe_25", new Grip(60, -4, 0.42F, -4, -7, new double[]{0, 22, -26})),
+            Map.entry("medusa_shield", new Grip(0, 0, 0.48F, 0, 4, new double[]{0, 0, -8})),
+            Map.entry("medusa_shield_25", new Grip(0, 0, 0.48F, 0, 4, new double[]{0, 0, -8})),
+            Map.entry("pan_sickle", new Grip(35, 0, 0.45F, -5, 2, new double[]{0, 22, -6})),
+            Map.entry("persephone_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
+            Map.entry("demeter_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
+            Map.entry("dionysus_cup", new Grip(80, 0, 0.42F, 0, 2, new double[]{0, 10, 0})));
+
+    private static GearRenderer instance;
+
+    private GearRenderer() {
+        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+    }
+
+    private static GearRenderer instance() {
+        if (instance == null) instance = new GearRenderer();
+        return instance;
+    }
+
+    @Override
+    public void renderByItem(ItemStack stack, TransformType type, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        String name = MythGear.modelName(stack);
+        Grip grip = GRIPS.get(name);
+        boolean left = type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.THIRD_PERSON_LEFT_HAND;
+        boolean first = type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.FIRST_PERSON_RIGHT_HAND;
+        boolean shield = stack.getItem() instanceof MedusaShield;
+        boolean using = Held.holder != null && Held.holder.isUsingItem() && Held.holder.getUseItem() == stack;
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        if (first) {
+            if (shield) placeFirstShield(pose, left, using);
+            else pose.mulPose(Vector3f.XP.rotationDegrees(grip.firstTilt));
+            pose.scale(grip.firstScale, grip.firstScale, grip.firstScale);
+            pose.translate(0, grip.firstDrop / 16, 0);
+        } else if (shield) {
+            placeShield(pose, left, using);
+        } else {
+            // 가만히 들면 날이 앞으로 눕지 않고 비스듬히 선다.
+            pose.mulPose(Vector3f.XP.rotationDegrees(grip.tilt));
+            pose.translate(0, grip.drop / 16, 0);
+        }
+        Held.remember(pose, first, grip.tip);
+        BoneModel model = Models.get(name);
+        model.reset();
+        animate(model, stack);
+        Models.render(name, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private static void animate(BoneModel model, ItemStack stack) {
+        float now = (float) (EffectScreen.now() % 3600);
+        var level = Minecraft.getInstance().level;
+        boolean gazing = level != null && stack.getItem() instanceof MedusaShield && MedusaShield.isGazing(stack, level);
+        String clip = gazing && model.has("opened") ? "opened" : "loop";
+        if (model.has(clip)) model.play(clip, now, true, 1);
+    }
+
+    /** 평소에는 팔 바깥쪽을, 막을 때는 앞을 본다. */
+    private static void placeShield(PoseStack pose, boolean left, boolean using) {
+        int side = left ? -1 : 1;
+        if (using) {
+            pose.translate(-side * 0.1, 0.25, 0.05);
+            pose.mulPose(Vector3f.XP.rotationDegrees(40));
+            pose.mulPose(Vector3f.YP.rotationDegrees(-side * 25));
+        } else {
+            pose.translate(side * 0.12, 0, 0.2);
+            pose.mulPose(Vector3f.YP.rotationDegrees(-side * 90));
+            pose.mulPose(Vector3f.ZP.rotationDegrees(side * 90));
+        }
+    }
+
+    private static void placeFirstShield(PoseStack pose, boolean left, boolean using) {
+        int side = left ? -1 : 1;
+        if (using) {
+            pose.translate(-side * 0.3, -0.05, 0.05);
+            pose.mulPose(Vector3f.YP.rotationDegrees(side * 12));
+        } else {
+            pose.translate(side * 0.02, -0.05, 0);
+            pose.mulPose(Vector3f.YP.rotationDegrees(side * 28));
+        }
+    }
+}

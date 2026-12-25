@@ -16,6 +16,8 @@
   "client": [
     "EntityRenderDispatcherMixin",
     "HumanoidArmorLayerMixin",
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
     "LivingEntityRendererMixin"
   ]
 }

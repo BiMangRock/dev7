@@ -2,6 +2,7 @@ package levelzombies.client.fx;
 
 import levelzombies.LevelZombies;
 import levelzombies.client.look.Acts;
+import levelzombies.client.myth.MythView;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import net.minecraft.client.Minecraft;
@@ -62,6 +63,7 @@ public final class EffectScreen {
         if (event.phase != TickEvent.Phase.END || game.level == null || game.isPaused()) return;
         ticks++;
         States.onTick();
+        MythGlow.onTick();
         SCENES.removeIf(scene -> scene.isOver(ticks / 20.0));
     }
 
@@ -92,6 +94,8 @@ public final class EffectScreen {
     private static void clear() {
         SCENES.clear();
         States.clear();
+        MythGlow.clear();
+        MythView.clear();
         Acts.clear();
     }
 }

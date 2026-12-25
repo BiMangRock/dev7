@@ -5,11 +5,14 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.myth.MythGear;
+import levelzombies.myth.MythWeapon;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -18,6 +21,7 @@ import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -30,12 +34,15 @@ import java.util.Arrays;
  * /levelzombies levelup 대상 횟수
  * /levelzombies ability 대상 능력 레벨
  * /levelzombies clear 대상
+ * /levelzombies myth level 레벨, /levelzombies myth gauge: 손에 든 신화 아이템
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ZombieCommand {
     private static final int MAX_LEVELS = 200;
     private static final DynamicCommandExceptionType UNKNOWN_ABILITY = new DynamicCommandExceptionType(
             id -> new TranslatableComponent("levelzombies.command.unknown_ability", id));
+
+    private static final SimpleCommandExceptionType NO_MYTH = new SimpleCommandExceptionType(new TranslatableComponent("levelzombies.command.no_myth"));
 
     private ZombieCommand() {
     }
@@ -60,6 +67,11 @@ public final class ZombieCommand {
                 .then(Commands.literal("clear")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .executes(ZombieCommand::clear)))
+                .then(Commands.literal("myth")
+                        .then(Commands.literal("level")
+                                .then(Commands.argument("level", IntegerArgumentType.integer(1, MythGear.MAX_LEVEL))
+                                        .executes(context -> myth(context, IntegerArgumentType.getInteger(context, "level")))))
+                        .then(Commands.literal("gauge").executes(context -> myth(context, 0))))
                 .then(Commands.literal("ability")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("ability", StringArgumentType.word())
@@ -117,6 +129,16 @@ public final class ZombieCommand {
             count++;
         }
         return done(context.getSource(), count);
+    }
+
+    /** 손에 든 신화 아이템의 레벨을 정하거나, level이 0이면 게이지와 영혼을 채운다. */
+    private static int myth(CommandContext<CommandSourceStack> context, int level) throws CommandSyntaxException {
+        ItemStack stack = context.getSource().getPlayerOrException().getMainHandItem();
+        if (!MythGear.is(stack)) throw NO_MYTH.create();
+        if (level > 0) MythGear.setLevel(stack, level);
+        else MythWeapon.fill(stack);
+        context.getSource().sendSuccess(new TranslatableComponent("levelzombies.command.myth", stack.getHoverName(), MythGear.level(stack)), true);
+        return 1;
     }
 
     private static int done(CommandSourceStack source, int count) {

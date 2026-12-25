@@ -137,6 +137,10 @@ public final class MobModels {
         public static void onRegister(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ModMobs.MEDUSA.get(), MedusaRenderer::new);
             event.registerEntityRenderer(ModMobs.SNAKE.get(), SmallSnakeRenderer::new);
+            event.registerEntityRenderer(ModMobs.CHLORIS.get(), ChlorisRenderer::new);
+            event.registerEntityRenderer(ModMobs.CHLORIS_SEED.get(), ChlorisSeedRenderer::new);
+            event.registerEntityRenderer(ModMobs.POLLEN_POUCH.get(), PollenRenderers.Pouch::new);
+            event.registerEntityRenderer(ModMobs.POLLEN_CLOUD.get(), PollenRenderers.Cloud::new);
             event.registerEntityRenderer(ModMobs.STATUE.get(), StatueRenderer::new);
             event.registerEntityRenderer(ModMobs.HARD_MEDUSA.get(), HardMedusaRenderer::new);
             event.registerEntityRenderer(ModMobs.HEAD_SNAKE.get(), HeadSnakeRenderer::new);

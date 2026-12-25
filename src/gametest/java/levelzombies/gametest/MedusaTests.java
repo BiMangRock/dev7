@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.mob.Chloris;
 import levelzombies.mob.HardMedusa;
 import levelzombies.mob.HeadSnake;
 import levelzombies.mob.Medusa;
@@ -279,9 +280,8 @@ public class MedusaTests {
     public static void everyEggSpawnsItsMob(GameTestHelper helper) {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
-        List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().getNamespace().equals(LevelZombies.ID)
-                && item.getRegistryName().getPath().endsWith("_spawn_egg")).toList();
-        near(eggs.size(), 6 + 7 + 5, "알의 수");
+        List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item.getRegistryName().toString().matches(LevelZombies.ID + ":.*_spawn_egg")).toList();
+        near(eggs.size(), 6 + 7 + 6, "알의 수");
         for (Item egg : eggs) {
             String id = egg.getRegistryName().getPath().replace("_spawn_egg", "");
             check(LevelZombies.class.getClassLoader().getResource("assets/levelzombies/textures/item/" + id + "_spawn_egg.png") != null, "그림 " + id);
@@ -290,6 +290,7 @@ public class MedusaTests {
             egg.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false)));
             List<Zombie> zombies = helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper), Zombie::isAlive);
             if (id.equals("medusa")) near(helper.getLevel().getEntitiesOfClass(Medusa.class, area(helper)).size(), 1, id);
+            else if (id.equals("chloris")) near(helper.getLevel().getEntitiesOfClass(Chloris.class, area(helper)).size(), 1, id);
             else if (id.equals("medusa_hard")) near(helper.getLevel().getEntitiesOfClass(HardMedusa.class, area(helper)).size(), 1, id);
             else if (id.equals("head_snake")) near(helper.getLevel().getEntitiesOfClass(HeadSnake.class, area(helper)).size(), 1, id);
             else if (id.equals("stone_soldier")) check(helper.getLevel().getEntitiesOfClass(StoneSoldier.class, area(helper)).stream().anyMatch(StoneSoldier::isAwake), id);
