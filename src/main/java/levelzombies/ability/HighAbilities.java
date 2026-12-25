@@ -42,7 +42,8 @@ public final class HighAbilities {
         @Override
         public void onGain(Zombie zombie, ZombieData data, int lv) {
             TickEndQueue.add(() -> {
-                if (zombie.isAlive() && zombie.isAddedToWorld() && data.twin() == null) Minions.addTwin(zombie, data);
+                // 그 사이에 능력을 지웠으면 만들지 않는다.
+                if (zombie.isAlive() && zombie.isAddedToWorld() && data.twin() == null && data.ownLevel(this) > 0) Minions.addTwin(zombie, data);
             });
         }
 
