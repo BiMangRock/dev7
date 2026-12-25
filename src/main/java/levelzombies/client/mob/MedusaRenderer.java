@@ -34,8 +34,13 @@ class MedusaRenderer extends MobRenderer<Medusa, MobModels.MedusaModel> {
     @Override
     public void render(Medusa medusa, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(medusa, yaw, partial, pose, buffers, light);
+        gaze(medusa, partial, pose, buffers, 1.75F);
+    }
+
+    /** 바닥의 부채꼴과 눈에서 나오는 빛. 하드가 눈을 감고 속일 때도 바닥은 똑같이 빛난다. */
+    static void gaze(Medusa medusa, float partial, PoseStack pose, MultiBufferSource buffers, float eyes) {
         Medusa.Action action = medusa.action();
-        if (action != Medusa.Action.GAZE && action != Medusa.Action.GAZE_READY) return;
+        if (action != Medusa.Action.GAZE && action != Medusa.Action.GAZE_READY && action != Medusa.Action.SHUT) return;
         float age = medusa.tickCount - medusa.actionStart() + partial;
         boolean firing = action == Medusa.Action.GAZE;
         float alpha = firing ? Mth.clamp((46 - age) / 4, 0, 1) : Mth.clamp(age / 8, 0, 1) * (0.55F + 0.25F * Mth.sin(age * 0.7F));
@@ -48,7 +53,7 @@ class MedusaRenderer extends MobRenderer<Medusa, MobModels.MedusaModel> {
         float range = (float) Medusa.GAZE_RANGE;
         // 부채꼴 그림은 꼭짓점이 아래 가운데에 있다.
         floor(pose, buffers.getBuffer(CONE), -range * 0.62F, -range, range * 0.62F, 0, 0.05F, alpha);
-        if (firing) waves(pose, buffers.getBuffer(WAVE), age, range, alpha);
+        if (firing) waves(pose, buffers.getBuffer(WAVE), age, range, eyes, alpha);
         pose.popPose();
     }
 
@@ -60,10 +65,10 @@ class MedusaRenderer extends MobRenderer<Medusa, MobModels.MedusaModel> {
     }
 
     /** 눈에서 앞으로 퍼져 나가는 빛 */
-    private static void waves(PoseStack pose, VertexConsumer buffer, float age, float range, float alpha) {
+    private static void waves(PoseStack pose, VertexConsumer buffer, float age, float range, float eyes, float alpha) {
         for (float at = 0.6F + age * 0.35F % WAVE_STEP; at < range; at += WAVE_STEP) {
             float half = 0.25F + at * 0.1F;
-            float y = 1.75F - at * 0.03F;
+            float y = eyes - at * 0.03F;
             float fade = alpha * (1 - at / range);
             vertex(pose, buffer, -half, y + 0.1F, -at, 0, 0, fade);
             vertex(pose, buffer, -half, y - 0.1F, -at, 0, 1, fade);

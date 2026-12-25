@@ -2,7 +2,8 @@ package levelzombies.ability;
 
 import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
-import net.minecraft.core.particles.ParticleTypes;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -36,6 +37,12 @@ public final class HealingTotem {
         return entity instanceof ArmorStand && entity.getPersistentData().contains(TOTEM);
     }
 
+    /** 화면 쪽에서 알아보는 방법. 차림이 똑같은 거치대는 이 모드만 만든다. */
+    public static boolean looksLikeTotem(ArmorStand stand) {
+        return stand.isSmall() && stand.isShowArms() && stand.getItemBySlot(EquipmentSlot.HEAD).is(Items.GOLD_BLOCK)
+                && stand.getItemBySlot(EquipmentSlot.MAINHAND).is(Items.TOTEM_OF_UNDYING);
+    }
+
     static void place(Zombie zombie, int lv) {
         Vec3 place = Motion.randomFloor(zombie, 1, 2.5);
         ArmorStand stand = EntityType.ARMOR_STAND.create(zombie.level);
@@ -67,9 +74,9 @@ public final class HealingTotem {
             shatter(stand);
             return;
         }
-        if (stand.tickCount % 20 != 0) return;
+        if (stand.tickCount % 20 != 1) return;
         int lv = tag.getInt("Level");
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, stand.getX(), stand.getY() + 1, stand.getZ(), 8, 0.3, 0.4, 0.3, 0.1);
+        Stage.show(Scene.TOTEM, stand, 1, HEAL_RANGE);
         Nearby.zombies(stand, HEAL_RANGE, (zombie, data) -> {
             if (zombie.getHealth() < zombie.getMaxHealth()) zombie.heal((float) Ability.at(lv, 1, 1, 1.5, 1.5, 2));
         });
@@ -79,7 +86,7 @@ public final class HealingTotem {
     }
 
     private static void shatter(Entity stand) {
-        ((ServerLevel) stand.level).sendParticles(ParticleTypes.POOF, stand.getX(), stand.getY() + 0.5, stand.getZ(), 10, 0.2, 0.3, 0.2, 0.02);
+        Stage.show(Scene.TOTEM_BREAK, stand);
         stand.playSound(ModSounds.TOTEM_BREAK, 1, 1);
         stand.discard();
     }

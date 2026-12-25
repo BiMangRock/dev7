@@ -111,6 +111,7 @@ public final class SpecialAbilities {
             boolean smells = target != null && target.isAlive() && target.getHealth() <= target.getMaxHealth() * 0.5F;
             if (smells == data.smellsBlood) return;
             data.smellsBlood = smells;
+            if (smells) Stage.show(Scene.SCENT, zombie, target, 0, 0, List.of());
             ZombieStats.refresh(zombie, data);
         }
 

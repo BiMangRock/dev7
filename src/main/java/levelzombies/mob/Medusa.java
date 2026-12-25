@@ -19,10 +19,13 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -42,6 +45,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -53,6 +57,9 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** 신화 몹 메두사. 등급과 레벨이 없고, 체력이 줄수록 머리의 뱀이 더 많이 깨어난다. */
 public class Medusa extends Monster {
@@ -66,7 +73,16 @@ public class Medusa extends Monster {
         BITE(14, "bite"),
         MOLT(38, "molt"),
         /** 방패에 반사된 자기 시선에 굳었다. */
-        STONED(60, "");
+        STONED(60, ""),
+        // ---- 여기부터는 하드만 쓴다. ----
+        /** 늪에서 솟아오른다. */
+        RISE(80, ""),
+        /** 눈을 감아 방패를 속인다. 끝나면 진짜 시선이 온다. */
+        SHUT(80, ""),
+        /** 머리의 뱀을 뽑아 던진다. */
+        SHED(48, ""),
+        /** 뱀을 모두 잃고 머리를 감싸 쥔다. */
+        BALD(100, "");
 
         public final int ticks;
         public final String clip;
@@ -106,10 +122,10 @@ public class Medusa extends Monster {
     private static final int MOLT_END = 30;
     private static final double MOLT_DISTANCE = 8;
 
-    private final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
+    final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
     /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
     private int actionStart;
-    private int gazeCooldown = 60;
+    int gazeCooldown = 60;
     private int releaseCooldown = 120;
     private int biteCooldown;
     private long reflectReadyAt;
@@ -117,7 +133,7 @@ public class Medusa extends Monster {
     private Vec3 moltFrom = Vec3.ZERO;
     private Vec3 moltTo = Vec3.ZERO;
     /** 이번 시선을 방패로 막아 낸 플레이어 */
-    private final Set<Player> shielded = new HashSet<>();
+    final Set<Player> shielded = new HashSet<>();
 
     public Medusa(EntityType<? extends Medusa> type, Level level) {
         super(type, level);
@@ -194,7 +210,7 @@ public class Medusa extends Monster {
         else if (getTarget() != null && getTarget().isAlive()) choose(getTarget());
     }
 
-    private void act(Action action, int age) {
+    void act(Action action, int age) {
         switch (action) {
             case GAZE -> {
                 if (age >= GAZE_START && age < GAZE_END) gaze();
@@ -209,14 +225,27 @@ public class Medusa extends Monster {
             case MOLT -> molt(age);
             case STONED -> {
                 setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
-                if (age % 4 == 0) Network.petrify(this, 100 - 3 * Math.max(0, age - 36));
+                if (age % 4 == 0) showStone(100 - 3 * Math.max(0, age - 36));
             }
             default -> {
             }
         }
         if (action() != action || age < action.ticks) return;
-        if (action == Action.STONED) Network.petrify(this, 0);
-        start(action == Action.GAZE_READY ? Action.GAZE : Action.NONE);
+        if (action == Action.STONED) showStone(0);
+        start(next(action));
+    }
+
+    Action next(Action action) {
+        return action == Action.GAZE_READY ? Action.GAZE : Action.NONE;
+    }
+
+    /** 자기 시선에 굳은 정도를 화면에 알린다. */
+    void showStone(int percent) {
+        Network.petrify(this, percent);
+    }
+
+    void startGaze() {
+        start(Action.GAZE_READY);
     }
 
     private void choose(LivingEntity target) {
@@ -224,10 +253,11 @@ public class Medusa extends Monster {
         if (gazeCooldown <= 0 && distance <= GAZE_RANGE - 2 && getSensing().hasLineOfSight(target)) {
             gazeCooldown = GAZE_COOLDOWN;
             shielded.clear();
-            start(Action.GAZE_READY);
+            startGaze();
         } else if (releaseCooldown <= 0 && distance <= 16 && getSensing().hasLineOfSight(target)) {
             releaseCooldown = RELEASE_COOLDOWN;
             start(Action.RELEASE);
+            Stage.show(Scene.SERPENTS, this, null, RELEASE_AT / 20.0, 0, snakePlaces());
         } else if (biteCooldown <= 0 && distance <= biteRange()) {
             biteCooldown = awakeSnakes() == 3 ? 40 : 28;
             start(Action.BITE);
@@ -237,29 +267,38 @@ public class Medusa extends Monster {
     // ---- 석화의 시선 ----
 
     private void gaze() {
-        Vec3 eyes = getEyePosition();
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GAZE_RANGE), this::canPetrify)) {
-            Vec3 gap = victim.getEyePosition().subtract(eyes);
-            if (gap.length() > GAZE_RANGE || flat(gap).dot(facing()) < GAZE_COS || !hasLineOfSight(victim)) continue;
-            Vec3 back = gap.scale(-1);
-            if (victim instanceof Player player && player.isBlocking() && flat(player.getViewVector(1)).dot(flat(back)) > 0) {
+            if (!isInGaze(victim)) continue;
+            if (victim instanceof Player player && isShielding(player)) {
                 shielded.add(player);
                 if (level.getGameTime() >= reflectReadyAt) {
                     reflect(player);
                     return;
                 }
-                Petrify.gain(player, GAZE_PER_TICK / 2);
-            } else if (victim.getViewVector(1).dot(back.normalize()) > LOOK_COS) {
-                Petrify.gain(victim, GAZE_PER_TICK);
+                Petrify.gain(player, GAZE_PER_TICK / 2, this);
+            } else if (victim.getViewVector(1).dot(getEyePosition().subtract(victim.getEyePosition()).normalize()) > LOOK_COS) {
+                Petrify.gain(victim, GAZE_PER_TICK, this);
             }
         }
+    }
+
+    /** 시선이 닿는 곳에 있는가. 벽이나 석상 뒤에 있으면 닿지 않는다. */
+    boolean isInGaze(LivingEntity victim) {
+        Vec3 gap = victim.getEyePosition().subtract(getEyePosition());
+        return gap.length() <= GAZE_RANGE && flat(gap).dot(facing()) >= GAZE_COS && hasLineOfSight(victim)
+                && !StatueGarden.hides(level, getEyePosition(), victim.getEyePosition());
+    }
+
+    /** 방패를 들고 메두사를 향하고 있는가 */
+    boolean isShielding(Player player) {
+        return player.isBlocking() && flat(player.getViewVector(1)).dot(flat(getEyePosition().subtract(player.getEyePosition()))) > 0;
     }
 
     private boolean canPetrify(LivingEntity entity) {
         return entity.isAlive() && !(entity instanceof Enemy) && (Sides.isFoe(entity) || entity instanceof Animal || entity == getTarget());
     }
 
-    private Vec3 facing() {
+    Vec3 facing() {
         return Vec3.directionFromRotation(0, yBodyRot);
     }
 
@@ -271,17 +310,12 @@ public class Medusa extends Monster {
         reflectReadyAt = level.getGameTime() + REFLECT_COOLDOWN;
         finishGaze();
         start(Action.STONED);
+        Stage.show(Scene.REFLECT, this, player, 0, 0, List.of());
         playSound(ModSounds.GAZE_REFLECT, 2, 1);
-        Vec3 from = player.getEyePosition();
-        Vec3 gap = getEyePosition().subtract(from);
-        for (double at = 0.25; at < 1; at += 0.05) {
-            Vec3 place = from.add(gap.scale(at));
-            ((ServerLevel) level).sendParticles(ParticleTypes.COMPOSTER, place.x, place.y, place.z, 2, 0.05, 0.05, 0.05, 0);
-        }
     }
 
     /** 막아 낸 방패는 닳고 5초 동안 돌처럼 굳어 쓸 수 없다. */
-    private void finishGaze() {
+    void finishGaze() {
         for (Player player : shielded) {
             ItemStack shield = player.isBlocking() ? player.getUseItem() : findShield(player);
             player.stopUsingItem();
@@ -306,30 +340,38 @@ public class Medusa extends Monster {
         return awakeSnakes() == 3 ? 3 : 4.2;
     }
 
-    private void bite() {
+    void bite() {
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive() || distanceTo(target) > biteRange() + 0.5 || !hasLineOfSight(target)) return;
         playSound(ModSounds.SNAKE_BITE, 1, 0.8F);
         // 방금 할퀸 상대도 물 수 있어야 한다.
         target.invulnerableTime = 0;
-        if (target.hurt(DamageSource.mobAttack(this), BITE_DAMAGE)) VenomEffect.bite(target, awakeSnakes() == 9 ? 2 : 1);
+        if (target.hurt(DamageSource.mobAttack(this), BITE_DAMAGE)) VenomEffect.bite(target, biteStacks());
+    }
+
+    int biteStacks() {
+        return awakeSnakes() == 9 ? 2 : 1;
     }
 
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof LivingEntity victim) Petrify.gain(victim, HIT_PETRIFY);
+        if (hit && target instanceof LivingEntity victim) Petrify.gain(victim, HIT_PETRIFY, this);
         return hit;
     }
 
     // ---- 뱀 풀기 ----
+
+    private List<Vec3> snakePlaces() {
+        return IntStream.range(0, SNAKES).mapToObj(i -> position().add(facing().yRot((float) Math.toRadians(35 * (i - 1))).scale(1.2))).toList();
+    }
 
     private void releaseSnakes() {
         playSound(ModSounds.MEDUSA_RELEASE, 1.5F, 1);
         for (int i = 0; i < SNAKES; i++) {
             SmallSnake snake = ModMobs.SNAKE.get().create(level);
             if (snake == null) return;
-            Vec3 place = position().add(facing().yRot((float) Math.toRadians(35 * (i - 1))).scale(1.2));
+            Vec3 place = snakePlaces().get(i);
             snake.moveTo(place.x, getY() + 0.3, place.z, yBodyRot, 0);
             snake.setOwner(this);
             snake.setTarget(getTarget());
@@ -350,6 +392,7 @@ public class Medusa extends Monster {
             moltFrom = position();
             moltTo = findBack();
             Statue.shell(this);
+            Stage.show(Scene.MOLT, this, null, (MOLT_END - MOLT_AT) / 20.0, 0, List.of(moltTo));
             clearFire();
             removeAllEffects();
         }
@@ -380,6 +423,29 @@ public class Medusa extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         if (action() == Action.MOLT && !source.isBypassInvul()) return false;
         return super.hurt(source, amount);
+    }
+
+    // ---- 석상 정원 ----
+
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType type,
+                                        @Nullable SpawnGroupData group, @Nullable CompoundTag tag) {
+        StatueGarden.plant(this);
+        return super.finalizeSpawn(world, difficulty, type, group, tag);
+    }
+
+    /** 싸우지 않고 사라질 때는 정원도 함께 사라진다. 잡으면 남아서 천천히 둘러볼 수 있다. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason == RemovalReason.DISCARDED && level instanceof ServerLevel) StatueGarden.clear(this);
+        super.remove(reason);
+    }
+
+    /** 석상 사이에 걸려서 멈추지 않게 한다. */
+    @Override
+    public boolean canCollideWith(Entity entity) {
+        return !StatueGarden.isStanding(entity) && super.canCollideWith(entity);
     }
 
     // ---- 보스 ----

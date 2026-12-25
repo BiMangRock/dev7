@@ -3,6 +3,8 @@ package levelzombies.growth;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.data.ZombieData;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
@@ -55,6 +57,7 @@ public final class InfectionEvents {
         ZombieData infectedData = ZombieData.get(infected);
         if (infectedData != null) infectedData.forceGrade(NEW_GRADE[lv - 1]);
         ForgeEventFactory.onLivingConvert(villager, infected);
+        Stage.show(Scene.INFECT, infected);
         if (!zombie.isSilent()) level.levelEvent(null, 1026, zombie.blockPosition(), 0);
     }
 

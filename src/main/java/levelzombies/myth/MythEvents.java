@@ -3,6 +3,7 @@ package levelzombies.myth;
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.mob.Chloris;
+import levelzombies.mob.HardMedusa;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.Potential.Option;
@@ -153,6 +154,12 @@ public final class MythEvents {
 
     public static void addDrops(LivingEntity victim, Collection<ItemEntity> drops, int looting) {
         Random random = victim.getRandom();
+        if (victim instanceof HardMedusa) {
+            drop(victim, drops, MythItems.fragment(God.MEDUSA), 10 + random.nextInt(5) + random.nextInt(looting + 1));
+            drop(victim, drops, MythItems.ESSENCE.get(), 14 + random.nextInt(7));
+            drop(victim, drops, MythItems.CUBE.get(), 3);
+            return;
+        }
         if (victim instanceof Medusa) {
             drop(victim, drops, MythItems.fragment(God.MEDUSA), 4 + random.nextInt(3) + random.nextInt(looting + 1));
             drop(victim, drops, MythItems.ESSENCE.get(), 5 + random.nextInt(4));

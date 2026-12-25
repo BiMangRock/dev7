@@ -17,6 +17,8 @@ import net.minecraftforge.event.ForgeEventFactory;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.stream.IntStream;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 
 /** [땅꾼] 표적까지 길이 막히면 앞의 블록을 부순다. */
 final class Digging {
@@ -51,6 +53,7 @@ final class Digging {
         if (data.digTicks % 8 == 0) {
             zombie.swing(InteractionHand.MAIN_HAND);
             zombie.level.levelEvent(2001, pos, Block.getId(state));
+            Stage.showAt(Scene.DIG, zombie, Vec3.atCenterOf(pos), 0, 0);
         }
         zombie.level.destroyBlockProgress(zombie.getId(), pos, data.digTicks * 10 / ticksPerBlock);
         if (data.digTicks < ticksPerBlock) return;

@@ -81,6 +81,8 @@ final class States {
             case "OVERHEAL" -> view.add(bubble(key.entity, "shield_gold", height),
                     parts("plus_gold", 0).at(0, height * 0.3, 0).spread(15, height * 0.3, 12).speed(0, 18, 0).size(8).life(0.9).forever(6));
             case "INVULNERABLE" -> view.add(parts("spark_gold", 0).at(0, 4, 0).spread(18, 2, 18).speed(0, 34, 0).size(8).forever(8));
+            case "FLYING" -> view.add(parts("gust", 0).at(0, 2, 0).spread(12, 4, 12).speed(0, -26, 0).size(20).life(0.5).forever(9),
+                    parts("cloud", 0).at(0, 0, 0).spread(9, 1, 9).speed(0, -10, 0).size(12).life(0.6).forever(7));
             case "grade4" -> glints(view, "spark_gold", 3, 13, 22);
             case "grade5" -> {
                 view.add(sheet("glow_purple").at(0, 18, 0).size(74).frame(0));

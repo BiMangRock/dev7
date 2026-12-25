@@ -78,6 +78,12 @@ public class SoundTests {
         helper.succeed();
     }
 
+    /** 레벨업에서 무작위로 얻은 능력(쌍둥이 등)이 스스로 내는 소리는 빼고 센다. */
+    private static List<SoundEvent> growthHeard() {
+        List<SoundEvent> growth = List.of(ModSounds.LEVELUP_A, ModSounds.LEVELUP_B, ModSounds.PROMOTE, ModSounds.EVOLVE);
+        return HEARD.stream().filter(growth::contains).toList();
+    }
+
     /** 한꺼번에 여러 번 레벨업해도 소리는 가장 특별한 것 하나만 난다. */
     @GameTest(template = FLOOR, batch = "sound_growth")
     public static void growthPlaysOneSound(GameTestHelper helper) {
@@ -86,12 +92,12 @@ public class SoundTests {
         HEARD.clear();
         Growth.levelUp(zombie, data);
         helper.runAfterDelay(2, () -> {
-            check(HEARD.equals(List.of(ModSounds.LEVELUP_A)), "레벨업 소리 하나: " + HEARD);
+            check(growthHeard().equals(List.of(ModSounds.LEVELUP_A)), "레벨업 소리 하나: " + HEARD);
             HEARD.clear();
             while (data.level() < 5) Growth.levelUp(zombie, data);
         });
         helper.runAfterDelay(4, () -> {
-            check(HEARD.equals(List.of(ModSounds.PROMOTE)), "승급 소리 하나: " + HEARD);
+            check(growthHeard().equals(List.of(ModSounds.PROMOTE)), "승급 소리 하나: " + HEARD);
             helper.succeed();
         });
     }
