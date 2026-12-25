@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.ability.Shots.Shot;
 import levelzombies.ability.Shots.Volley;
 import levelzombies.data.Kind;
@@ -73,6 +74,8 @@ public final class Archery {
         List<Vec3> places = Arrays.stream(throwAngles(data)).mapToObj(angle -> zombie.position().add(gap.yRot((float) Math.toRadians(angle)))).toList();
         Stage.show(data.kind() == Kind.STORM_TRIDENT ? Scene.STORM_READY : Scene.THROW_READY, zombie, null, ticks / 20.0,
                 gap.length() / tridentSpeed(data) / 20, places);
+        // 소리는 0.8초라서 준비가 끝날 때 함께 끝나도록 빠르기를 맞춘다.
+        zombie.playSound(ModSounds.WARN_THROW, 1.2F, Math.max(0.5F, Math.min(2, 16F / ticks)));
     }
 
     /** 표시한 자리로 던진다. 그사이 비켰으면 맞지 않는다. */
@@ -107,7 +110,7 @@ public final class Archery {
             Shots.launch(trident, shot);
         }
         zombie.swing(InteractionHand.MAIN_HAND);
-        zombie.playSound(SoundEvents.DROWNED_SHOOT, 1, 1 / (zombie.getRandom().nextFloat() * 0.4F + 0.8F));
+        zombie.playSound(ModSounds.TRIDENT_THROW, 1, 0.9F + zombie.getRandom().nextFloat() * 0.2F);
     }
 
     /** 공격력 능력을 원거리 공격에도 적용한다. share는 더하는 공격력을 한 발에 얼마나 나눠 주는지 */
@@ -200,7 +203,7 @@ public final class Archery {
         Vec3 aim = aim(trident, target.position().add(0, target.getBbHeight() * 0.5, 0), ARROW_SPEED);
         trident.shoot(aim.x, aim.y, aim.z, ARROW_SPEED, 1);
         Shots.launch(trident, shot);
-        zombie.playSound(SoundEvents.TRIDENT_THROW, 1, 1);
+        zombie.playSound(ModSounds.TRIDENT_THROW, 1, 1.15F);
     }
 
     // ---- 연쇄 폭죽 ----

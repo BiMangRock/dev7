@@ -11,7 +11,6 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -280,7 +279,7 @@ public final class Charm {
         mob.getPersistentData().putLong(FREED, mob.level.getGameTime() + FREED_TICKS);
         release(mob);
         ((ServerLevel) mob.level).sendParticles(ParticleTypes.HAPPY_VILLAGER, mob.getX(), mob.getY(0.7), mob.getZ(), 15, 0.5, 0.5, 0.5, 0);
-        mob.playSound(SoundEvents.PLAYER_LEVELUP, 0.6F, 1.6F);
+        mob.playSound(ModSounds.CHARM_BREAK, 1, 1);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }

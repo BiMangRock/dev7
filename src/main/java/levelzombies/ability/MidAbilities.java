@@ -52,6 +52,7 @@ public final class MidAbilities {
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
                     (int) at(lv, 40, 50, 60, 80, 100), (int) at(lv, 0, 0, 1, 1, 2)), zombie);
             CrowdControl.markSlowed(victim, 100);
+            ModSounds.playRarely(victim, ModSounds.FROST, 20, 0.6F, 1);
             if (!victim.canFreeze()) return;
             // 게임의 얼음은 다음 공격 전에 다 녹으므로 쌓인 양을 따로 적어 둔다.
             CompoundTag frost = victim.getPersistentData().getCompound(FROST);
@@ -74,6 +75,7 @@ public final class MidAbilities {
             victim.addEffect(zombie.getRandom().nextBoolean()
                     ? new MobEffectInstance(MobEffects.WEAKNESS, (2 + lv) * 20)
                     : new MobEffectInstance(MobEffects.WITHER, (int) at(lv, 40, 50, 60, 80, 100), lv >= 5 ? 1 : 0), zombie);
+            ModSounds.playRarely(victim, ModSounds.CURSE, 40, 0.6F, 1);
         }
     });
 
@@ -122,6 +124,7 @@ public final class MidAbilities {
             if (active != data.lastStand) {
                 data.lastStand = active;
                 ZombieStats.refresh(zombie, data);
+                if (active) ModSounds.playRarely(zombie, ModSounds.LAST_STAND, 200, 1, 1);
             }
             if (active && zombie.tickCount % 5 == 0) {
                 ((ServerLevel) zombie.level).sendParticles(ParticleTypes.CRIMSON_SPORE,
@@ -145,6 +148,7 @@ public final class MidAbilities {
             zombie.setDeltaMovement(toward.x, Motion.jumpSpeed(height), toward.z);
             zombie.hasImpulse = true;
             data.safeFallUntil = now + 100;
+            zombie.playSound(ModSounds.LEAP, 0.8F, 1);
         }
     });
 
@@ -177,6 +181,7 @@ public final class MidAbilities {
                 if (now < player.getPersistentData().getLong(NEXT)) continue;
                 player.getPersistentData().putLong(NEXT, now + (13 - lv) * 20L);
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, (int) at(lv, 40, 40, 60, 60, 80)), zombie);
+                ModSounds.playAt(player.level, player.position(), ModSounds.TERROR, 0.8F, 1);
             }
         }
     });
@@ -227,5 +232,6 @@ public final class MidAbilities {
         if (!Sides.givesHealth(victim)) return;
         data.absorbHealth(amount);
         ZombieStats.refresh(zombie, data);
+        zombie.playSound(ModSounds.ABSORB, 0.8F, 1);
     }
 }

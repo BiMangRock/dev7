@@ -118,7 +118,7 @@ public final class Petrify {
         if (state.stage == stage) return;
         if (stage > state.stage) {
             if (stage == 3) ModSounds.playAt(victim.level, victim.position(), ModSounds.MEDUSA, 1.2F, 1);
-            else victim.level.playSound(null, victim.blockPosition(), stage == 1 ? SoundEvents.STONE_HIT : SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 1.2F, 0.6F);
+            else ModSounds.playAt(victim.level, victim.position(), ModSounds.PETRIFY_CRACK, 1.2F, stage == 1 ? 1.15F : 0.85F);
         }
         state.stage = stage;
         AttributeInstance speed = victim.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -134,7 +134,6 @@ public final class Petrify {
         setStage(victim, state, 0);
         CrowdControl.hold(victim, 0);
         if (victim instanceof ServerPlayer player) Network.stun(player, 0);
-        victim.level.playSound(null, victim.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 1, 0.8F);
         dust(victim, 20);
     }
 
@@ -172,8 +171,9 @@ public final class Petrify {
             state.statueAge++;
             if (--state.statueLeft == 0) {
                 if (state.hard != null && state.hard.isAlive() && entity instanceof Mob) rise(entity, state.hard);
-                if (entity.isAlive()) free(entity, state);
-                else return;
+                if (!entity.isAlive()) return;
+                free(entity, state);
+                ModSounds.playAt(entity.level, entity.position(), ModSounds.PETRIFY_FREE, 1, 1);
             }
         } else if (state.amount > 0 && now - state.gainedAt > KEEP_TICKS) {
             state.amount = Math.max(0, state.amount - FADE_PER_TICK);
@@ -206,7 +206,7 @@ public final class Petrify {
     private static void shatter(LivingEntity victim, State state) {
         free(victim, state);
         dust(victim, 60);
-        victim.level.playSound(null, victim.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 0.6F, 1.8F);
+        ModSounds.playAt(victim.level, victim.position(), ModSounds.PETRIFY_SHATTER, 1.5F, 1);
     }
 
     /** 하드의 석상이 그 공격 한 대에 잃는 최대 체력의 비율. 메두사의 편이 아니면 0 */

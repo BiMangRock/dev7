@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
@@ -94,7 +94,6 @@ public class HardMedusa extends Medusa {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType type,
                                         @Nullable SpawnGroupData group, @Nullable CompoundTag tag) {
         start(Action.RISE);
-        hiss(0.4F);
         return super.finalizeSpawn(world, difficulty, type, group, tag);
     }
 
@@ -172,7 +171,6 @@ public class HardMedusa extends Medusa {
         shed++;
         if (living >= MAX_SNAKES || hairCount() == 0) return;
         start(Action.SHED);
-        hiss(0.7F);
     }
 
     private void shedSnakes() {
@@ -196,7 +194,6 @@ public class HardMedusa extends Medusa {
             living++;
             hadSnakes = true;
         }
-        playSound(SoundEvents.SLIME_BLOCK_BREAK, 1.5F, 0.6F);
     }
 
     // ---- 비어 버린 머리 ----
@@ -211,15 +208,11 @@ public class HardMedusa extends Medusa {
         shielded.clear();
         entityData.set(HAIR, 0);
         start(Action.BALD);
-        playSound(SoundEvents.WITCH_HURT, 2, 0.6F);
     }
 
     @Override
     Action next(Action action) {
-        if (action == Action.BALD) {
-            entityData.set(HAIR, ALL_HAIR);
-            hiss(0.9F);
-        }
+        if (action == Action.BALD) entityData.set(HAIR, ALL_HAIR);
         return action == Action.SHUT ? Action.GAZE_READY : super.next(action);
     }
 
@@ -230,6 +223,20 @@ public class HardMedusa extends Medusa {
     }
 
     // ---- 동작 ----
+
+    @Override
+    public void start(Action action) {
+        super.start(action);
+        switch (action) {
+            case RISE -> playSound(ModSounds.MEDUSA_RISE, 2, 1);
+            // 진짜 시선의 경고음과 달라서 귀로도 속임수를 알 수 있다.
+            case SHUT -> playSound(ModSounds.MEDUSA_SHUT, 2, 1);
+            case SHED -> playSound(ModSounds.MEDUSA_SHED, 2, 1);
+            case BALD -> playSound(ModSounds.MEDUSA_BALD, 2, 1);
+            default -> {
+            }
+        }
+    }
 
     @Override
     void act(Action action, int age) {
@@ -250,7 +257,6 @@ public class HardMedusa extends Medusa {
     private void rise(int age) {
         setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
         if (age > 44) return;
-        if (age % 8 == 0) playSound(SoundEvents.GENERIC_SPLASH, 1.5F, 0.6F);
         boolean wet = isInWater();
         ((ServerLevel) level).sendParticles(wet ? ParticleTypes.SPLASH : new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState()),
                 getX(), getY() + (wet ? 0.8 : 0.1), getZ(), 12, 0.9, 0.1, 0.9, 0.1);

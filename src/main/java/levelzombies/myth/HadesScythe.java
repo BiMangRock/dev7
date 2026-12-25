@@ -8,7 +8,6 @@ import levelzombies.net.Stage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -49,7 +48,7 @@ public final class HadesScythe extends MythWeapon.Blade {
         List<LivingEntity> others = Foes.inFront(player, SWEEP_RANGE, SWEEP_ANGLE);
         others.remove(victim);
         for (LivingEntity other : others) MythDamage.strike(player, stack, other, MythWeapon.damage(stack) * SWEEP_DAMAGE);
-        player.level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1, 0.7F);
+        player.level.playSound(null, player.blockPosition(), ModSounds.SLASH, SoundSource.PLAYERS, 0.8F, 0.75F);
         return true;
     }
 
@@ -67,7 +66,7 @@ public final class HadesScythe extends MythWeapon.Blade {
         if (souls(stack) < MAX_SOULS) {
             Stage.show(Scene.SOUL_TAKEN, player, victim, 0, souls(stack), List.of(victim.position()));
             setSouls(stack, souls(stack) + 1);
-            victim.level.playSound(null, victim.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 2, 1);
+            victim.level.playSound(null, victim.blockPosition(), ModSounds.SOUL_HARVEST, SoundSource.PLAYERS, 0.8F, 1.2F);
         }
         if (victim instanceof Zombie zombie) remember(stack, zombie);
     }
@@ -125,14 +124,13 @@ public final class HadesScythe extends MythWeapon.Blade {
             Stage.show(Scene.SOUL_SHOT, player, target, flight / 20.0, i, List.of(place));
             TickEndQueue.add(leave + flight, () -> burst(player, stack, target != null && target.isAlive() ? target.position() : place, damage));
         }
-        player.level.playSound(null, player.blockPosition(), ModSounds.HADES, SoundSource.PLAYERS, 0.8F, 1.4F);
+        player.level.playSound(null, player.blockPosition(), ModSounds.HADES_SCYTHE_SHOT, SoundSource.PLAYERS, 1, 1);
         return SHOOT_COOLDOWN;
     }
 
     private static void burst(Player player, ItemStack stack, Vec3 place, float damage) {
         Stage.showAt(Scene.SOUL_BURST, player, place, 0, BURST_RANGE);
-        player.level.playSound(null, place.x, place.y, place.z, SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 2, 0.7F);
-        player.level.playSound(null, place.x, place.y, place.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6F, 0.7F);
+        player.level.playSound(null, place.x, place.y, place.z, ModSounds.HADES_SCYTHE_BURST, SoundSource.PLAYERS, 0.8F, 0.9F + player.getRandom().nextFloat() * 0.2F);
         for (LivingEntity foe : Foes.around(player, place.add(0, 1, 0), BURST_RANGE)) MythDamage.strike(player, stack, foe, damage);
     }
 
@@ -144,7 +142,7 @@ public final class HadesScythe extends MythWeapon.Blade {
         Vec3 front = Vec3.directionFromRotation(0, player.getYRot());
         Vec3 gate = player.position().subtract(front.scale(GATE_BEHIND));
         Stage.showFrom(Scene.GATE, player, player.position(), player.position().add(front), (GATE_OPEN_TICKS + GATE_TICKS) / 20.0, 0, List.of());
-        player.level.playSound(null, player.blockPosition(), ModSounds.NECRO_LORD, SoundSource.PLAYERS, 1, 0.8F);
+        player.level.playSound(null, gate.x, gate.y, gate.z, ModSounds.HADES_SCYTHE_GATE, SoundSource.PLAYERS, 1.5F, 1);
         ListTag dead = dead(stack);
         dead.sort(Comparator.comparingInt(tag -> -power((CompoundTag) tag)));
         int count = MythGear.level(stack) >= MAX_LEVEL ? 6 : 4;
@@ -158,7 +156,6 @@ public final class HadesScythe extends MythWeapon.Blade {
                 Revenant.raise(player, place, body, GATE_TICKS, MythGear.rank(stack));
             });
         }
-        TickEndQueue.add(GATE_OPEN_TICKS, () -> player.level.playSound(null, gate.x, gate.y, gate.z, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 1.5F, 0.5F));
     }
 
     /** 벽 속이거나 낭떠러지면 false. 그때는 주인 곁에서 나온다. */
@@ -177,7 +174,7 @@ public final class HadesScythe extends MythWeapon.Blade {
         player.setHealth(Math.max(1, player.getMaxHealth() * 0.2F));
         player.invulnerableTime = 40;
         Stage.show(Scene.ENDURE, player);
-        player.level.playSound(null, player.blockPosition(), ModSounds.HADES, SoundSource.PLAYERS, 1, 1);
+        player.level.playSound(null, player.blockPosition(), ModSounds.HADES_SCYTHE_ENDURE, SoundSource.PLAYERS, 1, 1);
         return true;
     }
 }

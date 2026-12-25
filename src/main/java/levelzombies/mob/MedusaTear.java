@@ -7,8 +7,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -40,7 +38,6 @@ public class MedusaTear extends Item {
         level.sendParticles(ParticleTypes.GLOW, entity.getX(), entity.getY() + 0.4, entity.getZ(), 1 + sunk / 10, 0.3, 0.2, 0.3, 0);
         if (sunk < SINK_TICKS) return false;
         if (ModMobs.HARD_MEDUSA.get().spawn(level, null, null, null, entity.blockPosition(), MobSpawnType.TRIGGERED, false, false) == null) return false;
-        level.playSound(null, entity.blockPosition(), SoundEvents.CAT_HISS, SoundSource.HOSTILE, 4, 0.4F);
         entity.discard();
         return true;
     }

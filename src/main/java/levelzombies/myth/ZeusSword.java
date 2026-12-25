@@ -5,7 +5,6 @@ import levelzombies.ability.CrowdControl;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +47,7 @@ public final class ZeusSword extends MythWeapon.Blade {
         targets = List.copyOf(targets.subList(0, Math.min(CHAIN_TARGETS, targets.size())));
         List<Vec3> places = targets.stream().map(Foes::middle).toList();
         Stage.show(Scene.CHAIN, victim, null, 0, 0, places);
-        victim.level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.5F, 1.7F);
+        victim.level.playSound(null, victim.blockPosition(), ModSounds.ZEUS_SWORD_CHAIN, SoundSource.PLAYERS, 0.8F, 1);
         for (LivingEntity target : targets) MythDamage.strike(player, stack, target, 3 + MythGear.rank(stack));
     }
 
@@ -66,8 +65,7 @@ public final class ZeusSword extends MythWeapon.Blade {
             if (!MythDamage.strike(player, stack, foe, 4 + 2 * rank) || Foes.isBoss(foe)) continue;
             CrowdControl.hold(foe, SHOCK_TICKS);
         }
-        player.level.playSound(null, from.x, from.y, from.z, ModSounds.ZEUS, SoundSource.PLAYERS, 0.8F, 1.4F);
-        player.level.playSound(null, to.x, to.y, to.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.8F, 1.5F);
+        player.level.playSound(null, to.x, to.y, to.z, ModSounds.ZEUS_SWORD_DASH, SoundSource.PLAYERS, 1, 1);
         return DASH_COOLDOWN;
     }
 
@@ -115,7 +113,7 @@ public final class ZeusSword extends MythWeapon.Blade {
     @Override
     void ultimate(Player player, ItemStack stack) {
         Stage.show(Scene.JUDGE, player, JUDGE_TICKS / 20.0, JUDGE_RANGE);
-        player.level.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1, 0.8F);
+        player.level.playSound(null, player.blockPosition(), ModSounds.ZEUS_SWORD_JUDGE, SoundSource.PLAYERS, 1.5F, 1);
         for (int tick = 25; tick <= JUDGE_TICKS; tick += JUDGE_EVERY) TickEndQueue.add(tick, () -> judge(player, stack));
     }
 

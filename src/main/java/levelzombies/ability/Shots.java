@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -203,7 +204,7 @@ public final class Shots {
     /** 보이기만 하는 번개. 불이 나지 않고 주민도 마녀로 변하지 않는다. */
     static void showLightning(LivingEntity victim) {
         Stage.showAt(Scene.BOLT, victim, victim.position(), 0, 0);
-        victim.playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F, 1);
+        ModSounds.playRarely(victim, ModSounds.BOLT, 5, 1.2F, 1);
     }
 
     @SubscribeEvent

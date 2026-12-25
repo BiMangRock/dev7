@@ -184,15 +184,18 @@ public class GardenStatue extends Mob {
             minedAt = now;
             tool.hurtAndBreak(1, player, broken -> broken.broadcastBreakEvent(EquipmentSlot.MAINHAND));
             entityData.set(HITS, hits() + 1);
-            playSound(SoundEvents.STONE_BREAK, 1, 0.8F + 0.08F * hits());
+            playSound(ModSounds.STATUE_CHIP, 1, 0.9F + 0.05F * hits());
             dust(15);
-            if (hits() >= HITS_NEEDED) start(fate() == Fate.ALIVE ? State.FREEING : State.CRUMBLING);
+            if (hits() < HITS_NEEDED) return;
+            boolean alive = fate() == Fate.ALIVE;
+            start(alive ? State.FREEING : State.CRUMBLING);
+            playSound(alive ? ModSounds.STATUE_FREE : ModSounds.STONE_BREAK, 1, 1);
         }
     }
 
     /** 튕겨 나온다. */
     private void clink(Player player, String message) {
-        level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 0.25F, 2);
+        level.playSound(null, blockPosition(), ModSounds.STATUE_CLINK, SoundSource.NEUTRAL, 1, 1);
         player.displayClientMessage(new TranslatableComponent(message), true);
     }
 
@@ -210,7 +213,6 @@ public class GardenStatue extends Mob {
         int age = tickCount - stateStart;
         if (state == State.FREEING && age == 10) dust(60);
         if (state == State.CRUMBLING && (age == 15 || age == 20 || age == 26 || age == 34)) {
-            playSound(SoundEvents.STONE_BREAK, 1.2F, 0.6F);
             dust(25);
         }
         if (state.ticks == 0 || age < state.ticks) return;

@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.growth.TickEndQueue;
 import net.minecraft.core.particles.ParticleTypes;
@@ -70,12 +71,13 @@ public final class Revenge {
             zombie.level.addFreshEntity(trident);
             TickEndQueue.add(100, trident::discard);
         }
-        zombie.playSound(SoundEvents.DROWNED_SHOOT, 1, 1);
+        zombie.playSound(ModSounds.TRIDENT_THROW, 1, 1);
     }
 
     public static void releaseBees(Zombie zombie, LivingEntity target, int count, boolean poisonous) {
         long mine = zombie.level.getEntitiesOfClass(Bee.class, zombie.getBoundingBox().inflate(32), Revenge::isRevenge).stream()
                 .filter(bee -> bee.getPersistentData().getUUID(OWNER).equals(zombie.getUUID())).count();
+        if (mine < MAX_BEES) zombie.playSound(ModSounds.BEES, 1, 1);
         for (int i = 0; i < Math.min(count, MAX_BEES - mine); i++) {
             Bee bee = EntityType.BEE.create(zombie.level);
             if (bee == null) return;

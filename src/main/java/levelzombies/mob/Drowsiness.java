@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
 import levelzombies.ability.CrowdControl;
 import levelzombies.net.Network;
@@ -65,10 +66,12 @@ public final class Drowsiness {
         }
         victim.stopUsingItem();
         set(victim, 0, victim.level.getGameTime() + SLEEP_TICKS);
+        ModSounds.playAt(victim.level, victim.position(), ModSounds.SLEEP_FALL, 1, 1);
         return true;
     }
 
     private static void wake(LivingEntity entity) {
+        if (data(entity).getLong("Until") > 0) ModSounds.playAt(entity.level, entity.position(), ModSounds.SLEEP_WAKE, 1, 1);
         set(entity, 0, 0);
     }
 
@@ -84,6 +87,8 @@ public final class Drowsiness {
                 mob.setDeltaMovement(0, Math.min(0, mob.getDeltaMovement().y), 0);
             }
             if (entity.tickCount % 10 == 0) level.sendParticles(ParticleTypes.ENCHANT, entity.getX(), entity.getEyeY() + 0.5, entity.getZ(), 5, 0.2, 0.2, 0.2, 0.2);
+        } else if (data(entity).getLong("Until") > 0) {
+            wake(entity);
         } else if (entity.tickCount % 5 == 0) {
             set(entity, amount(entity) - 5 * FADE_PER_TICK, 0);
         }

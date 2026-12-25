@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -116,10 +117,11 @@ public class StoneSoldier extends Monster {
     /** 죽은 자리에서 돌 병사로 일어난다. 이미 많으면 false */
     static boolean raise(LivingEntity victim, HardMedusa medusa) {
         if (victim.level.getEntitiesOfClass(StoneSoldier.class, medusa.getBoundingBox().inflate(48), StoneSoldier::isAwake).size() >= MAX_RISEN) return false;
-        StoneSoldier soldier = create(victim.level, Shape.of(victim), Action.WAKE);
+        StoneSoldier soldier = create(victim.level, Shape.of(victim), Action.NONE);
         if (soldier == null) return false;
         soldier.moveTo(victim.getX(), victim.getY(), victim.getZ(), victim.yBodyRot, 0);
         soldier.yBodyRot = soldier.yHeadRot = victim.yBodyRot;
+        soldier.start(Action.WAKE);
         victim.level.addFreshEntity(soldier);
         soldier.dust(40);
         if (victim instanceof Mob) TickEndQueue.add(victim::discard);
@@ -181,6 +183,7 @@ public class StoneSoldier extends Monster {
     private void start(Action action) {
         entityData.set(ACTION, action.ordinal());
         actionStart = tickCount;
+        if (action == Action.WAKE) playSound(ModSounds.STONE_WAKE, 1.2F, 1);
     }
 
     @Override
@@ -202,10 +205,7 @@ public class StoneSoldier extends Monster {
         int age = tickCount - actionStart;
         switch (action()) {
             case WAKE -> {
-                if (age % 15 == 0) {
-                    playSound(SoundEvents.STONE_BREAK, 0.8F, 0.5F);
-                    dust(12);
-                }
+                if (age % 15 == 0) dust(12);
                 if (age >= shape().wakeTicks) start(Action.NONE);
             }
             case ATTACK -> {
@@ -223,7 +223,7 @@ public class StoneSoldier extends Monster {
 
     private void strike() {
         LivingEntity target = getTarget();
-        playSound(SoundEvents.STONE_PLACE, 1, 0.6F);
+        playSound(ModSounds.STONE_SWING, 1, 1);
         if (target != null && target.isAlive() && distanceTo(target) <= reach() + 0.6 && hasLineOfSight(target)) doHurtTarget(target);
     }
 
@@ -235,7 +235,6 @@ public class StoneSoldier extends Monster {
         start(Action.WAKE);
         setTarget(attacker);
         setLastHurtByMob(attacker);
-        playSound(SoundEvents.STONE_BREAK, 1.5F, 0.5F);
         dust(25);
         return false;
     }
@@ -249,7 +248,6 @@ public class StoneSoldier extends Monster {
     protected void tickDeath() {
         if (++deathTime < (shape() == Shape.SOLDIER ? DEATH_TICKS : 2) || level.isClientSide) return;
         dust(60);
-        playSound(SoundEvents.STONE_BREAK, 1.5F, 0.5F);
         remove(RemovalReason.KILLED);
     }
 
@@ -294,7 +292,7 @@ public class StoneSoldier extends Monster {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.STONE_BREAK;
+        return ModSounds.STONE_BREAK;
     }
 
     @Override

@@ -2,16 +2,22 @@ package levelzombies;
 
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegistryEvent;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** 모드가 직접 만든 소리. 경고음의 길이는 그 스킬의 준비 시간과 같다. */
 public final class ModSounds {
     private static final List<SoundEvent> ALL = new ArrayList<>();
+    /** playRarely로 낸 소리를 다시 낼 수 있는 시각. 서버에서만 쓴다. */
+    private static final Map<Entity, Map<SoundEvent, Long>> NEXT = new WeakHashMap<>();
 
     // ---- 경고음 ----
 
@@ -33,6 +39,18 @@ public final class ModSounds {
     public static final SoundEvent WARN_BLOOD = add("warn_blood");
     /** 부활의 빛 */
     public static final SoundEvent WARN_RESURRECT = add("warn_resurrect");
+    /** 메두사의 시선 준비 */
+    public static final SoundEvent WARN_GAZE = add("warn_gaze");
+    /** 힐러의 치유 준비 */
+    public static final SoundEvent WARN_HEAL = add("warn_heal");
+    /** 깃발 준비 */
+    public static final SoundEvent WARN_RALLY = add("warn_rally");
+    /** 제물 소환 준비 */
+    public static final SoundEvent WARN_OFFERING = add("warn_offering");
+    /** 연사 준비 */
+    public static final SoundEvent WARN_VOLLEY = add("warn_volley");
+    /** 삼지창 던지기 준비 */
+    public static final SoundEvent WARN_THROW = add("warn_throw");
 
     // ---- 스킬 소리 ----
 
@@ -90,6 +108,312 @@ public final class ModSounds {
     /** 신화 획득 */
     public static final SoundEvent MYTHIC = add("mythic");
 
+    // ---- 메두사와 뱀 ----
+
+    /** 메두사 등장 */
+    public static final SoundEvent MEDUSA_ARRIVE = add("medusa_arrive");
+    /** 메두사가 가만히 있을 때 */
+    public static final SoundEvent MEDUSA_IDLE = add("medusa_idle");
+    /** 메두사가 다침 */
+    public static final SoundEvent MEDUSA_HURT = add("medusa_hurt");
+    /** 메두사가 죽음 */
+    public static final SoundEvent MEDUSA_DEATH = add("medusa_death");
+    /** 석화의 시선 */
+    public static final SoundEvent GAZE = add("gaze");
+    /** 방패에 반사된 시선 */
+    public static final SoundEvent GAZE_REFLECT = add("gaze_reflect");
+    /** 방패가 굳음 */
+    public static final SoundEvent SHIELD_STONE = add("shield_stone");
+    /** 뱀이 묾 */
+    public static final SoundEvent SNAKE_BITE = add("snake_bite");
+    /** 뱀 풀기 */
+    public static final SoundEvent MEDUSA_RELEASE = add("medusa_release");
+    /** 허물벗기. 0.7초에 허물이 떨어진다. */
+    public static final SoundEvent MEDUSA_MOLT = add("medusa_molt");
+    /** 몸이 조금씩 굳음 */
+    public static final SoundEvent PETRIFY_CRACK = add("petrify_crack");
+    /** 석화가 풀림 */
+    public static final SoundEvent PETRIFY_FREE = add("petrify_free");
+    /** 석상이 깨짐 */
+    public static final SoundEvent PETRIFY_SHATTER = add("petrify_shatter");
+    /** 작은 뱀이 가만히 있을 때 */
+    public static final SoundEvent SNAKE_IDLE = add("snake_idle");
+    /** 작은 뱀이 다침 */
+    public static final SoundEvent SNAKE_HURT = add("snake_hurt");
+    /** 작은 뱀이 죽음 */
+    public static final SoundEvent SNAKE_DEATH = add("snake_death");
+
+    // ---- 능력 소리 ----
+
+    /** 서리 */
+    public static final SoundEvent FROST = add("frost");
+    /** 저주받은 */
+    public static final SoundEvent CURSE = add("curse");
+    /** 최후의 발악 */
+    public static final SoundEvent LAST_STAND = add("last_stand");
+    /** 도약 */
+    public static final SoundEvent LEAP = add("leap");
+    /** 공포 */
+    public static final SoundEvent TERROR = add("terror");
+    /** 방어막이 생김 */
+    public static final SoundEvent BARRIER = add("barrier");
+    /** 방어막이 깨짐 */
+    public static final SoundEvent BARRIER_BREAK = add("barrier_break");
+    /** 탐식과 영혼 흡수 */
+    public static final SoundEvent ABSORB = add("absorb");
+    /** 분열 */
+    public static final SoundEvent SPLIT = add("split");
+    /** 쌍둥이의 분노 */
+    public static final SoundEvent TWIN_RAGE = add("twin_rage");
+    /** 소환사 */
+    public static final SoundEvent SUMMON = add("summon");
+    /** 망자 소환 */
+    public static final SoundEvent RAISE_DEAD = add("raise_dead");
+    /** 소환수와 분신이 사라짐 */
+    public static final SoundEvent VANISH = add("vanish");
+    /** 희생 */
+    public static final SoundEvent SACRIFICE = add("sacrifice");
+    /** 영혼 수확 */
+    public static final SoundEvent SOUL_HARVEST = add("soul_harvest");
+    /** 비행 */
+    public static final SoundEvent FLY = add("fly");
+    /** 순간이동 */
+    public static final SoundEvent BLINK = add("blink");
+    /** 마지막 기도 */
+    public static final SoundEvent PRAYER = add("prayer");
+    /** 복수 명령 */
+    public static final SoundEvent AVENGE = add("avenge");
+    /** 전투 함성 */
+    public static final SoundEvent BATTLE_CRY = add("battle_cry");
+    /** 깃발 */
+    public static final SoundEvent RALLY = add("rally");
+    /** 제물 소환 */
+    public static final SoundEvent OFFERING = add("offering");
+    /** 피의 축제의 종 */
+    public static final SoundEvent FEAST_BELL = add("feast_bell");
+    /** 주문이 끊김 */
+    public static final SoundEvent CAST_FAIL = add("cast_fail");
+    /** 살인자의 베기 */
+    public static final SoundEvent SLASH = add("slash");
+    /** 기마병의 광포화 */
+    public static final SoundEvent BERSERK = add("berserk");
+    /** 삼지창 던지기 */
+    public static final SoundEvent TRIDENT_THROW = add("trident_throw");
+    /** 번개 화살과 삼지창 */
+    public static final SoundEvent BOLT = add("bolt");
+    /** 벌 풀기 */
+    public static final SoundEvent BEES = add("bees");
+    /** 치유 토템 설치 */
+    public static final SoundEvent TOTEM = add("totem");
+    /** 치유 토템이 부서짐 */
+    public static final SoundEvent TOTEM_BREAK = add("totem_break");
+    /** 분신과 쌍둥이 */
+    public static final SoundEvent DECOY = add("decoy");
+    /** 마법구 발사 */
+    public static final SoundEvent ORB = add("orb");
+    /** 마법구 폭발 */
+    public static final SoundEvent ORB_BURST = add("orb_burst");
+    /** 닉스의 힘 */
+    public static final SoundEvent NYX = add("nyx");
+    /** 미다스의 힘 */
+    public static final SoundEvent MIDAS = add("midas");
+    /** 매혹이 풀림 */
+    public static final SoundEvent CHARM_BREAK = add("charm_break");
+
+    // ---- 신화 무기와 도구 ----
+
+    /** 제우스의 검: 번개가 옮겨 감 */
+    public static final SoundEvent ZEUS_SWORD_CHAIN = add("zeus_sword_chain");
+    /** 제우스의 검: 번개 걸음 */
+    public static final SoundEvent ZEUS_SWORD_DASH = add("zeus_sword_dash");
+    /** 제우스의 검: 신의 심판 */
+    public static final SoundEvent ZEUS_SWORD_JUDGE = add("zeus_sword_judge");
+    /** 하데스의 낫: 영혼 발사 */
+    public static final SoundEvent HADES_SCYTHE_SHOT = add("hades_scythe_shot");
+    /** 하데스의 낫: 영혼 폭발 */
+    public static final SoundEvent HADES_SCYTHE_BURST = add("hades_scythe_burst");
+    /** 하데스의 낫: 저승문. 2.75초에 문이 열린다. */
+    public static final SoundEvent HADES_SCYTHE_GATE = add("hades_scythe_gate");
+    /** 하데스의 낫: 죽음 버티기 */
+    public static final SoundEvent HADES_SCYTHE_ENDURE = add("hades_scythe_endure");
+    /** 메두사의 방패: 막음 */
+    public static final SoundEvent MEDUSA_SHIELD_BLOCK = add("medusa_shield_block");
+    /** 메두사의 방패: 석화의 시선 */
+    public static final SoundEvent MEDUSA_SHIELD_GAZE = add("medusa_shield_gaze");
+    /** 메두사의 방패: 뱀의 정원 */
+    public static final SoundEvent MEDUSA_SHIELD_GARDEN = add("medusa_shield_garden");
+    /** 데메테르의 지팡이. 1.05초에 작물이 자란다. */
+    public static final SoundEvent DEMETER_STAFF_RAISE = add("demeter_staff_raise");
+    /** 페르세포네의 지팡이. 1.05초에 꽃이 핀다. */
+    public static final SoundEvent PERSEPHONE_STAFF_RAISE = add("persephone_staff_raise");
+    /** 판의 피리 */
+    public static final SoundEvent PAN_PIPES = add("pan_pipes");
+    /** 디오니소스의 잔: 춤 */
+    public static final SoundEvent DIONYSUS_CUP_DANCE = add("dionysus_cup_dance");
+    /** 신들의 모루: 별 강화 성공 */
+    public static final SoundEvent ANVIL_STAR_SUCCESS = add("anvil_star_success");
+    /** 신들의 모루: 별 강화 실패 */
+    public static final SoundEvent ANVIL_STAR_FAIL = add("anvil_star_fail");
+    /** 신들의 모루: 장비가 부서짐 */
+    public static final SoundEvent ANVIL_STAR_BREAK = add("anvil_star_break");
+    /** 신들의 모루: 큐브 */
+    public static final SoundEvent ANVIL_CUBE = add("anvil_cube");
+
+    // ---- 메두사 하드모드 ----
+
+    /** 늪에서 솟아오름 */
+    public static final SoundEvent MEDUSA_RISE = add("medusa_rise");
+    /** 눈을 감음. 방패가 통하지 않는다는 신호 */
+    public static final SoundEvent MEDUSA_SHUT = add("medusa_shut");
+    /** 머리의 뱀을 뜯음. 0.74초에 뜯긴다. */
+    public static final SoundEvent MEDUSA_SHED = add("medusa_shed");
+    /** 뱀을 모두 잃음 */
+    public static final SoundEvent MEDUSA_BALD = add("medusa_bald");
+    /** 머리 뱀이 가만히 있을 때 */
+    public static final SoundEvent HEAD_SNAKE_IDLE = add("head_snake_idle");
+    /** 머리 뱀이 다침 */
+    public static final SoundEvent HEAD_SNAKE_HURT = add("head_snake_hurt");
+    /** 머리 뱀이 죽음 */
+    public static final SoundEvent HEAD_SNAKE_DEATH = add("head_snake_death");
+    /** 머리 뱀이 묾 */
+    public static final SoundEvent HEAD_SNAKE_BITE = add("head_snake_bite");
+    /** 석상이 깨어남. 0.6초에 눈이 빛난다. */
+    public static final SoundEvent STONE_WAKE = add("stone_wake");
+    /** 돌 무기를 휘두름 */
+    public static final SoundEvent STONE_SWING = add("stone_swing");
+    /** 돌 병사가 부서짐 */
+    public static final SoundEvent STONE_BREAK = add("stone_break");
+    /** 석상을 조심스럽게 쪼음 */
+    public static final SoundEvent STATUE_CHIP = add("statue_chip");
+    /** 깨지지 않는 석상에 곡괭이가 튕김 */
+    public static final SoundEvent STATUE_CLINK = add("statue_clink");
+    /** 석상에서 사람이 풀려남 */
+    public static final SoundEvent STATUE_FREE = add("statue_free");
+
+    // ---- 망자의 군주 ----
+
+    /** 가만히 있을 때 */
+    public static final SoundEvent LORD_IDLE = add("lord_idle");
+    /** 다침 */
+    public static final SoundEvent LORD_HURT = add("lord_hurt");
+    /** 죽음 */
+    public static final SoundEvent LORD_DEATH = add("lord_death");
+    /** 무거운 발소리 */
+    public static final SoundEvent LORD_STEP = add("lord_step");
+    /** 시체 거미의 발소리 */
+    public static final SoundEvent LORD_SPIDER_STEP = add("lord_spider_step");
+    /** 좀비가 떨어져 나옴 */
+    public static final SoundEvent LORD_SHED = add("lord_shed");
+    /** 한 단계 작아짐 */
+    public static final SoundEvent LORD_SHRINK = add("lord_shrink");
+    /** 좀비가 다시 붙음 */
+    public static final SoundEvent LORD_REJOIN = add("lord_rejoin");
+    /** 돌연변이로 합쳐짐 */
+    public static final SoundEvent LORD_MUTANT = add("lord_mutant");
+    /** 폭주가 커짐 */
+    public static final SoundEvent LORD_RAGE = add("lord_rage");
+    /** 폭주가 터짐 */
+    public static final SoundEvent LORD_BURST = add("lord_burst");
+    /** 짧은 예고, 0.9초 */
+    public static final SoundEvent LORD_WARN_SHORT = add("lord_warn_short");
+    /** 긴 예고, 1.6초 */
+    public static final SoundEvent LORD_WARN_LONG = add("lord_warn_long");
+    /** 왕의 예고, 0.8초 */
+    public static final SoundEvent LORD_WARN_KING = add("lord_warn_king");
+    /** 물기와 난타 */
+    public static final SoundEvent LORD_BITE = add("lord_bite");
+    /** 내려찍기 */
+    public static final SoundEvent LORD_SLAM = add("lord_slam");
+    /** 땅의 물결 */
+    public static final SoundEvent LORD_SHOCKWAVE = add("lord_shockwave");
+    /** 제 팔을 뜯음 */
+    public static final SoundEvent LORD_TEAR_ARM = add("lord_tear_arm");
+    /** 팔이나 창을 던짐 */
+    public static final SoundEvent LORD_THROW = add("lord_throw");
+    /** 삼지창을 뱉음 */
+    public static final SoundEvent LORD_SPIT = add("lord_spit");
+    /** 번개 숨 */
+    public static final SoundEvent LORD_BREATH = add("lord_breath");
+    /** 치유 */
+    public static final SoundEvent LORD_MEND = add("lord_mend");
+    /** 포효 */
+    public static final SoundEvent LORD_ROAR = add("lord_roar");
+    /** 달려듦 */
+    public static final SoundEvent LORD_RUN = add("lord_run");
+    /** 번개 거미줄 */
+    public static final SoundEvent LORD_WEB = add("lord_web");
+    /** 고치. 2.7초에 터진다. */
+    public static final SoundEvent LORD_COCOON = add("lord_cocoon");
+    /** 땅에서 손이 솟음 */
+    public static final SoundEvent LORD_HAND = add("lord_hand");
+    /** 뼈 기둥 */
+    public static final SoundEvent LORD_ROD = add("lord_rod");
+    /** 회전 베기 */
+    public static final SoundEvent LORD_WHIRL = add("lord_whirl");
+    /** 생명을 빨아들임 */
+    public static final SoundEvent LORD_DRAIN = add("lord_drain");
+    /** 먹구름 */
+    public static final SoundEvent LORD_TEMPEST = add("lord_tempest");
+    /** 시체 파도 */
+    public static final SoundEvent LORD_WAVE = add("lord_wave");
+    /** 해골이 불을 쏨 */
+    public static final SoundEvent LORD_SKULL_SHOT = add("lord_skull_shot");
+    /** 영혼의 종 */
+    public static final SoundEvent LORD_BELL = add("lord_bell");
+    /** 마지막 종 */
+    public static final SoundEvent LORD_BELL_LAST = add("lord_bell_last");
+
+    // ---- 클로리스 ----
+
+    /** 깨어 있을 때 */
+    public static final SoundEvent CHLORIS_IDLE = add("chloris_idle");
+    /** 다침 */
+    public static final SoundEvent CHLORIS_HURT = add("chloris_hurt");
+    /** 죽음 */
+    public static final SoundEvent CHLORIS_DEATH = add("chloris_death");
+    /** 피어남. 1.1초에 활짝 핀다. */
+    public static final SoundEvent CHLORIS_BLOOM = add("chloris_bloom");
+    /** 다시 꽃이 됨 */
+    public static final SoundEvent CHLORIS_HIDE = add("chloris_hide");
+    /** 꽃봉오리가 닫힘 */
+    public static final SoundEvent CHLORIS_GUARD = add("chloris_guard");
+    /** 꽃잎이 뜯김 */
+    public static final SoundEvent CHLORIS_PETAL_TEAR = add("chloris_petal_tear");
+    /** 꽃봉오리가 터짐 */
+    public static final SoundEvent CHLORIS_BURST = add("chloris_burst");
+    /** 비틀거림 */
+    public static final SoundEvent CHLORIS_STAGGER = add("chloris_stagger");
+    /** 만개 준비, 1초 */
+    public static final SoundEvent CHLORIS_RAISE = add("chloris_raise");
+    /** 던지기 준비, 0.8초 */
+    public static final SoundEvent CHLORIS_THROW = add("chloris_throw");
+    /** 덩굴 채찍 준비, 0.75초에 친다. */
+    public static final SoundEvent CHLORIS_WHIP = add("chloris_whip");
+    /** 회전 치마. 0.8초와 1.2초에 친다. */
+    public static final SoundEvent CHLORIS_SPIN = add("chloris_spin");
+    /** 뿌리 구르기 준비, 0.6초에 구른다. */
+    public static final SoundEvent CHLORIS_STOMP = add("chloris_stomp");
+    /** 씨앗이 깨어남. 2초에 터져 나온다. */
+    public static final SoundEvent SEED_WAKE = add("seed_wake");
+    /** 덩굴이 붙잡음 */
+    public static final SoundEvent VINE_GRAB = add("vine_grab");
+    /** 덫 식물이 묾 */
+    public static final SoundEvent TRAP_BITE = add("trap_bite");
+    /** 수박 폭탄, 3초 */
+    public static final SoundEvent MELON_FUSE = add("melon_fuse");
+    /** 수박이 터짐 */
+    public static final SoundEvent MELON_BURST = add("melon_burst");
+    /** 나무가 솟음 */
+    public static final SoundEvent TREE_RISE = add("tree_rise");
+    /** 해바라기의 치유 */
+    public static final SoundEvent SUNFLOWER_HEAL = add("sunflower_heal");
+    /** 수면가루 주머니가 터짐 */
+    public static final SoundEvent POLLEN_BURST = add("pollen_burst");
+    /** 잠듦 */
+    public static final SoundEvent SLEEP_FALL = add("sleep_fall");
+    /** 깸 */
+    public static final SoundEvent SLEEP_WAKE = add("sleep_wake");
+
     // ---- 석상 정원 ----
 
     /** 아직 살아 있는 석상의 희미한 심장 소리 */
@@ -112,5 +436,14 @@ public final class ModSounds {
     /** 좀비가 아니라 땅의 한 자리에서 나는 소리 */
     public static void playAt(Level level, Vec3 place, SoundEvent sound, float volume, float pitch) {
         level.playSound(null, place.x, place.y, place.z, sound, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    /** 자주 일어나는 일에 쓴다. 같은 자리에서 같은 소리가 ticks 안에 다시 나지 않는다. */
+    public static void playRarely(Entity entity, SoundEvent sound, int ticks, float volume, float pitch) {
+        long now = entity.level.getGameTime();
+        Map<SoundEvent, Long> next = NEXT.computeIfAbsent(entity, key -> new HashMap<>());
+        if (now < next.getOrDefault(sound, 0L)) return;
+        next.put(sound, now + ticks);
+        playAt(entity.level, entity.position(), sound, volume, pitch);
     }
 }

@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -89,6 +90,7 @@ public final class Motion {
         // 이번 틱에는 아직 땅에 있으므로 다음 틱부터 땅에 닿았는지 본다.
         zombie.setOnGround(false);
         data.flying = true;
+        zombie.playSound(ModSounds.FLY, 1, 1);
     }
 
     /** 떠 있는 동안 표적 쪽으로 가면서 천천히 내려온다. */
