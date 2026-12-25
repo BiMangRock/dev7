@@ -17,6 +17,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,6 +39,11 @@ public final class ClientZombies {
     @Nullable
     public static ZombieSync get(Entity entity) {
         return KNOWN.get(entity.getId());
+    }
+
+    /** 정보를 받은 좀비 모두. 아직 화면에 없는 것도 있다. */
+    public static Collection<ZombieSync> all() {
+        return KNOWN.values();
     }
 
     public static void push(Push message) {

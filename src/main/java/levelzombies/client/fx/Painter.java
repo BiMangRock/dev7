@@ -1,0 +1,240 @@
+package levelzombies.client.fx;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.math.Matrix4f;
+import com.mojang.math.Vector3f;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+/** 이펙트를 세계에 그린다. 바닥 그림은 블록의 높낮이를 따라 눕는다. */
+final class Painter {
+    /** 바닥 그림이 오르내리는 높이 */
+    private static final double STEP_UP = 1.3;
+    private static final int STEP_DOWN = 3;
+    private static final int MAX_COLUMNS = 40;
+    private static final double NO_FLOOR = Double.NEGATIVE_INFINITY;
+
+    private final Level level;
+    private final Matrix4f matrix;
+    private final Vec3 camera;
+    private final Vec3 cameraRight;
+    private final Vec3 cameraUp;
+    /** 한 번 그리는 동안만 쓰는 바닥 높이 */
+    private final Map<BlockPos, Double> floors;
+    private final BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+    private Spot spot;
+    /** 겹친 바닥 그림이 서로 깜빡이지 않게 조금씩 띄운다. */
+    private int layer;
+
+    Painter(Level level, Matrix4f matrix, Camera camera, Map<BlockPos, Double> floors) {
+        this.level = level;
+        this.matrix = matrix;
+        this.camera = camera.getPosition();
+        this.cameraRight = toVec3(camera.getLeftVector()).scale(-1);
+        this.cameraUp = toVec3(camera.getUpVector());
+        this.floors = floors;
+    }
+
+    private static Vec3 toVec3(Vector3f vector) {
+        return new Vec3(vector.x(), vector.y(), vector.z());
+    }
+
+    static Map<BlockPos, Double> newFloors() {
+        return new HashMap<>();
+    }
+
+    void moveTo(Spot spot) {
+        this.spot = spot;
+    }
+
+    static void setUp() {
+        RenderSystem.enableBlend();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    static void cleanUp() {
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
+    void begin(Sprite sprite, boolean additive, boolean throughWalls, VertexFormat.Mode mode) {
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.setShaderTexture(0, sprite.texture());
+        if (additive) RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        else RenderSystem.defaultBlendFunc();
+        if (throughWalls) RenderSystem.disableDepthTest();
+        else RenderSystem.enableDepthTest();
+        buffer.begin(mode, DefaultVertexFormat.POSITION_TEX_COLOR);
+    }
+
+    void end() {
+        Tesselator.getInstance().end();
+    }
+
+    private void vertex(double x, double y, double z, double u, double v, double alpha) {
+        buffer.vertex(matrix, (float) (x - camera.x), (float) (y - camera.y), (float) (z - camera.z)).uv((float) u, (float) v)
+                .color(1, 1, 1, (float) alpha).endVertex();
+    }
+
+    private void vertex(Vec3 place, double u, double v, double alpha) {
+        vertex(place.x, place.y, place.z, u, v, alpha);
+    }
+
+    // ---- 서 있는 판 ----
+
+    /** 카메라를 보는 판 */
+    void billboard(Sprite sprite, int frame, Vec3 local, double size, double alpha) {
+        double half = size * spot.turn(new Vec3(0, 1, 0)).y / 2;
+        plane(sprite, frame, spot.toWorld(local), cameraRight.scale(half), cameraUp.scale(half * sprite.height() / sprite.width()), alpha);
+    }
+
+    /** 똑바로 서서 카메라 쪽으로 도는 판 */
+    void standing(Sprite sprite, int frame, Vec3 local, double size, double alpha) {
+        double half = size * spot.turn(new Vec3(0, 1, 0)).y / 2;
+        Vec3 right = cameraRight.multiply(1, 0, 1).normalize().scale(half);
+        plane(sprite, frame, spot.toWorld(local), right, new Vec3(0, half * sprite.height() / sprite.width(), 0), alpha);
+    }
+
+    /** 장면 안에서 방향이 정해진 판. yaw가 0이면 앞을 본다. */
+    void fixed(Sprite sprite, int frame, Vec3 local, double size, double yaw, double alpha) {
+        double radians = Math.toRadians(yaw);
+        Vec3 right = spot.turn(new Vec3(Math.cos(radians), 0, -Math.sin(radians)).scale(size / 2));
+        Vec3 up = spot.turn(new Vec3(0, size / 2 * sprite.height() / sprite.width(), 0));
+        plane(sprite, frame, spot.toWorld(local), right, up, alpha);
+    }
+
+    private void plane(Sprite sprite, int frame, Vec3 center, Vec3 right, Vec3 up, double alpha) {
+        double u0 = (frame + 0.001) / sprite.frames(), u1 = (frame + 0.999) / sprite.frames();
+        vertex(center.subtract(right).add(up), u0, 0.001, alpha);
+        vertex(center.subtract(right).subtract(up), u0, 0.999, alpha);
+        vertex(center.add(right).subtract(up), u1, 0.999, alpha);
+        vertex(center.add(right).add(up), u1, 0.001, alpha);
+    }
+
+    /** 세 겹으로 엇갈린 빛기둥 */
+    void pillar(Vec3 local, double width, double height, double bottom, double top, double alpha) {
+        for (int i = 0; i < 3; i++) {
+            double angle = i * Math.PI / 3;
+            Vec3 side = new Vec3(Math.cos(angle), 0, Math.sin(angle)).scale(width / 2);
+            Vec3 up = new Vec3(0, height, 0);
+            vertex(spot.toWorld(local.subtract(side).add(up)), 0, top, alpha);
+            vertex(spot.toWorld(local.subtract(side)), 0, bottom, alpha);
+            vertex(spot.toWorld(local.add(side)), 1, bottom, alpha);
+            vertex(spot.toWorld(local.add(side).add(up)), 1, top, alpha);
+        }
+    }
+
+    /** 두 자리를 잇는, 세 겹으로 엇갈린 빛 */
+    void ray(Vec3 start, Vec3 gap, double width, double near, double far, double alpha) {
+        Vec3 flat = new Vec3(-gap.z, 0, gap.x).normalize();
+        Vec3 upright = flat.cross(gap).normalize();
+        for (int i = 0; i < 3; i++) {
+            double angle = i * Math.PI / 3;
+            Vec3 side = flat.scale(Math.cos(angle)).add(upright.scale(Math.sin(angle))).scale(width / 2);
+            vertex(spot.toWorld(start.subtract(side)), 0, near, alpha);
+            vertex(spot.toWorld(start.add(side)), 1, near, alpha);
+            vertex(spot.toWorld(start.add(side).add(gap)), 1, far, alpha);
+            vertex(spot.toWorld(start.subtract(side).add(gap)), 0, far, alpha);
+        }
+    }
+
+    // ---- 바닥 그림 ----
+
+    /**
+     * 바닥에 눕힌 네모. 블록 한 칸씩 잘라서 그 칸의 높이에 놓는다.
+     *
+     * @param turn 장면의 앞에서 왼쪽으로 돈 각도
+     * @param v0   앞쪽 끝과 뒤쪽 끝의 그림 세로 자리
+     */
+    void ground(Vec3 local, double turn, double width, double length, double u0, double u1, double v0, double v1, double alpha) {
+        Vec3 center = spot.toWorld(local);
+        double radians = Math.toRadians(turn);
+        Vec3 right = spot.turn(new Vec3(Math.cos(radians), 0, -Math.sin(radians)));
+        Vec3 back = spot.turn(new Vec3(Math.sin(radians), 0, Math.cos(radians)));
+        double unit = right.length();
+        double halfWidth = width * unit / 2, halfLength = length * unit / 2;
+        if (halfWidth < 0.01 || halfLength < 0.01) return;
+        right = right.scale(1 / unit);
+        back = back.scale(1 / unit);
+
+        double reachX = Math.abs(right.x) * halfWidth + Math.abs(back.x) * halfLength;
+        double reachZ = Math.abs(right.z) * halfWidth + Math.abs(back.z) * halfLength;
+        int minX = Mth.floor(center.x - reachX), maxX = Mth.floor(center.x + reachX);
+        int minZ = Mth.floor(center.z - reachZ), maxZ = Mth.floor(center.z + reachZ);
+        if (maxX - minX > MAX_COLUMNS || maxZ - minZ > MAX_COLUMNS) return;
+        double lift = 0.012 + 0.0015 * (layer++ % 40);
+
+        double[][] whole = {corner(center, right, back, -halfWidth, -halfLength), corner(center, right, back, -halfWidth, halfLength),
+                corner(center, right, back, halfWidth, halfLength), corner(center, right, back, halfWidth, -halfLength)};
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                double floor = floorAt(x, center.y, z);
+                if (floor == NO_FLOOR) continue;
+                double[][] piece = clip(clip(clip(clip(whole, 0, x, 1), 0, x + 1, -1), 1, z, 1), 1, z + 1, -1);
+                for (int i = 1; i + 1 < piece.length; i++) {
+                    for (double[] point : new double[][]{piece[0], piece[i], piece[i + 1]}) {
+                        double dx = point[0] - center.x, dz = point[1] - center.z;
+                        double across = (dx * right.x + dz * right.z) / halfWidth / 2 + 0.5;
+                        double along = (dx * back.x + dz * back.z) / halfLength / 2 + 0.5;
+                        vertex(point[0], floor + lift, point[1], u0 + (u1 - u0) * across, v0 + (v1 - v0) * along, alpha);
+                    }
+                }
+            }
+        }
+    }
+
+    private static double[] corner(Vec3 center, Vec3 right, Vec3 back, double across, double along) {
+        return new double[]{center.x + right.x * across + back.x * along, center.z + right.z * across + back.z * along};
+    }
+
+    /** 다각형에서 한 축이 edge보다 side쪽인 부분만 남긴다. */
+    private static double[][] clip(double[][] shape, int axis, double edge, int side) {
+        double[][] kept = new double[shape.length + 1][];
+        int count = 0;
+        for (int i = 0; i < shape.length; i++) {
+            double[] from = shape[i], to = shape[(i + 1) % shape.length];
+            double before = (from[axis] - edge) * side, after = (to[axis] - edge) * side;
+            if (before >= 0) kept[count++] = from;
+            if (before * after < 0) {
+                double k = before / (before - after);
+                kept[count++] = new double[]{from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k};
+            }
+        }
+        return Arrays.copyOf(kept, count);
+    }
+
+    private double floorAt(int x, double y, int z) {
+        return floors.computeIfAbsent(new BlockPos(x, Mth.floor(y + 0.01), z), top -> {
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int down = -1; down <= STEP_DOWN; down++) {
+                pos.set(x, top.getY() - down, z);
+                VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos);
+                if (shape.isEmpty()) continue;
+                double height = pos.getY() + shape.max(Direction.Axis.Y);
+                return height <= y + STEP_UP ? height : NO_FLOOR;
+            }
+            return NO_FLOOR;
+        });
+    }
+}

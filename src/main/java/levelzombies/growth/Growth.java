@@ -12,8 +12,8 @@ import levelzombies.ability.Tier;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
@@ -112,7 +112,7 @@ public final class Growth {
         if (stacking) Gear.addEnchantment(zombie);
         ZombieStats.refresh(zombie, data);
         KeptZombies.get(zombie.getServer()).update(zombie, data);
-        showEffect(zombie, promoted);
+        Stage.show(promoted ? Scene.PROMOTE : Scene.LEVEL_UP, zombie, 0, data.grade());
         cue(zombie, data, promoted ? ModSounds.PROMOTE : ModSounds.LEVELUP_A);
     }
 
@@ -123,7 +123,7 @@ public final class Growth {
         ability.onGain(zombie, data, data.ownLevel(ability));
         if (data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) {
             if (ability.tier == Tier.EVOLVED) {
-                showEvolution(zombie);
+                Stage.show(Scene.EVOLVE, zombie);
                 cue(zombie, data, ModSounds.EVOLVE);
             } else if (ability.tier == Tier.MYTHIC) {
                 cue(zombie, data, ModSounds.MYTHIC);
@@ -146,24 +146,4 @@ public final class Growth {
         if (data.growthSound == null || SOUNDS.indexOf(sound) > SOUNDS.indexOf(data.growthSound)) data.growthSound = sound;
     }
 
-    private static void showEffect(Zombie zombie, boolean promoted) {
-        ServerLevel level = (ServerLevel) zombie.level;
-        if (promoted) {
-            for (int i = 0; i < 16; i++) {
-                particles(level, ParticleTypes.END_ROD, zombie, i * 0.4, 3, 0.1);
-            }
-        } else {
-            particles(level, ParticleTypes.HAPPY_VILLAGER, zombie, zombie.getBbHeight() * 0.6, 12, 0.4);
-        }
-    }
-
-    /** 상위 스킬을 처음 얻었을 때의 붉은 빛기둥 */
-    private static void showEvolution(Zombie zombie) {
-        ServerLevel level = (ServerLevel) zombie.level;
-        for (int i = 0; i < 24; i++) particles(level, ParticleTypes.FLAME, zombie, i * 0.3, 4, 0.15);
-    }
-
-    private static void particles(ServerLevel level, ParticleOptions type, Zombie zombie, double height, int count, double spread) {
-        level.sendParticles(type, zombie.getX(), zombie.getY() + height, zombie.getZ(), count, spread, spread, spread, 0);
-    }
 }

@@ -6,6 +6,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
@@ -61,6 +62,12 @@ public final class Motion {
             if (zombie.level.noCollision(zombie, zombie.getDimensions(zombie.getPose()).makeBoundingBox(place))) return place;
         }
         return null;
+    }
+
+    /** 뛰거나 떠 있으면 그 아래의 땅 */
+    static Vec3 floorBelow(LivingEntity entity) {
+        Vec3 from = entity.position().add(0, 0.1, 0);
+        return entity.level.clip(new ClipContext(from, from.add(0, -6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity)).getLocation();
     }
 
     /** 거리 안의 무작위 자리 */

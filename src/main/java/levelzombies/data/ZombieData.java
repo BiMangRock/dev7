@@ -6,6 +6,7 @@ import levelzombies.ability.Ability;
 import levelzombies.ability.Boost;
 import levelzombies.ability.Corpses;
 import levelzombies.ability.SpecialAbilities;
+import levelzombies.net.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
@@ -209,6 +211,14 @@ public class ZombieData {
     public float auraHeal;
     @Nullable
     public Zombie auraHealer;
+
+    /** 화면에 보이는 상태와 소환수의 수 */
+    public Set<State> states = Set.of();
+    public int minionCount;
+    /** 지금 방어막이 [과치유]로 쌓인 것인가 */
+    public boolean overhealed;
+    /** 시전이 끝나면 소환할 자리 */
+    public List<Vec3> castPlaces = List.of();
 
     /** 플레이어 화면에 다시 보내야 하는가 */
     public boolean dirty;

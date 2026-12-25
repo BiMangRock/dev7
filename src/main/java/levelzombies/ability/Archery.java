@@ -5,6 +5,8 @@ import levelzombies.ability.Shots.Volley;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +21,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Arrays;
+import java.util.List;
 
 /** 삼지창 던지기, 기마병의 연사, 활에 붙는 모드 마법부여 */
 public final class Archery {
@@ -45,26 +50,58 @@ public final class Archery {
         return 40 - 4 * data.level(KindAbilities.QUICK_AIM);
     }
 
+    /** 던질 자세를 잡는 시간. 다음에 던질 때보다 길어지지 않는다. */
+    static int throwWindUp(ZombieData data) {
+        return Math.min(data.kind() == Kind.STORM_TRIDENT ? 22 : 18, throwInterval(data) - 2);
+    }
+
+    private static float tridentSpeed(ZombieData data) {
+        return 1.6F * (1 + 0.05F * data.level(KindAbilities.RANGE));
+    }
+
+    /** 부채꼴로 던질 때 가운데에서 벗어나는 각도(도) */
+    private static double[] throwAngles(ZombieData data) {
+        int lv = data.level(KindAbilities.TRIDENT_VOLLEY);
+        double[] angles = new double[1 + lv];
+        for (int i = 0; i < angles.length && lv > 0; i++) angles[i] = (10 + 10 * lv) * (i / (double) lv - 0.5);
+        return angles;
+    }
+
+    /** 던지기 전에 삼지창이 떨어질 자리들을 바닥에 표시한다. */
+    static void warnThrow(Zombie zombie, ZombieData data, Vec3 place, int ticks) {
+        Vec3 gap = place.subtract(zombie.position());
+        List<Vec3> places = Arrays.stream(throwAngles(data)).mapToObj(angle -> zombie.position().add(gap.yRot((float) Math.toRadians(angle)))).toList();
+        Stage.show(data.kind() == Kind.STORM_TRIDENT ? Scene.STORM_READY : Scene.THROW_READY, zombie, null, ticks / 20.0,
+                gap.length() / tridentSpeed(data) / 20, places);
+    }
+
+    /** 표시한 자리로 던진다. 그사이 비켰으면 맞지 않는다. */
+    static void throwAt(Zombie zombie, ZombieData data, Vec3 place) {
+        Stage.show(data.kind() == Kind.STORM_TRIDENT ? Scene.STORM : Scene.THROW, zombie, null, 0, 0, List.of(place));
+        throwTridents(zombie, data, place.add(0, 0.5, 0));
+    }
+
     public static void throwTridents(Zombie zombie, ZombieData data, LivingEntity target) {
+        throwTridents(zombie, data, target.position().add(0, target.getBbHeight() * 0.5, 0));
+    }
+
+    private static void throwTridents(Zombie zombie, ZombieData data, Vec3 goal) {
         boolean storm = data.kind() == Kind.STORM_TRIDENT;
         int lv = data.level(KindAbilities.THROW_DAMAGE);
         double base = storm ? Ability.at(lv + 1, 4, 4.5, 5, 5.5, 6, 7) : Ability.at(lv + 1, 8, 9, 10.5, 12, 13.5, 15);
-        int volleyLv = data.level(KindAbilities.TRIDENT_VOLLEY);
-        int count = 1 + volleyLv;
-        double spread = volleyLv == 0 ? 0 : 10 + 10 * volleyLv;
+        double[] angles = throwAngles(data);
         int stormLv = data.level(EvolvedAbilities.STORM_EYE);
         Volley volley = new Volley(Float.MAX_VALUE, false);
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < angles.length; i++) {
             Shot shot = new Shot(zombie, volley, damage(data, base, 1));
             shot.pierce = data.level(KindAbilities.PIERCE);
             shot.lightningChance = 0.1 * data.level(KindAbilities.LIGHTNING);
             ThrownTrident trident = new ThrownTrident(zombie.level, zombie, new ItemStack(Items.TRIDENT));
-            double angle = count == 1 ? 0 : spread * (i / (count - 1.0) - 0.5);
-            float speed = 1.6F * (1 + 0.05F * data.level(KindAbilities.RANGE));
+            float speed = tridentSpeed(data);
             // 물건은 틱마다 0.05씩 더 떨어지므로 그만큼 위를 겨눈다.
-            Vec3 aim = aim(trident, target.position().add(0, target.getBbHeight() * 0.5, 0), speed).yRot((float) Math.toRadians(angle));
+            Vec3 aim = aim(trident, goal, speed).yRot((float) Math.toRadians(angles[i]));
             trident.shoot(aim.x, aim.y, aim.z, speed, 2);
-            if (i == count / 2 && stormLv > 0 && data.useCooldown(EvolvedAbilities.STORM_EYE, zombie.level.getGameTime(), (9 - stormLv) * 20)) {
+            if (i == angles.length / 2 && stormLv > 0 && data.useCooldown(EvolvedAbilities.STORM_EYE, zombie.level.getGameTime(), (9 - stormLv) * 20)) {
                 shot.onEnd = place -> EvolvedAbilities.startStorm(zombie, place);
             }
             Shots.launch(trident, shot);

@@ -5,6 +5,8 @@ import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -107,7 +109,7 @@ public final class Charm {
     static void castAt(Zombie zombie, ZombieData data, Player player, Vec3 center, double radius) {
         charmAll(zombie, data, player, center, radius, MAX_CHARMED);
         ModSounds.playAt(zombie.level, center, ModSounds.CHARM_WIDE, 2, 1);
-        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.HEART, center.x, center.y + 1, center.z, 30, radius / 2, 0.5, radius / 2, 0);
+        Stage.showAt(Scene.CHARM, zombie, center, 0, radius);
     }
 
     /** [범위 매혹]의 원을 놓을 자리. 홀릴 수 있는 몹이 가장 많이 들어가는 곳이고, 골렘은 셋으로 친다. */
