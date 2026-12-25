@@ -4,6 +4,8 @@ import levelzombies.ModSounds;
 import levelzombies.client.myth.GearRenderer;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.relic.RelicItems;
+import levelzombies.relic.Soul;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -33,6 +35,11 @@ public interface MythGear {
 
     static boolean is(ItemStack stack) {
         return stack.getItem() instanceof MythGear;
+    }
+
+    /** 신들의 모루에서 별을 붙이고 큐브를 쓸 수 있는 것. 유물은 아니다. */
+    static boolean isForged(ItemStack stack) {
+        return is(stack) && AnvilRecipe.of(stack) != null;
     }
 
     /** 읽기만 할 때. 없으면 빈 것을 돌려준다. */
@@ -105,6 +112,8 @@ public interface MythGear {
             lines.add(level >= unlock ? new TranslatableComponent("levelzombies.myth.open", text).withStyle(ChatFormatting.GRAY)
                     : new TranslatableComponent("levelzombies.myth.locked", unlock, text).withStyle(ChatFormatting.DARK_GRAY));
         }
+        Soul soul = Soul.in(stack);
+        if (soul != null) lines.add(soul.power().withStyle(style -> style.withColor(soul.color)));
         Potential.Tier tier = Potential.tier(stack);
         if (tier == null) return;
         lines.add(new TranslatableComponent("levelzombies.myth.potential", tier.title()).withStyle(style -> style.withColor(tier.color)));
@@ -173,6 +182,8 @@ public interface MythGear {
 
     static String modelName(ItemStack stack) {
         String name = stack.getItem().getRegistryName().getPath();
+        if (stack.is(RelicItems.CROWN.get())) return level(stack) >= MAX_LEVEL ? "crown_25" : level(stack) >= SKILL_LEVEL ? "crown_10" : "crown_1";
+        if (stack.is(RelicItems.MASK.get())) return level(stack) >= MAX_LEVEL ? "mask_25" : "mask_1";
         return stack.getItem() instanceof MythWeapon && level(stack) >= MAX_LEVEL ? name + "_25" : name;
     }
 

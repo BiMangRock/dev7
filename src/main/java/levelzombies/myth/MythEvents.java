@@ -11,6 +11,7 @@ import levelzombies.mob.HardMedusa;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.Potential.Option;
+import levelzombies.relic.Friend;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
@@ -73,7 +74,7 @@ public final class MythEvents {
     }
 
     /** 이 피해를 준 신화 무기. 없으면 빈 스택 */
-    private static ItemStack weaponOf(DamageSource source) {
+    public static ItemStack weaponOf(DamageSource source) {
         if (source instanceof MythDamage skill) return skill.weapon;
         boolean melee = source.getDirectEntity() instanceof Player && "player".equals(source.getMsgId());
         ItemStack held = melee ? ((Player) source.getDirectEntity()).getMainHandItem() : ItemStack.EMPTY;
@@ -205,10 +206,11 @@ public final class MythEvents {
         }
     }
 
-    /** 저승문의 좀비가 잡은 것도 주인이 잡은 것으로 친다. */
+    /** 저승문의 좀비와 왕관의 부하가 잡은 것도 주인이 잡은 것으로 친다. */
     public static boolean isKilledByPlayer(DamageSource source) {
         Entity killer = source.getEntity();
-        return killer instanceof Player && !(killer instanceof FakePlayer) || killer instanceof Revenant revenant && revenant.owner() != null;
+        return killer instanceof Player && !(killer instanceof FakePlayer) || killer instanceof Revenant revenant && revenant.owner() != null
+                || killer instanceof Friend friend && friend.owner() != null;
     }
 
     /** 평균이 average인 개수 */

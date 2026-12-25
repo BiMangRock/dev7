@@ -23,6 +23,9 @@ final class ModelEffect extends Effect {
     private final List<Clip> clips = new ArrayList<>();
     @Nullable
     private ResourceLocation skin;
+    /** 모델과 이름이 다른 그림. 빛나는 부분도 있다. */
+    @Nullable
+    private String look;
     private Place place = time -> Vec3.ZERO;
     /** 도 단위의 X, Y, Z 회전 */
     private Place turn = time -> Vec3.ZERO;
@@ -35,6 +38,11 @@ final class ModelEffect extends Effect {
     /** 모델에 빛나지 않는 다른 그림을 입힌다. */
     ModelEffect skin(ResourceLocation skin) {
         this.skin = skin;
+        return this;
+    }
+
+    ModelEffect look(String look) {
+        this.look = look;
         return this;
     }
 
@@ -81,7 +89,7 @@ final class ModelEffect extends Effect {
         pose.scale(size, size, size);
         int light = at.y < 0 ? LightTexture.pack(8, 8) : painter.lightAt(at);
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        if (skin == null) Models.render(model, pose, buffers, light);
+        if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
         else Models.render(model, skin, pose, buffers, light);
         buffers.endBatch();
         // 모델을 그리면 이펙트용 그리기 상태가 풀린다.

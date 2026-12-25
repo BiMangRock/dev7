@@ -86,7 +86,7 @@ public final class GodsAnvilEntity extends BlockEntity {
 
     /** 가방의 slot번째 것에 별을 붙여 본다. 결과는 바로 정하고, 망치질이 끝나면 보여 준다. */
     public void star(Player player, int slot) {
-        ItemStack gear = take(player, slot, MythGear::is);
+        ItemStack gear = take(player, slot, MythGear::isForged);
         if (gear.isEmpty() || StarForce.stars(gear) >= StarForce.MAX) return;
         if (!AnvilRecipe.pay(player.getInventory(), stack -> stack.is(MythItems.ESSENCE.get()), StarForce.cost(gear))) return;
         int before = StarForce.stars(gear);
@@ -100,7 +100,7 @@ public final class GodsAnvilEntity extends BlockEntity {
 
     /** 큐브 하나로 잠재능력을 다시 뽑는다. */
     public void cube(Player player, int slot) {
-        ItemStack gear = take(player, slot, MythGear::is);
+        ItemStack gear = take(player, slot, MythGear::isForged);
         if (gear.isEmpty() || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(MythItems.CUBE.get()), 1)) return;
         ItemStack made = gear.copy();
         Potential.roll(made, level.random);

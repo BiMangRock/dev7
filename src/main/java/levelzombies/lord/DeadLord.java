@@ -223,6 +223,17 @@ public class DeadLord extends Monster {
         return form;
     }
 
+    /** 태어날 때의 수 */
+    public int born() {
+        return born;
+    }
+
+    /** 이 괴물을 만든 네크로맨서. 이미 없으면 null */
+    @Nullable
+    public Zombie maker() {
+        return owner();
+    }
+
     public Mix mix() {
         return mix;
     }
@@ -244,6 +255,12 @@ public class DeadLord extends Monster {
     public Skill skill() {
         int id = entityData.get(SKILL);
         return id == 0 ? null : Skill.values()[id - 1];
+    }
+
+    /** 화면에서만 쓰는 몸이 스킬의 동작을 하게 한다. */
+    public void pretend(@Nullable Skill skill) {
+        entityData.set(SKILL, skill == null ? 0 : skill.ordinal() + 1);
+        skillStart = tickCount;
     }
 
     /** 스킬이 시작된 뒤의 틱 */

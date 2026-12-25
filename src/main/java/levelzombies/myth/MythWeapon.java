@@ -3,6 +3,7 @@ package levelzombies.myth;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import levelzombies.myth.Potential.Option;
+import levelzombies.relic.SoulPowers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -127,6 +128,7 @@ public interface MythWeapon extends MythGear {
             // 왼손에 방패가 있으면 웅크리고 우클릭해서 막는다.
             boolean block = hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown()
                     && player.getOffhandItem().canPerformAction(ToolActions.SHIELD_BLOCK);
+            if (!block && hand == InteractionHand.MAIN_HAND && SoulPowers.ride(player, stack)) return InteractionResultHolder.consume(stack);
             if (block || !canUseSkill(stack) && !isCharged(stack)) return InteractionResultHolder.pass(stack);
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);

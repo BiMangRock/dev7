@@ -8,6 +8,7 @@ import levelzombies.mob.ModMobs;
 import levelzombies.myth.MythConfig;
 import levelzombies.myth.MythItems;
 import levelzombies.net.Network;
+import levelzombies.relic.RelicItems;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -37,6 +38,7 @@ public class LevelZombies {
         GhostHorse.register(bus);
         ModMobs.register(bus);
         MythItems.register(bus);
+        RelicItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
         bus.addGenericListener(SoundEvent.class, ModSounds::register);

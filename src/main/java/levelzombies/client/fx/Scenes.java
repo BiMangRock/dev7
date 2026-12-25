@@ -5,6 +5,7 @@ import levelzombies.client.look.Acts;
 import levelzombies.lord.Skill;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
+import levelzombies.relic.RelicCue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,6 +55,7 @@ final class Scenes {
     private static boolean isCast(Show show) {
         Scene scene = show.scene();
         if (scene == Scene.LORD) return show.number() < Skill.values().length;
+        if (scene == Scene.RELIC) return RelicCue.of(show.number()) == RelicCue.GAZE;
         return switch (scene) {
             case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
             case GAZE, PULL, TOTEM, COILED -> true;
@@ -96,6 +98,7 @@ final class Scenes {
         switch (show.scene()) {
             case STOP -> { }
             case LORD -> new LordScenes(view, show, source).fill();
+            case RELIC -> new RelicScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", end);

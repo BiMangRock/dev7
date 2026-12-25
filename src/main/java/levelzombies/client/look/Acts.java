@@ -29,7 +29,7 @@ public final class Acts {
         }
 
         /** 지금 자세 위에 동작을 덮는다. 끝났거나 이 모델에 없는 동작이면 false */
-        boolean show(BoneModel bones) {
+        public boolean show(BoneModel bones) {
             if (!bones.has(clip)) return false;
             float length = bones.length(clip);
             double time = time(length);

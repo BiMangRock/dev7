@@ -7,6 +7,7 @@ import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Models;
 import levelzombies.myth.MedusaShield;
 import levelzombies.myth.MythGear;
+import levelzombies.relic.RelicItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -25,9 +26,16 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         }
     };
 
-    /** 아이템마다의 자리. 각도는 도, 길이는 1/16블록 */
-    private record Grip(float tilt, float drop, float firstScale, float firstTilt, float firstDrop, double[] tip) {
+    /** 아이템마다의 자리. 각도는 도, 길이는 1/16블록. 유물의 도안은 두 배로 촘촘해서 scale로 줄인다. */
+    private record Grip(float scale, float tilt, float drop, float firstScale, float firstTilt, float firstDrop, double[] tip) {
+        private Grip(float tilt, float drop, float firstScale, float firstTilt, float firstDrop, double[] tip) {
+            this(1, tilt, drop, firstScale, firstTilt, firstDrop, tip);
+        }
     }
+
+    private static final Grip CROWN = new Grip(0.42F, 80, 4, 0.15F, 12, 10, new double[]{0, 12, 0});
+    private static final Grip MASK = new Grip(0.42F, 80, -10, 0.15F, 0, -4, new double[]{0, 20, -10});
+    private static final Grip SOUL = new Grip(0.3F, 80, 0, 0.15F, 0, 0, new double[]{0, 20, 0});
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
             Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),
@@ -39,7 +47,14 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("pan_sickle", new Grip(35, 0, 0.45F, -5, 2, new double[]{0, 22, -6})),
             Map.entry("persephone_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
             Map.entry("demeter_staff", new Grip(65, -6, 0.42F, -4, -7, new double[]{0, 34, 0})),
-            Map.entry("dionysus_cup", new Grip(80, 0, 0.42F, 0, 2, new double[]{0, 10, 0})));
+            Map.entry("dionysus_cup", new Grip(80, 0, 0.42F, 0, 2, new double[]{0, 10, 0})),
+            Map.entry("crown_1", CROWN), Map.entry("crown_10", CROWN), Map.entry("crown_25", new Grip(0.42F, 80, 4, 0.12F, 12, 10, new double[]{0, 12, 0})), Map.entry("mask_1", MASK), Map.entry("mask_25", MASK),
+            Map.entry("medusa_eye", new Grip(0.32F, 80, 0, 0.12F, 0, -4, new double[]{0, 30, -12})),
+            Map.entry("flower_wings", new Grip(0.24F, 80, 0, 0.09F, 0, 0, new double[]{0, 16, 0})),
+            Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
+            Map.entry("soul_healer", SOUL), Map.entry("soul_killer", SOUL), Map.entry("soul_trident", SOUL), Map.entry("soul_horse", SOUL), Map.entry("soul_chief", SOUL));
+
+    private static final float WORN = 0.5F;
 
     private static GearRenderer instance;
 
@@ -55,6 +70,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, TransformType type, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         String name = MythGear.modelName(stack);
+        if (type == TransformType.HEAD) {
+            wear(name, stack, pose, buffers, light);
+            return;
+        }
         Grip grip = GRIPS.get(name);
         boolean left = type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.THIRD_PERSON_LEFT_HAND;
         boolean first = type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.FIRST_PERSON_RIGHT_HAND;
@@ -65,6 +84,11 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         if (first) {
             if (shield) placeFirstShield(pose, left, using);
             else pose.mulPose(Vector3f.XP.rotationDegrees(grip.firstTilt));
+            // 유물은 얼굴이 보이게 나를 향해 든다. 쓰는 동안에는 앞을 본다.
+            if (!MythGear.isForged(stack)) {
+                pose.translate(0, 0.2, 0);
+                if (!using) pose.mulPose(Vector3f.YP.rotationDegrees(left ? 215 : 145));
+            }
             pose.scale(grip.firstScale, grip.firstScale, grip.firstScale);
             pose.translate(0, grip.firstDrop / 16, 0);
         } else if (shield) {
@@ -72,21 +96,38 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         } else {
             // 가만히 들면 날이 앞으로 눕지 않고 비스듬히 선다.
             pose.mulPose(Vector3f.XP.rotationDegrees(grip.tilt));
+            pose.scale(grip.scale, grip.scale, grip.scale);
             pose.translate(0, grip.drop / 16, 0);
         }
         Held.remember(pose, first, grip.tip);
         BoneModel model = Models.get(name);
         model.reset();
-        animate(model, stack);
+        animate(model, stack, using);
         Models.render(name, pose, buffers, light);
         pose.popPose();
     }
 
-    private static void animate(BoneModel model, ItemStack stack) {
+    /** 머리에 쓴 왕관과 가면. 게임은 머리의 가운데에 0.625배로 놓아 준다. */
+    private static void wear(String name, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.scale(1.6F, 1.6F, 1.6F);
+        // 왕관의 원점은 머리 꼭대기, 가면의 원점은 목이다.
+        pose.translate(0, stack.is(RelicItems.CROWN.get()) ? 0.25 : -0.25, 0);
+        pose.scale(WORN, WORN, WORN);
+        BoneModel model = Models.get(name);
+        model.reset();
+        animate(model, stack, false);
+        Models.render(name, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private static void animate(BoneModel model, ItemStack stack, boolean using) {
         float now = (float) (EffectScreen.now() % 3600);
         var level = Minecraft.getInstance().level;
         boolean gazing = level != null && stack.getItem() instanceof MedusaShield && MedusaShield.isGazing(stack, level);
-        String clip = gazing && model.has("opened") ? "opened" : "loop";
+        // 가면은 가끔 낄낄 웃는다.
+        String clip = gazing && model.has("opened") ? "opened" : using && model.has("gaze") ? "gaze" : now % 9 > 7.4F && model.has("laugh") ? "laugh" : model.has("loop") ? "loop" : "idle";
         if (model.has(clip)) model.play(clip, now, true, 1);
     }
 

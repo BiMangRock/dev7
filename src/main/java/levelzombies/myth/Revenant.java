@@ -3,6 +3,7 @@ package levelzombies.myth;
 import levelzombies.ModSounds;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.relic.Friend;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -119,13 +120,13 @@ public final class Revenant extends Zombie {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         Entity attacker = source.getEntity();
-        if (attacker instanceof Player || attacker instanceof Revenant) return false;
+        if (attacker instanceof Player || attacker instanceof Revenant || attacker instanceof Friend) return false;
         return super.hurt(source, amount);
     }
 
     @Override
     public boolean isAlliedTo(Entity other) {
-        return other instanceof Revenant || other.getUUID().equals(owner) || super.isAlliedTo(other);
+        return other instanceof Revenant || other instanceof Friend || other.getUUID().equals(owner) || super.isAlliedTo(other);
     }
 
     @Override
