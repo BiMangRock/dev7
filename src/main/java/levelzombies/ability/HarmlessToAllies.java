@@ -3,6 +3,7 @@ package levelzombies.ability;
 import levelzombies.LevelZombies;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -16,9 +17,13 @@ public final class HarmlessToAllies {
     }
 
     static void explode(Zombie zombie, float power) {
+        explode(zombie, zombie.position().add(0, zombie.getBbHeight() * 0.3, 0), power);
+    }
+
+    static void explode(Zombie zombie, Vec3 place, float power) {
         exploding = true;
         try {
-            zombie.level.explode(zombie, zombie.getX(), zombie.getY(0.3), zombie.getZ(), power, false, Explosion.BlockInteraction.NONE);
+            zombie.level.explode(zombie, place.x, place.y, place.z, power, false, Explosion.BlockInteraction.NONE);
         } finally {
             exploding = false;
         }

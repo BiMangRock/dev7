@@ -3,13 +3,17 @@ package levelzombies.growth;
 import levelzombies.ability.Ability;
 import levelzombies.ability.AbilityDraw;
 import levelzombies.ability.HighAbilities;
+import levelzombies.ability.KindAbilities;
+import levelzombies.ability.Mount;
 import levelzombies.data.KeptZombies;
+import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 
 import java.util.Random;
@@ -26,10 +30,25 @@ public final class Growth {
     public static void initialize(Zombie zombie, ZombieData data) {
         int grade = data.forcedGrade() >= 0 ? data.forcedGrade() : rollGrade(zombie.getRandom());
         data.start(grade, zombie.getMaxHealth());
+        chooseKind(zombie, data, grade);
         Gear.equip(zombie, grade);
         for (int i = 0; i < grade; i++) drawAbility(zombie, data);
         ZombieStats.refresh(zombie, data);
         zombie.setHealth(zombie.getMaxHealth());
+    }
+
+    private static void chooseKind(Zombie zombie, ZombieData data, int grade) {
+        // 다른 몹을 탄 좀비와 허스크 같은 다른 계열은 바뀌지 않는다.
+        boolean natural = data.forcedGrade() < 0 && zombie.getType() == EntityType.ZOMBIE && !zombie.isPassenger();
+        Kind kind = data.forcedKind() != null ? data.forcedKind() : natural ? Kind.roll(grade, zombie.getRandom()) : Kind.NORMAL;
+        data.setKind(kind);
+        if (kind == Kind.NORMAL) return;
+        zombie.setBaby(false);
+        Gear.giveWeapon(zombie, kind);
+        if (kind == Kind.HORSEMAN) {
+            data.setAbility(KindAbilities.PRECISE_SHOT, 1);
+            data.setAbility(KindAbilities.RAPID_VOLLEY, 1);
+        }
     }
 
     static int rollGrade(Random random) {
@@ -59,6 +78,7 @@ public final class Growth {
         if (promoted) {
             data.promote(newGrade);
             Gear.equip(zombie, newGrade);
+            Mount.onPromote(zombie, data);
         }
         drawAbility(zombie, data);
         // 중첩을 뽑은 레벨업에서는 얻지 않고 다음 레벨업부터 얻는다.

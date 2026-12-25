@@ -139,7 +139,7 @@ public class HighTests {
                 .filter(other -> owner.getUUID().equals(ZombieData.get(other).owner())).count();
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 700)
+    @GameTest(template = FLOOR, batch = "levelzombies_summon", timeoutTicks = 700)
     public static void summonsUpToLimit(GameTestHelper helper) {
         Zombie zombie = plain(helper, 0);
         give(zombie, HighAbilities.SUMMONER, 2);

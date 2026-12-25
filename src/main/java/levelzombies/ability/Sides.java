@@ -20,7 +20,7 @@ public final class Sides {
 
     /** 좀비와 같은 편. 때려도 경험치를 주지 않는다. */
     public static boolean isAlly(Entity entity) {
-        return entity instanceof Enemy;
+        return entity instanceof Enemy || Mount.isMount(entity);
     }
 
     /** 마을 쪽 몹: 주민, 골렘, 길들인 동물 */
@@ -38,9 +38,14 @@ public final class Sides {
 
     /** 신화 능력의 피해. 직접 때린 공격이 아니라서 다른 능력을 다시 부르지 않는다. */
     static void strike(Zombie zombie, LivingEntity victim, float damage) {
+        strike(zombie, victim, damage, "power");
+    }
+
+    /** kind는 죽었을 때 나오는 글을 정한다. */
+    static void strike(Zombie zombie, LivingEntity victim, float damage, String kind) {
         // 방금 맞은 직후라도 들어가게 한다.
         victim.invulnerableTime = 0;
-        victim.hurt(new IndirectEntityDamageSource("levelzombies.power", null, zombie), damage);
+        victim.hurt(new IndirectEntityDamageSource("levelzombies." + kind, null, zombie), damage);
     }
 
     /** 잡으면 최대 체력을 빼앗을 수 있는 상대. 가축으로 쉽게 크지 못하게 한다. */

@@ -326,8 +326,9 @@ public class ZombieTests {
         Player player = helper.makeMockPlayer();
         zombie.hurt(DamageSource.playerAttack(player), 10000);
         helper.runAfterDelay(25, () -> {
+            // 같은 값의 구슬은 하나로 합쳐지므로 개수도 센다.
             int total = helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area(helper)).stream()
-                    .mapToInt(ExperienceOrb::getValue).sum();
+                    .mapToInt(orb -> orb.getValue() * orb.saveWithoutId(new CompoundTag()).getInt("Count")).sum();
             near(total, 32, "5등급 1레벨 경험치");
             check(helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper)).stream()
                     .noneMatch(item -> Gear.isGear(item.getItem())), "장비는 떨어지지 않음");

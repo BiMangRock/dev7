@@ -1,5 +1,6 @@
 package levelzombies.growth;
 
+import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.mixin.MobAccess;
@@ -70,6 +71,16 @@ public final class Gear {
             owned.put(pool.get(random.nextInt(pool.size())), GearEnchantments.rollLevel(random));
             EnchantmentHelper.setEnchantments(owned, stack);
         }
+    }
+
+    /** 종류마다 정해진 무기. 등급이 올라도 바뀌지 않는다. */
+    static void giveWeapon(Zombie zombie, Kind kind) {
+        Item weapon = kind.throwsTridents() ? Items.TRIDENT : kind == Kind.HORSEMAN ? Items.BOW : null;
+        if (weapon == null) return;
+        dropIfPickedUp(zombie, EquipmentSlot.MAINHAND, zombie.getMainHandItem());
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, mark(new ItemStack(weapon)));
+        zombie.setDropChance(EquipmentSlot.MAINHAND, 0);
+        zombie.setCanPickUpLoot(false);
     }
 
     public static boolean isGear(ItemStack stack) {

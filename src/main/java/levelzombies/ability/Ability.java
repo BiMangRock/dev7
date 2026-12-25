@@ -32,7 +32,7 @@ public abstract class Ability {
 
     /** 지금 이 좀비가 뽑을 수 있는가 */
     public boolean canDraw(Zombie zombie, ZombieData data) {
-        if (data.ownLevel(this) >= maxLevel || data.level(this) >= maxLevel) return false;
+        if (!data.kind().allows(this) || data.ownLevel(this) >= maxLevel || data.level(this) >= maxLevel) return false;
         return data.abilities().keySet().stream()
                 .noneMatch(other -> conflicts.contains(other.id) || other.conflicts.contains(id));
     }

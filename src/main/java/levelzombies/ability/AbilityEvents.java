@@ -35,7 +35,9 @@ public final class AbilityEvents {
             if (attackerData != null) {
                 attackerData.forEachAbility((ability, lv) ->
                         event.setAmount(event.getAmount() * ability.damageMultiplier(victim, lv)));
-                attackerData.forEachAbility((ability, lv) -> event.setAmount(event.getAmount() + ability.bonusDamage(lv)));
+                if (!Shots.isRepeating()) {
+                    attackerData.forEachAbility((ability, lv) -> event.setAmount(event.getAmount() + ability.bonusDamage(lv)));
+                }
             }
         }
         ZombieData data = ZombieData.ready(victim);

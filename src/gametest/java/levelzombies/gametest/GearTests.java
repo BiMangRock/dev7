@@ -185,7 +185,7 @@ public class GearTests {
         });
     }
 
-    @GameTest(template = FLOOR)
+    @GameTest(template = FLOOR, batch = "levelzombies_taunt")
     public static void tauntReducesAndSpreads(GameTestHelper helper) {
         Zombie zombie = wearing(helper, GearEnchantments.TAUNT, 5);
         LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, BESIDE);

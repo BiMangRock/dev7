@@ -3,12 +3,17 @@ package levelzombies.growth;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Healing;
 import levelzombies.ability.HighAbilities;
+import levelzombies.ability.KindAbilities;
+import levelzombies.ability.KindGoals;
 import levelzombies.ability.Minions;
 import levelzombies.ability.Motion;
+import levelzombies.ability.Mount;
 import levelzombies.ability.MythicAbilities;
 import levelzombies.ability.Nyx;
+import levelzombies.ability.Shots;
 import levelzombies.ability.Sides;
 import levelzombies.data.KeptZombies;
+import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.data.ZombieDataProvider;
 import levelzombies.enchant.GearEnchantments;
@@ -58,12 +63,14 @@ public final class GrowthEvents {
             // 저장된 수치에 최후의 발악이나 지휘관처럼 잠깐인 효과가 남아 있을 수 있다.
             data.refreshed = true;
             GearEnchantments.update(zombie, data);
+            KindGoals.install(zombie, data);
             ZombieStats.refresh(zombie, data);
         }
         if (MythicAbilities.tickFallen(zombie, data)) {
             sync(zombie, data);
             return;
         }
+        if (data.kind() == Kind.HORSEMAN) Mount.onTick(zombie, data);
         data.forEachAbility((ability, lv) -> ability.onTick(zombie, data, lv));
         if (zombie.tickCount % 20 == 0) {
             data.forEachAbility((ability, lv) -> ability.onSecond(zombie, data, lv));
@@ -101,10 +108,12 @@ public final class GrowthEvents {
         if (data == null || !zombie.isAlive()) return;
 
         float dealt = Math.min(event.getAmount(), victim.getHealth());
-        if (Sides.isDirectHit(source, zombie)) {
+        if (Sides.isDirectHit(source, zombie) && !Shots.isRepeating()) {
             data.forEachAbility((ability, lv) -> ability.onHit(zombie, data, victim, dealt, lv));
         }
-        if (!Sides.isAlly(victim)) Growth.addExperience(zombie, data, dealt);
+        // 잔혹함이 있으면 같은 편에게서도 절반을 얻는다.
+        boolean ally = Sides.isAlly(victim);
+        if (!ally || data.level(KindAbilities.CRUELTY) > 0) Growth.addExperience(zombie, data, ally ? dealt / 2 : dealt);
     }
 
     /** 최대 체력이 1024를 넘어야 하는 좀비는 넘는 비율만큼 덜 아프다. */

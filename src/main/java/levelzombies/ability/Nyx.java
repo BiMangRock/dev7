@@ -57,8 +57,8 @@ public final class Nyx {
 
     private static Ability pick(Zombie zombie, ZombieData data) {
         for (int i = 0; i < 30; i++) {
-            Tier tier = AbilityDraw.rollTier(data.grade(), zombie.getRandom());
-            if (tier == Tier.BASIC || tier == Tier.MYTHIC) continue;
+            Tier tier = AbilityDraw.rollCommonTier(data.grade(), zombie.getRandom());
+            if (tier == Tier.BASIC) continue;
             List<Ability> pool = Abilities.all().stream().filter(ability -> ability.tier == tier && isNightly(ability)
                     && !data.night().containsKey(ability) && ability.canDraw(zombie, data)).toList();
             if (!pool.isEmpty()) return pool.get(zombie.getRandom().nextInt(pool.size()));

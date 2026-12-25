@@ -109,7 +109,7 @@ public final class Revenge {
         zombie.playSound(SoundEvents.WITCH_THROW, 1, 1);
     }
 
-    private static MobEffectInstance randomEffect(Random random, int kinds) {
+    static MobEffectInstance randomEffect(Random random, int kinds) {
         MobEffect[] effects = {MobEffects.POISON, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.WITHER};
         int[] seconds = {5, 10, 10, 4};
         int pick = random.nextInt(kinds);

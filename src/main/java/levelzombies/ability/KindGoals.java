@@ -1,0 +1,209 @@
+package levelzombies.ability;
+
+import levelzombies.data.ZombieData;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.entity.animal.horse.SkeletonHorse;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+import java.util.List;
+
+/** 종류마다 다른 싸움 방식 */
+public final class KindGoals {
+    private static final int GOAL_PRIORITY = 2;
+
+    private KindGoals() {
+    }
+
+    /** 월드에 나오거나 불러올 때마다 한 번 */
+    public static void install(Zombie zombie, ZombieData data) {
+        Goal goal = switch (data.kind()) {
+            case TRIDENT, STORM_TRIDENT -> new ThrowGoal(zombie, data);
+            case HORSEMAN -> new RiderGoal(zombie, data);
+            default -> null;
+        };
+        if (goal == null) return;
+        List<Goal> melee = zombie.goalSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal)
+                .filter(old -> old instanceof MeleeAttackGoal).toList();
+        melee.forEach(zombie.goalSelector::removeGoal);
+        zombie.goalSelector.addGoal(GOAL_PRIORITY, goal);
+    }
+
+    private abstract static class FightGoal extends Goal {
+        final Zombie zombie;
+        final ZombieData data;
+
+        FightGoal(Zombie zombie, ZombieData data) {
+            this.zombie = zombie;
+            this.data = data;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return zombie.getTarget() != null && zombie.getTarget().isAlive() && data.fallenUntil() == 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            zombie.setAggressive(true);
+        }
+
+        @Override
+        public void stop() {
+            zombie.setAggressive(false);
+            zombie.getNavigation().stop();
+        }
+
+        boolean isHeld() {
+            return CrowdControl.isStunned(zombie);
+        }
+    }
+
+    /** 사거리 안으로 다가가 멈춰 서서 던진다. */
+    private static class ThrowGoal extends FightGoal {
+        private int wait = 20;
+
+        ThrowGoal(Zombie zombie, ZombieData data) {
+            super(zombie, data);
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = zombie.getTarget();
+            if (target == null || isHeld()) return;
+            double range = Archery.tridentRange(data);
+            boolean sees = zombie.getSensing().hasLineOfSight(target);
+            zombie.getLookControl().setLookAt(target, 30, 30);
+            if (!sees || zombie.distanceToSqr(target) > range * range * 0.8) {
+                if (zombie.tickCount % 5 == 0) zombie.getNavigation().moveTo(target, 1);
+            } else {
+                zombie.getNavigation().stop();
+            }
+            if (wait > 0) wait--;
+            if (wait > 0 || !sees || zombie.distanceToSqr(target) > range * range) return;
+            wait = Archery.throwInterval(data);
+            Archery.throwTridents(zombie, data, target);
+        }
+    }
+
+    /** 둘레를 돌며 연사하고, 말이 있으면 가끔 돌진한다. 말이 죽으면 걸어 다니며 쏜다. */
+    private static class RiderGoal extends FightGoal {
+        private static final int SHOOT_INTERVAL = 60;
+        private static final int CHARGE_INTERVAL = 160;
+        private static final int WARNING_TICKS = 20;
+        private static final int MAX_CHARGE_TICKS = 30;
+        private static final double CHARGE_LENGTH = 12;
+        private static final double CHARGE_SPEED = 0.65;
+        private static final double RADIUS = 11;
+
+        private int shootWait = 30;
+        private int chargeWait = CHARGE_INTERVAL;
+        /** 0이면 돌진하지 않는 중. 신호부터 센 시간 */
+        private int charging;
+        private Vec3 direction = Vec3.ZERO;
+        private Vec3 chargeStart = Vec3.ZERO;
+        private boolean clockwise;
+        private Vec3 lastTarget;
+        private Vec3 targetSpeed = Vec3.ZERO;
+        private boolean wasRiding = true;
+
+        RiderGoal(Zombie zombie, ZombieData data) {
+            super(zombie, data);
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            charging = 0;
+            lastTarget = null;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = zombie.getTarget();
+            if (target == null) return;
+            // 플레이어의 속도는 서버에 전해지지 않아서 움직인 거리로 잰다.
+            if (lastTarget != null) targetSpeed = targetSpeed.scale(0.8).add(target.position().subtract(lastTarget).scale(0.2));
+            lastTarget = target.position();
+
+            SkeletonHorse horse = Mount.horseOf(zombie);
+            if (horse != null && !isHeld()) Mount.trample(zombie, data, horse);
+            if (horse == null && wasRiding) {
+                // 말이 죽으면 크게 울부짖고 1초 뒤부터 쏜다.
+                shootWait = 20;
+                charging = 0;
+            }
+            wasRiding = horse != null;
+            if (isHeld()) return;
+            if (charging > 0 && horse != null) {
+                charge(horse);
+                return;
+            }
+            circle(target);
+            zombie.getLookControl().setLookAt(target, 60, 60);
+            boolean sees = zombie.getSensing().hasLineOfSight(target);
+            if (shootWait > 0) shootWait--;
+            if (chargeWait > 0) chargeWait--;
+            if (horse != null && chargeWait == 0 && sees && shootWait > 20 && canCharge(horse, target)) {
+                charging = 1;
+                direction = Mount.flat(target.position().subtract(horse.position()));
+                horse.getNavigation().stop();
+                horse.makeMad();
+                return;
+            }
+            if (shootWait == 0 && sees) {
+                shootWait = SHOOT_INTERVAL;
+                Archery.shootVolley(zombie, data, target, targetSpeed);
+            }
+        }
+
+        private void circle(LivingEntity target) {
+            if (zombie.tickCount % 10 != 0) return;
+            Vec3 gap = zombie.position().subtract(target.position()).multiply(1, 0, 1);
+            if (gap.lengthSqr() < 0.01) gap = new Vec3(1, 0, 0);
+            Vec3 next = target.position().add(gap.normalize().scale(RADIUS).yRot((float) Math.toRadians(clockwise ? 40 : -40)));
+            boolean found = zombie.getNavigation().moveTo(next.x, next.y, next.z, zombie.isPassenger() ? 1.3 : 1);
+            if (!found || zombie.getNavigation().isStuck()) clockwise = !clockwise;
+        }
+
+        private boolean canCharge(SkeletonHorse horse, LivingEntity target) {
+            double distance = horse.distanceTo(target);
+            if (distance > CHARGE_LENGTH + 4 || distance < 3 || Math.abs(horse.getY() - target.getY()) > 2) return false;
+            Vec3 from = horse.position().add(0, 0.6, 0);
+            Vec3 to = target.position().add(0, 0.6, 0);
+            return zombie.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, zombie))
+                    .getType() == HitResult.Type.MISS;
+        }
+
+        private void charge(SkeletonHorse horse) {
+            charging++;
+            float yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
+            horse.setYRot(yaw);
+            horse.yBodyRot = yaw;
+            horse.yHeadRot = yaw;
+            if (charging <= WARNING_TICKS) {
+                chargeStart = horse.position();
+                return;
+            }
+            horse.setStanding(false);
+            horse.setDeltaMovement(direction.x * CHARGE_SPEED, horse.getDeltaMovement().y, direction.z * CHARGE_SPEED);
+            boolean over = charging > WARNING_TICKS + MAX_CHARGE_TICKS || horse.horizontalCollision && charging > WARNING_TICKS + 3
+                    || horse.position().distanceToSqr(chargeStart) > CHARGE_LENGTH * CHARGE_LENGTH;
+            if (!over) return;
+            charging = 0;
+            chargeWait = CHARGE_INTERVAL;
+        }
+    }
+}

@@ -2,6 +2,7 @@ package levelzombies.net;
 
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import levelzombies.data.Kind;
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.HashSet;
@@ -10,11 +11,13 @@ import java.util.Map;
 import java.util.Set;
 
 /** 화면에 보여 줄 좀비 정보. 서버에서 플레이어에게 보낸다. */
-public record ZombieSync(int entityId, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
+public record ZombieSync(int entityId, Kind kind, boolean raging, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
                          boolean canRevive, Map<Ability, Integer> abilities, Set<Ability> night) {
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
+        buffer.writeEnum(kind);
+        buffer.writeBoolean(raging);
         buffer.writeByte(grade);
         buffer.writeVarInt(level);
         buffer.writeFloat(healthScale);
@@ -32,6 +35,8 @@ public record ZombieSync(int entityId, int grade, int level, float healthScale, 
 
     public static ZombieSync read(FriendlyByteBuf buffer) {
         int entityId = buffer.readVarInt();
+        Kind kind = buffer.readEnum(Kind.class);
+        boolean raging = buffer.readBoolean();
         int grade = buffer.readByte();
         int level = buffer.readVarInt();
         float healthScale = buffer.readFloat();
@@ -50,6 +55,6 @@ public record ZombieSync(int entityId, int grade, int level, float healthScale, 
             abilities.put(ability, lv);
             if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, abilities, night);
+        return new ZombieSync(entityId, kind, raging, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, abilities, night);
     }
 }

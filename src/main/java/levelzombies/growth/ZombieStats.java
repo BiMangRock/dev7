@@ -36,6 +36,10 @@ public final class ZombieStats {
             stats.speedPercent += 0.05 + 0.05 * data.command;
         }
 
+        if (data.isRaging()) stats.speedPercent += Math.min(0.5, 0.05 * data.rageStage());
+        data.attackBonus = stats.attack;
+        data.attackPercent = Math.min(stats.attackPercent, ATTACK_LIMIT);
+
         set(zombie, Attributes.ATTACK_DAMAGE, ID, stats.attack, Operation.ADDITION);
         set(zombie, Attributes.ATTACK_DAMAGE, PERCENT_ID, Math.min(stats.attackPercent, ATTACK_LIMIT), Operation.MULTIPLY_BASE);
         set(zombie, Attributes.MOVEMENT_SPEED, PERCENT_ID, Math.min(stats.speedPercent, SPEED_LIMIT), Operation.MULTIPLY_BASE);

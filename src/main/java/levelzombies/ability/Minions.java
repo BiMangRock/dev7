@@ -124,6 +124,7 @@ public final class Minions {
         copy.load(tag);
         Vec3 place = Motion.randomFloor(zombie, 1, 2);
         if (place != null) copy.moveTo(place.x, place.y, place.z, zombie.getYRot(), 0);
+        ZombieData.get(copy).forgetHorse();
         // 주워 입은 장비가 두 개로 늘어나지 않게 떨어지지 않게 한다.
         for (EquipmentSlot slot : EquipmentSlot.values()) copy.setDropChance(slot, 0);
         return copy;
@@ -140,6 +141,7 @@ public final class Minions {
                 ZombieData data = ZombieData.get(decoy);
                 data.makeMinion(zombie.getUUID(), zombie.level.getGameTime() + (int) Ability.at(lv, 60, 80, 120, 160, 240));
                 data.makeDecoy(lv);
+                data.loseHorse(false);
                 zombie.level.addFreshEntity(decoy);
                 decoy.setTarget(zombie.getTarget());
                 smoke(decoy);

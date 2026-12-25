@@ -1,12 +1,15 @@
 package levelzombies.ability;
 
 import levelzombies.data.ZombieData;
+import levelzombies.enchant.GearEnchantments;
 import levelzombies.growth.ZombieStats;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.List;
 
@@ -43,11 +46,28 @@ public final class GearPowers {
     };
 
     public static final Ability ALCHEMY = new Power("alchemy") {
+        /** 활에 붙었을 때만 쏜 화살이 물약 화살이 된다. */
+        @Override
+        public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
+            if (!(zombie.getMainHandItem().getItem() instanceof BowItem)) return;
+            int bow = EnchantmentHelper.getEnchantments(zombie.getMainHandItem()).getOrDefault(GearEnchantments.ALCHEMY, 0);
+            if (bow == 0 || zombie.getRandom().nextFloat() >= at(bow, 0.15, 0.25, 0.4, 0.55, 0.75)) return;
+            victim.addEffect(Revenge.randomEffect(zombie.getRandom(), Math.min(4, 1 + bow)), zombie);
+        }
+
         @Override
         public void onHurt(Zombie zombie, ZombieData data, DamageSource source, float damage, int lv) {
             if (!canAnswer(zombie, source) || !data.useCooldown(this, zombie.level.getGameTime(), (int) at(lv, 160, 120, 80, 60, 40))) return;
             Revenge.throwPotions(zombie, (LivingEntity) source.getEntity(), (int) at(lv, 1, 1, 1, 2, 3), Math.min(4, 1 + lv));
         }
+    };
+
+    // ---- 활. 쏘는 처리는 Archery에 있다. ----
+    public static final Ability NEPTUNES_BOW = new Power("neptunes_bow") {
+    };
+    public static final Ability CHAIN_FIREWORK = new Power("chain_firework") {
+    };
+    public static final Ability STREAK = new Power("streak") {
     };
 
     public static final Ability EMERGENCY_TOTEM = new Power("emergency_totem") {

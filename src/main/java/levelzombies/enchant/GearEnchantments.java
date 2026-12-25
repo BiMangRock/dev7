@@ -31,6 +31,9 @@ public final class GearEnchantments {
     public static final Enchantment OVERCHARGE = add(GearPowers.OVERCHARGE);
     public static final Enchantment HUNGRY_BLADE = add(GearPowers.HUNGRY_BLADE);
     public static final Enchantment ALCHEMY = add(GearPowers.ALCHEMY);
+    public static final Enchantment NEPTUNES_BOW = add(GearPowers.NEPTUNES_BOW);
+    public static final Enchantment CHAIN_FIREWORK = add(GearPowers.CHAIN_FIREWORK);
+    public static final Enchantment STREAK = add(GearPowers.STREAK);
     public static final Enchantment EMERGENCY_TOTEM = add(GearPowers.EMERGENCY_TOTEM);
     public static final Enchantment HIVE_ARMOR = add(GearPowers.HIVE_ARMOR);
     public static final Enchantment TAUNT = add(GearPowers.TAUNT);
@@ -52,7 +55,8 @@ public final class GearEnchantments {
 
     /** 그 장비에 붙을 수 있는 것 */
     public static List<Enchantment> pool(ItemStack stack, EquipmentSlot slot) {
-        if (stack.getItem() instanceof TridentItem || stack.getItem() instanceof BowItem) return List.of(COWERING);
+        if (stack.getItem() instanceof TridentItem) return List.of(COWERING);
+        if (stack.getItem() instanceof BowItem) return List.of(COWERING, NEPTUNES_BOW, CHAIN_FIREWORK, STREAK, ALCHEMY);
         return switch (slot) {
             case MAINHAND -> List.of(COWERING, OVERCHARGE, HUNGRY_BLADE);
             case HEAD -> List.of(TAUNT, EMERGENCY_TOTEM, ALCHEMY, COMMANDERS_HELMET);

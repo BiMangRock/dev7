@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -23,9 +24,11 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Arrays;
+
 /**
  * 시험용 명령어. 치트가 켜져 있어야 쓸 수 있다.
- * /levelzombies summon 등급 [레벨]
+ * /levelzombies summon 등급 [레벨] [종류]
  * /levelzombies levelup 대상 횟수
  * /levelzombies ability 대상 능력 레벨
  * /levelzombies clear 대상
@@ -44,9 +47,14 @@ public final class ZombieCommand {
         event.getDispatcher().register(Commands.literal("levelzombies").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("summon")
                         .then(Commands.argument("grade", IntegerArgumentType.integer(0, ZombieData.MAX_GRADE))
-                                .executes(context -> summon(context, 1))
+                                .executes(context -> summon(context, 1, Kind.NORMAL))
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, MAX_LEVELS))
-                                        .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"))))))
+                                        .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"), Kind.NORMAL))
+                                        .then(Commands.argument("kind", StringArgumentType.word())
+                                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                        Arrays.stream(Kind.values()).map(Kind::id), builder))
+                                                .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"),
+                                                        Kind.byId(StringArgumentType.getString(context, "kind"))))))))
                 .then(Commands.literal("levelup")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))
@@ -63,7 +71,7 @@ public final class ZombieCommand {
                                                 .executes(ZombieCommand::ability))))));
     }
 
-    private static int summon(CommandContext<CommandSourceStack> context, int level) {
+    private static int summon(CommandContext<CommandSourceStack> context, int level, Kind kind) {
         CommandSourceStack source = context.getSource();
         Zombie zombie = EntityType.ZOMBIE.create(source.getLevel());
         if (zombie == null) return 0;
@@ -73,6 +81,7 @@ public final class ZombieCommand {
                 MobSpawnType.COMMAND, null, null);
         ZombieData data = ZombieData.get(zombie);
         data.forceGrade(IntegerArgumentType.getInteger(context, "grade"));
+        data.forceKind(kind);
         Growth.initialize(zombie, data);
         source.getLevel().addFreshEntityWithPassengers(zombie);
         for (int i = 1; i < level; i++) Growth.levelUp(zombie, data);

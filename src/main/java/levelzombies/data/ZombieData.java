@@ -39,6 +39,22 @@ public class ZombieData {
     private float healthScale = 1;
     /** 첫 틱에 쓸 등급. -1이면 확률로 정한다. */
     private int forcedGrade = -1;
+    /** 기마병의 말 상태 */
+    public static final int HORSE_NONE = 0;
+    public static final int HORSE_RIDING = 1;
+    public static final int HORSE_LOST = 2;
+
+    private Kind kind = Kind.NORMAL;
+    /** 첫 틱에 쓸 종류. null이면 등급이 정해져 있지 않을 때만 확률로 정한다. */
+    @Nullable
+    private Kind forcedKind;
+    private int horseState;
+    @Nullable
+    private UUID horse;
+    private boolean raging;
+    /** 광포화한 뒤 표적과 싸운 시간 */
+    private int rageTicks;
+
     /** 뽑아서 얻은 능력 */
     private final Map<Ability, Integer> own = new LinkedHashMap<>();
     /** [닉스의 힘]으로 밤에만 더해지는 레벨 */
@@ -79,6 +95,11 @@ public class ZombieData {
 
     // ---- 아래는 저장하지 않는다 ----
 
+    /** 공격력 능력이 더한 값과 비율. 화살과 삼지창에 쓴다. */
+    public double attackBonus;
+    public double attackPercent;
+    /** [연속 사격] 연달아 맞힌 횟수 */
+    public int streak;
     /** [과충전] 지금까지 맞힌 횟수 */
     public int chargeHits;
     /** 받고 있는 [지휘관의 투구]의 공격 속도와, 이번 1초 동안 새로 받은 값 */
@@ -291,6 +312,66 @@ public class ZombieData {
         return true;
     }
 
+    public Kind kind() {
+        return kind;
+    }
+
+    public void setKind(Kind kind) {
+        this.kind = kind;
+        dirty = true;
+    }
+
+    @Nullable
+    public Kind forcedKind() {
+        return forcedKind;
+    }
+
+    public void forceKind(Kind kind) {
+        forcedKind = kind;
+    }
+
+    public int horseState() {
+        return horseState;
+    }
+
+    @Nullable
+    public UUID horse() {
+        return horse;
+    }
+
+    public void setHorse(UUID horse) {
+        this.horse = horse;
+        horseState = HORSE_RIDING;
+    }
+
+    /** raging이 false면 광포화 없이 걸어 다닌다. */
+    public void loseHorse(boolean raging) {
+        horse = null;
+        horseState = HORSE_LOST;
+        this.raging = raging;
+        dirty = true;
+    }
+
+    /** 복사한 좀비가 원래 좀비의 말을 가로채지 않고 새 말을 받게 한다. */
+    public void forgetHorse() {
+        if (horseState != HORSE_RIDING) return;
+        horse = null;
+        horseState = HORSE_NONE;
+    }
+
+    public boolean isRaging() {
+        return raging;
+    }
+
+    public int addRageTick() {
+        return ++rageTicks;
+    }
+
+    /** 5초마다 1씩 오른다. */
+    public int rageStage() {
+        return rageTicks / 100;
+    }
+
     public int forcedGrade() {
         return forcedGrade;
     }
@@ -418,6 +499,12 @@ public class ZombieData {
         if (owner != null) tag.putUUID("Owner", owner);
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
+        tag.putString("Kind", kind.id());
+        if (forcedKind != null) tag.putString("ForcedKind", forcedKind.id());
+        tag.putInt("HorseState", horseState);
+        if (horse != null) tag.putUUID("Horse", horse);
+        tag.putBoolean("Raging", raging);
+        tag.putInt("RageTicks", rageTicks);
         tag.putBoolean("Revived", revived);
         tag.putFloat("BladeAttack", bladeAttack);
         tag.putInt("Decoy", decoy);
@@ -459,6 +546,12 @@ public class ZombieData {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");
+        kind = Kind.byId(tag.getString("Kind"));
+        forcedKind = tag.contains("ForcedKind") ? Kind.byId(tag.getString("ForcedKind")) : null;
+        horseState = tag.getInt("HorseState");
+        horse = tag.hasUUID("Horse") ? tag.getUUID("Horse") : null;
+        raging = tag.getBoolean("Raging");
+        rageTicks = tag.getInt("RageTicks");
         revived = tag.getBoolean("Revived");
         bladeAttack = tag.getFloat("BladeAttack");
         decoy = tag.getInt("Decoy");
