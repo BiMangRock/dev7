@@ -3,6 +3,7 @@ package levelzombies.mob;
 import levelzombies.ModSounds;
 import levelzombies.ability.Motion;
 import levelzombies.ability.Sides;
+import levelzombies.net.Network;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -208,13 +209,13 @@ public class Medusa extends Monster {
             case MOLT -> molt(age);
             case STONED -> {
                 setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
-                if (age % 4 == 0) levelzombies.net.Network.petrify(this, 100 - 70 * age / Action.STONED.ticks);
+                if (age % 4 == 0) Network.petrify(this, 100 - 3 * Math.max(0, age - 36));
             }
             default -> {
             }
         }
         if (action() != action || age < action.ticks) return;
-        if (action == Action.STONED) levelzombies.net.Network.petrify(this, 0);
+        if (action == Action.STONED) Network.petrify(this, 0);
         start(action == Action.GAZE_READY ? Action.GAZE : Action.NONE);
     }
 
@@ -278,7 +279,7 @@ public class Medusa extends Monster {
         playSound(ModSounds.MEDUSA, 1.5F, 0.8F);
         Vec3 from = player.getEyePosition();
         Vec3 gap = getEyePosition().subtract(from);
-        for (double at = 0; at < 1; at += 0.05) {
+        for (double at = 0.25; at < 1; at += 0.05) {
             Vec3 place = from.add(gap.scale(at));
             ((ServerLevel) level).sendParticles(ParticleTypes.COMPOSTER, place.x, place.y, place.z, 2, 0.05, 0.05, 0.05, 0);
         }

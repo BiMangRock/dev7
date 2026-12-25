@@ -136,7 +136,7 @@ public class MedusaTests {
         helper.runAfterDelay(42, () -> {
             check(Petrify.isStatue(golem), "석상이 됨 " + Petrify.amount(golem));
             golem.hurt(DamageSource.GENERIC, 10);
-            near(golem.getMaxHealth() - golem.getHealth(), 5, "굳은 동안은 절반");
+            near(golem.getMaxHealth() - golem.getHealth(), 13, "굳은 동안은 30% 더 아픔");
         });
         helper.runAfterDelay(70, () -> {
             golem.invulnerableTime = 0;
