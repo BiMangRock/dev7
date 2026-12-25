@@ -1,12 +1,12 @@
 package levelzombies.ability;
 
 import com.mojang.math.Vector3f;
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.ClipContext;
@@ -42,6 +42,8 @@ final class SunBeam {
             return;
         }
         data.aimTicks++;
+        // 처음 조준할 때와 다시 조준할 때 모두 2를 지난다.
+        if (data.aimTicks == 2) zombie.playSound(ModSounds.WARN_APOLLO, 1.5F, 1);
         zombie.getNavigation().stop();
         if (data.aimTicks <= FOLLOW_TICKS) data.aim = target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(zombie.getEyePosition()).normalize();
         zombie.getLookControl().setLookAt(zombie.getEyePosition().add(data.aim.scale(8)));
@@ -72,7 +74,7 @@ final class SunBeam {
         Vec3 to = end(zombie, direction);
         line(zombie, direction, ParticleTypes.FLAME, 0.3);
         line(zombie, direction, ParticleTypes.END_ROD, 0.5);
-        zombie.playSound(SoundEvents.BLAZE_SHOOT, 1.5F, 1.4F);
+        zombie.playSound(ModSounds.APOLLO, 2, 1);
         for (LivingEntity victim : zombie.level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1), Sides::isFoe)) {
             AABB box = victim.getBoundingBox().inflate(0.3);
             if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;

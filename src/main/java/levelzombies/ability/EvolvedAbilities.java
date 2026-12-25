@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
@@ -27,7 +28,7 @@ public final class EvolvedAbilities {
             if (zombie.tickCount % 10 != 0 || zombie.getTarget() == null || !canCast(zombie, data)) return;
             if (Minions.mergeable(zombie).size() < Minions.MERGED) return;
             cast(zombie, data, null, 40, 800);
-            zombie.playSound(SoundEvents.WITHER_AMBIENT, 1, 0.6F);
+            zombie.playSound(ModSounds.WARN_NECRO, 2, 0.8F);
         }
 
         @Override
@@ -62,12 +63,13 @@ public final class EvolvedAbilities {
             if (zombie.tickCount % 10 != 0 || !canCast(zombie, data)
                     || !zombie.level.hasNearbyAlivePlayer(zombie.getX(), zombie.getY(), zombie.getZ(), 24)) return;
             cast(zombie, data, null, 30, (int) (20 * at(lv, 60, 55, 50, 45, 40)));
-            zombie.playSound(SoundEvents.WITHER_SPAWN, 0.8F, 0.7F);
+            zombie.playSound(ModSounds.WARN_BLOOD, 2, 1);
         }
 
         @Override
         void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv) {
             data.feastUntil = zombie.level.getGameTime() + FEAST_TICKS;
+            zombie.playSound(ModSounds.BLOOD_START, 2, 1);
             data.dirty = true;
         }
 
@@ -89,6 +91,8 @@ public final class EvolvedAbilities {
             if (!Offerings.isOffering(victim)) return;
             data.feastStacks = Math.min(MAX_STACKS, data.feastStacks + 1);
             data.feastStackUntil = zombie.level.getGameTime() + STACK_TICKS;
+            // 쌓일 때마다 한 음씩 올라간다.
+            zombie.playSound(ModSounds.BLOOD_KILL, 1, 0.8F * (float) Math.pow(2, (data.feastStacks - 1) / 6.0));
             ZombieStats.refresh(zombie, data);
         }
 
@@ -107,7 +111,7 @@ public final class EvolvedAbilities {
             data.corpse = Corpses.findNear(zombie);
             if (data.corpse == null) return;
             cast(zombie, data, null, 40, (int) (20 * at(lv, 30, 27, 24, 21, 18)));
-            zombie.playSound(SoundEvents.BEACON_ACTIVATE, 1, 1.4F);
+            zombie.playSound(ModSounds.WARN_RESURRECT, 1.5F, 1);
         }
 
         @Override
@@ -134,7 +138,7 @@ public final class EvolvedAbilities {
             if (zombie.tickCount % 10 != 0 || target == null || !canCast(zombie, data) || !zombie.hasLineOfSight(target)) return;
             if (SpecialAbilities.countOthers(zombie, SpecialAbilities.commandRange(data)) < 2) return;
             cast(zombie, data, target, 30, (int) (20 * at(lv, 40, 36, 32, 28, 24)));
-            zombie.level.playSound(null, zombie.blockPosition(), SoundEvents.RAID_HORN, SoundSource.HOSTILE, 3, 0.8F);
+            zombie.playSound(ModSounds.COMMAND, 3, 1);
         }
 
         /** 누구를 노리는지 발밑의 원으로 알린다. */
@@ -191,7 +195,7 @@ public final class EvolvedAbilities {
             Vec3 center = Charm.bestCenter(zombie, radius);
             if (center == null) return;
             data.useCooldown(this, zombie.level.getGameTime(), 500);
-            zombie.level.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 3, 0.6F);
+            ModSounds.playAt(zombie.level, center, ModSounds.CHARM, 2, 0.7F);
             for (int delay = 0; delay < WARNING_TICKS; delay += 3) {
                 TickEndQueue.add(delay, () -> ring(zombie, center, radius, (int) (radius * 8), Charm.PINK));
             }
@@ -245,6 +249,7 @@ public final class EvolvedAbilities {
 
     /** [폭풍의 눈] 1초 동안 모인 뒤 5초 동안 1초마다 안에 있는 적에게 번개가 친다. */
     static void startStorm(Zombie zombie, Vec3 center) {
+        ModSounds.playAt(zombie.level, center, ModSounds.STORM_EYE, 1.5F, 1);
         for (int delay = 0; delay < CLOUD_TICKS; delay += 4) {
             boolean strikes = delay >= 20 && delay % 20 == 0;
             TickEndQueue.add(delay, () -> {

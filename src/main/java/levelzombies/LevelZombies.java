@@ -7,6 +7,7 @@ import levelzombies.enchant.GearEnchantments;
 import levelzombies.net.Network;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -30,6 +31,7 @@ public class LevelZombies {
         bus.addListener((RegisterCapabilitiesEvent event) -> event.register(ZombieData.class));
         GhostHorse.register(bus);
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
+        bus.addGenericListener(SoundEvent.class, ModSounds::register);
     }
 
     public static ResourceLocation id(String path) {

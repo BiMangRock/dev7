@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -164,7 +165,7 @@ public final class Minions {
         data.setMergedLevel(lv);
         ZombieStats.refresh(giant, data);
         giant.setHealth(giant.getMaxHealth());
-        giant.playSound(SoundEvents.RAVAGER_ROAR, 2, 0.5F);
+        giant.playSound(ModSounds.NECRO_LORD, 2, 1);
         ((ServerLevel) giant.level).sendParticles(ParticleTypes.SOUL_FIRE_FLAME, giant.getX(), giant.getY(0.8), giant.getZ(), 60, 0.8, 1, 0.8, 0.05);
     }
 

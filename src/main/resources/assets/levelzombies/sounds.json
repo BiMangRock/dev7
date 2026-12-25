@@ -1,0 +1,206 @@
+{
+  "warn_charge_a": {
+    "subtitle": "levelzombies.subtitle.warn_charge_a",
+    "sounds": [
+      "levelzombies:warn_charge_a"
+    ]
+  },
+  "warn_charge_b": {
+    "subtitle": "levelzombies.subtitle.warn_charge_b",
+    "sounds": [
+      "levelzombies:warn_charge_b"
+    ]
+  },
+  "warn_zeus": {
+    "subtitle": "levelzombies.subtitle.warn_zeus",
+    "sounds": [
+      "levelzombies:warn_zeus"
+    ]
+  },
+  "warn_apollo": {
+    "subtitle": "levelzombies.subtitle.warn_apollo",
+    "sounds": [
+      "levelzombies:warn_apollo"
+    ]
+  },
+  "warn_necro": {
+    "subtitle": "levelzombies.subtitle.warn_necro",
+    "sounds": [
+      "levelzombies:warn_necro"
+    ]
+  },
+  "warn_pull": {
+    "subtitle": "levelzombies.subtitle.warn_pull",
+    "sounds": [
+      "levelzombies:warn_pull"
+    ]
+  },
+  "warn_explode": {
+    "subtitle": "levelzombies.subtitle.warn_explode",
+    "sounds": [
+      "levelzombies:warn_explode"
+    ]
+  },
+  "warn_blood": {
+    "subtitle": "levelzombies.subtitle.warn_blood",
+    "sounds": [
+      "levelzombies:warn_blood"
+    ]
+  },
+  "warn_resurrect": {
+    "subtitle": "levelzombies.subtitle.warn_resurrect",
+    "sounds": [
+      "levelzombies:warn_resurrect"
+    ]
+  },
+  "zeus": {
+    "subtitle": "levelzombies.subtitle.zeus",
+    "sounds": [
+      "levelzombies:zeus"
+    ]
+  },
+  "apollo": {
+    "subtitle": "levelzombies.subtitle.apollo",
+    "sounds": [
+      "levelzombies:apollo"
+    ]
+  },
+  "explode": {
+    "subtitle": "levelzombies.subtitle.explode",
+    "sounds": [
+      "levelzombies:explode"
+    ]
+  },
+  "pull": {
+    "subtitle": "levelzombies.subtitle.pull",
+    "sounds": [
+      "levelzombies:pull"
+    ]
+  },
+  "medusa": {
+    "subtitle": "levelzombies.subtitle.medusa",
+    "sounds": [
+      "levelzombies:medusa"
+    ]
+  },
+  "poseidon": {
+    "subtitle": "levelzombies.subtitle.poseidon",
+    "sounds": [
+      "levelzombies:poseidon"
+    ]
+  },
+  "hades": {
+    "subtitle": "levelzombies.subtitle.hades",
+    "sounds": [
+      "levelzombies:hades"
+    ]
+  },
+  "titan": {
+    "subtitle": "levelzombies.subtitle.titan",
+    "sounds": [
+      "levelzombies:titan"
+    ]
+  },
+  "chronos": {
+    "subtitle": "levelzombies.subtitle.chronos",
+    "sounds": [
+      "levelzombies:chronos"
+    ]
+  },
+  "aion": {
+    "subtitle": "levelzombies.subtitle.aion",
+    "sounds": [
+      "levelzombies:aion"
+    ]
+  },
+  "charm": {
+    "subtitle": "levelzombies.subtitle.charm",
+    "sounds": [
+      "levelzombies:charm"
+    ]
+  },
+  "charm_wide": {
+    "subtitle": "levelzombies.subtitle.charm_wide",
+    "sounds": [
+      "levelzombies:charm_wide"
+    ]
+  },
+  "heal": {
+    "subtitle": "levelzombies.subtitle.heal",
+    "sounds": [
+      "levelzombies:heal"
+    ]
+  },
+  "resurrect": {
+    "subtitle": "levelzombies.subtitle.resurrect",
+    "sounds": [
+      "levelzombies:resurrect"
+    ]
+  },
+  "command": {
+    "subtitle": "levelzombies.subtitle.command",
+    "sounds": [
+      "levelzombies:command"
+    ]
+  },
+  "necro_lord": {
+    "subtitle": "levelzombies.subtitle.necro_lord",
+    "sounds": [
+      "levelzombies:necro_lord"
+    ]
+  },
+  "blood_start": {
+    "subtitle": "levelzombies.subtitle.blood_start",
+    "sounds": [
+      "levelzombies:blood_start"
+    ]
+  },
+  "blood_kill": {
+    "subtitle": "levelzombies.subtitle.blood_kill",
+    "sounds": [
+      "levelzombies:blood_kill"
+    ]
+  },
+  "ghost_riders": {
+    "subtitle": "levelzombies.subtitle.ghost_riders",
+    "sounds": [
+      "levelzombies:ghost_riders"
+    ]
+  },
+  "storm_eye": {
+    "subtitle": "levelzombies.subtitle.storm_eye",
+    "sounds": [
+      "levelzombies:storm_eye"
+    ]
+  },
+  "levelup_a": {
+    "subtitle": "levelzombies.subtitle.levelup_a",
+    "sounds": [
+      "levelzombies:levelup_a"
+    ]
+  },
+  "levelup_b": {
+    "subtitle": "levelzombies.subtitle.levelup_b",
+    "sounds": [
+      "levelzombies:levelup_b"
+    ]
+  },
+  "promote": {
+    "subtitle": "levelzombies.subtitle.promote",
+    "sounds": [
+      "levelzombies:promote"
+    ]
+  },
+  "evolve": {
+    "subtitle": "levelzombies.subtitle.evolve",
+    "sounds": [
+      "levelzombies:evolve"
+    ]
+  },
+  "mythic": {
+    "subtitle": "levelzombies.subtitle.mythic",
+    "sounds": [
+      "levelzombies:mythic"
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.growth.TickEndQueue;
@@ -56,6 +57,7 @@ public final class MythicAbilities {
                 return;
             }
             Vec3 place = victim.position();
+            ModSounds.playAt(zombie.level, place, ModSounds.WARN_ZEUS, 1.5F, 1);
             for (int delay = 0; delay < WARNING_TICKS; delay += 4) {
                 TickEndQueue.add(delay, () -> ring(zombie, place, RADIUS, 20, ParticleTypes.ELECTRIC_SPARK));
             }
@@ -69,6 +71,7 @@ public final class MythicAbilities {
             bolt.setVisualOnly(true);
             bolt.moveTo(place);
             zombie.level.addFreshEntity(bolt);
+            ModSounds.playAt(zombie.level, place, ModSounds.ZEUS, 2, 1);
             for (LivingEntity victim : Nearby.foes(zombie, place, RADIUS)) Sides.strike(zombie, victim, damage);
         }
     });
@@ -77,7 +80,7 @@ public final class MythicAbilities {
         @Override
         public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
             if (Sides.isAlly(victim) || !CrowdControl.stun(victim, 5 + 5 * lv)) return;
-            victim.level.playSound(null, victim.blockPosition(), SoundEvents.STONE_PLACE, SoundSource.HOSTILE, 1, 0.6F);
+            ModSounds.playAt(victim.level, victim.position(), ModSounds.MEDUSA, 1, 1);
         }
     });
 
@@ -103,7 +106,7 @@ public final class MythicAbilities {
             double range = (2.5 + 0.5 * lv) * (wet ? 1.5 : 1);
             Vec3 place = center.position();
             for (double radius = 1; radius <= range; radius += 1) ring(zombie, place, radius, 24, ParticleTypes.SPLASH);
-            zombie.level.playSound(null, center.blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1, 0.8F);
+            ModSounds.playAt(zombie.level, place, ModSounds.POSEIDON, 1.5F, 1);
             for (LivingEntity victim : Nearby.foes(zombie, place, range)) {
                 Sides.strike(zombie, victim, (1 + lv) * (wet ? 1.5F : 1));
                 victim.clearFire();
@@ -143,7 +146,7 @@ public final class MythicAbilities {
             if (now >= data.slowTimeUntil && target != null && zombie.distanceToSqr(target) <= range * range
                     && data.useCooldown(this, now, ACTIVE_TICKS + (11 - lv) * 20)) {
                 data.slowTimeUntil = now + ACTIVE_TICKS;
-                zombie.playSound(SoundEvents.BELL_RESONATE, 1, 0.6F);
+                zombie.playSound(ModSounds.CHRONOS, 1.5F, 1);
             }
             if (now >= data.slowTimeUntil) return;
             clock(zombie, range, now);
@@ -207,7 +210,7 @@ public final class MythicAbilities {
             if (data.addAionSecond() < 60 * at(lv, 5, 4, 3, 2.5, 2)) return;
             data.resetAion();
             Growth.levelUp(zombie, data);
-            zombie.playSound(SoundEvents.BELL_RESONATE, 1, 1.4F);
+            zombie.playSound(ModSounds.AION, 1, 1);
         }
     });
 
@@ -234,7 +237,7 @@ public final class MythicAbilities {
         @Override
         public void onGain(Zombie zombie, ZombieData data, int lv) {
             if (!zombie.isAddedToWorld()) return;
-            zombie.playSound(SoundEvents.RAVAGER_ROAR, 1, 0.5F);
+            zombie.playSound(ModSounds.TITAN, 1.5F, 1);
             ((ServerLevel) zombie.level).sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
                     zombie.getX(), zombie.getY() + 0.1, zombie.getZ(), 20, 0.7, 0.1, 0.7, 0.01);
         }
@@ -272,6 +275,8 @@ public final class MythicAbilities {
         zombie.ejectPassengers();
         zombie.stopRiding();
         CrowdControl.hold(zombie, FALLEN_TICKS);
+        // 소리의 2초 지점에서 쿵 하고 일어난다.
+        zombie.playSound(ModSounds.HADES, 1.5F, 1);
         return true;
     }
 
@@ -294,7 +299,6 @@ public final class MythicAbilities {
         zombie.clearFire();
         zombie.setTicksFrozen(0);
         zombie.setHealth(zombie.getMaxHealth() * (0.1F + 0.1F * data.level(HADES)));
-        zombie.playSound(SoundEvents.WITHER_SPAWN, 0.6F, 1.4F);
         return false;
     }
 }

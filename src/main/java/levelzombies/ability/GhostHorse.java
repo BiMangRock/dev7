@@ -1,11 +1,10 @@
 package levelzombies.ability;
 
 import levelzombies.LevelZombies;
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -87,7 +86,8 @@ public class GhostHorse extends SkeletonHorse {
         data.chargeFrom = level.getGameTime() + WARNING_TICKS;
         data.chargeUntil = data.chargeFrom + RUN_TICKS;
         data.chargeDirection = direction;
-        level.playSound(null, owner.blockPosition(), SoundEvents.RAID_HORN, SoundSource.HOSTILE, 4, 0.6F);
+        // 준비 시간이 끝나 달리기 시작할 때 말발굽이 가장 크다.
+        ModSounds.playAt(level, owner.position(), ModSounds.GHOST_RIDERS, 3, 1);
     }
 
     /** 게임의 말 행동은 하나도 쓰지 않는다. */

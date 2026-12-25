@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -172,6 +173,7 @@ public final class KindGoals {
                 direction = Mount.flat(target.position().subtract(horse.position()));
                 horse.getNavigation().stop();
                 horse.makeMad();
+                zombie.playSound(ModSounds.WARN_CHARGE_B, 2, 1);
                 return;
             }
             if (shootWait == 0 && sees) {
