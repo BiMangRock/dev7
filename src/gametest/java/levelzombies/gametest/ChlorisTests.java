@@ -433,6 +433,8 @@ public class ChlorisTests {
         chloris.moveTo(Vec3.atBottomCenterOf(high));
         golem.moveTo(Vec3.atBottomCenterOf(high.south(4)));
         hidden.moveTo(Vec3.atBottomCenterOf(high.offset(4, 0, 4)));
+        // 날면서 떨어뜨린 씨앗이 골렘 곁에서 나무로 자라면 골렘도 비를 피하므로 바로 치운다.
+        helper.onEachTick(() -> chloris.seeds().forEach(ChlorisSeed::discard));
         helper.runAfterDelay(70, () -> {
             chloris.setTarget(golem);
             chloris.start(Chloris.Action.SKY);

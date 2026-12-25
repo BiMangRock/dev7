@@ -9,6 +9,7 @@ import levelzombies.ability.Archery;
 import levelzombies.ability.Boost;
 import levelzombies.ability.EvolvedAbilities;
 import levelzombies.ability.GhostHorse;
+import levelzombies.ability.HighAbilities;
 import levelzombies.ability.KindAbilities;
 import levelzombies.ability.MythicAbilities;
 import levelzombies.ability.SpecialAbilities;
@@ -399,6 +400,8 @@ public class EvolvedTests {
         clean(helper);
         Zombie rider = born(helper, Kind.HORSEMAN, 3, CORNER);
         rider.setNoAi(false);
+        // 시작 능력으로 쌍둥이가 나오면 유령 말이 두 배가 된다.
+        give(rider, HighAbilities.TWIN, 0);
         give(rider, EvolvedAbilities.GHOST_CAVALRY, 1);
         // 틈이 어디든 하나는 맞도록 넓게 세운다.
         List<LivingEntity> golems = List.of(dummy(helper, EntityType.IRON_GOLEM, FAR), dummy(helper, EntityType.IRON_GOLEM, new BlockPos(1, 2, 5)),
