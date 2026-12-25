@@ -214,6 +214,29 @@ public class SpecialTests {
         });
     }
 
+    /** 가만히 있는 좀비에게 준 보호막은 경험치가 아니고, 근처에서 싸우면 경험치다. 보호막은 10초 뒤 사라진다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_overheal_fight", timeoutTicks = 900)
+    public static void shieldGivesExperienceOnlyInFight(GameTestHelper helper) {
+        clean(helper);
+        helper.getLevel().setDayTime(18000);
+        Zombie healer = born(helper, Kind.HEALER, 0, CORNER);
+        healer.setNoAi(false);
+        Zombie friend = normal(helper, FAR);
+        ZombieData data = ZombieData.get(friend);
+        int[] given = {0, 0};
+        helper.onEachTick(() -> {
+            if (data.barrier() > 0) given[0]++;
+            else if (given[0] > 0) given[1]++;
+        });
+        helper.runAfterDelay(500, () -> {
+            check(given[0] > 0, "보호막을 줌");
+            check(given[1] > 0, "10초 뒤 사라짐");
+            near(ZombieData.get(healer).experience(), 0, "안 싸우면 경험치 없음");
+            helper.onEachTick(() -> friend.setLastHurtMob(healer));
+            helper.succeedWhen(() -> check(ZombieData.get(healer).experience() > 0 || ZombieData.get(healer).level() > 1, "싸우면 경험치"));
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "levelzombies_overheal", timeoutTicks = 200)
     public static void overhealMakesShieldAndPrayerHeals(GameTestHelper helper) {
         clean(helper);

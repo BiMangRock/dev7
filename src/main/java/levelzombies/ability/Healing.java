@@ -7,7 +7,9 @@ import net.minecraft.world.entity.monster.Zombie;
 /** 회복과 방어막. 숫자는 모두 화면에 보이는 체력 기준이다. */
 public final class Healing {
     private static final int BARRIER_TICKS = 200;
-    private static final int OVERHEAL_TICKS = 600;
+    /** 근처 이 범위의 좀비가 이 시간 안에 때리거나 맞았으면 싸우는 중이다. */
+    private static final double FIGHT_RANGE = 16;
+    private static final int FIGHT_TICKS = 200;
 
     private Healing() {
     }
@@ -18,14 +20,14 @@ public final class Healing {
         if (missing > 0) zombie.heal(Math.min(amount, missing));
 
         int lv = data.level(MidAbilities.BARRIER);
-        if (lv > 0 && addBarrier(zombie, data, amount - Math.max(0, missing), maxHealth(zombie, data) * (0.05F + 0.05F * lv), BARRIER_TICKS) > 0) data.overhealed = false;
+        if (lv > 0 && addBarrier(zombie, data, amount - Math.max(0, missing), maxHealth(zombie, data) * (0.05F + 0.05F * lv)) > 0) data.overhealed = false;
     }
 
     /** 한도까지 더하고 실제로 늘어난 양을 돌려준다. 다른 능력으로 더 많이 쌓인 것을 줄이지는 않는다. */
-    private static float addBarrier(Zombie zombie, ZombieData data, float amount, float limit, int ticks) {
+    private static float addBarrier(Zombie zombie, ZombieData data, float amount, float limit) {
         float before = data.barrier();
         if (amount <= 0 || before >= limit) return 0;
-        long until = Math.max(data.barrierUntil(), zombie.level.getGameTime() + ticks);
+        long until = Math.max(data.barrierUntil(), zombie.level.getGameTime() + BARRIER_TICKS);
         data.setBarrier(Math.min(limit, before + amount), until);
         if (before <= 0) ModSounds.playRarely(zombie, ModSounds.BARRIER, 100, 0.7F, 1);
         return data.barrier() - before;
@@ -40,17 +42,29 @@ public final class Healing {
         return maxHealth(zombie, data) * 0.1F * lv;
     }
 
-    /** 다른 좀비를 치유하고 치유한 좀비가 받을 경험치를 돌려준다. 보호막은 절반만 센다. */
+    /** 다른 좀비를 치유하고 치유한 좀비가 받을 경험치를 돌려준다. 보호막은 근처에서 싸울 때만 절반을 센다. */
     static float healOther(Zombie healer, ZombieData healerData, Zombie zombie, ZombieData data, float amount) {
         float healed = Math.min(amount, Math.max(0, (zombie.getMaxHealth() - zombie.getHealth()) * data.healthScale()));
         if (healed > 0) zombie.heal(healed);
         int overheal = healerData.level(SpecialAbilities.OVERHEAL);
         float shield = overheal == 0 ? 0
-                : addBarrier(zombie, data, amount - healed, overhealLimit(zombie, data, overheal), OVERHEAL_TICKS);
+                : addBarrier(zombie, data, amount - healed, overhealLimit(zombie, data, overheal));
         if (shield > 0) data.overhealed = true;
         // [나눔]은 가장 많이 회복시킨 한 마리만 센다.
         if (zombie != healer) healerData.shareHeal = Math.max(healerData.shareHeal, healed);
-        return healed + shield / 2;
+        return healed + (shield > 0 && isFightNear(healer) ? shield / 2 : 0);
+    }
+
+    /** 가만히 있는 좀비에게 보호막을 채워 주기만 해도 끝없이 자라는 것을 막는다. */
+    private static boolean isFightNear(Zombie healer) {
+        boolean[] fight = {false};
+        Nearby.zombies(healer, FIGHT_RANGE, (zombie, data) -> fight[0] |= isFighting(zombie));
+        return fight[0];
+    }
+
+    private static boolean isFighting(Zombie zombie) {
+        return zombie.getLastHurtMob() != null && zombie.tickCount - zombie.getLastHurtMobTimestamp() < FIGHT_TICKS
+                || zombie.getLastHurtByMob() != null && zombie.tickCount - zombie.getLastHurtByMobTimestamp() < FIGHT_TICKS;
     }
 
     /** 방어막이 먼저 막고 남은 피해를 돌려준다. */
