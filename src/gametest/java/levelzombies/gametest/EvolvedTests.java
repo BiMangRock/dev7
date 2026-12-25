@@ -16,6 +16,8 @@ import levelzombies.ability.Tier;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
+import levelzombies.lord.DeadLord;
+import levelzombies.lord.Lords;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -274,8 +276,8 @@ public class EvolvedTests {
         });
     }
 
-    @GameTest(template = FLOOR, batch = "levelzombies_dead_lord", timeoutTicks = 400)
-    public static void deadLordMergesThree(GameTestHelper helper) {
+    @GameTest(template = FLOOR, batch = "levelzombies_dead_lord", timeoutTicks = 900)
+    public static void deadLordMerges(GameTestHelper helper) {
         Zombie zombie = evolved(helper, Kind.NECROMANCER, 5, SpecialAbilities.RAISE_DEAD, 5);
         LivingEntity villager = dummy(helper, EntityType.VILLAGER, FAR);
         villager.setInvulnerable(true);
@@ -284,14 +286,11 @@ public class EvolvedTests {
             check(raisedBy(helper, zombie).size() >= 3, "셋 이상 부름: " + raisedBy(helper, zombie).size());
             give(zombie, EvolvedAbilities.DEAD_LORD, 1);
         });
-        helper.runAfterDelay(200, () -> {
-            List<Zombie> giants = raisedBy(helper, zombie).stream().filter(other -> ZombieData.get(other).mergedLevel() > 0).toList();
-            near(giants.size(), 1, "거대한 좀비 하나");
-            check(ZombieData.get(giants.get(0)).bodyScale() >= 1.6, "몸집");
-            // 소환수의 능력은 무작위라서, 체력이 절반인 [가벼운]이 나올 수 있다.
-            double least = ZombieData.get(giants.get(0)).level(Abilities.LIGHT) > 0 ? 50 : 60;
-            check(giants.get(0).getMaxHealth() >= least, "체력 " + giants.get(0).getMaxHealth());
-            helper.succeed();
+        helper.succeedWhen(() -> {
+            List<DeadLord> lords = helper.getLevel().getEntitiesOfClass(DeadLord.class, area(helper).inflate(24));
+            check(!lords.isEmpty(), "망자의 군주");
+            int crew = Lords.crewOf(zombie);
+            check(crew >= 3 && raisedBy(helper, zombie).size() + crew <= 12, "합친 수 " + crew);
         });
     }
 

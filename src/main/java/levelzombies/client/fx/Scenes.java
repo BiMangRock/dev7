@@ -2,6 +2,7 @@ package levelzombies.client.fx;
 
 import levelzombies.ability.BodySize;
 import levelzombies.client.look.Acts;
+import levelzombies.lord.Skill;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import net.minecraft.client.Minecraft;
@@ -44,13 +45,15 @@ final class Scenes {
         source = Minecraft.getInstance().level.getEntity(show.source());
         target = Minecraft.getInstance().level.getEntity(show.target());
         scale = source instanceof LivingEntity body && isOnBody(show) ? BodySize.scale(body) : 1;
-        view = new SceneView(new Spot(show.origin(), show.yaw(), scale), show.origin(), show.source(), isCast(show.scene()), EffectScreen.now());
+        view = new SceneView(new Spot(show.origin(), show.yaw(), scale), show.origin(), show.source(), isCast(show), EffectScreen.now());
         end = show.seconds();
         places = show.places().stream().map(view::local).toList();
     }
 
     /** 시전하던 좀비가 멈추거나 죽으면 사라지는 준비 표시인가. 번개, 매혹, 폭발은 표시한 뒤에는 막을 수 없다. */
-    private static boolean isCast(Scene scene) {
+    private static boolean isCast(Show show) {
+        Scene scene = show.scene();
+        if (scene == Scene.LORD) return show.number() < Skill.values().length;
         return switch (scene) {
             case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
             case GAZE, PULL, TOTEM, COILED -> true;
@@ -92,6 +95,7 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
+            case LORD -> new LordScenes(view, show, source).fill();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", end);

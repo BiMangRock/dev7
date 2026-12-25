@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,6 +32,15 @@ public final class Models {
     @SubscribeEvent
     public static void onReload(EntityRenderersEvent.AddLayers event) {
         LOADED.clear();
+    }
+
+    /** 빛나는 부분이 없는 모델을 다른 그림으로 그린다. */
+    public static void render(String name, ResourceLocation skin, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        pose.scale(-1, -1, 1);
+        pose.translate(0, -1.5, 0);
+        get(name).render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(skin)), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        pose.popPose();
     }
 
     /** 지금 자세 그대로, 빛나는 부분까지 그린다. pose는 Y가 위이고 앞이 -Z인 좌표여야 한다. */

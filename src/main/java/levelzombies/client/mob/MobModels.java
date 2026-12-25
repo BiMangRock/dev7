@@ -143,6 +143,8 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.POLLEN_POUCH.get(), PollenRenderers.Pouch::new);
             event.registerEntityRenderer(ModMobs.POLLEN_CLOUD.get(), PollenRenderers.Cloud::new);
             event.registerEntityRenderer(ModMobs.STATUE.get(), StatueRenderer::new);
+            event.registerEntityRenderer(ModMobs.DEAD_LORD.get(), LordRenderer::new);
+            event.registerEntityRenderer(ModMobs.LORD_PROP.get(), LordPropRenderer::new);
             event.registerEntityRenderer(ModMobs.HARD_MEDUSA.get(), HardMedusaRenderer::new);
             event.registerEntityRenderer(ModMobs.HEAD_SNAKE.get(), HeadSnakeRenderer::new);
             event.registerEntityRenderer(ModMobs.STONE_SOLDIER.get(), StoneSoldierRenderer::new);

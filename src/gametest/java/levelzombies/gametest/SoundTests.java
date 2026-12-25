@@ -123,11 +123,16 @@ public class SoundTests {
             golem.invulnerableTime = 0;
             zombie.doHurtTarget(golem);
         }
-        helper.runAfterDelay(15, () -> check(HEARD.equals(List.of(ModSounds.WARN_ZEUS)), "경고음 먼저: " + HEARD));
+        helper.runAfterDelay(15, () -> check(zeusSounds().equals(List.of(ModSounds.WARN_ZEUS)), "경고음 먼저: " + HEARD));
         helper.runAfterDelay(26, () -> {
-            check(HEARD.equals(List.of(ModSounds.WARN_ZEUS, ModSounds.ZEUS)), "그다음 번개: " + HEARD);
+            check(zeusSounds().equals(List.of(ModSounds.WARN_ZEUS, ModSounds.ZEUS)), "그다음 번개: " + HEARD);
             helper.succeed();
         });
+    }
+
+    /** 앞 시험에서 남은 몹이 낸 소리는 세지 않는다. */
+    private static List<SoundEvent> zeusSounds() {
+        return HEARD.stream().filter(sound -> sound == ModSounds.WARN_ZEUS || sound == ModSounds.ZEUS).toList();
     }
 
     /** 자주 맞아도 같은 소리는 정해진 시간에 한 번만 난다. */

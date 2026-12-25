@@ -72,7 +72,7 @@ public final class BoneModel {
 
     public static final class Bone {
         @Nullable
-        private final Bone parent;
+        final Bone parent;
         private final float[] pivot;
         private final float[] rest;
         private final float[] offset;
@@ -83,6 +83,8 @@ public final class BoneModel {
         public final float[] rotation = new float[3];
         public final float[] position = new float[3];
         public final float[] scale = {1, 1, 1};
+        /** 달린 뼈는 그리고 이 뼈의 상자만 그리지 않는다. */
+        boolean bare;
 
         private Bone(@Nullable Bone parent, float[] pivot, float[] rest, float[] offset) {
             this.parent = parent;
@@ -128,7 +130,7 @@ public final class BoneModel {
             if (isGone()) return;
             pose.pushPose();
             move(pose);
-            part.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            if (!bare) part.render(pose, buffer, light, overlay, red, green, blue, alpha);
             for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
             pose.popPose();
         }
@@ -183,6 +185,10 @@ public final class BoneModel {
 
     public Bone bone(String name) {
         return bones.get(name);
+    }
+
+    Map<String, Bone> bones() {
+        return bones;
     }
 
     public boolean has(String clip) {

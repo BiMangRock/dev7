@@ -426,7 +426,6 @@ public class ZombieTests {
         Zombie zombie = plain(helper, 0);
         zombie.setBaby(false);
         ZombieData data = ZombieData.get(zombie);
-        data.setMergedLevel(5);
         give(zombie, MidAbilities.GIANT, 5);
         give(zombie, MythicAbilities.TITAN, 9);
         double height = BodySize.hitBox(zombie).getYsize();

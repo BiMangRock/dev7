@@ -31,7 +31,7 @@ public class ProjectileUtilMixin {
     private static List<Entity> levelzombies$candidates(Level level, Entity except, AABB box, Predicate<? super Entity> filter) {
         List<Entity> found = level.getEntities(except, box, filter);
         List<Entity> grown = level.getEntities(except, box.inflate(BodySize.MAX_GROWTH), entity ->
-                BodySize.scale(entity) > 1 && !entity.getBoundingBox().intersects(box)
+                BodySize.isGrown(entity) && !entity.getBoundingBox().intersects(box)
                         && BodySize.hitBox(entity).intersects(box) && filter.test(entity));
         if (grown.isEmpty()) return found;
         List<Entity> all = new ArrayList<>(found);

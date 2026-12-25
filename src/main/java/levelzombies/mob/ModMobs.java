@@ -3,6 +3,10 @@ package levelzombies.mob;
 import levelzombies.LevelZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.lord.DeadLord;
+import levelzombies.lord.Form;
+import levelzombies.lord.LordEgg;
+import levelzombies.lord.LordProp;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -16,6 +20,8 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
+import javax.annotation.Nullable;
 
 /** 새 몹과 상태 효과, 소환 알 */
 public final class ModMobs {
@@ -39,6 +45,11 @@ public final class ModMobs {
             () -> EntityType.Builder.<PollenCloud>of(PollenCloud::new, MobCategory.MISC).sized(0.8F, 0.8F).noSave().noSummon().fireImmune().clientTrackingRange(6).updateInterval(10).build("pollen_cloud"));
     public static final RegistryObject<EntityType<ChlorisFlower>> CHLORIS_FLOWER = TYPES.register("chloris_flower",
             () -> EntityType.Builder.<ChlorisFlower>of(ChlorisFlower::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("chloris_flower"));
+    public static final RegistryObject<EntityType<DeadLord>> DEAD_LORD = TYPES.register("dead_lord",
+            () -> EntityType.Builder.of(DeadLord::new, MobCategory.MONSTER).sized(0.98F, 2.6F).clientTrackingRange(10).updateInterval(1).build("dead_lord"));
+    /** 망자의 군주가 세우거나 내보내는 것 */
+    public static final RegistryObject<EntityType<LordProp>> LORD_PROP = TYPES.register("lord_prop",
+            () -> EntityType.Builder.<LordProp>of(LordProp::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("lord_prop"));
     public static final RegistryObject<EntityType<HardMedusa>> HARD_MEDUSA = TYPES.register("medusa_hard",
             () -> EntityType.Builder.of(HardMedusa::new, MobCategory.MONSTER).sized(1.2F, 2.7F).clientTrackingRange(10).build("medusa_hard"));
     public static final RegistryObject<EntityType<HeadSnake>> HEAD_SNAKE = TYPES.register("head_snake",
@@ -80,11 +91,23 @@ public final class ModMobs {
     public static final RegistryObject<Item> MEDUSA_TEAR = ITEMS.register("medusa_tear",
             () -> new MedusaTear(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
+    static {
+        lordEgg("three_headed_zombie", Form.THREE, false);
+        lordEgg("corpse_spider", Form.SPIDER, false);
+        lordEgg("bone_giant", Form.GIANT, false);
+        lordEgg("king_of_dead", Form.KING, false);
+        lordEgg("lord_mutant", null, true);
+    }
+
     private ModMobs() {
     }
 
     private static void egg(String id, Kind kind, int minGrade, int maxGrade) {
         ITEMS.register(id, () -> new ZombieEgg(kind, minGrade, maxGrade, new Item.Properties().tab(TAB)));
+    }
+
+    private static void lordEgg(String id, @Nullable Form form, boolean mutant) {
+        ITEMS.register(id + "_spawn_egg", () -> new LordEgg(form, mutant, new Item.Properties().tab(TAB)));
     }
 
     public static void register(IEventBus bus) {
@@ -93,6 +116,7 @@ public final class ModMobs {
         ITEMS.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(MEDUSA.get(), Medusa.attributes().build());
+            event.put(DEAD_LORD.get(), DeadLord.attributes().build());
             event.put(SNAKE.get(), SmallSnake.attributes().build());
             event.put(CHLORIS.get(), Chloris.attributes().build());
             event.put(CHLORIS_SEED.get(), ChlorisSeed.attributes().build());

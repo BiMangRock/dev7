@@ -54,7 +54,7 @@ public final class CrowdControl {
     }
 
     /** 한 번 걸리면 8초 동안 다시 안 걸리고, 끌려가는 중에는 걸리지 않는다. */
-    static boolean stun(LivingEntity victim, int ticks) {
+    public static boolean stun(LivingEntity victim, int ticks) {
         long now = victim.level.getGameTime();
         if (now < get(victim, "StunImmuneUntil") || isPulled(victim)) return false;
         set(victim, "StunImmuneUntil", now + STUN_IMMUNE_TICKS);
@@ -102,7 +102,7 @@ public final class CrowdControl {
     // ---- 느려짐 ----
 
     /** 이 모드가 느리게 만든 동안에만 속도 하한을 지킨다. 다른 원인의 감속은 건드리지 않는다. */
-    static void markSlowed(LivingEntity victim, int ticks) {
+    public static void markSlowed(LivingEntity victim, int ticks) {
         set(victim, "SlowUntil", Math.max(get(victim, "SlowUntil"), victim.level.getGameTime() + ticks));
     }
 

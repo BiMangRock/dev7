@@ -21,6 +21,8 @@ import static levelzombies.ability.Abilities.add;
 /** 특수 좀비 4종(네크로맨서, 살인자, 힐러, 지휘관)의 액티브, 패시브, 액티브 강화 */
 public final class SpecialAbilities {
     private static final int MAX_RAISED = 8;
+    /** [망자의 군주]를 얻으면 상한이 이만큼 늘어난다. */
+    private static final int LORD_BONUS = 4;
     private static final double HEAL_SEARCH_RANGE = 16;
 
     // ---- 네크로맨서 ----
@@ -280,13 +282,13 @@ public final class SpecialAbilities {
 
     /** 함께 있을 수 있는 소환수의 수. 네크로맨서로 태어나면 등급과 레벨에 따라 더 많다. */
     static int raiseLimit(ZombieData data, int lv) {
-        return raiseLimit(data.kind(), data.grade(), data.level(), lv);
+        return raiseLimit(data.kind(), data.grade(), data.level(), lv, data.level(EvolvedAbilities.DEAD_LORD) > 0);
     }
 
     /** 한 번에 거느리는 소환수의 수 */
-    public static int raiseLimit(Kind kind, int grade, int level, int lv) {
+    public static int raiseLimit(Kind kind, int grade, int level, int lv, boolean lord) {
         int bonus = kind == Kind.NECROMANCER ? Math.max(0, grade - 2) + level / 3 : 0;
-        return Math.min(MAX_RAISED, lv + bonus);
+        return Math.min(MAX_RAISED, lv + bonus) + (lord ? LORD_BONUS : 0);
     }
 
     private static double healReach(ZombieData data) {

@@ -99,8 +99,6 @@ public class ZombieData {
     /** 부른 좀비의 [단단한 뼈]와 [날카로운 손톱] */
     private int masterBone;
     private int masterClaw;
-    /** [망자의 군주]로 합쳐진 좀비면 그 레벨, 아니면 0 */
-    private int mergedLevel;
     /** [부활의 빛]으로 한 번 되살아났는가 */
     private boolean resurrected;
     /** [아이온의 힘]으로 다음 레벨까지 쌓인 시간(초) */
@@ -152,6 +150,9 @@ public class ZombieData {
     /** [사랑의 방패]로 앞을 막고 있는 동물 */
     @Nullable
     public Mob guard;
+    /** [망자의 군주]가 소환수를 기다린 시간과 모으는 자리 */
+    public int lordWait;
+    public Vec3 lordPlace = Vec3.ZERO;
     /** 부른 좀비를 따라 쓰러지는 중인가 */
     public boolean collapsed;
 
@@ -336,15 +337,6 @@ public class ZombieData {
     public void setMaster(int bone, int claw) {
         masterBone = bone;
         masterClaw = claw;
-    }
-
-    public int mergedLevel() {
-        return mergedLevel;
-    }
-
-    public void setMergedLevel(int lv) {
-        mergedLevel = lv;
-        dirty = true;
     }
 
     public boolean isResurrected() {
@@ -658,7 +650,6 @@ public class ZombieData {
         tag.putBoolean("Raised", raised);
         tag.putInt("MasterBone", masterBone);
         tag.putInt("MasterClaw", masterClaw);
-        tag.putInt("MergedLevel", mergedLevel);
         tag.putBoolean("Resurrected", resurrected);
         tag.putInt("AionSeconds", aionSeconds);
         if (owner != null) tag.putUUID("Owner", owner);
@@ -711,7 +702,6 @@ public class ZombieData {
         raised = tag.getBoolean("Raised");
         masterBone = tag.getInt("MasterBone");
         masterClaw = tag.getInt("MasterClaw");
-        mergedLevel = tag.getInt("MergedLevel");
         resurrected = tag.getBoolean("Resurrected");
         aionSeconds = tag.getInt("AionSeconds");
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;

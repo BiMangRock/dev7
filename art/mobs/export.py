@@ -1,10 +1,10 @@
 """만든 모델과 그림을 모드에 넣는다. 실행: python3 export.py <결과 폴더>
-먼저 necromancer.py, mobs.py, myth.py나 gorgon.py, statues.py를 같은 결과 폴더로 실행해 둔다. 폴더에 있는 것만 넣는다.
+먼저 necromancer.py, mobs.py, myth.py, lords.py나 gorgon.py, statues.py를 같은 결과 폴더로 실행해 둔다. 폴더에 있는 것만 넣는다.
 effects.py를 `<결과 폴더>/fx`로 실행해 두었으면 스킬 이펙트 그림도 넣는다. 새 그림은 sprites.json에 이름을 적어 둔다."""
 import glob,json,os,re,shutil,sys
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
 ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/levelzombies')
-NAMES=('necromancer healer killer commander trident storm_trident horseman skeleton_horse trident_projectile storm_trident_projectile raider_arrow healing_totem '
+NAMES=('lord3 lord6 lord9 lord12 lord_arm lord_skull grave_hand soul_bell cocoon bone_rod bone_trident war_banner necromancer healer killer commander trident storm_trident horseman skeleton_horse trident_projectile storm_trident_projectile raider_arrow healing_totem '
        +' '.join('armor_grade%d'%i for i in range(1,6))+' '+' '.join('myth_'+n for n in 'aion aphrodite apollo chronos hades midas nyx poseidon titan zeus'.split())
        +' medusa_hard head_snake statue_hunter statue_bride statue_groom statue_veteran relic stone_soldier stone_golem stone_boar medusa_tear').split()
 # 몸을 감싸는 빛을 입히지 않는, 떠 있거나 얇은 것

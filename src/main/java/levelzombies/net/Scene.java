@@ -50,5 +50,8 @@ public enum Scene {
     ORB, ORB_HIT, TOTEM, TOTEM_BREAK,
 
     // 메두사
-    SERPENTS, VENOM_BITE, REFLECT, MOLT, COILED, PETRIFIED, SHATTER
+    SERPENTS, VENOM_BITE, REFLECT, MOLT, COILED, PETRIFIED, SHATTER,
+
+    /** 망자의 군주의 스킬과 순간들. number가 어떤 장면인지 정한다. */
+    LORD
 }

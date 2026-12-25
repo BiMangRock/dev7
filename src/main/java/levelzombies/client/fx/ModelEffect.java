@@ -7,8 +7,10 @@ import levelzombies.client.mob.Models;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +21,8 @@ final class ModelEffect extends Effect {
 
     private final String model;
     private final List<Clip> clips = new ArrayList<>();
+    @Nullable
+    private ResourceLocation skin;
     private Place place = time -> Vec3.ZERO;
     /** 도 단위의 X, Y, Z 회전 */
     private Place turn = time -> Vec3.ZERO;
@@ -26,6 +30,12 @@ final class ModelEffect extends Effect {
 
     ModelEffect(String model) {
         this.model = model;
+    }
+
+    /** 모델에 빛나지 않는 다른 그림을 입힌다. */
+    ModelEffect skin(ResourceLocation skin) {
+        this.skin = skin;
+        return this;
     }
 
     ModelEffect at(Place place) {
@@ -71,7 +81,8 @@ final class ModelEffect extends Effect {
         pose.scale(size, size, size);
         int light = at.y < 0 ? LightTexture.pack(8, 8) : painter.lightAt(at);
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        Models.render(model, pose, buffers, light);
+        if (skin == null) Models.render(model, pose, buffers, light);
+        else Models.render(model, skin, pose, buffers, light);
         buffers.endBatch();
         // 모델을 그리면 이펙트용 그리기 상태가 풀린다.
         Painter.setUp();
