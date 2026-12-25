@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -99,7 +100,9 @@ public final class Follower extends Friend {
         follower.setOwner(player);
         follower.entityData.set(BREED, breed.ordinal());
         follower.refreshDimensions();
-        if (!player.level.noCollision(follower, follower.getDimensions(Pose.STANDING).makeBoundingBox(place))) place = player.position();
+        AABB room = follower.getDimensions(Pose.STANDING).makeBoundingBox(place);
+        // 벽 속이나 내려앉은 곳이라면 주인의 자리에서 나온다.
+        if (!player.level.noCollision(follower, room) || player.level.noCollision(follower, room.expandTowards(0, -1, 0))) place = player.position();
         follower.moveTo(place.x, place.y, place.z, player.getYRot(), 0);
         follower.yHeadRot = follower.yBodyRot = player.getYRot();
         follower.setLevel(level);
