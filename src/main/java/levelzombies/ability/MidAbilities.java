@@ -1,12 +1,12 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -98,10 +98,13 @@ public final class MidAbilities {
     public static final Ability EXPLOSIVE = add(new Ability("explosive", Tier.MID, 5) {
         @Override
         public void onDeath(Zombie zombie, int lv) {
-            zombie.playSound(SoundEvents.CREEPER_PRIMED, 1, 1);
+            zombie.playSound(ModSounds.WARN_EXPLODE, 1.5F, 1);
             ServerLevel level = (ServerLevel) zombie.level;
             level.sendParticles(ParticleTypes.LARGE_SMOKE, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 15, 0.3, 0.5, 0.3, 0.02);
-            TickEndQueue.add(FUSE_TICKS, () -> HarmlessToAllies.explode(zombie, (float) at(lv, 1, 1.5, 2, 2.5, 3)));
+            TickEndQueue.add(FUSE_TICKS, () -> {
+                ModSounds.playAt(level, zombie.position(), ModSounds.EXPLODE, 1.5F, 1);
+                HarmlessToAllies.explode(zombie, (float) at(lv, 1, 1.5, 2, 2.5, 3));
+            });
         }
     });
 

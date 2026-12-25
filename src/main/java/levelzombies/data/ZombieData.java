@@ -8,6 +8,7 @@ import levelzombies.ability.Corpses;
 import levelzombies.ability.SpecialAbilities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -167,6 +168,9 @@ public class ZombieData {
     public long rallyUntil;
     /** [닉스의 힘]으로 어두운 곳에서 강해져 있는가 */
     public boolean dark;
+    /** 이번 틱이 끝나면 낼 성장 소리 */
+    @Nullable
+    public SoundEvent growthSound;
     /** [포세이돈의 힘] 지금까지 맞힌 횟수 */
     public int waveHits;
     /** [크로노스의 힘]이 끝나는 시각 */

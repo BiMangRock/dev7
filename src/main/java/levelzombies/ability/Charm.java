@@ -2,6 +2,7 @@ package levelzombies.ability;
 
 import com.mojang.math.Vector3f;
 import levelzombies.LevelZombies;
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -92,6 +93,7 @@ public final class Charm {
     /** 때렸을 때. 홀릴 몹이 없으면 플레이어가 이 좀비에게 주는 피해가 줄어든다. */
     static void cast(Zombie zombie, ZombieData data, Player player) {
         int lv = data.level(MythicAbilities.APHRODITE);
+        zombie.playSound(ModSounds.CHARM, 1, 1);
         if (charmAll(zombie, data, player, zombie.position(), RANGE, 1 + lv)) return;
         CompoundTag tag = new CompoundTag();
         tag.putLong("Until", zombie.level.getGameTime() + WEAKEN_TICKS);
@@ -104,6 +106,7 @@ public final class Charm {
     /** [범위 매혹] 원 안의 몹을 모두 */
     static void castAt(Zombie zombie, ZombieData data, Player player, Vec3 center, double radius) {
         charmAll(zombie, data, player, center, radius, MAX_CHARMED);
+        ModSounds.playAt(zombie.level, center, ModSounds.CHARM_WIDE, 2, 1);
         ((ServerLevel) zombie.level).sendParticles(ParticleTypes.HEART, center.x, center.y + 1, center.z, 30, radius / 2, 0.5, radius / 2, 0);
     }
 

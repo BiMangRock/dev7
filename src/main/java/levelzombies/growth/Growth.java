@@ -1,7 +1,6 @@
 package levelzombies.growth;
 
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.entity.MobSpawnType;
+import levelzombies.ModSounds;
 import levelzombies.ability.Ability;
 import levelzombies.ability.AbilityDraw;
 import levelzombies.ability.Boost;
@@ -16,12 +15,14 @@ import levelzombies.data.ZombieData;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Random;
 
 /** 태어나기, 경험치, 레벨업, 승급 */
@@ -114,6 +115,7 @@ public final class Growth {
         ZombieStats.refresh(zombie, data);
         KeptZombies.get(zombie.getServer()).update(zombie, data);
         showEffect(zombie, promoted);
+        cue(zombie, data, promoted ? ModSounds.PROMOTE : ModSounds.LEVELUP_A);
     }
 
     public static void drawAbility(Zombie zombie, ZombieData data, boolean atLevelUp) {
@@ -121,9 +123,29 @@ public final class Growth {
         if (ability == null) return;
         data.setAbility(ability, data.ownLevel(ability) + 1);
         ability.onGain(zombie, data, data.ownLevel(ability));
-        if (ability.tier == Tier.EVOLVED && data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) showEvolution(zombie);
+        if (data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) {
+            if (ability.tier == Tier.EVOLVED) {
+                showEvolution(zombie);
+                cue(zombie, data, ModSounds.EVOLVE);
+            } else if (ability.tier == Tier.MYTHIC) {
+                cue(zombie, data, ModSounds.MYTHIC);
+            }
+        }
         // 다음 뽑기가 새 수치(넉백 저항 등)를 보고 고르게 한다.
         ZombieStats.refresh(zombie, data);
+    }
+
+    /** 한 틱에 여러 일이 겹치면 가장 특별한 소리 하나만 낸다. 뒤로 갈수록 특별하다. */
+    private static final List<SoundEvent> SOUNDS = List.of(ModSounds.LEVELUP_A, ModSounds.PROMOTE, ModSounds.EVOLVE, ModSounds.MYTHIC);
+
+    private static void cue(Zombie zombie, ZombieData data, SoundEvent sound) {
+        if (data.growthSound == null) {
+            TickEndQueue.add(() -> {
+                zombie.playSound(data.growthSound, data.growthSound == ModSounds.LEVELUP_A ? 0.7F : 2, 1);
+                data.growthSound = null;
+            });
+        }
+        if (data.growthSound == null || SOUNDS.indexOf(sound) > SOUNDS.indexOf(data.growthSound)) data.growthSound = sound;
     }
 
     private static void showEffect(Zombie zombie, boolean promoted) {
@@ -132,7 +154,6 @@ public final class Growth {
             for (int i = 0; i < 16; i++) {
                 particles(level, ParticleTypes.END_ROD, zombie, i * 0.4, 3, 0.1);
             }
-            level.playSound(null, zombie.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.5F, 0.8F);
         } else {
             particles(level, ParticleTypes.HAPPY_VILLAGER, zombie, zombie.getBbHeight() * 0.6, 12, 0.4);
         }
@@ -159,7 +180,6 @@ public final class Growth {
     private static void showEvolution(Zombie zombie) {
         ServerLevel level = (ServerLevel) zombie.level;
         for (int i = 0; i < 24; i++) particles(level, ParticleTypes.FLAME, zombie, i * 0.3, 4, 0.15);
-        level.playSound(null, zombie.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2, 1.3F);
     }
 
     private static void particles(ServerLevel level, ParticleOptions type, Zombie zombie, double height, int count, double spread) {

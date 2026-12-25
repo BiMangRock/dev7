@@ -1,13 +1,13 @@
 package levelzombies.ability;
 
 import levelzombies.LevelZombies;
+import levelzombies.ModSounds;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -80,7 +80,7 @@ public final class Corpses {
         healer.level.addFreshEntity(zombie);
         zombie.setTarget(healer.getTarget());
         KeptZombies.get(healer.getServer()).update(zombie, data);
-        zombie.playSound(SoundEvents.TOTEM_USE, 0.8F, 1.2F);
+        zombie.playSound(ModSounds.RESURRECT, 1.5F, 1);
         ((ServerLevel) zombie.level).sendParticles(ParticleTypes.TOTEM_OF_UNDYING, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 40, 0.4, 0.8, 0.4, 0.2);
     }
 

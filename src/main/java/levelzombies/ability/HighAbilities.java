@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
 import levelzombies.growth.TickEndQueue;
@@ -180,6 +181,7 @@ public final class HighAbilities {
             double range = 3 + lv;
             if (now < data.pullUntil) {
                 if (now % 2 == 0) ring(zombie, range);
+                if (now == data.pullFrom) zombie.playSound(ModSounds.PULL, 1, 1);
                 if (now >= data.pullFrom) pullAll(zombie, range);
                 return;
             }
@@ -188,7 +190,7 @@ public final class HighAbilities {
             if (!data.useCooldown(this, now, (22 - 2 * lv) * 20)) return;
             data.pullFrom = now + WARNING_TICKS;
             data.pullUntil = data.pullFrom + PULL_TICKS;
-            zombie.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 1, 0.6F);
+            zombie.playSound(ModSounds.WARN_PULL, 1.5F, 1);
         }
 
         private void ring(Zombie zombie, double range) {

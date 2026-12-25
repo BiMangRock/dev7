@@ -1,13 +1,13 @@
 package levelzombies.mob;
 
 import levelzombies.LevelZombies;
+import levelzombies.ModSounds;
 import levelzombies.ability.CrowdControl;
 import levelzombies.net.Network;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -94,8 +94,8 @@ public final class Petrify {
     private static void setStage(LivingEntity victim, State state, int stage) {
         if (state.stage == stage) return;
         if (stage > state.stage) {
-            SoundEvent sound = stage == 1 ? SoundEvents.STONE_HIT : stage == 2 ? SoundEvents.STONE_BREAK : SoundEvents.DEEPSLATE_PLACE;
-            victim.level.playSound(null, victim.blockPosition(), sound, SoundSource.HOSTILE, 1.2F, 0.6F);
+            if (stage == 3) ModSounds.playAt(victim.level, victim.position(), ModSounds.MEDUSA, 1.2F, 1);
+            else victim.level.playSound(null, victim.blockPosition(), stage == 1 ? SoundEvents.STONE_HIT : SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 1.2F, 0.6F);
         }
         state.stage = stage;
         AttributeInstance speed = victim.getAttribute(Attributes.MOVEMENT_SPEED);

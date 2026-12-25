@@ -33,6 +33,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
@@ -57,6 +58,9 @@ public class MedusaTests {
     private static final BlockPos THERE = new BlockPos(3, 2, 5);
 
     private static void clean(GameTestHelper helper) {
+        // 앞 시험이 틀려서 남은 플레이어도 내보낸다.
+        List.copyOf(helper.getLevel().players()).stream().filter(player -> player instanceof FakePlayer)
+                .forEach(player -> helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED));
         helper.getLevel().getEntitiesOfClass(LivingEntity.class, area(helper).inflate(80), entity -> !(entity instanceof Player))
                 .forEach(LivingEntity::discard);
     }
@@ -68,6 +72,9 @@ public class MedusaTests {
         medusa.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         medusa.setYRot(0);
         medusa.yBodyRot = 0;
+        medusa.yHeadRot = 0;
+        // 노리는 상대는 시험마다 직접 정한다. 가짜 플레이어는 다치지 않아서 스스로는 노리지 않는다.
+        medusa.targetSelector.removeAllGoals();
         medusa.setPersistenceRequired();
         return medusa;
     }
@@ -77,6 +84,17 @@ public class MedusaTests {
 
         private Tester(ServerLevel level) {
             super(level, new GameProfile(UUID.randomUUID(), "tester"));
+        }
+
+        /** FakePlayer는 늘 원점에 있다고 답한다. */
+        @Override
+        public Vec3 position() {
+            return new Vec3(getX(), getY(), getZ());
+        }
+
+        @Override
+        public BlockPos blockPosition() {
+            return new BlockPos(getX(), getY(), getZ());
         }
 
         @Override
@@ -156,6 +174,7 @@ public class MedusaTests {
         Medusa medusa = medusa(helper);
         Tester player = join(helper, medusa, false);
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        player.startUsingItem(InteractionHand.OFF_HAND);
         player.blocking = true;
         gaze(medusa, player);
         helper.runAfterDelay(8, () -> {
@@ -184,8 +203,10 @@ public class MedusaTests {
         helper.runAfterDelay(7, () -> near(VenomEffect.stacks(golem), 2, "한 번에 2중첩"));
         helper.runAfterDelay(44, () -> {
             near(VenomEffect.stacks(golem), 5, "최대 5중첩");
-            Petrify.gain(golem, 10);
-            near(Petrify.amount(golem), 15, "독이 있으면 빨리 굳음");
+            // 그동안 할퀴어서 쌓인 만큼은 빼고 본다.
+            float before = Petrify.amount(golem);
+            Petrify.gain(golem, 2);
+            near(Petrify.amount(golem) - before, 3, "독이 있으면 빨리 굳음");
             golem.curePotionEffects(new ItemStack(Items.MILK_BUCKET));
             near(VenomEffect.stacks(golem), 0, "우유로 풀림");
             helper.succeed();
@@ -285,11 +306,16 @@ public class MedusaTests {
         check(!MedusaSpawner.spawnNear(level, center), "늪이 아니면 안 나타남");
         Holder<Biome> old = level.getBiome(center);
         paint(level, center, level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getHolderOrThrow(Biomes.SWAMP));
+        // 시험장은 바다 밑이라서 물 위에 땅을 깐다.
+        List<BlockPos> ground = BlockPos.betweenClosedStream(center.offset(-42, 0, -42), center.offset(42, 0, 42))
+                .map(pos -> new BlockPos(pos.getX(), level.getSeaLevel() - 1, pos.getZ())).filter(level::isLoaded).toList();
+        ground.forEach(pos -> level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), 2));
         boolean first = MedusaSpawner.spawnNear(level, center);
         // 새로 부른 몹은 다음 틱부터 세어진다.
         helper.runAfterDelay(2, () -> {
             boolean second = MedusaSpawner.spawnNear(level, center);
             paint(level, center, old);
+            ground.forEach(pos -> level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2));
             clean(helper);
             check(first, "늪에는 나타남");
             check(!second, "한 마리만");

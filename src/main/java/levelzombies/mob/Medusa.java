@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.ability.Motion;
 import levelzombies.ability.Sides;
 import net.minecraft.core.BlockPos;
@@ -274,7 +275,7 @@ public class Medusa extends Monster {
         finishGaze();
         start(Action.STONED);
         playSound(SoundEvents.SHIELD_BLOCK, 2, 0.6F);
-        playSound(SoundEvents.DEEPSLATE_BREAK, 2, 0.5F);
+        playSound(ModSounds.MEDUSA, 1.5F, 0.8F);
         Vec3 from = player.getEyePosition();
         Vec3 gap = getEyePosition().subtract(from);
         for (double at = 0; at < 1; at += 0.05) {
@@ -313,6 +314,8 @@ public class Medusa extends Monster {
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive() || distanceTo(target) > biteRange() + 0.5 || !hasLineOfSight(target)) return;
         playSound(SoundEvents.FOX_BITE, 1, 0.8F);
+        // 방금 할퀸 상대도 물 수 있어야 한다.
+        target.invulnerableTime = 0;
         if (target.hurt(DamageSource.mobAttack(this), BITE_DAMAGE)) VenomEffect.bite(target, awakeSnakes() == 9 ? 2 : 1);
     }
 

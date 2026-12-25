@@ -1,5 +1,6 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
@@ -29,7 +30,7 @@ public final class SpecialAbilities {
             if (zombie.tickCount % 10 != 0 || zombie.getTarget() == null || !canCast(zombie, data)) return;
             if (Minions.countOf(zombie) >= raiseLimit(data, lv) || Minions.isCrowded(zombie)) return;
             cast(zombie, data, null, 40, (int) (20 * at(data.level(FAST_RAISE) + 1, 20, 18, 16, 14, 12, 10)));
-            zombie.playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1, 0.8F);
+            zombie.playSound(ModSounds.WARN_NECRO, 1.5F, 1);
         }
 
         /** 시전 중에 맞으면 끊긴다. */
@@ -140,6 +141,7 @@ public final class SpecialAbilities {
             float[] amount = {2 + 2 * lv};
             if (mass > 0) amount[0] *= 0.4F + 0.1F * mass;
             float[] experience = {0};
+            patient.playSound(ModSounds.HEAL, 0.8F, 1);
             Nearby.zombies(patient, mass > 0 ? 2 + mass : 0.1, (other, otherData) -> {
                 if (mass == 0 && other != patient) return;
                 experience[0] += Healing.healOther(zombie, data, other, otherData, amount[0]);
