@@ -6,6 +6,7 @@ import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
 import levelzombies.client.ChlorisView;
 import levelzombies.client.ClientZombies;
+import levelzombies.client.JackView;
 import levelzombies.client.PetrifyView;
 import levelzombies.client.SleepView;
 import levelzombies.client.StunView;
@@ -30,7 +31,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -67,6 +68,10 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SleepView.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(12, Trick.class, Trick::write, Trick::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> JackView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(5, Show.class, Show::write, Show::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> EffectScreen.receive(message)));
             context.get().setPacketHandled(true);
@@ -97,6 +102,16 @@ public final class Network {
 
     public static void drowsy(ServerPlayer player, int amount, int asleepTicks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Drowsy(amount, asleepTicks));
+    }
+
+    /** 장난에 걸린 모습은 보고 있는 모두에게 알린다. */
+    public static void trick(LivingEntity victim, Trick trick) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> victim), trick);
+    }
+
+    /** 늦게 온 사람에게 알린다. */
+    public static void trick(ServerPlayer watcher, Trick trick) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), trick);
     }
 
     public static void petrify(LivingEntity entity, int percent) {

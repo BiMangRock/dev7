@@ -151,6 +151,11 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.HEAD_SNAKE.get(), HeadSnakeRenderer::new);
             event.registerEntityRenderer(ModMobs.STONE_SOLDIER.get(), StoneSoldierRenderer::new);
             event.registerEntityRenderer(ModMobs.GARDEN_STATUE.get(), GardenStatueRenderer::new);
+            event.registerEntityRenderer(ModMobs.JACK.get(), JackRenderer::new);
+            event.registerEntityRenderer(ModMobs.HARD_JACK.get(), JackRenderer::new);
+            event.registerEntityRenderer(ModMobs.JACK_CLONE.get(), JackRenderer::new);
+            event.registerEntityRenderer(ModMobs.JACK_PROP.get(), JackPropRenderer::new);
+            event.registerEntityRenderer(ModMobs.TRICK_BOX.get(), TrickBoxRenderer::new);
         }
     }
 }

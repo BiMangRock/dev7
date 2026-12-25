@@ -2,6 +2,9 @@ package levelzombies.myth;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
+import levelzombies.jack.HardJack;
+import levelzombies.jack.Jack;
+import levelzombies.jack.JackClone;
 import levelzombies.mob.Chloris;
 import levelzombies.mob.HardChloris;
 import levelzombies.mob.HardMedusa;
@@ -182,6 +185,13 @@ public final class MythEvents {
             drop(victim, drops, MythItems.CUBE.get(), roll(random, share));
             // 심으면 하드가 피어난다.
             drop(victim, drops, ModMobs.BLACK_SEED.get(), 1);
+            return;
+        }
+        if (victim instanceof JackClone) return;
+        if (victim instanceof Jack) {
+            boolean hard = victim instanceof HardJack;
+            drop(victim, drops, MythItems.ESSENCE.get(), (hard ? 16 : 6) + random.nextInt(hard ? 8 : 4) + random.nextInt(looting + 1));
+            drop(victim, drops, MythItems.CUBE.get(), hard ? 3 : 1);
             return;
         }
         ZombieData data = ZombieData.ready(victim);
