@@ -1,7 +1,7 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -72,7 +72,7 @@ public class PollenPouch extends ThrowableProjectile {
     }
 
     private void burst() {
-        playSound(SoundEvents.WOOL_BREAK, 1.5F, 0.7F);
+        playSound(ModSounds.POLLEN_BURST, 1.5F, 1);
         PollenCloud cloud = ModMobs.POLLEN_CLOUD.get().create(level);
         if (cloud != null) {
             cloud.setPos(position());

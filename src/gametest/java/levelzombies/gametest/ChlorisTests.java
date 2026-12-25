@@ -187,11 +187,12 @@ public class ChlorisTests {
             check(villager.hasEffect(MobEffects.POISON), "독");
             check(golem.getHealth() > 996, "독만 닿고 아직 안 터짐");
             eaten.hurt(DamageSource.GENERIC, 30);
+            // 수박 조각은 튀어서 시험장 밖으로 떨어질 수 있으므로 바로 본다.
+            check(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper), item -> item.getItem().is(Items.MELON_SLICE)).isEmpty(), "먼저 캐면 수박 조각");
         });
         helper.runAfterDelay(65, () -> {
             check(golem.getHealth() < 995, "수박이 터짐 " + golem.getHealth());
             near(helper.getLevel().getEntitiesOfClass(ChlorisSeed.class, area(helper), seed -> seed.isAlive() && seed.plant() == Plant.MELON).size(), 0, "터진 수박은 사라짐");
-            check(!helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper), item -> item.getItem().is(Items.MELON_SLICE)).isEmpty(), "먼저 캐면 수박 조각");
             near(chloris.getHealth(), 106, "해바라기가 1초마다 치유");
             helper.succeed();
         });

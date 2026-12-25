@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -7,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -150,7 +150,7 @@ public class SmallSnake extends Monster {
 
     private boolean bite(LivingEntity victim) {
         level.broadcastEntityEvent(this, BITE_EVENT);
-        playSound(SoundEvents.FOX_BITE, 0.5F, 1.6F);
+        playSound(ModSounds.SNAKE_BITE, 0.5F, 1.4F);
         if (!victim.hurt(DamageSource.mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE))) return false;
         VenomEffect.bite(victim, 1);
         return true;
@@ -211,27 +211,22 @@ public class SmallSnake extends Monster {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.CAT_HISS;
+        return ModSounds.SNAKE_IDLE;
     }
 
     @Override
     protected float getSoundVolume() {
-        return 0.3F;
-    }
-
-    @Override
-    public float getVoicePitch() {
-        return 1.6F;
+        return 0.5F;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SILVERFISH_HURT;
+        return ModSounds.SNAKE_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SILVERFISH_DEATH;
+        return ModSounds.SNAKE_DEATH;
     }
 
     @Override

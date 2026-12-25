@@ -1,9 +1,9 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +44,7 @@ final class MagicOrb {
     }
 
     static void shoot(Zombie zombie, LivingEntity target, float damage, boolean bursts, int bounces) {
-        zombie.playSound(SoundEvents.EVOKER_CAST_SPELL, 0.7F, 1.4F);
+        zombie.playSound(ModSounds.ORB, 0.9F, 1);
         MagicOrb orb = new MagicOrb(zombie, target, damage, bursts, bounces);
         TickEndQueue.add(1, orb::fly);
     }
@@ -70,7 +70,7 @@ final class MagicOrb {
         strike(target);
         if (bursts) {
             level.sendParticles(ParticleTypes.EXPLOSION, position.x, position.y, position.z, 1, 0, 0, 0, 0);
-            level.playSound(null, target.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, zombie.getSoundSource(), 1, 1);
+            ModSounds.playAt(level, position, ModSounds.ORB_BURST, 1, 1);
             Nearby.foes(zombie, position, BURST_RANGE).stream().filter(foe -> foe != target).forEach(this::strike);
         }
         if (bounces-- <= 0) return;

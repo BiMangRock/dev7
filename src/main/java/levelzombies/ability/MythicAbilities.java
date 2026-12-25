@@ -7,8 +7,6 @@ import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -113,7 +111,9 @@ public final class MythicAbilities {
                 stack.hurtAndBreak(Math.max(1, Math.round(max * (0.01F + 0.01F * lv))), victim, owner -> owner.broadcastBreakEvent(slot));
                 cracking |= !stack.isEmpty() && max - stack.getDamageValue() < max * 0.1;
             }
-            if (cracking) victim.level.playSound(null, victim.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.8F, 1.5F);
+            // 방어구가 부서지기 직전이면 더 높고 크게 울린다.
+            if (cracking) ModSounds.playRarely(victim, ModSounds.MIDAS, 10, 1.2F, 1.3F);
+            else ModSounds.playRarely(victim, ModSounds.MIDAS, 20, 0.7F, 1);
         }
     });
 

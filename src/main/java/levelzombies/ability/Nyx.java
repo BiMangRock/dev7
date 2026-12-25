@@ -1,10 +1,10 @@
 package levelzombies.ability;
 
+import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.ZombieStats;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Zombie;
 
 import java.util.List;
@@ -46,7 +46,7 @@ public final class Nyx {
         }
         if (first && changed) {
             Stage.show(Scene.NYX, zombie);
-            zombie.playSound(SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1, 0.7F);
+            zombie.playSound(ModSounds.NYX, 1.2F, 1);
         }
         return changed;
     }

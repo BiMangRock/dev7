@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -93,7 +94,7 @@ public class Statue extends Mob {
     }
 
     private void crumble() {
-        playSound(SoundEvents.STONE_BREAK, 1, 0.6F);
+        playSound(ModSounds.PETRIFY_SHATTER, 0.8F, 0.9F);
         dust(60);
         discard();
     }
