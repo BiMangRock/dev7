@@ -1,5 +1,6 @@
 package levelzombies.myth;
 
+import levelzombies.mob.Chloris;
 import levelzombies.mob.Medusa;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,6 +49,6 @@ final class Foes {
 
     /** 오래 묶거나 돌로 만들 수 없는 상대 */
     static boolean isBoss(LivingEntity entity) {
-        return entity instanceof Medusa || !entity.canChangeDimensions();
+        return entity instanceof Medusa || entity instanceof Chloris || !entity.canChangeDimensions();
     }
 }

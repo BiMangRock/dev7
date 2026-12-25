@@ -4,6 +4,7 @@ import levelzombies.LevelZombies;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.myth.Potential.Option;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -57,7 +58,7 @@ public final class PanSickle extends MythTool {
 
     @Override
     int cooldown(ItemStack stack) {
-        return Math.max(MIN_SECONDS, 300 - 5 * (MythGear.level(stack) - 1));
+        return Math.max(MIN_SECONDS, (int) ((300 - 5 * (power(stack) - 1)) * shorter(stack)));
     }
 
     @Override
@@ -66,11 +67,11 @@ public final class PanSickle extends MythTool {
     }
 
     static int count(ItemStack stack) {
-        return 1 + MythGear.level(stack) / 5;
+        return 1 + power(stack) / 5 + Potential.sum(stack, Option.FLOCK);
     }
 
     static double rareChance(ItemStack stack) {
-        return 0.05 + 0.01 * MythGear.level(stack);
+        return 0.05 + 0.01 * power(stack) + Potential.sum(stack, Option.RARE_ANIMAL) / 100.0;
     }
 
     static boolean isCalled(Entity entity) {

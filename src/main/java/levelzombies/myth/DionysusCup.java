@@ -3,6 +3,7 @@ package levelzombies.myth;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.myth.Potential.Option;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -56,11 +57,11 @@ public final class DionysusCup extends MythTool {
     }
 
     static int duration(ItemStack stack) {
-        return 30 + 150 * (MythGear.level(stack) - 1) / (MAX_LEVEL - 1);
+        return (int) ((30 + 150 * (power(stack) - 1) / (MAX_LEVEL - 1)) * Potential.more(stack, Option.LASTING));
     }
 
     static double range(ItemStack stack) {
-        return 6 + MythGear.level(stack) / 4.0;
+        return 6 + power(stack) / 4.0 + Potential.sum(stack, Option.RANGE);
     }
 
     @Override

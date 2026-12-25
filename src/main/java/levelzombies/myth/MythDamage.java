@@ -24,6 +24,6 @@ final class MythDamage extends EntityDamageSource {
     static boolean strike(Player player, ItemStack weapon, LivingEntity victim, float damage, boolean ultimate) {
         // 방금 맞은 직후라도 들어가게 한다.
         victim.invulnerableTime = 0;
-        return victim.hurt(new MythDamage(player, weapon, ultimate), damage);
+        return victim.hurt(new MythDamage(player, weapon, ultimate), MythWeapon.skillDamage(weapon, damage));
     }
 }

@@ -159,5 +159,20 @@
   "it_fragment_aphrodite": [16, 16, 1],
   "it_fragment_aion": [16, 16, 1],
   "it_fragment_apollo": [16, 16, 1],
-  "it_fragment_titan": [16, 16, 1]
+  "it_fragment_titan": [16, 16, 1],
+  "sf_on": [14, 14, 1],
+  "sf_off": [14, 14, 1],
+  "tx_success": [43, 18, 1],
+  "tx_fail": [35, 18, 1],
+  "tx_broken": [75, 18, 1],
+  "tx_repair": [75, 18, 1],
+  "tx_unique": [59, 18, 1],
+  "cube_rare": [18, 20, 4],
+  "cube_epic": [18, 20, 4],
+  "cube_unique": [18, 20, 4],
+  "cube_legend": [18, 20, 4],
+  "it_broken": [16, 16, 1],
+  "tx_rare": [43, 18, 1],
+  "tx_epic": [43, 18, 1],
+  "tx_legend": [75, 18, 1]
 }

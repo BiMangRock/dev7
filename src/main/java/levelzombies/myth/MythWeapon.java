@@ -2,6 +2,7 @@ package levelzombies.myth;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import levelzombies.myth.Potential.Option;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -18,9 +19,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.ToolActions;
 
+import java.util.UUID;
+
 /** 적과 싸우며 크는 무기. 게이지가 차면 궁극기를 쓴다. */
 public interface MythWeapon extends MythGear {
     int MAX_GAUGE = 100;
+    /** 네더라이트 검의 세 배. 별과 잠재능력을 더해도 넘지 않는다. */
+    float MAX_DAMAGE = 24;
+    UUID HEALTH = UUID.fromString("0d0c2b55-6f0a-4a5e-9a39-6f9f5a1f6d11");
+    UUID SPEED = UUID.fromString("0d0c2b55-6f0a-4a5e-9a39-6f9f5a1f6d12");
 
     static float gauge(ItemStack stack) {
         return MythGear.data(stack).getFloat("Gauge");
@@ -32,7 +39,7 @@ public interface MythWeapon extends MythGear {
 
     /** 궁극기를 배우기 전에는 모으지 않는다. */
     static void addGauge(ItemStack stack, float amount) {
-        if (MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) < MAX_GAUGE) setGauge(stack, gauge(stack) + amount);
+        if (MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) < MAX_GAUGE) setGauge(stack, gauge(stack) + amount * Potential.more(stack, Option.GAUGE));
     }
 
     /** 시험용. 게이지와 영혼을 가득 채운다. */
@@ -61,13 +68,29 @@ public interface MythWeapon extends MythGear {
     float baseDamage();
 
     static float damage(ItemStack stack) {
-        return ((MythWeapon) stack.getItem()).baseDamage() + 0.2F * (MythGear.level(stack) - 1);
+        float plain = ((MythWeapon) stack.getItem()).baseDamage() + 0.2F * (MythGear.level(stack) - 1) + 0.4F * StarForce.stars(stack);
+        return Math.min(MAX_DAMAGE, plain * Potential.more(stack, Option.ATTACK));
     }
 
-    static Multimap<Attribute, AttributeModifier> attributes(ItemStack stack, java.util.UUID damageId, java.util.UUID speedId, double speed) {
-        return ImmutableMultimap.of(
-                Attributes.ATTACK_DAMAGE, new AttributeModifier(damageId, "Weapon modifier", damage(stack) - 1, AttributeModifier.Operation.ADDITION),
-                Attributes.ATTACK_SPEED, new AttributeModifier(speedId, "Weapon modifier", speed - 4, AttributeModifier.Operation.ADDITION));
+    /** 스킬의 피해. 별 하나에 3%씩 세진다. */
+    static float skillDamage(ItemStack stack, float damage) {
+        return damage * (Potential.more(stack, Option.SKILL) + 0.03F * StarForce.stars(stack));
+    }
+
+    /** 잠재능력으로 줄어든 쿨타임 */
+    static int cooldown(ItemStack stack, int ticks) {
+        return (int) (ticks * Math.max(0.5F, 2 - Potential.more(stack, Option.COOLDOWN)));
+    }
+
+    static Multimap<Attribute, AttributeModifier> attributes(ItemStack stack, UUID damageId, UUID speedId, double speed) {
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> found = ImmutableMultimap.builder();
+        found.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(damageId, "Weapon modifier", damage(stack) - 1, AttributeModifier.Operation.ADDITION));
+        found.put(Attributes.ATTACK_SPEED, new AttributeModifier(speedId, "Weapon modifier", speed - 4, AttributeModifier.Operation.ADDITION));
+        int health = Potential.sum(stack, Option.HEALTH), quick = Potential.sum(stack, Option.SPEED);
+        // 한 칸이 체력 2다.
+        if (health > 0) found.put(Attributes.MAX_HEALTH, new AttributeModifier(HEALTH, "Potential", health * 2, AttributeModifier.Operation.ADDITION));
+        if (quick > 0) found.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(SPEED, "Potential", quick / 100.0, AttributeModifier.Operation.MULTIPLY_BASE));
+        return found.build();
     }
 
     /** 검과 낫: 우클릭을 톡 누르면 스킬, 1초 누르면 궁극기 */
@@ -123,7 +146,7 @@ public interface MythWeapon extends MythGear {
         @Override
         public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
             if (level.isClientSide || !(user instanceof Player player) || !canUseSkill(stack)) return;
-            player.getCooldowns().addCooldown(this, skill(player, stack));
+            player.getCooldowns().addCooldown(this, cooldown(stack, skill(player, stack)));
         }
 
         @Override

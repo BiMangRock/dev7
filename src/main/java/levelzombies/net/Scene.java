@@ -32,6 +32,10 @@ public enum Scene {
     PIPES, CALLED, BLOOM, RIPEN, WINE, WINE_FRIEND,
     // 신들의 모루
     ANVIL_CRAFT,
+    /** number는 백의 자리부터 결과(별 * 4 + 결과, 단계), 아래 두 자리가 무기의 번호 * 2 + 각성 */
+    ANVIL_STAR,
+    ANVIL_CUBE,
+    ANVIL_REPAIR,
 
     /** 망자의 군주의 스킬과 순간들. number가 어떤 장면인지 정한다. */
     LORD

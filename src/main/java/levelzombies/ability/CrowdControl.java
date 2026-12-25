@@ -65,6 +65,14 @@ public final class CrowdControl {
         return true;
     }
 
+    /** 발을 묶거나 물거나 매혹해도 되는가. 되면 기절과 같은 8초 면역을 함께 쓴다. */
+    public static boolean claimBind(LivingEntity victim) {
+        long now = victim.level.getGameTime();
+        if (now < get(victim, "StunImmuneUntil") || isPulled(victim)) return false;
+        set(victim, "StunImmuneUntil", now + STUN_IMMUNE_TICKS);
+        return true;
+    }
+
     /** 면역과 상관없이 그 시간 동안 움직이지 못하게 한다. */
     public static void hold(LivingEntity entity, int ticks) {
         set(entity, "StunUntil", entity.level.getGameTime() + ticks);

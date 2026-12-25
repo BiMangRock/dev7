@@ -4,8 +4,10 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
+import levelzombies.client.ChlorisView;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.PetrifyView;
+import levelzombies.client.SleepView;
 import levelzombies.client.StunView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
@@ -28,7 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "9";
+    private static final String VERSION = "10";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -57,6 +59,14 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> Petrify.struggle(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(10, Charmed.class, Charmed::write, Charmed::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ChlorisView.charm(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(11, Drowsy.class, Drowsy::write, Drowsy::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SleepView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(5, Show.class, Show::write, Show::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> EffectScreen.receive(message)));
             context.get().setPacketHandled(true);
@@ -78,6 +88,15 @@ public final class Network {
 
     public static void stun(ServerPlayer player, int ticks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Stun(ticks));
+    }
+
+    /** 그동안 그 몹 쪽으로 걸어가게 한다. */
+    public static void charm(ServerPlayer player, LivingEntity charmer, int ticks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Charmed(charmer.getId(), ticks));
+    }
+
+    public static void drowsy(ServerPlayer player, int amount, int asleepTicks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Drowsy(amount, asleepTicks));
     }
 
     public static void petrify(LivingEntity entity, int percent) {

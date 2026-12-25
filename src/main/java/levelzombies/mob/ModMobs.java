@@ -30,6 +30,14 @@ public final class ModMobs {
             () -> EntityType.Builder.of(SmallSnake::new, MobCategory.MONSTER).sized(0.8F, 0.4F).clientTrackingRange(8).build("small_snake"));
     public static final RegistryObject<EntityType<Statue>> STATUE = TYPES.register("statue",
             () -> EntityType.Builder.of(Statue::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).build("statue"));
+    public static final RegistryObject<EntityType<Chloris>> CHLORIS = TYPES.register("chloris",
+            () -> EntityType.Builder.of(Chloris::new, MobCategory.MONSTER).sized(1, 2.4F).clientTrackingRange(10).build("chloris"));
+    public static final RegistryObject<EntityType<ChlorisSeed>> CHLORIS_SEED = TYPES.register("chloris_seed",
+            () -> EntityType.Builder.of(ChlorisSeed::new, MobCategory.MONSTER).sized(0.6F, 0.6F).noSummon().clientTrackingRange(8).build("chloris_seed"));
+    public static final RegistryObject<EntityType<PollenPouch>> POLLEN_POUCH = TYPES.register("pollen_pouch",
+            () -> EntityType.Builder.<PollenPouch>of(PollenPouch::new, MobCategory.MISC).sized(0.6F, 0.7F).noSave().noSummon().clientTrackingRange(6).updateInterval(2).build("pollen_pouch"));
+    public static final RegistryObject<EntityType<PollenCloud>> POLLEN_CLOUD = TYPES.register("pollen_cloud",
+            () -> EntityType.Builder.<PollenCloud>of(PollenCloud::new, MobCategory.MISC).sized(0.8F, 0.8F).noSave().noSummon().fireImmune().clientTrackingRange(6).updateInterval(10).build("pollen_cloud"));
     public static final RegistryObject<EntityType<DeadLord>> DEAD_LORD = TYPES.register("dead_lord",
             () -> EntityType.Builder.of(DeadLord::new, MobCategory.MONSTER).sized(0.98F, 2.6F).clientTrackingRange(10).updateInterval(1).build("dead_lord"));
     /** 망자의 군주가 세우거나 내보내는 것 */
@@ -57,6 +65,9 @@ public final class ModMobs {
     public static final RegistryObject<Item> SNAKE_EGG = ITEMS.register("small_snake_spawn_egg",
             () -> new ForgeSpawnEggItem(SNAKE, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
 
+    public static final RegistryObject<Item> CHLORIS_EGG = ITEMS.register("chloris_spawn_egg",
+            () -> new ForgeSpawnEggItem(CHLORIS, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
+
     private ModMobs() {
     }
 
@@ -72,6 +83,8 @@ public final class ModMobs {
             event.put(MEDUSA.get(), Medusa.attributes().build());
             event.put(DEAD_LORD.get(), DeadLord.attributes().build());
             event.put(SNAKE.get(), SmallSnake.attributes().build());
+            event.put(CHLORIS.get(), Chloris.attributes().build());
+            event.put(CHLORIS_SEED.get(), ChlorisSeed.attributes().build());
             event.put(STATUE.get(), Statue.attributes().build());
         });
     }

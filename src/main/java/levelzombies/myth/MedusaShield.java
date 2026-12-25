@@ -94,7 +94,7 @@ public final class MedusaShield extends ShieldItem implements MythWeapon {
             }
         } else if (held >= GAZE_AFTER && now >= MythGear.data(stack).getLong("GazeReady")) {
             MythGear.edit(stack).putLong("GazeUntil", now + GAZE_TICKS);
-            MythGear.edit(stack).putLong("GazeReady", now + GAZE_TICKS + GAZE_COOLDOWN);
+            MythGear.edit(stack).putLong("GazeReady", now + GAZE_TICKS + MythWeapon.cooldown(stack, GAZE_COOLDOWN));
             Stage.show(Scene.GAZE, player, GAZE_TICKS / 20.0, GAZE_RANGE);
             level.playSound(null, player.blockPosition(), ModSounds.MEDUSA, SoundSource.PLAYERS, 1, 1.2F);
         }

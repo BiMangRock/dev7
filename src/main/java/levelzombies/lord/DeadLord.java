@@ -688,6 +688,12 @@ public class DeadLord extends Monster {
         return super.requiresCustomPersistence() || owner != null;
     }
 
+    /** 보스다. 신화 무기도 돌로 만들거나 묶지 못한다. */
+    @Override
+    public boolean canChangeDimensions() {
+        return false;
+    }
+
     @Override
     protected boolean shouldDespawnInPeaceful() {
         return true;

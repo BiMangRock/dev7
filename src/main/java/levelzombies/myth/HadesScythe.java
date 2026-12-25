@@ -16,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
@@ -153,10 +154,17 @@ public final class HadesScythe extends MythWeapon.Blade {
             TickEndQueue.add(GATE_OPEN_TICKS + i * 6, () -> {
                 if (!player.isAlive()) return;
                 Vec3 place = gate.add(side).add(front.scale(0.6));
+                if (!canStand(player, place)) place = player.position();
                 Revenant.raise(player, place, body, GATE_TICKS, MythGear.rank(stack));
             });
         }
         TickEndQueue.add(GATE_OPEN_TICKS, () -> player.level.playSound(null, gate.x, gate.y, gate.z, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 1.5F, 0.5F));
+    }
+
+    /** 벽 속이거나 낭떠러지면 false. 그때는 주인 곁에서 나온다. */
+    private static boolean canStand(Player player, Vec3 place) {
+        AABB body = MythItems.REVENANT.get().getDimensions().makeBoundingBox(place);
+        return player.level.noCollision(body) && !player.level.noCollision(body.expandTowards(0, -3, 0));
     }
 
     // ---- 죽음 버티기 ----

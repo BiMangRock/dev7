@@ -3,6 +3,7 @@ package levelzombies.client.myth;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.LevelZombies;
+import levelzombies.myth.GodsAnvilEntity;
 import levelzombies.myth.HadesScythe;
 import levelzombies.myth.MedusaShield;
 import levelzombies.myth.MythGear;
@@ -18,14 +19,27 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import javax.annotation.Nullable;
 
 /** 신화 무기의 게이지를 보여 주고, 막으면서 하는 좌클릭을 서버에 알린다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class MythView {
     private static final int WIDTH = 62;
     private static final int DARK = 0xE0140E1E;
+    /** 서버가 일을 시작했다고 알려 올 때까지 기다리는 틱 */
+    private static final int START_TICKS = 40;
+
+    /** 다시 열 모루. 없으면 null */
+    @Nullable
+    private static BlockPos waiting;
+    private static int tab;
+    private static int slot;
+    private static int waited;
+    private static boolean working;
 
     private MythView() {
     }
@@ -34,6 +48,29 @@ public final class MythView {
         Held.clear();
         Poses.clear();
         SkyView.clear();
+        waiting = null;
+    }
+
+    /** 모루가 일을 마치면 창을 다시 연다. */
+    static void waitFor(BlockPos pos, int openTab, int bagSlot) {
+        waiting = pos;
+        tab = openTab;
+        slot = bagSlot;
+        waited = 0;
+        working = false;
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft game = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || waiting == null || game.player == null) return;
+        boolean busy = game.level.getBlockEntity(waiting) instanceof GodsAnvilEntity anvil && anvil.isNear(game.player) && anvil.work() != GodsAnvilEntity.Work.NONE;
+        if (busy) working = true;
+        if (busy || !working && waited++ < START_TICKS) return;
+        BlockPos pos = waiting;
+        waiting = null;
+        // 그사이 자리를 떠났거나 다른 창을 열었으면 그만둔다.
+        if (working && game.screen == null && game.level.getBlockEntity(pos) instanceof GodsAnvilEntity anvil && anvil.isNear(game.player)) AnvilScreen.reopen(pos, tab, slot);
     }
 
     /** 막는 동안에는 게임이 좌클릭을 버리므로 직접 듣는다. */

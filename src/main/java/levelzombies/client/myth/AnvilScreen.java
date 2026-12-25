@@ -4,10 +4,15 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.LevelZombies;
 import levelzombies.myth.AnvilRecipe;
+import levelzombies.myth.BrokenWeapon;
 import levelzombies.myth.GodsAnvilEntity;
+import levelzombies.myth.MythGear;
 import levelzombies.myth.MythItems;
+import levelzombies.myth.Potential;
+import levelzombies.myth.StarForce;
 import levelzombies.net.MythAction;
 import levelzombies.net.Network;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -21,36 +26,73 @@ import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Locale;
 
 /** [신들의 모루]의 창. 재료는 가방에서 바로 가져간다. */
 public final class AnvilScreen extends Screen {
+    private enum Tab {
+        CRAFT, STAR, POTENTIAL, REPAIR;
+
+        private final ResourceLocation texture = LevelZombies.id("textures/gui/gods_anvil_" + id() + ".png");
+
+        private String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** 누르는 자리 */
+    private record Area(int x, int y, int wide, int high) {
+    }
+
     private static final int WIDTH = 272;
     private static final int HEIGHT = 186;
-    private static final ResourceLocation CRAFT = LevelZombies.id("textures/gui/gods_anvil_craft.png");
-    /** 아직 제작만 열려 있다. */
-    private static final String[] TABS = {"craft", "star", "potential", "repair"};
+    private static final int TAB_WIDTH = 68;
+    private static final int TAB_HEIGHT = 26;
+    private static final Area CRAFT_BUTTON = new Area(148, 150, 70, 22);
+    private static final Area STAR_BUTTON = new Area(150, 148, 80, 22);
+    private static final Area CUBE_BUTTON = new Area(140, 150, 90, 22);
+    private static final Area REPAIR_BUTTON = new Area(150, 150, 80, 22);
+    private static final Area STAR_GEAR = new Area(18, 62, 70, 70);
+    private static final Area CUBE_GEAR = new Area(18, 44, 70, 70);
+    private static final Area BROKEN = new Area(18, 46, 54, 54);
+
     private static final int ENOUGH = 0x9BF58A;
     private static final int SHORT = 0xFF7A6A;
     private static final int GOLD = 0xFFD866;
+    private static final int TITLE = 0xFFF6C4;
+    private static final int PLAIN = 0xD2CDB8;
+    private static final int DIM = 0x8F86A4;
 
     private final BlockPos pos;
+    private Tab tab;
     private AnvilRecipe chosen = AnvilRecipe.ZEUS_SWORD;
+    /** 별을 붙이거나 잠재능력을 뽑을 것이 있는 가방의 칸. 없으면 -1 */
+    private int slot;
     private int left;
     private int top;
 
-    private AnvilScreen(BlockPos pos) {
+    private AnvilScreen(BlockPos pos, Tab tab, int slot) {
         super(new TranslatableComponent("block.levelzombies.gods_anvil"));
         this.pos = pos;
+        this.tab = tab;
+        this.slot = slot;
     }
 
     public static void open(BlockPos pos) {
-        Minecraft.getInstance().setScreen(new AnvilScreen(pos));
+        Minecraft game = Minecraft.getInstance();
+        game.setScreen(new AnvilScreen(pos, Tab.CRAFT, game.player.getInventory().selected));
+    }
+
+    /** 망치질이 끝나면 하던 탭을 다시 열어 결과를 보여 준다. */
+    static void reopen(BlockPos pos, int tab, int slot) {
+        Minecraft.getInstance().setScreen(new AnvilScreen(pos, Tab.values()[tab], slot));
     }
 
     @Override
     protected void init() {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
+        pick(false);
     }
 
     @Override
@@ -67,11 +109,52 @@ public final class AnvilScreen extends Screen {
     public void tick() {
         GodsAnvilEntity anvil = anvil();
         if (anvil == null || !anvil.isNear(minecraft.player)) onClose();
+        else pick(false);
+    }
+
+    private Inventory bag() {
+        return minecraft.player.getInventory();
+    }
+
+    // ---- 가방에서 고르기 ----
+
+    private boolean fits(ItemStack stack) {
+        return tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.is(stack);
+    }
+
+    private ItemStack gear() {
+        ItemStack stack = slot < 0 ? ItemStack.EMPTY : bag().getItem(slot);
+        return fits(stack) ? stack : ItemStack.EMPTY;
+    }
+
+    /** 지금 고른 것이 맞지 않거나 next이면 그다음 것을 찾는다. */
+    private void pick(boolean next) {
+        if (tab == Tab.CRAFT || !next && !gear().isEmpty()) return;
+        int size = bag().getContainerSize(), start = Math.max(slot, 0);
+        for (int i = next ? 1 : 0; i <= size; i++) {
+            int found = (start + i) % size;
+            if (!fits(bag().getItem(found))) continue;
+            slot = found;
+            return;
+        }
+        slot = -1;
     }
 
     private boolean isReady() {
         GodsAnvilEntity anvil = anvil();
-        return anvil != null && anvil.work() == GodsAnvilEntity.Work.NONE && chosen.canMake(minecraft.player.getInventory());
+        if (anvil == null || anvil.work() != GodsAnvilEntity.Work.NONE) return false;
+        boolean free = minecraft.player.isCreative();
+        ItemStack gear = gear();
+        return switch (tab) {
+            case CRAFT -> chosen.canMake(bag());
+            case STAR -> !gear.isEmpty() && StarForce.stars(gear) < StarForce.MAX && (free || AnvilRecipe.essenceIn(bag()) >= StarForce.cost(gear));
+            case POTENTIAL -> !gear.isEmpty() && (free || AnvilRecipe.cubesIn(bag()) > 0);
+            case REPAIR -> !gear.isEmpty() && (free || repairRecipe(gear).fragmentsIn(bag()) >= BrokenWeapon.FRAGMENTS);
+        };
+    }
+
+    private static AnvilRecipe repairRecipe(ItemStack broken) {
+        return AnvilRecipe.of(BrokenWeapon.repaired(broken));
     }
 
     // ---- 그리기 ----
@@ -79,48 +162,153 @@ public final class AnvilScreen extends Screen {
     @Override
     public void render(PoseStack pose, int mouseX, int mouseY, float partial) {
         renderBackground(pose);
-        RenderSystem.setShaderTexture(0, CRAFT);
+        RenderSystem.setShaderTexture(0, tab.texture);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         blit(pose, left, top, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
-        Inventory bag = minecraft.player.getInventory();
-        ItemStack fragment = chosen.fragmentIcon((int) (minecraft.level.getGameTime() / 20));
-        item(pose, fragment, 21, 49, 2);
-        item(pose, new ItemStack(MythItems.ESSENCE.get()), 21, 97, 2);
-        item(pose, chosen.result(), 151, 57, 4);
-        count(pose, chosen.fragmentsIn(bag), chosen.fragments(), 62, 60);
-        count(pose, AnvilRecipe.essenceIn(bag), AnvilRecipe.ESSENCE, 62, 108);
-        for (int tab = 0; tab < TABS.length; tab++) middle(pose, new TranslatableComponent("levelzombies.anvil." + TABS[tab]), 34 + tab * 68, tab == 0 ? 10 : 11, tab == 0 ? 0xFFF6C4 : 0x6A6278);
-        middle(pose, chosen.result().getHoverName(), 183, 132, GOLD);
-        if (!isReady()) fill(pose, left + 149, top + 151, left + 217, top + 171, 0x90101010);
-        middle(pose, new TranslatableComponent("levelzombies.anvil.make"), 183, 157, isReady() ? 0xFFFFFF : 0x9A92A8);
-        for (AnvilRecipe recipe : AnvilRecipe.values()) {
-            int x = choiceX(recipe), y = choiceY(recipe);
-            if (recipe == chosen) outline(pose, x, y, 20, 20, 0xFFFFF6C4);
-            item(pose, recipe.result(), x + 2, y + 2, 1);
+        for (Tab one : Tab.values()) {
+            middle(pose, new TranslatableComponent("levelzombies.anvil." + one.id()), 34 + one.ordinal() * TAB_WIDTH, one == tab ? 10 : 12, one == tab ? TITLE : DIM);
+        }
+        switch (tab) {
+            case CRAFT -> drawCraft(pose);
+            case STAR -> drawStar(pose);
+            case POTENTIAL -> drawPotential(pose);
+            case REPAIR -> drawRepair(pose);
         }
         super.render(pose, mouseX, mouseY, partial);
-        tooltips(pose, mouseX, mouseY, fragment);
+        tooltips(pose, mouseX, mouseY);
     }
 
-    private void tooltips(PoseStack pose, int mouseX, int mouseY, ItemStack fragment) {
+    private void drawCraft(PoseStack pose) {
+        item(pose, craftFragment(), 21, 49, 2);
+        item(pose, new ItemStack(MythItems.ESSENCE.get()), 21, 97, 2);
+        item(pose, chosen.result(), 151, 57, 4);
+        count(pose, chosen.fragmentsIn(bag()), chosen.fragments(), 62, 60);
+        count(pose, AnvilRecipe.essenceIn(bag()), AnvilRecipe.ESSENCE, 62, 108);
+        middle(pose, chosen.result().getHoverName(), 183, 132, GOLD);
+        button(pose, CRAFT_BUTTON, "levelzombies.anvil.make");
         for (AnvilRecipe recipe : AnvilRecipe.values()) {
-            if (isOver(mouseX, mouseY, choiceX(recipe), choiceY(recipe), 20, 20)) renderTooltip(pose, recipe.result(), mouseX, mouseY);
+            Area area = choice(recipe);
+            if (recipe == chosen) outline(pose, area, 0xFF000000 | TITLE);
+            item(pose, recipe.result(), area.x + 2, area.y + 2, 1);
         }
-        if (isOver(mouseX, mouseY, 148, 54, 70, 70)) renderTooltip(pose, chosen.result(), mouseX, mouseY);
-        if (isOver(mouseX, mouseY, 18, 94, 38, 38)) renderTooltip(pose, new ItemStack(MythItems.ESSENCE.get()), mouseX, mouseY);
-        if (isOver(mouseX, mouseY, 68, 3, 204, 22)) renderTooltip(pose, new TranslatableComponent("levelzombies.anvil.soon"), mouseX, mouseY);
-        if (!isOver(mouseX, mouseY, 18, 46, 38, 38)) return;
-        if (chosen.isMixed()) renderComponentTooltip(pose, List.of(new TranslatableComponent("levelzombies.anvil.any_fragment"),
-                new TranslatableComponent("levelzombies.anvil.any_fragment.hint").withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
-        else renderTooltip(pose, fragment, mouseX, mouseY);
     }
 
-    private static int choiceX(AnvilRecipe recipe) {
-        return 18 + recipe.ordinal() % 4 * 22;
+    private void drawStar(PoseStack pose) {
+        ItemStack gear = gear();
+        button(pose, STAR_BUTTON, "levelzombies.anvil.do_star");
+        item(pose, new ItemStack(MythItems.ESSENCE.get()), 21, 149, 1);
+        if (gear.isEmpty()) {
+            nothing(pose, "levelzombies.anvil.nothing");
+            return;
+        }
+        int stars = StarForce.stars(gear);
+        for (int i = 0; i < stars; i++) sprite(pose, "sf_on", 21 + i * 15 + i / 5 * 4, 40, 14, 14);
+        item(pose, gear, 21, 65, 4);
+        boolean top = stars >= StarForce.MAX;
+        write(pose, top ? new TranslatableComponent("levelzombies.anvil.top_star", stars) : new TranslatableComponent("levelzombies.anvil.next_star", stars, stars + 1), 104, 64, TITLE);
+        chance(pose, "success", top ? 0 : StarForce.success(gear), 0, 0xFFFFD866, 0xFFDC9C2A);
+        chance(pose, "drop", top ? 0 : StarForce.dropping(gear), 1, 0xFF9AD4FF, 0xFF4A9CF0);
+        chance(pose, "break", top ? 0 : StarForce.breaking(gear), 2, 0xFFFF5A4A, 0xFFC92A35);
+        // 연달아 실패한 수
+        for (int i = 0; i < Math.min(StarForce.FAILS, StarForce.fails(gear)); i++) box(pose, 109 + i * 12, 155, 7, 7, 0xFFFFD866);
+        if (top) return;
+        int have = AnvilRecipe.essenceIn(bag()), need = StarForce.cost(gear);
+        write(pose, new TranslatableComponent("levelzombies.anvil.essence", Math.min(have, 999), need), 44, 154, isEnough(have, need));
     }
 
-    private static int choiceY(AnvilRecipe recipe) {
-        return 135 + recipe.ordinal() / 4 * 21;
+    private void chance(PoseStack pose, String name, int percent, int row, int light, int dark) {
+        int y = 82 + row * 18;
+        write(pose, new TranslatableComponent("levelzombies.anvil." + name), 104, y, PLAIN);
+        int wide = percent == 0 ? 0 : Math.max(2, 60 * percent / 100);
+        box(pose, 141, y + 2, wide, 7, dark);
+        box(pose, 141, y + 2, wide, 2, light);
+        String text = percent + "%";
+        font.drawShadow(pose, text, left + 236 - font.width(text), top + y, 0xFFFFFF);
+    }
+
+    private void drawPotential(PoseStack pose) {
+        ItemStack gear = gear();
+        button(pose, CUBE_BUTTON, "levelzombies.anvil.do_cube");
+        item(pose, new ItemStack(MythItems.CUBE.get()), 21, 151, 1);
+        int cubes = AnvilRecipe.cubesIn(bag());
+        write(pose, new TranslatableComponent("levelzombies.anvil.cubes", Math.min(cubes, 999)), 46, 156, isEnough(cubes, 1));
+        if (gear.isEmpty()) {
+            nothing(pose, "levelzombies.anvil.nothing");
+            return;
+        }
+        item(pose, gear, 21, 47, 4);
+        Potential.Tier tier = Potential.tier(gear);
+        middle(pose, tier == null ? new TranslatableComponent("levelzombies.anvil.no_potential") : tier.title(), 166, 48, tier == null ? DIM : tier.color);
+        if (tier == null) write(pose, new TranslatableComponent("levelzombies.anvil.roll_hint"), 107, 72, DIM);
+        List<Potential.Line> lines = Potential.lines(gear);
+        for (int i = 0; i < lines.size(); i++) fitted(pose, lines.get(i).text(), 106, 72 + i * 22, 121, lines.get(i).tier().color);
+    }
+
+    private void drawRepair(PoseStack pose) {
+        ItemStack broken = gear();
+        button(pose, REPAIR_BUTTON, "levelzombies.anvil.do_repair");
+        write(pose, new TranslatableComponent("levelzombies.anvil.repair_1"), 24, 114, 0xFFB0A0);
+        write(pose, new TranslatableComponent("levelzombies.anvil.repair_2"), 24, 129, 0xD8F5B0);
+        if (broken.isEmpty()) {
+            write(pose, new TranslatableComponent("levelzombies.anvil.no_broken"), 18, 34, DIM);
+            return;
+        }
+        AnvilRecipe recipe = repairRecipe(broken);
+        item(pose, broken, 21, 49, 3);
+        item(pose, recipe.fragmentIcon(0), 87, 61, 1);
+        item(pose, BrokenWeapon.repaired(broken), 159, 49, 3);
+        count(pose, recipe.fragmentsIn(bag()), BrokenWeapon.FRAGMENTS, 82, 86);
+    }
+
+    private void tooltips(PoseStack pose, int mouseX, int mouseY) {
+        ItemStack gear = gear();
+        switch (tab) {
+            case CRAFT -> {
+                for (AnvilRecipe recipe : AnvilRecipe.values()) if (isOver(mouseX, mouseY, choice(recipe))) renderTooltip(pose, recipe.result(), mouseX, mouseY);
+                if (isOver(mouseX, mouseY, new Area(148, 54, 70, 70))) renderTooltip(pose, chosen.result(), mouseX, mouseY);
+                if (isOver(mouseX, mouseY, new Area(18, 94, 38, 38))) renderTooltip(pose, new ItemStack(MythItems.ESSENCE.get()), mouseX, mouseY);
+                if (!isOver(mouseX, mouseY, new Area(18, 46, 38, 38))) return;
+                if (chosen.isMixed()) renderComponentTooltip(pose, List.of(new TranslatableComponent("levelzombies.anvil.any_fragment"),
+                        new TranslatableComponent("levelzombies.anvil.any_fragment.hint").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+                else renderTooltip(pose, craftFragment(), mouseX, mouseY);
+            }
+            case STAR -> {
+                pickTooltip(pose, gear, STAR_GEAR, mouseX, mouseY);
+                if (isOver(mouseX, mouseY, new Area(106, 152, 36, 13))) renderTooltip(pose, new TranslatableComponent("levelzombies.anvil.sure"), mouseX, mouseY);
+            }
+            case POTENTIAL -> pickTooltip(pose, gear, CUBE_GEAR, mouseX, mouseY);
+            case REPAIR -> pickTooltip(pose, gear, BROKEN, mouseX, mouseY);
+        }
+    }
+
+    private void pickTooltip(PoseStack pose, ItemStack gear, Area area, int mouseX, int mouseY) {
+        if (gear.isEmpty() || !isOver(mouseX, mouseY, area)) return;
+        List<Component> lines = getTooltipFromItem(gear);
+        lines.add(new TranslatableComponent("levelzombies.anvil.pick").withStyle(ChatFormatting.GREEN));
+        renderComponentTooltip(pose, lines, mouseX, mouseY);
+    }
+
+    /** 섞어 쓰는 조각은 1초마다 다른 것을 보여 준다. */
+    private ItemStack craftFragment() {
+        return chosen.fragmentIcon((int) (minecraft.level.getGameTime() / 20));
+    }
+
+    private static Area choice(AnvilRecipe recipe) {
+        return new Area(18 + recipe.ordinal() % 4 * 22, 135 + recipe.ordinal() / 4 * 21, 20, 20);
+    }
+
+    private void nothing(PoseStack pose, String key) {
+        fitted(pose, new TranslatableComponent(key), 104, 64, 130, DIM);
+    }
+
+    private int isEnough(int have, int need) {
+        return have >= need || minecraft.player.isCreative() ? ENOUGH : SHORT;
+    }
+
+    private void button(PoseStack pose, Area area, String key) {
+        boolean ready = isReady();
+        if (!ready) box(pose, area.x + 1, area.y + 1, area.wide - 2, area.high - 2, 0x90101010);
+        middle(pose, new TranslatableComponent(key), area.x + area.wide / 2, area.y + 7, ready ? 0xFFFFFF : 0x9A92A8);
     }
 
     private void item(PoseStack pose, ItemStack stack, int x, int y, int scale) {
@@ -134,44 +322,99 @@ public final class AnvilScreen extends Screen {
         RenderSystem.applyModelViewMatrix();
     }
 
+    private void sprite(PoseStack pose, String name, int x, int y, int wide, int high) {
+        RenderSystem.setShaderTexture(0, LevelZombies.id("textures/fx/" + name + ".png"));
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.enableBlend();
+        blit(pose, left + x, top + y, 0, 0, wide, high, wide, high);
+    }
+
     private void count(PoseStack pose, int have, int need, int x, int y) {
-        font.drawShadow(pose, Math.min(have, 999) + "/" + need, left + x, top + y, have >= need || minecraft.player.isCreative() ? ENOUGH : SHORT);
+        font.drawShadow(pose, Math.min(have, 999) + "/" + need, left + x, top + y, isEnough(have, need));
+    }
+
+    private void write(PoseStack pose, Component text, int x, int y, int color) {
+        font.drawShadow(pose, text, left + x, top + y, color);
     }
 
     private void middle(PoseStack pose, Component text, int x, int y, int color) {
         font.drawShadow(pose, text, left + x - font.width(text) / 2F, top + y, color);
     }
 
-    private void outline(PoseStack pose, int x, int y, int wide, int high, int color) {
-        int x0 = left + x, y0 = top + y;
-        fill(pose, x0, y0, x0 + wide, y0 + 1, color);
-        fill(pose, x0, y0 + high - 1, x0 + wide, y0 + high, color);
-        fill(pose, x0, y0, x0 + 1, y0 + high, color);
-        fill(pose, x0 + wide - 1, y0, x0 + wide, y0 + high, color);
+    /** 칸보다 길면 줄여서 쓴다. */
+    private void fitted(PoseStack pose, Component text, int x, int y, int wide, int color) {
+        float scale = Math.min(1, wide / (float) font.width(text));
+        pose.pushPose();
+        pose.translate(left + x, top + y + 4 * (1 - scale), 0);
+        pose.scale(scale, scale, 1);
+        font.drawShadow(pose, text, 0, 0, color);
+        pose.popPose();
+    }
+
+    private void box(PoseStack pose, int x, int y, int wide, int high, int color) {
+        if (wide > 0) fill(pose, left + x, top + y, left + x + wide, top + y + high, color);
+    }
+
+    private void outline(PoseStack pose, Area area, int color) {
+        box(pose, area.x, area.y, area.wide, 1, color);
+        box(pose, area.x, area.y + area.high - 1, area.wide, 1, color);
+        box(pose, area.x, area.y, 1, area.high, color);
+        box(pose, area.x + area.wide - 1, area.y, 1, area.high, color);
     }
 
     // ---- 누르기 ----
 
-    private boolean isOver(double mouseX, double mouseY, int x, int y, int wide, int high) {
-        return mouseX >= left + x && mouseX < left + x + wide && mouseY >= top + y && mouseY < top + y + high;
+    private boolean isOver(double mouseX, double mouseY, Area area) {
+        return mouseX >= left + area.x && mouseX < left + area.x + area.wide && mouseY >= top + area.y && mouseY < top + area.y + area.high;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        for (AnvilRecipe recipe : AnvilRecipe.values()) {
-            if (!isOver(mouseX, mouseY, choiceX(recipe), choiceY(recipe), 20, 20)) continue;
-            chosen = recipe;
+        for (Tab one : Tab.values()) {
+            if (!isOver(mouseX, mouseY, new Area(one.ordinal() * TAB_WIDTH, 0, TAB_WIDTH, TAB_HEIGHT))) continue;
+            tab = one;
+            pick(false);
             click();
             return true;
         }
-        if (isOver(mouseX, mouseY, 148, 150, 70, 22) && isReady()) {
+        Area start = switch (tab) {
+            case CRAFT -> CRAFT_BUTTON;
+            case STAR -> STAR_BUTTON;
+            case POTENTIAL -> CUBE_BUTTON;
+            case REPAIR -> REPAIR_BUTTON;
+        };
+        if (isOver(mouseX, mouseY, start) && isReady()) {
             click();
-            Network.act(new MythAction(MythAction.Kind.CRAFT, pos, chosen.ordinal()));
-            // 망치질을 볼 수 있게 창을 닫는다.
-            onClose();
+            begin();
+            return true;
+        }
+        if (tab == Tab.CRAFT) {
+            for (AnvilRecipe recipe : AnvilRecipe.values()) {
+                if (!isOver(mouseX, mouseY, choice(recipe))) continue;
+                chosen = recipe;
+                click();
+                return true;
+            }
+        } else if (isOver(mouseX, mouseY, tab == Tab.STAR ? STAR_GEAR : tab == Tab.POTENTIAL ? CUBE_GEAR : BROKEN)) {
+            pick(true);
+            click();
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** 망치질을 볼 수 있게 창을 닫는다. */
+    private void begin() {
+        MythAction.Kind kind = switch (tab) {
+            case CRAFT -> MythAction.Kind.CRAFT;
+            case STAR -> MythAction.Kind.STAR;
+            case POTENTIAL -> MythAction.Kind.CUBE;
+            case REPAIR -> MythAction.Kind.REPAIR;
+        };
+        Network.act(new MythAction(kind, pos, tab == Tab.CRAFT ? chosen.ordinal() : slot));
+        onClose();
+        // 별과 잠재능력은 이어서 여러 번 하므로 끝나면 다시 연다.
+        if (tab == Tab.STAR || tab == Tab.POTENTIAL) MythView.waitFor(pos, tab.ordinal(), slot);
     }
 
     private void click() {

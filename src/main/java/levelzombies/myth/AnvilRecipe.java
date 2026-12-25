@@ -66,6 +66,10 @@ public enum AnvilRecipe {
         return count(inventory, stack -> stack.is(MythItems.ESSENCE.get()));
     }
 
+    public static int cubesIn(Inventory inventory) {
+        return count(inventory, stack -> stack.is(MythItems.CUBE.get()));
+    }
+
     private static int count(Inventory inventory, Predicate<ItemStack> wanted) {
         int count = 0;
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) if (wanted.test(inventory.getItem(slot))) count += inventory.getItem(slot).getCount();
@@ -76,6 +80,13 @@ public enum AnvilRecipe {
         return inventory.player.isCreative() || fragmentsIn(inventory) >= fragments() && essenceIn(inventory) >= ESSENCE;
     }
 
+    /** 그 무기를 만드는 법. 무기도 도구도 아니면 null */
+    @Nullable
+    public static AnvilRecipe of(ItemStack made) {
+        for (AnvilRecipe recipe : values()) if (made.is(recipe.result.get())) return recipe;
+        return null;
+    }
+
     /** 재료를 가져간다. 모자라면 아무것도 가져가지 않고 false */
     boolean pay(Inventory inventory) {
         if (!canMake(inventory)) return false;
@@ -83,6 +94,18 @@ public enum AnvilRecipe {
         take(inventory, this::isFragment, fragments());
         take(inventory, stack -> stack.is(MythItems.ESSENCE.get()), ESSENCE);
         return true;
+    }
+
+    /** count개를 가져간다. 모자라면 아무것도 가져가지 않고 false */
+    static boolean pay(Inventory inventory, Predicate<ItemStack> wanted, int count) {
+        if (inventory.player.isCreative()) return true;
+        if (count(inventory, wanted) < count) return false;
+        take(inventory, wanted, count);
+        return true;
+    }
+
+    boolean payRepair(Inventory inventory) {
+        return pay(inventory, this::isFragment, BrokenWeapon.FRAGMENTS);
     }
 
     private static void take(Inventory inventory, Predicate<ItemStack> wanted, int count) {

@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -21,7 +22,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** 모루가 하고 있는 일. 끝나면 결과를 시킨 사람에게 준다. */
 public final class GodsAnvilEntity extends BlockEntity {
@@ -30,7 +33,10 @@ public final class GodsAnvilEntity extends BlockEntity {
     /** 망치질의 종류. hits는 내려치는 틱, end는 끝나는 틱 */
     public enum Work {
         NONE(0),
-        CRAFT(75, 44);
+        CRAFT(75, 44),
+        STAR(84, 20, 36, 56),
+        CUBE(76),
+        REPAIR(75, 44);
 
         private final int end;
         private final int[] hits;
@@ -43,6 +49,11 @@ public final class GodsAnvilEntity extends BlockEntity {
 
     private Work work = Work.NONE;
     private long startedAt;
+    /** 가방의 이 칸으로 돌려준다. */
+    private int slot = -1;
+    /** 마지막 망치질 뒤에 나는 소리. 저장하지 않는다. */
+    @Nullable
+    private SoundEvent ending;
     private ItemStack result = ItemStack.EMPTY;
     @Nullable
     private UUID worker;
@@ -74,6 +85,61 @@ public final class GodsAnvilEntity extends BlockEntity {
         Stage.showAt(Scene.ANVIL_CRAFT, player, top(), 0, recipe.ordinal());
     }
 
+    /** 가방의 slot번째 것에 별을 붙여 본다. 결과는 바로 정하고, 망치질이 끝나면 보여 준다. */
+    public void star(Player player, int slot) {
+        ItemStack gear = take(player, slot, MythGear::is);
+        if (gear.isEmpty() || StarForce.stars(gear) >= StarForce.MAX) return;
+        if (!AnvilRecipe.pay(player.getInventory(), stack -> stack.is(MythItems.ESSENCE.get()), StarForce.cost(gear))) return;
+        int before = StarForce.stars(gear);
+        ItemStack made = gear.copy();
+        StarForce.Result result = StarForce.tryStar(made, level.random);
+        if (result == StarForce.Result.BROKEN) made = BrokenWeapon.of(made);
+        begin(Work.STAR, player, slot, made);
+        ending = result == StarForce.Result.SUCCESS ? ModSounds.PROMOTE : result == StarForce.Result.BROKEN ? SoundEvents.ITEM_BREAK : SoundEvents.GLASS_BREAK;
+        show(Scene.ANVIL_STAR, player, before * 4 + result.ordinal(), gear);
+    }
+
+    /** 큐브 하나로 잠재능력을 다시 뽑는다. */
+    public void cube(Player player, int slot) {
+        ItemStack gear = take(player, slot, MythGear::is);
+        if (gear.isEmpty() || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(MythItems.CUBE.get()), 1)) return;
+        ItemStack made = gear.copy();
+        Potential.roll(made, level.random);
+        begin(Work.CUBE, player, slot, made);
+        ending = ModSounds.EVOLVE;
+        show(Scene.ANVIL_CUBE, player, Potential.tier(made).ordinal(), gear);
+    }
+
+    /** 부서진 무기를 그 신의 조각으로 고친다. */
+    public void repair(Player player, int slot) {
+        ItemStack made = BrokenWeapon.repaired(take(player, slot, stack -> stack.is(MythItems.BROKEN_WEAPON.get())));
+        AnvilRecipe recipe = AnvilRecipe.of(made);
+        if (recipe == null || !recipe.payRepair(player.getInventory())) return;
+        begin(Work.REPAIR, player, slot, made);
+        show(Scene.ANVIL_REPAIR, player, 0, made);
+    }
+
+    /** 일할 수 있을 때 그 칸의 것. 아직 가져가지는 않는다. */
+    private ItemStack take(Player player, int slot, Predicate<ItemStack> wanted) {
+        Inventory bag = player.getInventory();
+        if (work != Work.NONE || !isNear(player) || slot < 0 || slot >= bag.getContainerSize()) return ItemStack.EMPTY;
+        return wanted.test(bag.getItem(slot)) ? bag.getItem(slot) : ItemStack.EMPTY;
+    }
+
+    private void begin(Work next, Player player, int from, ItemStack made) {
+        player.getInventory().setItem(from, ItemStack.EMPTY);
+        slot = from;
+        start(next, player, made);
+    }
+
+    /** 모루가 보는 쪽을 앞으로 삼는다. number에는 어떤 무기인지도 함께 담는다. */
+    private void show(Scene scene, Player player, int number, ItemStack gear) {
+        Vec3 front = Vec3.atLowerCornerOf(getBlockState().getValue(GodsAnvil.FACING).getNormal());
+        boolean awake = MythGear.modelName(gear).endsWith("_25");
+        int kind = AnvilRecipe.of(gear).ordinal() * 2 + (awake ? 1 : 0);
+        Stage.showFrom(scene, player, top(), top().add(front), 0, number * 100 + kind, List.of());
+    }
+
     private Vec3 top() {
         return Vec3.atBottomCenterOf(worldPosition);
     }
@@ -97,8 +163,9 @@ public final class GodsAnvilEntity extends BlockEntity {
         for (int hit : work.hits) {
             if (age != hit) continue;
             play(SoundEvents.ANVIL_LAND, 0.8F, 1.1F);
-            play(ModSounds.PROMOTE, 0.8F, 1.1F);
+            if (work != Work.STAR) play(ModSounds.PROMOTE, 0.8F, 1.1F);
         }
+        if (ending != null && age == (work == Work.STAR ? 57 : 50)) play(ending, 1, 1);
         if (age >= work.end || age < 0) finish();
     }
 
@@ -111,7 +178,14 @@ public final class GodsAnvilEntity extends BlockEntity {
         if (work == Work.NONE || level == null || level.isClientSide) return;
         ItemStack made = result;
         Player player = worker == null ? null : level.getPlayerByUUID(worker);
+        int home = slot;
+        slot = -1;
+        ending = null;
         start(Work.NONE, null, ItemStack.EMPTY);
+        if (player != null && isNear(player) && home >= 0 && player.getInventory().getItem(home).isEmpty()) {
+            player.getInventory().setItem(home, made);
+            return;
+        }
         if (made.isEmpty() || player != null && isNear(player) && player.getInventory().add(made)) return;
         level.addFreshEntity(new ItemEntity(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, made));
     }
@@ -123,6 +197,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         super.saveAdditional(tag);
         tag.putString("Work", work.name());
         tag.putLong("StartedAt", startedAt);
+        tag.putInt("Slot", slot);
         if (!result.isEmpty()) tag.put("Result", result.save(new CompoundTag()));
         if (worker != null) tag.putUUID("Worker", worker);
     }
@@ -132,13 +207,17 @@ public final class GodsAnvilEntity extends BlockEntity {
         super.load(tag);
         work = tag.contains("Work") ? Work.valueOf(tag.getString("Work")) : Work.NONE;
         startedAt = tag.getLong("StartedAt");
+        slot = tag.contains("Slot") ? tag.getInt("Slot") : -1;
         result = ItemStack.of(tag.getCompound("Result"));
         worker = tag.hasUUID("Worker") ? tag.getUUID("Worker") : null;
     }
 
     @Override
     public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+        CompoundTag tag = saveWithoutMetadata();
+        // 결과를 미리 알려 주지 않는다.
+        tag.remove("Result");
+        return tag;
     }
 
     @Override
