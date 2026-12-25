@@ -134,7 +134,8 @@ public class SoundTests {
         check(HEARD.equals(List.of(ModSounds.FROST, ModSounds.CURSE)), "소리마다 하나: " + HEARD);
         helper.runAfterDelay(21, () -> {
             ModSounds.playRarely(golem, ModSounds.FROST, 20, 1, 1);
-            check(HEARD.size() == 3, "시간이 지나면 다시 남: " + HEARD);
+            // 그사이 다른 시험의 좀비가 낸 소리는 세지 않는다.
+            check(HEARD.stream().filter(sound -> sound == ModSounds.FROST).count() == 2, "시간이 지나면 다시 남: " + HEARD);
             helper.succeed();
         });
     }
