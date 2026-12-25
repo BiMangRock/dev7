@@ -29,6 +29,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
@@ -132,26 +133,28 @@ public final class MythEvents {
 
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
-        LivingEntity victim = event.getEntityLiving();
-        if (!isKilledByPlayer(event.getSource())) return;
+        if (isKilledByPlayer(event.getSource())) addDrops(event.getEntityLiving(), event.getDrops(), event.getLootingLevel());
+    }
+
+    public static void addDrops(LivingEntity victim, Collection<ItemEntity> drops, int looting) {
         Random random = victim.getRandom();
-        int looting = event.getLootingLevel();
         if (victim instanceof Medusa) {
-            drop(event, MythItems.fragment(God.MEDUSA), 4 + random.nextInt(3) + random.nextInt(looting + 1));
-            drop(event, MythItems.ESSENCE.get(), 5 + random.nextInt(4));
+            drop(victim, drops, MythItems.fragment(God.MEDUSA), 4 + random.nextInt(3) + random.nextInt(looting + 1));
+            drop(victim, drops, MythItems.ESSENCE.get(), 5 + random.nextInt(4));
             return;
         }
         ZombieData data = ZombieData.ready(victim);
         if (data == null || data.isRewardless()) return;
-        drop(event, MythItems.ESSENCE.get(), roll(random, ESSENCE[data.grade()] * (1 + 0.15 * looting)));
+        drop(victim, drops, MythItems.ESSENCE.get(), roll(random, ESSENCE[data.grade()] * (1 + 0.15 * looting)));
         for (God god : God.values()) {
             int level = god.ability() == null ? 0 : data.ownLevel(god.ability());
             // 신화 능력은 드물어서 하나는 반드시 준다.
-            if (level > 0) drop(event, MythItems.fragment(god), 1 + roll(random, 0.25 * (level - 1) + 0.15 * looting));
+            if (level > 0) drop(victim, drops, MythItems.fragment(god), 1 + roll(random, 0.25 * (level - 1) + 0.15 * looting));
         }
     }
 
-    static boolean isKilledByPlayer(DamageSource source) {
+    /** 저승문의 좀비가 잡은 것도 주인이 잡은 것으로 친다. */
+    public static boolean isKilledByPlayer(DamageSource source) {
         Entity killer = source.getEntity();
         return killer instanceof Player && !(killer instanceof FakePlayer) || killer instanceof Revenant revenant && revenant.owner() != null;
     }
@@ -162,9 +165,8 @@ public final class MythEvents {
         return sure + (random.nextDouble() < average - sure ? 1 : 0);
     }
 
-    private static void drop(LivingDropsEvent event, Item item, int count) {
-        Entity victim = event.getEntity();
-        if (count > 0) event.getDrops().add(new ItemEntity(victim.level, victim.getX(), victim.getY(0.4), victim.getZ(), new ItemStack(item, count)));
+    private static void drop(Entity victim, Collection<ItemEntity> drops, Item item, int count) {
+        if (count > 0) drops.add(new ItemEntity(victim.level, victim.getX(), victim.getY(0.4), victim.getZ(), new ItemStack(item, count)));
     }
 
     // ---- 판의 낫이 부른 동물 ----

@@ -1,0 +1,22 @@
+{
+  "parent": "forge:item/default",
+  "loader": "forge:separate-perspective",
+  "gui_light": "front",
+  "base": {
+    "parent": "levelzombies:item/held_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "levelzombies:item/dionysus_cup_icon"
+    },
+    "ground": {
+      "parent": "levelzombies:item/dionysus_cup_icon"
+    },
+    "fixed": {
+      "parent": "levelzombies:item/dionysus_cup_icon"
+    },
+    "head": {
+      "parent": "levelzombies:item/dionysus_cup_icon"
+    }
+  }
+}

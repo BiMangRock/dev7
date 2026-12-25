@@ -37,7 +37,7 @@ final class Foes {
         List<LivingEntity> found = around(player, player.position().add(0, player.getBbHeight() / 2, 0), range);
         found.removeIf(foe -> {
             Vec3 gap = foe.position().subtract(player.position()).multiply(1, 0, 1);
-            return gap.lengthSqr() > 1 && gap.normalize().dot(look) < limit;
+            return gap.lengthSqr() > 0.4 && gap.normalize().dot(look) < limit;
         });
         return found;
     }

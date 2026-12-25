@@ -27,6 +27,8 @@ public final class AnvilScreen extends Screen {
     private static final int WIDTH = 272;
     private static final int HEIGHT = 186;
     private static final ResourceLocation CRAFT = LevelZombies.id("textures/gui/gods_anvil_craft.png");
+    /** 아직 제작만 열려 있다. */
+    private static final String[] TABS = {"craft", "star", "potential", "repair"};
     private static final int ENOUGH = 0x9BF58A;
     private static final int SHORT = 0xFF7A6A;
     private static final int GOLD = 0xFFD866;
@@ -87,14 +89,14 @@ public final class AnvilScreen extends Screen {
         item(pose, chosen.result(), 151, 57, 4);
         count(pose, chosen.fragmentsIn(bag), chosen.fragments(), 62, 60);
         count(pose, AnvilRecipe.essenceIn(bag), AnvilRecipe.ESSENCE, 62, 108);
-        middle(pose, title, 136, 9, 0xFFF6C4);
+        for (int tab = 0; tab < TABS.length; tab++) middle(pose, new TranslatableComponent("levelzombies.anvil." + TABS[tab]), 34 + tab * 68, tab == 0 ? 10 : 11, tab == 0 ? 0xFFF6C4 : 0x6A6278);
         middle(pose, chosen.result().getHoverName(), 183, 132, GOLD);
         if (!isReady()) fill(pose, left + 149, top + 151, left + 217, top + 171, 0x90101010);
         middle(pose, new TranslatableComponent("levelzombies.anvil.make"), 183, 157, isReady() ? 0xFFFFFF : 0x9A92A8);
         for (AnvilRecipe recipe : AnvilRecipe.values()) {
             int x = choiceX(recipe), y = choiceY(recipe);
-            if (recipe == chosen) outline(pose, x, y, 22, 22, 0xFFFFF6C4);
-            item(pose, recipe.result(), x + 3, y + 3, 1);
+            if (recipe == chosen) outline(pose, x, y, 20, 20, 0xFFFFF6C4);
+            item(pose, recipe.result(), x + 2, y + 2, 1);
         }
         super.render(pose, mouseX, mouseY, partial);
         tooltips(pose, mouseX, mouseY, fragment);
@@ -102,10 +104,11 @@ public final class AnvilScreen extends Screen {
 
     private void tooltips(PoseStack pose, int mouseX, int mouseY, ItemStack fragment) {
         for (AnvilRecipe recipe : AnvilRecipe.values()) {
-            if (isOver(mouseX, mouseY, choiceX(recipe), choiceY(recipe), 22, 22)) renderTooltip(pose, recipe.result(), mouseX, mouseY);
+            if (isOver(mouseX, mouseY, choiceX(recipe), choiceY(recipe), 20, 20)) renderTooltip(pose, recipe.result(), mouseX, mouseY);
         }
         if (isOver(mouseX, mouseY, 148, 54, 70, 70)) renderTooltip(pose, chosen.result(), mouseX, mouseY);
         if (isOver(mouseX, mouseY, 18, 94, 38, 38)) renderTooltip(pose, new ItemStack(MythItems.ESSENCE.get()), mouseX, mouseY);
+        if (isOver(mouseX, mouseY, 68, 3, 204, 22)) renderTooltip(pose, new TranslatableComponent("levelzombies.anvil.soon"), mouseX, mouseY);
         if (!isOver(mouseX, mouseY, 18, 46, 38, 38)) return;
         if (chosen.isMixed()) renderComponentTooltip(pose, List.of(new TranslatableComponent("levelzombies.anvil.any_fragment"),
                 new TranslatableComponent("levelzombies.anvil.any_fragment.hint").withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
@@ -113,11 +116,11 @@ public final class AnvilScreen extends Screen {
     }
 
     private static int choiceX(AnvilRecipe recipe) {
-        return 14 + recipe.ordinal() % 4 * 25;
+        return 18 + recipe.ordinal() % 4 * 22;
     }
 
     private static int choiceY(AnvilRecipe recipe) {
-        return 134 + recipe.ordinal() / 4 * 23;
+        return 135 + recipe.ordinal() / 4 * 21;
     }
 
     private void item(PoseStack pose, ItemStack stack, int x, int y, int scale) {
@@ -156,7 +159,7 @@ public final class AnvilScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (AnvilRecipe recipe : AnvilRecipe.values()) {
-            if (!isOver(mouseX, mouseY, choiceX(recipe), choiceY(recipe), 22, 22)) continue;
+            if (!isOver(mouseX, mouseY, choiceX(recipe), choiceY(recipe), 20, 20)) continue;
             chosen = recipe;
             click();
             return true;

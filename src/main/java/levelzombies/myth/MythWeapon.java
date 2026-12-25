@@ -35,6 +35,13 @@ public interface MythWeapon extends MythGear {
         if (MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) < MAX_GAUGE) setGauge(stack, gauge(stack) + amount);
     }
 
+    /** 시험용. 게이지와 영혼을 가득 채운다. */
+    static void fill(ItemStack stack) {
+        if (!(stack.getItem() instanceof MythWeapon)) return;
+        setGauge(stack, MAX_GAUGE);
+        if (stack.getItem() instanceof HadesScythe) HadesScythe.setSouls(stack, HadesScythe.MAX_SOULS);
+    }
+
     static boolean isCharged(ItemStack stack) {
         return MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) >= MAX_GAUGE;
     }
