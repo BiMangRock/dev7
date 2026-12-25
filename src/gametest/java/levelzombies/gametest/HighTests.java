@@ -134,17 +134,20 @@ public class HighTests {
         });
     }
 
+    private static long summonedBy(GameTestHelper helper, Zombie owner) {
+        return helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper).inflate(20)).stream()
+                .filter(other -> owner.getUUID().equals(ZombieData.get(other).owner())).count();
+    }
+
     @GameTest(template = FLOOR, timeoutTicks = 700)
     public static void summonsUpToLimit(GameTestHelper helper) {
         Zombie zombie = plain(helper, 0);
         give(zombie, HighAbilities.SUMMONER, 2);
         LivingEntity golem = dummy(helper, EntityType.VILLAGER, new BlockPos(1, 2, 1));
         helper.onEachTick(() -> zombie.setTarget(golem));
-        helper.runAfterDelay(100, () -> near(zombies(helper).size(), 2, "10초에 한 마리"));
+        helper.runAfterDelay(100, () -> near(summonedBy(helper, zombie), 1, "10초에 한 마리"));
         helper.runAfterDelay(650, () -> {
-            long minions = helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper).inflate(20)).stream()
-                    .filter(other -> zombie.getUUID().equals(ZombieData.get(other).owner())).count();
-            near(minions, 2, "최대 2마리");
+            near(summonedBy(helper, zombie), 2, "최대 2마리");
             helper.succeed();
         });
     }
@@ -300,14 +303,14 @@ public class HighTests {
         before = total(zombie);
         for (int i = 0; i < 10; i++) Growth.levelUp(zombie, data);
         near(total(zombie), before + 10, "레벨업마다 하나씩");
-        for (int i = 0; i < 100; i++) Gear.addEnchantment(zombie);
+        for (int i = 0; i < 200; i++) Gear.addEnchantment(zombie);
         ItemStack helmet = zombie.getItemBySlot(EquipmentSlot.HEAD);
         for (var kind : List.of(Enchantments.ALL_DAMAGE_PROTECTION, Enchantments.PROJECTILE_PROTECTION, Enchantments.BLAST_PROTECTION)) {
             near(EnchantmentHelper.getItemEnchantmentLevel(kind, helmet), 5, "보호 세 가지가 함께 5단계");
         }
         ItemStack sword = zombie.getMainHandItem();
         near(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, sword), 2, "발화는 2단계까지");
-        near(Gear.countEnchantments(zombie), 4 * 3 + 2, "마법부여 수");
+        near(Gear.countEnchantments(zombie), 5 + 4 * 6 + 3, "마법부여 수");
         helper.succeed();
     }
 

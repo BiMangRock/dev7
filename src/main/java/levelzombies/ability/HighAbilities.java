@@ -267,12 +267,14 @@ public final class HighAbilities {
         return invisible > 0 && !data.revealed ? Math.min(sight, sightRange(invisible) / golemRange) : sight;
     }
 
-    /** 지난 1초 동안 받은 [지휘관] 중 가장 높은 하나를 적용한다. */
+    /** 지난 1초 동안 받은 [지휘관]과 [지휘관의 투구] 중 가장 높은 하나를 적용한다. */
     public static void updateCommand(Zombie zombie, ZombieData data) {
         if (data.command != data.nextCommand) {
             data.command = data.nextCommand;
             ZombieStats.refresh(zombie, data);
         }
         data.nextCommand = 0;
+        data.haste = data.nextHaste;
+        data.nextHaste = 0;
     }
 }

@@ -20,7 +20,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -69,7 +68,7 @@ public final class MythicAbilities {
             bolt.setVisualOnly(true);
             bolt.moveTo(place);
             zombie.level.addFreshEntity(bolt);
-            for (LivingEntity victim : foes(zombie, place, RADIUS)) Sides.strike(zombie, victim, damage);
+            for (LivingEntity victim : Nearby.foes(zombie, place, RADIUS)) Sides.strike(zombie, victim, damage);
         }
     });
 
@@ -104,7 +103,7 @@ public final class MythicAbilities {
             Vec3 place = center.position();
             for (double radius = 1; radius <= range; radius += 1) ring(zombie, place, radius, 24, ParticleTypes.SPLASH);
             zombie.level.playSound(null, center.blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1, 0.8F);
-            for (LivingEntity victim : foes(zombie, place, range)) {
+            for (LivingEntity victim : Nearby.foes(zombie, place, range)) {
                 Sides.strike(zombie, victim, (1 + lv) * (wet ? 1.5F : 1));
                 victim.clearFire();
                 victim.knockback(0.5 * at(lv, 1, 1, 2, 2, 3), zombie.getX() - victim.getX(), zombie.getZ() - victim.getZ());
@@ -148,7 +147,7 @@ public final class MythicAbilities {
             if (now >= data.slowTimeUntil) return;
             clock(zombie, range, now);
             int strength = (int) at(lv, 0, 0, 1, 1, 2);
-            for (LivingEntity victim : foes(zombie, zombie.position(), range)) {
+            for (LivingEntity victim : Nearby.foes(zombie, zombie.position(), range)) {
                 slow(victim, MobEffects.MOVEMENT_SLOWDOWN, strength);
                 slow(victim, MobEffects.WEAKNESS, 0);
                 slow(victim, MobEffects.DIG_SLOWDOWN, strength);
@@ -238,11 +237,6 @@ public final class MythicAbilities {
     }
 
     static void init() {
-    }
-
-    private static List<LivingEntity> foes(Zombie zombie, Vec3 center, double range) {
-        return zombie.level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(range),
-                victim -> victim.isAlive() && Sides.isFoe(victim) && victim.distanceToSqr(center) <= range * range);
     }
 
     private static void ring(Zombie zombie, Vec3 center, double radius, int count, ParticleOptions particle) {

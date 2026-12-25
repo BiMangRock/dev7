@@ -2,7 +2,7 @@ package levelzombies.ability;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
-import net.minecraft.world.entity.Entity;
+import levelzombies.growth.TickEndQueue;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.AbstractGolem;
@@ -42,9 +42,7 @@ public final class AbilityEvents {
         if (data != null && !event.getSource().isBypassInvul()) {
             float[] taken = {1 - guard((Zombie) victim)};
             data.forEachAbility((ability, lv) -> taken[0] *= ability.hurtMultiplier((Zombie) victim, event.getSource(), lv));
-            Entity source = event.getSource().getEntity();
-            float weakened = source == null ? 0 : Charm.reduction(source, (Zombie) victim);
-            event.setAmount(event.getAmount() * Math.max(1 - MAX_REDUCTION, taken[0]) * (1 - weakened));
+            event.setAmount(event.getAmount() * Math.max(1 - MAX_REDUCTION, taken[0]));
         }
     }
 
@@ -82,6 +80,18 @@ public final class AbilityEvents {
     public static void onAttack(LivingAttackEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
         if (data != null && data.fallenUntil() > 0 && !event.getSource().isBypassInvul()) event.setCanceled(true);
+        // 4단계까지의 분신은 때리는 시늉만 한다.
+        ZombieData attacker = ZombieData.ready(event.getSource().getEntity());
+        if (attacker != null && attacker.decoy() > 0 && attacker.decoy() < 5) event.setCanceled(true);
+    }
+
+    /** 분신은 한 대만 맞아도 사라진다. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDecoyHurt(LivingHurtEvent event) {
+        ZombieData data = ZombieData.ready(event.getEntity());
+        if (data == null || data.decoy() == 0 || event.getAmount() <= 0) return;
+        event.setCanceled(true);
+        TickEndQueue.add(() -> Minions.vanish((Zombie) event.getEntity(), data));
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

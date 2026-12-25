@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "levelzombies.refmap.json",
   "mixins": [
+    "MeleeAttackGoalMixin",
     "MobAccess",
     "ProjectileUtilMixin",
     "ZombieMixin"

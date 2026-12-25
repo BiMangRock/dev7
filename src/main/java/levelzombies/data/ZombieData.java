@@ -45,6 +45,12 @@ public class ZombieData {
     private final Map<Ability, Integer> night = new LinkedHashMap<>();
     /** 위 둘을 합친 것. 실제로 쓰는 레벨이다. */
     private final Map<Ability, Integer> abilities = new LinkedHashMap<>();
+    /** 장비의 모드 마법부여. 장비가 저장되므로 따로 저장하지 않는다. */
+    private Map<Ability, Integer> gear = Map.of();
+    /** [굶주린 칼날]로 오른 공격력 */
+    private float bladeAttack;
+    /** 분신이면 [분신술]의 단계, 아니면 0. 분신은 등급과 능력이 보이기만 하고 작동하지 않는다. */
+    private int decoy;
     /** [하데스의 힘]을 이미 썼는가 */
     private boolean revived;
     /** 쓰러졌다가 일어나는 시각. 0이면 쓰러져 있지 않다. */
@@ -73,6 +79,14 @@ public class ZombieData {
 
     // ---- 아래는 저장하지 않는다 ----
 
+    /** [과충전] 지금까지 맞힌 횟수 */
+    public int chargeHits;
+    /** 받고 있는 [지휘관의 투구]의 공격 속도와, 이번 1초 동안 새로 받은 값 */
+    public float haste;
+    public float nextHaste;
+    /** [지휘관의 투구] 5단계의 2배 효과 */
+    public boolean wasFighting;
+    public long rallyUntil;
     /** [닉스의 힘]으로 어두운 곳에서 강해져 있는가 */
     public boolean dark;
     /** [포세이돈의 힘] 지금까지 맞힌 횟수 */
@@ -291,11 +305,34 @@ public class ZombieData {
 
     /** 능력마다 한 번씩. 도중에 레벨업해서 능력이 늘어도 안전하다. */
     public void forEachAbility(BiConsumer<Ability, Integer> action) {
+        if (decoy > 0) return;
         Map.copyOf(abilities).forEach(action);
+        gear.forEach(action);
+    }
+
+    /** 새 Map을 넘겨야 한다. 도는 중에 바뀌어도 안전하도록 통째로 바꾼다. */
+    public void setGear(Map<Ability, Integer> powers) {
+        gear = powers;
+    }
+
+    public float bladeAttack() {
+        return bladeAttack;
+    }
+
+    public void feedBlade(float amount, float max) {
+        if (bladeAttack < max) bladeAttack = Math.min(max, bladeAttack + amount);
+    }
+
+    public int decoy() {
+        return decoy;
+    }
+
+    public void makeDecoy(int lv) {
+        decoy = lv;
     }
 
     public int level(Ability ability) {
-        return abilities.getOrDefault(ability, 0);
+        return decoy > 0 ? 0 : abilities.getOrDefault(ability, gear.getOrDefault(ability, 0));
     }
 
     public void setAbility(Ability ability, int lv) {
@@ -382,6 +419,8 @@ public class ZombieData {
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
         tag.putBoolean("Revived", revived);
+        tag.putFloat("BladeAttack", bladeAttack);
+        tag.putInt("Decoy", decoy);
         tag.putLong("FallenUntil", fallenUntil);
         tag.put("Abilities", save(own));
         tag.put("Night", save(night));
@@ -421,6 +460,8 @@ public class ZombieData {
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");
         revived = tag.getBoolean("Revived");
+        bladeAttack = tag.getFloat("BladeAttack");
+        decoy = tag.getInt("Decoy");
         fallenUntil = tag.getLong("FallenUntil");
         abilities.clear();
         own.clear();

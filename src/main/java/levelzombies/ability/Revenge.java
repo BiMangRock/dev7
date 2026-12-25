@@ -22,6 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -38,6 +39,7 @@ public final class Revenge {
     /** 반격으로 나온 것에 붙이는 표시. 반격이 다시 반격을 부르지 않게 한다. */
     private static final String MARK = "LevelZombiesRevenge";
     private static final String OWNER = "LevelZombiesOwner";
+    private static final String HARMLESS_STING = "LevelZombiesNoPoison";
     private static final String EXPIRES = "LevelZombiesExpires";
     private static final float TRIDENT_DAMAGE = 5;
     private static final int MAX_BEES = 5;
@@ -53,8 +55,8 @@ public final class Revenge {
     static void strike(Zombie zombie, LivingEntity target, int lv) {
         switch (zombie.getRandom().nextInt(3)) {
             case 0 -> throwTridents(zombie, target, lv);
-            case 1 -> releaseBees(zombie, target, (int) Ability.at(lv, 1, 1, 2, 2, 3));
-            default -> throwPotions(zombie, target, lv);
+            case 1 -> releaseBees(zombie, target, (int) Ability.at(lv, 1, 1, 2, 2, 3), true);
+            default -> throwPotions(zombie, target, (int) Ability.at(lv, 1, 1, 1, 2, 2), lv >= 3 ? 4 : 3);
         }
     }
 
@@ -71,7 +73,7 @@ public final class Revenge {
         zombie.playSound(SoundEvents.DROWNED_SHOOT, 1, 1);
     }
 
-    public static void releaseBees(Zombie zombie, LivingEntity target, int count) {
+    public static void releaseBees(Zombie zombie, LivingEntity target, int count, boolean poisonous) {
         long mine = zombie.level.getEntitiesOfClass(Bee.class, zombie.getBoundingBox().inflate(32), Revenge::isRevenge).stream()
                 .filter(bee -> bee.getPersistentData().getUUID(OWNER).equals(zombie.getUUID())).count();
         for (int i = 0; i < Math.min(count, MAX_BEES - mine); i++) {
@@ -80,6 +82,7 @@ public final class Revenge {
             bee.moveTo(zombie.getX(), zombie.getEyeY(), zombie.getZ(), zombie.getYRot(), 0);
             bee.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2);
             bee.getPersistentData().putBoolean(MARK, true);
+            bee.getPersistentData().putBoolean(HARMLESS_STING, !poisonous);
             bee.getPersistentData().putUUID(OWNER, zombie.getUUID());
             bee.getPersistentData().putLong(EXPIRES, zombie.level.getGameTime() + BEE_TICKS);
             bee.setRemainingPersistentAngerTime(BEE_TICKS);
@@ -89,11 +92,12 @@ public final class Revenge {
         }
     }
 
-    public static void throwPotions(Zombie zombie, LivingEntity target, int lv) {
-        for (int i = 0; i < Ability.at(lv, 1, 1, 1, 2, 2); i++) {
+    /** kinds는 독, 감속, 나약함, 위더 중 앞에서부터 몇 가지를 쓰는지 */
+    public static void throwPotions(Zombie zombie, LivingEntity target, int count, int kinds) {
+        for (int i = 0; i < count; i++) {
             ThrownPotion potion = new ThrownPotion(zombie.level, zombie);
             ItemStack item = new ItemStack(Items.SPLASH_POTION);
-            MobEffectInstance effect = randomEffect(zombie.getRandom(), lv);
+            MobEffectInstance effect = randomEffect(zombie.getRandom(), kinds);
             PotionUtils.setCustomEffects(item, List.of(effect));
             item.getOrCreateTag().putInt("CustomPotionColor", effect.getEffect().getColor());
             potion.setItem(item);
@@ -105,10 +109,10 @@ public final class Revenge {
         zombie.playSound(SoundEvents.WITCH_THROW, 1, 1);
     }
 
-    private static MobEffectInstance randomEffect(Random random, int lv) {
+    private static MobEffectInstance randomEffect(Random random, int kinds) {
         MobEffect[] effects = {MobEffects.POISON, MobEffects.MOVEMENT_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.WITHER};
         int[] seconds = {5, 10, 10, 4};
-        int pick = random.nextInt(lv >= 3 ? 4 : 3);
+        int pick = random.nextInt(kinds);
         return new MobEffectInstance(effects[pick], seconds[pick] * 20);
     }
 
@@ -125,6 +129,19 @@ public final class Revenge {
         if (!(event.getSource().getDirectEntity() instanceof ThrownTrident trident) || !isRevenge(trident)) return;
         event.setAmount(TRIDENT_DAMAGE);
         if (Sides.isAlly(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** 벌의 독은 게임이 난이도에 따라 정하므로, 독침이 아닌 벌의 독은 지우고 독침이면 항상 건다. */
+    @SubscribeEvent
+    public static void onSting(LivingDamageEvent event) {
+        if (!(event.getSource().getDirectEntity() instanceof Bee bee) || !isRevenge(bee)) return;
+        LivingEntity victim = event.getEntityLiving();
+        boolean harmless = bee.getPersistentData().getBoolean(HARMLESS_STING);
+        boolean wasPoisoned = victim.hasEffect(MobEffects.POISON);
+        TickEndQueue.add(() -> {
+            if (!harmless) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 100));
+            else if (!wasPoisoned) victim.removeEffect(MobEffects.POISON);
+        });
     }
 
     /** 물약이 깨질 때 같은 편을 빼고 효과를 준다. 범위와 세기는 게임의 투척 물약과 같다. */

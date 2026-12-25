@@ -321,6 +321,8 @@ public class ZombieTests {
     @GameTest(template = FLOOR)
     public static void rewards(GameTestHelper helper) {
         Zombie zombie = plain(helper, 5);
+        // 도발이 주변에 피해를 줘서 레벨업하는 일을 막는다.
+        ZombieData.get(zombie).setGear(java.util.Map.of());
         Player player = helper.makeMockPlayer();
         zombie.hurt(DamageSource.playerAttack(player), 10000);
         helper.runAfterDelay(25, () -> {
@@ -503,8 +505,8 @@ public class ZombieTests {
         LivingEntity golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(0, 2, 0));
         ((net.minecraft.world.entity.Mob) golem).setNoAi(true);
         Revenge.throwTridents(zombie, golem, 1);
-        Revenge.releaseBees(zombie, golem, 3);
-        Revenge.releaseBees(zombie, golem, 3);
+        Revenge.releaseBees(zombie, golem, 3, true);
+        Revenge.releaseBees(zombie, golem, 3, true);
         var bees = helper.getLevel().getEntitiesOfClass(Bee.class, area(helper));
         near(bees.size(), 5, "벌은 5마리까지");
         bees.forEach(bee -> bee.setNoAi(true));
@@ -513,7 +515,7 @@ public class ZombieTests {
             near(zombie.getHealth(), zombie.getMaxHealth(), "던진 좀비는 안 다침");
             LivingEntity villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 2, 1));
             ((net.minecraft.world.entity.Mob) villager).setNoAi(true);
-            Revenge.throwPotions(zombie, villager, 1);
+            Revenge.throwPotions(zombie, villager, 1, 3);
             helper.runAfterDelay(30, () -> {
                 check(!villager.getActiveEffects().isEmpty(), "물약 효과");
                 check(zombie.getActiveEffects().isEmpty(), "같은 편은 물약 효과 없음");

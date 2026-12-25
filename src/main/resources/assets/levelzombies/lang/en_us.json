@@ -55,5 +55,14 @@
   "levelzombies.ability.apollo": "Power of Apollo",
   "levelzombies.ability.titan": "Power of the Titans",
   "death.attack.levelzombies.power": "%1$s was struck down by the mythic power of %2$s",
-  "death.attack.levelzombies.power.item": "%1$s was struck down by the mythic power of %2$s"
+  "death.attack.levelzombies.power.item": "%1$s was struck down by the mythic power of %2$s",
+  "enchantment.levelzombies.cowering": "Cowering",
+  "enchantment.levelzombies.overcharge": "Overcharge",
+  "enchantment.levelzombies.hungry_blade": "Hungry Blade",
+  "enchantment.levelzombies.alchemy": "Alchemy",
+  "enchantment.levelzombies.emergency_totem": "Emergency Totem",
+  "enchantment.levelzombies.hive_armor": "Hive Armor",
+  "enchantment.levelzombies.taunt": "Taunt",
+  "enchantment.levelzombies.commanders_helmet": "Commander's Helmet",
+  "enchantment.levelzombies.decoy": "Decoy"
 }

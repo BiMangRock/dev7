@@ -55,5 +55,14 @@
   "levelzombies.ability.apollo": "아폴론의 힘",
   "levelzombies.ability.titan": "티탄의 힘",
   "death.attack.levelzombies.power": "%1$s이(가) %2$s의 신화의 힘에 쓰러졌습니다",
-  "death.attack.levelzombies.power.item": "%1$s이(가) %2$s의 신화의 힘에 쓰러졌습니다"
+  "death.attack.levelzombies.power.item": "%1$s이(가) %2$s의 신화의 힘에 쓰러졌습니다",
+  "enchantment.levelzombies.cowering": "위축",
+  "enchantment.levelzombies.overcharge": "과충전",
+  "enchantment.levelzombies.hungry_blade": "굶주린 칼날",
+  "enchantment.levelzombies.alchemy": "연금술",
+  "enchantment.levelzombies.emergency_totem": "응급 토템",
+  "enchantment.levelzombies.hive_armor": "벌집 갑옷",
+  "enchantment.levelzombies.taunt": "도발",
+  "enchantment.levelzombies.commanders_helmet": "지휘관의 투구",
+  "enchantment.levelzombies.decoy": "분신술"
 }

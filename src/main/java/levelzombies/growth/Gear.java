@@ -1,5 +1,7 @@
 package levelzombies.growth;
 
+import levelzombies.data.ZombieData;
+import levelzombies.enchant.GearEnchantments;
 import levelzombies.mixin.MobAccess;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.Zombie;
@@ -17,6 +19,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.Stream;
 
 /** 등급에 맞는 장비를 입힌다. 장비는 떨어지지 않는다. */
 public final class Gear {
@@ -50,6 +53,22 @@ public final class Gear {
             dropIfPickedUp(zombie, slot, old);
             zombie.setItemSlot(slot, stack);
             zombie.setDropChance(slot, 0);
+        }
+        if (grade >= 5) addModEnchantments(zombie);
+        GearEnchantments.update(zombie, ZombieData.get(zombie));
+    }
+
+    /** 장비마다 50% 확률로 모드 마법부여를 하나 더. 한 마리에 최소 하나는 붙는다. */
+    private static void addModEnchantments(Zombie zombie) {
+        Random random = zombie.getRandom();
+        int sure = random.nextInt(SLOTS.length);
+        for (int i = 0; i < SLOTS.length; i++) {
+            ItemStack stack = zombie.getItemBySlot(SLOTS[i]);
+            if (stack.isEmpty() || i != sure && random.nextBoolean()) continue;
+            List<Enchantment> pool = GearEnchantments.pool(stack, SLOTS[i]);
+            Map<Enchantment, Integer> owned = EnchantmentHelper.getEnchantments(stack);
+            owned.put(pool.get(random.nextInt(pool.size())), GearEnchantments.rollLevel(random));
+            EnchantmentHelper.setEnchantments(owned, stack);
         }
     }
 
@@ -93,11 +112,12 @@ public final class Gear {
             ItemStack stack = zombie.getItemBySlot(slot);
             if (stack.isEmpty()) continue;
             Map<Enchantment, Integer> owned = EnchantmentHelper.getEnchantments(stack);
-            List<Enchantment> open = pool(stack, slot).stream()
+            List<Enchantment> open = Stream.concat(pool(stack, slot).stream(), GearEnchantments.pool(stack, slot).stream())
                     .filter(enchantment -> owned.getOrDefault(enchantment, 0) < maxLevel(enchantment)).toList();
             if (open.isEmpty()) continue;
             owned.merge(open.get(zombie.getRandom().nextInt(open.size())), 1, Integer::sum);
             EnchantmentHelper.setEnchantments(owned, stack);
+            GearEnchantments.update(zombie, ZombieData.get(zombie));
             return;
         }
     }
@@ -107,7 +127,7 @@ public final class Gear {
         return enchantment.getMaxLevel() <= 2 ? enchantment.getMaxLevel() : 5;
     }
 
-    /** 그 장비에 붙을 수 있는 마법부여 */
+    /** 그 장비에 붙을 수 있는 게임의 마법부여 */
     private static List<Enchantment> pool(ItemStack stack, EquipmentSlot slot) {
         if (slot != EquipmentSlot.MAINHAND) {
             return List.of(Enchantments.ALL_DAMAGE_PROTECTION, Enchantments.PROJECTILE_PROTECTION, Enchantments.BLAST_PROTECTION);

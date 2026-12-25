@@ -26,6 +26,8 @@ public final class ZombieStats {
     }
 
     public static void refresh(Zombie zombie, ZombieData data) {
+        // 분신은 본체에게서 복사한 수치를 그대로 쓴다.
+        if (data.decoy() > 0) return;
         Stats stats = new Stats();
         data.forEachAbility((ability, lv) -> ability.addStats(stats, data, lv));
 

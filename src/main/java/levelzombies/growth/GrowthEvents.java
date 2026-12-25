@@ -11,6 +11,7 @@ import levelzombies.ability.Sides;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.data.ZombieDataProvider;
+import levelzombies.enchant.GearEnchantments;
 import levelzombies.net.Network;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -56,6 +57,7 @@ public final class GrowthEvents {
         if (!data.refreshed) {
             // 저장된 수치에 최후의 발악이나 지휘관처럼 잠깐인 효과가 남아 있을 수 있다.
             data.refreshed = true;
+            GearEnchantments.update(zombie, data);
             ZombieStats.refresh(zombie, data);
         }
         if (MythicAbilities.tickFallen(zombie, data)) {
@@ -124,12 +126,12 @@ public final class GrowthEvents {
         if (victim.level.isClientSide || !(event.getSource().getEntity() instanceof Zombie zombie)) return;
         ZombieData data = ZombieData.ready(zombie);
         if (data == null || !zombie.isAlive() || Sides.isAlly(victim)) return;
-        float bonus = 0;
-        for (var entry : data.abilities().entrySet()) {
-            bonus += entry.getKey().killExperience(victim, entry.getValue());
-            entry.getKey().onKill(zombie, data, victim, entry.getValue());
-        }
-        Growth.addExperience(zombie, data, bonus);
+        float[] bonus = {0};
+        data.forEachAbility((ability, lv) -> {
+            bonus[0] += ability.killExperience(victim, lv);
+            ability.onKill(zombie, data, victim, lv);
+        });
+        Growth.addExperience(zombie, data, bonus[0]);
     }
 
     /** 물에 빠진 좀비가 드라운드로 변해도 등급과 능력을 이어받는다. */

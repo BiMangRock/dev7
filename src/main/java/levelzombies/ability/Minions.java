@@ -3,13 +3,16 @@ package levelzombies.ability;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
+import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
@@ -29,9 +32,18 @@ public final class Minions {
 
     public static void onSecond(Zombie zombie, ZombieData data) {
         if (data.expiresAt() > 0 && zombie.level.getGameTime() >= data.expiresAt()) {
-            smoke(zombie);
-            zombie.discard();
+            vanish(zombie, data);
         }
+    }
+
+    static void vanish(Zombie zombie, ZombieData data) {
+        if (zombie.isRemoved()) return;
+        smoke(zombie);
+        zombie.discard();
+        if (data.decoy() < 3) return;
+        ((ServerLevel) zombie.level).sendParticles(ParticleTypes.EXPLOSION, zombie.getX(), zombie.getY(0.5), zombie.getZ(), 3, 0.6, 0.4, 0.6, 0);
+        zombie.playSound(SoundEvents.GENERIC_EXPLODE, 0.8F, 1.2F);
+        for (LivingEntity foe : Nearby.foes(zombie, zombie.position(), 3)) Sides.strike(zombie, foe, 6);
     }
 
     // ---- 분열 ----
@@ -65,7 +77,7 @@ public final class Minions {
     private static int count(Zombie center, @Nullable UUID owner) {
         int[] count = {0};
         Nearby.zombies(center, COUNT_RANGE, (zombie, data) -> {
-            if (data.expiresAt() > 0 && (owner == null || owner.equals(data.owner()))) count[0]++;
+            if (data.expiresAt() > 0 && data.decoy() == 0 && (owner == null || owner.equals(data.owner()))) count[0]++;
         });
         return count[0];
     }
@@ -90,17 +102,8 @@ public final class Minions {
     // ---- 쌍둥이 ----
 
     static void addTwin(Zombie zombie, ZombieData data) {
-        CompoundTag tag = zombie.saveWithoutId(new CompoundTag());
-        tag.remove(Entity.UUID_TAG);
-        tag.remove("Leash");
-        Entity entity = zombie.getType().create(zombie.level);
-        if (!(entity instanceof Zombie twin)) return;
-        twin.load(tag);
-        Vec3 place = Motion.randomFloor(zombie, 1, 2);
-        if (place != null) twin.moveTo(place.x, place.y, place.z, zombie.getYRot(), 0);
-        // 주워 입은 장비가 두 개로 늘어나지 않게 짝의 장비는 떨어지지 않는다.
-        for (EquipmentSlot slot : EquipmentSlot.values()) twin.setDropChance(slot, 0);
-
+        Zombie twin = copy(zombie);
+        if (twin == null) return;
         ZombieData twinData = ZombieData.get(twin);
         twinData.makeRewardless();
         twinData.setTwin(zombie.getUUID());
@@ -109,6 +112,39 @@ public final class Minions {
         twin.setTarget(zombie.getTarget());
         KeptZombies.get(zombie.getServer()).update(twin, twinData);
         smoke(twin);
+    }
+
+    /** 모습, 장비, 등급, 능력까지 똑같은 좀비. 아직 월드에는 없다. */
+    @Nullable
+    private static Zombie copy(Zombie zombie) {
+        CompoundTag tag = zombie.saveWithoutId(new CompoundTag());
+        tag.remove(Entity.UUID_TAG);
+        tag.remove("Leash");
+        if (!(zombie.getType().create(zombie.level) instanceof Zombie copy)) return null;
+        copy.load(tag);
+        Vec3 place = Motion.randomFloor(zombie, 1, 2);
+        if (place != null) copy.moveTo(place.x, place.y, place.z, zombie.getYRot(), 0);
+        // 주워 입은 장비가 두 개로 늘어나지 않게 떨어지지 않게 한다.
+        for (EquipmentSlot slot : EquipmentSlot.values()) copy.setDropChance(slot, 0);
+        return copy;
+    }
+
+    // ---- 분신술 ----
+
+    static void addDecoys(Zombie zombie, int lv) {
+        // 맞은 피해가 들어간 뒤의 체력을 보여 주도록 틱 끝에 만든다.
+        TickEndQueue.add(() -> {
+            for (int i = 0; i < (lv >= 5 ? 2 : 1) && zombie.isAlive(); i++) {
+                Zombie decoy = copy(zombie);
+                if (decoy == null) return;
+                ZombieData data = ZombieData.get(decoy);
+                data.makeMinion(zombie.getUUID(), zombie.level.getGameTime() + (int) Ability.at(lv, 60, 80, 120, 160, 240));
+                data.makeDecoy(lv);
+                zombie.level.addFreshEntity(decoy);
+                decoy.setTarget(zombie.getTarget());
+                smoke(decoy);
+            }
+        });
     }
 
     /** 짝이 죽었을 때 남은 쪽이 분노한다. */
