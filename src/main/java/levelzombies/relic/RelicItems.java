@@ -42,8 +42,8 @@ public final class RelicItems {
 
     public static final RegistryObject<EntityType<Follower>> FOLLOWER = TYPES.register("follower",
             () -> EntityType.Builder.<Follower>of(Follower::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().clientTrackingRange(8).updateInterval(2).build("follower"));
-    public static final RegistryObject<EntityType<JackClone>> JACK_CLONE = TYPES.register("jack_clone",
-            () -> EntityType.Builder.<JackClone>of(JackClone::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(2).build("jack_clone"));
+    public static final RegistryObject<EntityType<JackClone>> JACK_CLONE = TYPES.register("mask_jack",
+            () -> EntityType.Builder.<JackClone>of(JackClone::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(2).build("mask_jack"));
 
     private RelicItems() {
     }

@@ -43,10 +43,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static levelzombies.gametest.MythGearTests.HERE;
@@ -322,6 +327,31 @@ public class RelicTests {
         } finally {
             MythConfig.RELIC_CHANCE.set(relic);
             MythConfig.SOUL_CHANCE.set(soul);
+        }
+        leave(helper, player);
+    }
+
+    /** 하드 보스 셋이 저마다의 유물을 준다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_relic_bosses")
+    public static void hardBossesDropRelics(GameTestHelper helper) {
+        MythGearTests.Tester player = join(helper, RelicItems.CROWN.get(), 1);
+        keep(player.getMainHandItem(), Breed.ZOMBIE, 1);
+        act(player, RelicAction.Kind.CALL);
+        Follower minion = all(helper, Follower.class).get(0);
+        Map<String, Item> relics = Map.of("medusa_hard", RelicItems.EYE.get(), "jack_hard", RelicItems.MASK.get(), "chloris_hard", RelicItems.WINGS.get());
+        double chance = MythConfig.RELIC_CHANCE.get();
+        try {
+            MythConfig.RELIC_CHANCE.set(100.0);
+            relics.forEach((id, relic) -> {
+                EntityType<?> type = ForgeRegistries.ENTITIES.getValue(LevelZombies.id(id));
+                check(type != null && type != EntityType.PIG, id + " 보스가 있다");
+                LivingEntity boss = (LivingEntity) type.create(helper.getLevel());
+                List<ItemEntity> drops = new ArrayList<>();
+                MinecraftForge.EVENT_BUS.post(new LivingDropsEvent(boss, DamageSource.mobAttack(minion), drops, 0, true));
+                check(drops.stream().filter(drop -> drop.getItem().is(relic)).count() == 1, id + "의 유물");
+            });
+        } finally {
+            MythConfig.RELIC_CHANCE.set(chance);
         }
         leave(helper, player);
     }

@@ -35,6 +35,10 @@ public final class BoneModel {
         private float[][] rotation;
         private float[][] position;
         private float[][] scale;
+        /** 키마다 지나가는 빠르기. smooth인 모델만 갖는다. */
+        private transient float[][] rotationSpeed;
+        private transient float[][] positionSpeed;
+        private transient float[][] scaleSpeed;
     }
 
     private static final class Clip {
@@ -48,6 +52,8 @@ public final class BoneModel {
         private List<GroupData> groups;
         private List<BoxData> cubes;
         private Map<String, Clip> anim;
+        /** 키프레임마다 멈칫하지 않고 이어지는 곡선으로 움직인다. */
+        private boolean smooth;
     }
 
     private static final class GroupData {
@@ -154,6 +160,15 @@ public final class BoneModel {
             throw new UncheckedIOException(e);
         }
         clips = data.anim;
+        if (data.smooth) {
+            for (Clip clip : clips.values()) {
+                for (Track track : clip.tracks.values()) {
+                    track.rotationSpeed = speeds(track.rotation);
+                    track.positionSpeed = speeds(track.position);
+                    track.scaleSpeed = speeds(track.scale);
+                }
+            }
+        }
         Map<String, float[]> pivots = new LinkedHashMap<>();
         for (GroupData group : data.groups) {
             float[] base = group.parent == null ? new float[3] : pivots.get(group.parent);
@@ -215,14 +230,18 @@ public final class BoneModel {
         float time = loop ? seconds % clip.length : Math.min(seconds, clip.length);
         clip.tracks.forEach((bone, track) -> {
             Bone target = bones.get(bone);
-            blend(target.rotation, track.rotation, time, weight);
-            blend(target.position, track.position, time, weight);
-            blend(target.scale, track.scale, time, weight);
+            blend(target.rotation, track.rotation, track.rotationSpeed, time, weight);
+            blend(target.position, track.position, track.positionSpeed, time, weight);
+            blend(target.scale, track.scale, track.scaleSpeed, time, weight);
         });
     }
 
-    private static void blend(float[] now, float[][] keys, float time, float weight) {
+    private static void blend(float[] now, float[][] keys, @Nullable float[][] speeds, float time, float weight) {
         if (keys == null) return;
+        if (speeds != null) {
+            glide(now, keys, speeds, time, weight);
+            return;
+        }
         int i = 0;
         while (i < keys.length - 2 && time > keys[i + 1][0]) i++;
         float[] from = keys[i];
@@ -232,6 +251,81 @@ public final class BoneModel {
         if (Math.abs(to[2] - from[2]) < 100) part = part * part * (3 - 2 * part);
         for (int axis = 0; axis < 3; axis++) {
             now[axis] = Mth.lerp(weight, now[axis], Mth.lerp(part, from[axis + 1], to[axis + 1]));
+        }
+    }
+
+    // ---- 멈추지 않는 곡선 ----
+
+    /** 앞뒤 구간의 빠르기에서 키를 지나는 빠르기를 정한다. 방향이 바뀌는 키에서만 멈춘다. */
+    @Nullable
+    private static float[][] speeds(@Nullable float[][] keys) {
+        if (keys == null || keys.length < 2) return null;
+        int last = keys.length - 1;
+        boolean loops = true;
+        for (int axis = 1; axis <= 3; axis++) loops &= Math.abs((keys[last][axis] - keys[0][axis]) % 360) < 0.01F;
+        float[][] slopes = new float[last][3];
+        float step = keys[1][0] - keys[0][0];
+        boolean even = loops && keys.length > 6;
+        for (int i = 0; i < last; i++) {
+            float length = keys[i + 1][0] - keys[i][0];
+            even &= Math.abs(length - step) < 0.006F;
+            for (int axis = 0; axis < 3; axis++) slopes[i][axis] = length > 0 ? (keys[i + 1][axis + 1] - keys[i][axis + 1]) / length : 0;
+        }
+        float[][] speeds = new float[keys.length][3];
+        // 키가 둘뿐인 것은 태엽처럼 계속 도는 뼈라서 일정한 빠르기로 움직인다.
+        for (int i = 0; i <= last; i++) {
+            for (int axis = 0; axis < 3; axis++) {
+                float before = i > 0 ? slopes[i - 1][axis] : loops ? slopes[last - 1][axis] : last == 1 ? slopes[0][axis] : 0;
+                float after = i < last ? slopes[i][axis] : loops ? slopes[0][axis] : last == 1 ? slopes[0][axis] : 0;
+                speeds[i][axis] = even ? (before + after) / 2 : before * after <= 0 ? 0 : 2 * before * after / (before + after);
+            }
+        }
+        return speeds;
+    }
+
+    private static void glide(float[] now, float[][] keys, float[][] speeds, float time, float weight) {
+        int i = 0;
+        while (i < keys.length - 2 && time > keys[i + 1][0]) i++;
+        float[] from = keys[i], to = keys[i + 1];
+        float length = to[0] - from[0];
+        float t = length > 0 ? Mth.clamp((time - from[0]) / length, 0, 1) : 1;
+        float t2 = t * t, t3 = t2 * t;
+        for (int axis = 0; axis < 3; axis++) {
+            float value = (2 * t3 - 3 * t2 + 1) * from[axis + 1] + (t3 - 2 * t2 + t) * length * speeds[i][axis]
+                    + (3 * t2 - 2 * t3) * to[axis + 1] + (t3 - t2) * length * speeds[i + 1][axis];
+            now[axis] = Mth.lerp(weight, now[axis], value);
+        }
+    }
+
+    // ---- 자세 기억하기 ----
+
+    /** 지금 자세. 동작이 바뀔 때 앞 자세에서 새 자세로 이어 가는 데 쓴다. */
+    public float[] save(@Nullable float[] into) {
+        float[] pose = into == null ? new float[bones.size() * 9] : into;
+        int at = 0;
+        for (Bone bone : bones.values()) {
+            for (int axis = 0; axis < 3; axis++) {
+                pose[at] = bone.rotation[axis];
+                pose[at + 3] = bone.position[axis];
+                pose[at + 6] = bone.scale[axis];
+                at++;
+            }
+            at += 6;
+        }
+        return pose;
+    }
+
+    /** 지금 자세를 pose 쪽으로 weight(0~1)만큼 되돌린다. 돌던 뼈는 가까운 쪽으로 돈다. */
+    public void pullBack(float[] pose, float weight) {
+        int at = 0;
+        for (Bone bone : bones.values()) {
+            for (int axis = 0; axis < 3; axis++) {
+                bone.rotation[axis] += Mth.wrapDegrees(pose[at] - bone.rotation[axis]) * weight;
+                bone.position[axis] += (pose[at + 3] - bone.position[axis]) * weight;
+                bone.scale[axis] += (pose[at + 6] - bone.scale[axis]) * weight;
+                at++;
+            }
+            at += 6;
         }
     }
 

@@ -462,11 +462,22 @@ SHAPES = {
     'medusa_hard': ('#5c1a34', '#b8ff5a', ['#.#.#.#', '.#####.', '##.#.##', '##.#.##', '.#####.', '.##.##.', '..###..']),
     'head_snake': ('#1f6e52', '#ffd25a', ['.#...#.', '.#####.', '#.###.#', '#######', '.#####.', '..#.#..', '..#.#..']),
     'stone_soldier': ('#7d8580', '#e2ffb0', ['#..###.', '#.#####', '#.#.#.#', '#.#####', '#..###.', '#.#####', '#.#####']),
+    'jack': ('#c01f2c', '#ffe880', ['#..#..#', '##.#.##', '.#####.', '.#.#.#.', '.#####.', '.#####.', '..###..']),
+    'jack_hard': ('#1a1020', '#ff8420', ['#..#..#', '##.#.##', '.#####.', '.#.#.#.', '.#####.', '.#.#.#.', '#######']),
     'small_snake': ('#4a9c3c', '#ece0a4', ['.####..', '#....#.', '#..###.', '#......', '.#####.', '......#']),
 }
 for name, (color, ink, rows) in SHAPES.items():
     egg(f'{name}_spawn_egg', color, '#14301c' if name in ('medusa', 'small_snake') else '#1d2430').dots(
         ink, *[(x + (16 - len(rows[0])) // 2, y + 5) for y, row in enumerate(rows) for x, key in enumerate(row) if key == '#'])
+
+ITEMS = {
+    # 귀퉁이가 찢겨 나간 금색 테두리 초대장
+    'torn_invitation': Icon().poly('#f2e8cc', (2, 4), (13, 4), (13, 7), (11, 8), (13, 10), (13, 12), (2, 12)).line('#d8961c', (2, 4), (13, 4))
+    .line('#d8961c', (2, 12), (13, 12)).line('#d8961c', (2, 4), (2, 12)).dots('#c01f2c', (6, 6), (9, 6), (5, 7), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (6, 8), (7, 8), (8, 8), (9, 8), (7, 9), (8, 9)),
+    # 크랭크가 달린 선물 상자
+    'trick_box': Icon().rect('#c01f2c', 2, 6, 11, 14).rect('#e8443c', 1, 4, 12, 6).rect('#f8c838', 6, 4, 7, 14).line('#d8961c', (12, 11), (14, 11)).line('#d8961c', (14, 11), (14, 8))
+    .dots('#ffe880', (14, 7)).dots('#f8c838', (5, 3), (8, 3), (4, 2), (9, 2), (6, 3), (7, 3)),
+}
 
 VENOM = Icon().poly('#7bd63a', (8, 1), (12, 8), (11, 13), (5, 13), (4, 8))
 VENOM.dots('#14301c', (6, 8), (10, 8), (6, 9), (10, 9)).dots('#f4ffd0', (7, 11), (9, 11), (7, 12), (9, 12)).dots('#d8ff9a', (7, 4), (6, 6))
@@ -479,6 +490,8 @@ def main():
         made.image(outline).save(TEXTURES / 'ability' / f'{name}.png')
     for name, made in EGGS.items():
         made.image('#14181c').save(TEXTURES / 'item' / f'{name}.png')
+    for name, made in ITEMS.items():
+        made.image('#2a1420').save(TEXTURES / 'item' / f'{name}.png')
     VENOM.image('#14301c').save(TEXTURES / 'mob_effect/snake_venom.png')
     if len(sys.argv) > 1:
         sheet = Image.new('RGB', (12 * 76, 10 * 76), '#34373d')

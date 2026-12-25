@@ -1111,5 +1111,206 @@
     "sounds": [
       "levelzombies:sleep_wake"
     ]
+  },
+  "jack_idle": {
+    "subtitle": "levelzombies.subtitle.jack_idle",
+    "sounds": [
+      "levelzombies:jack_idle"
+    ]
+  },
+  "jack_hurt": {
+    "subtitle": "levelzombies.subtitle.jack_hurt",
+    "sounds": [
+      "levelzombies:jack_hurt"
+    ]
+  },
+  "jack_death": {
+    "subtitle": "levelzombies.subtitle.jack_death",
+    "sounds": [
+      "levelzombies:jack_death"
+    ]
+  },
+  "jack_laugh": {
+    "subtitle": "levelzombies.subtitle.jack_laugh",
+    "sounds": [
+      "levelzombies:jack_laugh"
+    ]
+  },
+  "jack_bell": {
+    "subtitle": "levelzombies.subtitle.jack_bell",
+    "sounds": [
+      "levelzombies:jack_bell"
+    ]
+  },
+  "jack_vanish": {
+    "subtitle": "levelzombies.subtitle.jack_vanish",
+    "sounds": [
+      "levelzombies:jack_vanish"
+    ]
+  },
+  "jack_throw": {
+    "subtitle": "levelzombies.subtitle.jack_throw",
+    "sounds": [
+      "levelzombies:jack_throw"
+    ]
+  },
+  "jack_card": {
+    "subtitle": "levelzombies.subtitle.jack_card",
+    "sounds": [
+      "levelzombies:jack_card"
+    ]
+  },
+  "jack_rattle": {
+    "subtitle": "levelzombies.subtitle.jack_rattle",
+    "sounds": [
+      "levelzombies:jack_rattle"
+    ]
+  },
+  "jack_pop": {
+    "subtitle": "levelzombies.subtitle.jack_pop",
+    "sounds": [
+      "levelzombies:jack_pop"
+    ]
+  },
+  "jack_wind": {
+    "subtitle": "levelzombies.subtitle.jack_wind",
+    "sounds": [
+      "levelzombies:jack_wind"
+    ]
+  },
+  "jack_spin": {
+    "subtitle": "levelzombies.subtitle.jack_spin",
+    "sounds": [
+      "levelzombies:jack_spin"
+    ]
+  },
+  "jack_tired": {
+    "subtitle": "levelzombies.subtitle.jack_tired",
+    "sounds": [
+      "levelzombies:jack_tired"
+    ]
+  },
+  "jack_hat": {
+    "subtitle": "levelzombies.subtitle.jack_hat",
+    "sounds": [
+      "levelzombies:jack_hat"
+    ]
+  },
+  "jack_color": {
+    "subtitle": "levelzombies.subtitle.jack_color",
+    "sounds": [
+      "levelzombies:jack_color"
+    ]
+  },
+  "jack_split": {
+    "subtitle": "levelzombies.subtitle.jack_split",
+    "sounds": [
+      "levelzombies:jack_split"
+    ]
+  },
+  "jack_mad": {
+    "subtitle": "levelzombies.subtitle.jack_mad",
+    "sounds": [
+      "levelzombies:jack_mad"
+    ]
+  },
+  "jack_roulette": {
+    "subtitle": "levelzombies.subtitle.jack_roulette",
+    "sounds": [
+      "levelzombies:jack_roulette"
+    ]
+  },
+  "jack_drumroll": {
+    "subtitle": "levelzombies.subtitle.jack_drumroll",
+    "sounds": [
+      "levelzombies:jack_drumroll"
+    ]
+  },
+  "jack_ball": {
+    "subtitle": "levelzombies.subtitle.jack_ball",
+    "sounds": [
+      "levelzombies:jack_ball"
+    ]
+  },
+  "jack_bump": {
+    "subtitle": "levelzombies.subtitle.jack_bump",
+    "sounds": [
+      "levelzombies:jack_bump"
+    ]
+  },
+  "jack_fire": {
+    "subtitle": "levelzombies.subtitle.jack_fire",
+    "sounds": [
+      "levelzombies:jack_fire"
+    ]
+  },
+  "jack_mirror": {
+    "subtitle": "levelzombies.subtitle.jack_mirror",
+    "sounds": [
+      "levelzombies:jack_mirror"
+    ]
+  },
+  "jack_true": {
+    "subtitle": "levelzombies.subtitle.jack_true",
+    "sounds": [
+      "levelzombies:jack_true"
+    ]
+  },
+  "jack_glass": {
+    "subtitle": "levelzombies.subtitle.jack_glass",
+    "sounds": [
+      "levelzombies:jack_glass"
+    ]
+  },
+  "jack_string": {
+    "subtitle": "levelzombies.subtitle.jack_string",
+    "sounds": [
+      "levelzombies:jack_string"
+    ]
+  },
+  "jack_snip": {
+    "subtitle": "levelzombies.subtitle.jack_snip",
+    "sounds": [
+      "levelzombies:jack_snip"
+    ]
+  },
+  "jack_cheer": {
+    "subtitle": "levelzombies.subtitle.jack_cheer",
+    "sounds": [
+      "levelzombies:jack_cheer"
+    ]
+  },
+  "jack_boo": {
+    "subtitle": "levelzombies.subtitle.jack_boo",
+    "sounds": [
+      "levelzombies:jack_boo"
+    ]
+  },
+  "jack_giant": {
+    "subtitle": "levelzombies.subtitle.jack_giant",
+    "sounds": [
+      "levelzombies:jack_giant"
+    ]
+  },
+  "jack_slam": {
+    "subtitle": "levelzombies.subtitle.jack_slam",
+    "sounds": [
+      "levelzombies:jack_slam"
+    ]
+  },
+  "jack_bite": {
+    "subtitle": "levelzombies.subtitle.jack_bite",
+    "sounds": [
+      "levelzombies:jack_bite"
+    ]
+  },
+  "jack_music": {
+    "subtitle": "levelzombies.subtitle.jack_music",
+    "sounds": [
+      {
+        "name": "levelzombies:jack_music",
+        "stream": true
+      }
+    ]
   }
 }
