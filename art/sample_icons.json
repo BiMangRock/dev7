@@ -80,36 +80,6 @@
    "................"
   ]
  ],
- "medusa": [
-  {
-   "a": "#c8f58a",
-   "b": "#6fcf4a",
-   "c": "#2f8f3a",
-   "w": "#fbfbe6",
-   "y": "#ffd23d",
-   "k": "#14210f",
-   "r": "#e8384f"
-  },
-  "#123018",
-  [
-   "................",
-   ".bb...bb...bb...",
-   ".kb...kb...kb...",
-   "..bb...bb...bb..",
-   "...bb..bb..bb...",
-   "...cbb.bb.bbc...",
-   "....cbbbbbbc....",
-   "...bbwwwwwwbb...",
-   "..bwwwyyyywwwb..",
-   ".bwwwyykkyywwwb.",
-   ".cwwwyykkyywwwc.",
-   "..cwwwyyyywwwc..",
-   "...ccwwwwwwcc...",
-   ".....cccccc.....",
-   "................",
-   "................"
-  ]
- ],
  "frost": [
   {
    "a": "#ffffff",

@@ -1,9 +1,11 @@
 package levelzombies.client;
 
 import levelzombies.LevelZombies;
+import levelzombies.net.Network;
 import levelzombies.net.Stun;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
+import net.minecraft.client.player.Input;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
@@ -19,6 +21,7 @@ public final class StunView {
     private static final int BANDS = 12;
 
     private static int ticksLeft;
+    private static int lastKeys;
 
     private StunView() {
     }
@@ -35,7 +38,13 @@ public final class StunView {
 
     @SubscribeEvent
     public static void onMove(MovementInputUpdateEvent event) {
+        // 누르고 있기만 해서는 안 되고 새로 누를 때마다 센다.
+        Input input = event.getInput();
+        int keys = (input.up ? 1 : 0) | (input.down ? 2 : 0) | (input.left ? 4 : 0) | (input.right ? 8 : 0) | (input.jumping ? 16 : 0);
+        boolean pressed = (keys & ~lastKeys) != 0;
+        lastKeys = keys;
         if (ticksLeft <= 0) return;
+        if (pressed) Network.struggle();
         event.getInput().leftImpulse = 0;
         event.getInput().forwardImpulse = 0;
         event.getInput().jumping = false;

@@ -76,14 +76,6 @@ public final class MythicAbilities {
         }
     });
 
-    public static final Ability MEDUSA = add(new Mythic("medusa") {
-        @Override
-        public void onHit(Zombie zombie, ZombieData data, LivingEntity victim, float damage, int lv) {
-            if (Sides.isAlly(victim) || !CrowdControl.stun(victim, 5 + 5 * lv)) return;
-            ModSounds.playAt(victim.level, victim.position(), ModSounds.MEDUSA, 1, 1);
-        }
-    });
-
     /** 죽음을 막는 처리는 AbilityEvents, 다시 일어나는 처리는 아래 tickFallen에 있다. */
     public static final Ability HADES = add(new Mythic("hades") {
         @Override

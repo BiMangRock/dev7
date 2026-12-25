@@ -16,10 +16,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -73,19 +71,9 @@ public final class ZombieCommand {
 
     private static int summon(CommandContext<CommandSourceStack> context, int level, Kind kind) {
         CommandSourceStack source = context.getSource();
-        Zombie zombie = EntityType.ZOMBIE.create(source.getLevel());
+        Zombie zombie = Growth.summon(source.getLevel(), source.getPosition(), source.getRotation().y,
+                IntegerArgumentType.getInteger(context, "grade"), level, kind, MobSpawnType.COMMAND);
         if (zombie == null) return 0;
-        Vec3 position = source.getPosition();
-        zombie.moveTo(position.x, position.y, position.z, source.getRotation().y, 0);
-        zombie.finalizeSpawn(source.getLevel(), source.getLevel().getCurrentDifficultyAt(zombie.blockPosition()),
-                MobSpawnType.COMMAND, null, null);
-        ZombieData data = ZombieData.get(zombie);
-        data.forceGrade(IntegerArgumentType.getInteger(context, "grade"));
-        data.forceKind(kind);
-        Growth.initialize(zombie, data);
-        source.getLevel().addFreshEntityWithPassengers(zombie);
-        for (int i = 1; i < level; i++) Growth.levelUp(zombie, data);
-        zombie.setHealth(zombie.getMaxHealth());
         return done(source, 1);
     }
 
