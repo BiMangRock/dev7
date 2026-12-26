@@ -1,5 +1,6 @@
 """클로리스와 식물, 수면가루 주머니를 모드에 넣는다. 실행: python3 export_chloris.py <결과 폴더>
 먼저 chloris.py, plants.py, powders.py, sky.py, easy_plants.py, fxtree.py, fxflower.py를 같은 결과 폴더로 실행하고,
+fxmodels.py, gown.py, vine2.py, charm.py, spirit.py, `walkers.py <결과 폴더> poison melon sun trap`,
 `sprout.py <결과 폴더> husk`와 `sprout.py <결과 폴더> stalk`도 실행해 둔다.
 이펙트 그림은 이 폴더의 chloris_fx.png를 잘라 쓴다."""
 import json,os,shutil,sys
@@ -18,20 +19,24 @@ def shine(name,to,much):
         for x in range(base.width):
             if a[x,y][3] and not b[x,y][3]: b[x,y]=tuple(int(v*much) for v in a[x,y][:3])+(255,)
     glow.save(f'{TEX}/{to}_glow.png')
+def fight(m):
+    """클로리스의 새 근접 동작을 넣고, 아직 쓰지 않는 각성의 동작은 뺀다"""
+    for k in('blow','reach'): m['anim'].pop(k,None)
+    return chloris_moves.add(m)
 def model(name,to,change=lambda m:m):
     m=change(json.load(open(f'{OUT}/{name}.json')))
     for key in('tex','glow'): m.pop(key,None)
     json.dump(m,open(f'{ASSETS}/mob_models/{to}.json','w'),separators=(',',':'))
 POWDERS=('sleep','tickle','ember','mirage')
-model('chloris2','chloris',chloris_moves.add)
+model('chloris2','chloris',fight)
 for s in('spring','summer','autumn'): shine(f'chloris2_{s}',f'chloris_{s}',SHINE)
 for name in[f'plant_{p}' for p in('vine','poison','charm','melon','tree','sun','trap')]+[f'pouch_{p}' for p in POWDERS]:
     model(name,name)
     for end in('','_glow'): shutil.copyfile(f'{OUT}/{name}{end}.png',f'{TEX}/{name}{end}.png')
 for p in POWDERS: shutil.copyfile(f'{OUT}/powder_{p}.png',f'{TEX}/powder_{p}.png')
 # 하드에서 쓰는 것
-for name,to in(('chloris3','chloris_withered'),('rootlegs','plant_legs'),('blackseed','black_flower_seed'))+tuple((n,n) for n in('seed_vine_poison','seed_charm_trap','seed_sun_melon')):
-    model(name,to,chloris_moves.add if name=='chloris3' else lambda m:m); shine(name,to,SHINE if name=='chloris3' else 0)
+for name,to in(('chloris3','chloris_withered'),('blackseed','black_flower_seed'))+tuple((n,n) for n in('seed_vine_poison','seed_charm_trap','seed_sun_melon')):
+    model(name,to,fight if name=='chloris3' else lambda m:m); shine(name,to,SHINE if name=='chloris3' else 0)
 shutil.copyfile(f'{OUT}/blackseed_icon.png',f'{ASSETS}/textures/item/black_flower_seed.png')
 # 꽃 숲에서 날 때 쓰는 것. 아래에서 올려다보므로 더 밝게 한다.
 for name,to,much in(('wings','chloris_wings',.3),('bloom','chloris_bloom',.5),('skyflower','chloris_sky_flower',.6)):
@@ -48,6 +53,11 @@ def slim(m):
     for c in m['cubes']: c['org']=[round(v,3) for v in c['org']]; c['infl']=round(c['infl'],3)
     return m
 for p in('vine','poison','charm','melon','tree','sun','trap'): model(f'easy_{p}',f'easy_{p}',slim); shine(f'easy_{p}',f'easy_{p}',0)
+# 하드의 꽃의 여신, 걸어 다니는 식물, 꽃잎 드레스
+model('hard_goddess','chloris_goddess',lambda m:slim(fight(m))); shine('hard_goddess','chloris_goddess',SHINE)
+for p in('vine','poison','charm','melon','tree','sun','trap'): model(f'walker_{p}',f'walker_{p}',slim); shine(f'walker_{p}',f'walker_{p}',.1)
+for name,to in(('gown_goddess','chloris_gown'),('gown_dark','chloris_gown_dark')): model(name,to,slim); shine(name,to,SHINE)
+for name,to in(('vinecoil','vine_coil'),('rootlift','root_pillar'),('heart','chloris_heart'),('thornpatch2','chloris_thorns')): model(name,to,slim); shine(name,to,.5 if name=='heart' else 0)
 # 근접 공격과 추격에 쓰는 것
 for name,to,much in(('petalblade','chloris_petal',.35),('petalblade2','chloris_petal_dark',.2),('slamflower','chloris_slam_flower',.2),('whiplink','chloris_lash',0),('stalk','chloris_stalk',.12),('twinseed','chloris_twin_seed',.2)):
     model(name,to,slim); shine(name,to,much)

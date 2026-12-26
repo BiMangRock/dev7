@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -12,25 +13,42 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 클로리스 하드. 식물이 걸어 다니고, 씨앗이 두 색으로 섞이고, 꽃봉오리 안에서 회복하고, 만개가 두 번 핀다.
+ * 꽃잎 드레스를 두르면 날아오는 것을 튕겨 내고, 꽃봉오리를 못 뜯으면 뿌리가 사방으로 퍼진다.
  * 체력이 0이 되면 시든 클로리스로 한 번 다시 일어나 식물의 생명력을 빨아들인다.
  */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public class HardChloris extends Chloris {
     private static final EntityDataAccessor<Boolean> WITHERED = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.BOOLEAN);
+    /** 꽃잎 드레스를 두르고 있는가 */
+    private static final EntityDataAccessor<Boolean> GOWNED = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.BOOLEAN);
+    /** 드레스가 지금까지 돈 바퀴 수 */
+    private static final EntityDataAccessor<Integer> TWIRLS = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.INT);
 
     private static final double MAX_HEALTH = 480;
     private static final double ATTACK = 10;
@@ -57,7 +75,35 @@ public class HardChloris extends Chloris {
     private static final double SPLIT_NEAR = 4;
     private static final double SPLIT_FAR = 8;
 
+    private static final double RING_RANGE = 7;
+    private static final double RING_FROM = 1.9;
+    private static final double RING_BAND = 0.9;
+    private static final float RING_DAMAGE = 9;
+
+    private static final int GOWN_TICKS = 160;
+    private static final int GOWN_COOLDOWN = 600;
+    /** 싸움을 시작하고 처음 두르기까지 */
+    private static final int GOWN_FIRST = 200;
+    /** 많이 맞아도 벗은 뒤 이만큼은 지나야 다시 두른다. */
+    private static final int GOWN_LEAST = 240;
+    /** 상대가 한 번 다칠 때마다 줄어드는 재사용 시간 */
+    private static final int GOWN_HASTE = 40;
+    private static final double GOWN_RANGE = 28;
+    private static final double BACK_SPEED = 1.6;
+
+    /** 드레스를 타고 돌고 있는, 곧 돌아갈 것 */
+    private record Caught(int at, @Nullable Entity shooter, float damage, @Nullable AbstractArrow arrow) {
+    }
+
     private int drainCooldown;
+    private int gownLeft;
+    private int gownCooldown = GOWN_FIRST;
+    private int gownless = GOWN_LEAST;
+    private final List<Caught> caught = new ArrayList<>();
+    /** 한 바퀴 돌기 시작한 tickCount와 드레스를 입거나 벗은 때. 서버와 화면 쪽이 따로 센다. */
+    private int twirlStart = -1000;
+    private int gownChanged = -1000;
+    private final Set<LivingEntity> struck = new HashSet<>();
     private Powder lastPowder = Powder.SLEEP;
 
     public HardChloris(EntityType<? extends HardChloris> type, Level level) {
@@ -75,6 +121,8 @@ public class HardChloris extends Chloris {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(WITHERED, false);
+        entityData.define(GOWNED, false);
+        entityData.define(TWIRLS, 0);
     }
 
     @Override
@@ -114,6 +162,7 @@ public class HardChloris extends Chloris {
     protected void customServerAiStep() {
         drainCooldown--;
         super.customServerAiStep();
+        dress();
         if (isWithered() && tickCount % 4 == 0) {
             ((ServerLevel) level).sendParticles(ParticleTypes.ASH, getX(), getY(0.4), getZ(), 6, 1.2, 0.6, 1.2, 0);
         }
@@ -126,6 +175,10 @@ public class HardChloris extends Chloris {
         switch (action) {
             case GUARD -> {
                 if (age % 10 == 0) healInBud();
+            }
+            case BURST -> {
+                int row = age - ChlorisCue.RING_AT;
+                if (row >= 0 && row % ChlorisCue.RING_GAP == 0 && row / ChlorisCue.RING_GAP < ChlorisCue.RING_ROWS) eruptRow(row / ChlorisCue.RING_GAP);
             }
             case RAISE -> {
                 if (age == SECOND_RAISE_AT) raiseAgain();
@@ -148,6 +201,175 @@ public class HardChloris extends Chloris {
         for (int i = 0; i < PETALS; i++) if (!isTorn(i)) petals++;
         heal(GUARD_HEAL * petals / PETALS);
         ((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(0.8), getZ(), 2 * petals, 0.8, 0.8, 0.8, 0);
+    }
+
+    // ---- 사방으로 퍼지는 뿌리 ----
+
+    @Override
+    public double burstRange() {
+        return RING_RANGE;
+    }
+
+    /** 가운데에서 몇 번째 줄에 솟는 꽃의 거리 */
+    public static double ringRadius(int row) {
+        return RING_FROM + (RING_RANGE - RING_FROM - 0.3) * row / (ChlorisCue.RING_ROWS - 1);
+    }
+
+    /** 꽃봉오리를 못 뜯으면 땅이 사방으로 갈라지고 안쪽부터 차례로 솟는다. */
+    @Override
+    void burst() {
+        playSound(ModSounds.CHLORIS_BURST, 2, 1);
+        playSound(ModSounds.CHLORIS_STOMP, 2, 0.8F);
+        ChlorisCue.BURST.show(this);
+        struck.clear();
+        List<Vec3> places = new ArrayList<>();
+        for (int line = 0; line < ChlorisCue.RING_LINES; line++) {
+            Vec3 way = Vec3.directionFromRotation(0, yBodyRot + 360F * line / ChlorisCue.RING_LINES);
+            for (int row = 0; row < ChlorisCue.RING_ROWS; row++) {
+                Vec3 place = groundBelow(position().add(way.scale(ringRadius(row))).add(0, 1, 0));
+                if (place == null || Math.abs(place.y - getY()) > 2) break;
+                places.add(place);
+            }
+        }
+        if (!places.isEmpty()) ChlorisCue.RING.showFrom(this, places);
+        for (ChlorisSeed seed : seeds()) if (seed.distanceToSqr(this) < RING_RANGE * RING_RANGE) seed.wake();
+        scatterSeeds();
+    }
+
+    private void eruptRow(int row) {
+        playSound(ModSounds.PATH_FLOWER_BURST, 1.8F, 0.7F + 0.08F * row);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(RING_RANGE + 1, 0.5, RING_RANGE + 1), this::isFoe)) {
+            double away = victim.position().subtract(position()).horizontalDistance();
+            if (away > ringRadius(row) + RING_BAND || row > 0 && away < ringRadius(row) - RING_BAND || victim.getY() > getY() + 2) continue;
+            if (struck.add(victim) && victim.hurt(DamageSource.mobAttack(this), RING_DAMAGE)) toss(victim, new Vec3(0, 0.8, 0));
+        }
+    }
+
+    // ---- 꽃잎 드레스 ----
+
+    public boolean isGowned() {
+        return entityData.get(GOWNED);
+    }
+
+    /** 드레스를 입거나 벗은 때 */
+    public int gownChanged() {
+        return gownChanged;
+    }
+
+    public int twirlStart() {
+        return twirlStart;
+    }
+
+    void setGowned(boolean gowned) {
+        if (gowned == isGowned()) return;
+        entityData.set(GOWNED, gowned);
+        if (gowned) ChlorisCue.GOWN.show(this);
+    }
+
+    void setTwirls(int twirls) {
+        if (twirls == twirls()) return;
+        entityData.set(TWIRLS, twirls);
+        // 갓 생긴 가짜는 진짜가 예전에 돈 횟수를 이어받을 뿐이다.
+        if (tickCount > 0) ChlorisCue.TWIRL.show(this);
+    }
+
+    int twirls() {
+        return entityData.get(TWIRLS);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        // 화면에 막 나타났을 때는 이미 입고 있던 것이다.
+        int now = tickCount == 0 ? -1000 : tickCount;
+        if (GOWNED.equals(key)) gownChanged = now;
+        if (TWIRLS.equals(key)) twirlStart = now;
+    }
+
+    /** 꽃봉오리로 웅크리거나 날거나 쓰러져 있을 때는 두르지 않는다. */
+    private boolean canWearGown() {
+        return isAwake() && !isFlying() && switch (action()) {
+            case BLOOM, GUARD, BURST, STAGGER, TIRED, DIZZY, WARP, RISE, DRAIN -> false;
+            default -> true;
+        };
+    }
+
+    @Override
+    boolean canGuard() {
+        return !isGowned();
+    }
+
+    private void dress() {
+        for (Caught back : List.copyOf(caught)) {
+            if (tickCount < back.at) continue;
+            caught.remove(back);
+            sendBack(back);
+        }
+        if (isGowned()) {
+            if (--gownLeft > 0 && canWearGown()) return;
+            setGowned(false);
+            gownCooldown = GOWN_COOLDOWN;
+            gownless = 0;
+            return;
+        }
+        gownless++;
+        if (getTarget() == null) return;
+        gownCooldown--;
+        // 가루와 식물의 독은 때린 이가 남지 않아서 1초에 한 번씩 따로 센다.
+        if (tickCount % 20 == 0 && getTarget().hasEffect(MobEffects.POISON)) gownCooldown -= GOWN_HASTE;
+        if (gownCooldown <= 0 && gownless >= GOWN_LEAST && canWearGown() && distanceToSqr(getTarget()) < GOWN_RANGE * GOWN_RANGE) wearGown();
+    }
+
+    public void wearGown() {
+        gownLeft = GOWN_TICKS;
+        setGowned(true);
+        playSound(ModSounds.CHLORIS_FLOWERS, 1.8F, 1.2F);
+    }
+
+    public int gownCooldown() {
+        return isGowned() ? 0 : gownCooldown;
+    }
+
+    /** 클로리스나 식물에게 다칠 때마다 드레스가 빨리 돌아온다. */
+    @SubscribeEvent
+    public static void onDamage(LivingDamageEvent event) {
+        if (event.getAmount() <= 0 || event.getEntity().level.isClientSide || !(event.getSource().getEntity() instanceof HardChloris chloris)) return;
+        if (event.getEntityLiving() instanceof Player && !chloris.isGowned()) chloris.gownCooldown -= GOWN_HASTE;
+    }
+
+    /** 날아온 것은 치맛자락을 타고 한 바퀴 돈 뒤 쏜 쪽으로 돌아간다. */
+    @Override
+    boolean deflect(DamageSource source, float amount) {
+        if (!isGowned() || !(source.getDirectEntity() instanceof Projectile shot)) return false;
+        if (tickCount - twirlStart >= ChlorisCue.TWIRL_TICKS) {
+            setTwirls(twirls() + 1);
+            playSound(ModSounds.CHLORIS_SPIN, 1.6F, 1.2F);
+        }
+        playSound(ModSounds.BUD_DEFLECT, 1.4F, 1.2F);
+        ChlorisCue.CATCH.showFrom(this, List.of(shot.position()));
+        // 삼지창은 던진 사람의 것이라 그대로 떨어뜨리고, 돌아가는 것은 꽃잎이다.
+        AbstractArrow arrow = shot instanceof AbstractArrow found && !(shot instanceof ThrownTrident) ? found : null;
+        if (arrow != null) arrow.discard();
+        caught.add(new Caught(tickCount + ChlorisCue.RIDE, source.getEntity(), amount / 2, arrow));
+        return true;
+    }
+
+    private void sendBack(Caught back) {
+        if (!(back.shooter instanceof LivingEntity shooter) || !shooter.isAlive() || shooter.level != level || shooter == this) return;
+        Vec3 from = position().add(shooter.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.2)).add(0, 1.4, 0);
+        playSound(ModSounds.CHLORIS_THROW, 1.2F, 1.4F);
+        AbstractArrow arrow = back.arrow == null ? null : (AbstractArrow) back.arrow.getType().create(level);
+        if (arrow == null) {
+            ChlorisFlower.sendBack(this, from, shooter, back.damage);
+            return;
+        }
+        arrow.setPos(from);
+        arrow.setOwner(this);
+        arrow.pickup = back.arrow.pickup;
+        arrow.setBaseDamage(back.damage / BACK_SPEED);
+        Vec3 gap = shooter.position().add(0, shooter.getBbHeight() / 3, 0).subtract(from);
+        arrow.shoot(gap.x, gap.y + gap.horizontalDistance() * 0.2, gap.z, (float) BACK_SPEED, 0);
+        level.addFreshEntity(arrow);
     }
 
     /** 3초 뒤 새 씨앗을 뿌리며 한 번 더 피어난다. */
@@ -305,5 +527,10 @@ public class HardChloris extends Chloris {
     public void readyAll() {
         super.readyAll();
         drainCooldown = 0;
+    }
+
+    public void readyGown() {
+        gownCooldown = 0;
+        gownless = GOWN_LEAST;
     }
 }

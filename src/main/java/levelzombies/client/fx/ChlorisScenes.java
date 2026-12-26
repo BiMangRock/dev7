@@ -19,26 +19,29 @@ import static levelzombies.client.fx.Strokes.ramp;
 final class ChlorisScenes {
     private static final int[] FRESH = {0xFF9AD0, 0xB880F0, 0xFFE0F0};
     private static final int[] DARK = {0xE05098, 0x8048C0, 0xD0A0E8};
-    private static final int WARNING = 0xFF2430;
+    static final int WARNING = 0xFF2430;
     /** 꽃봉오리 방어막의 가운데 높이와 반지름 */
     private static final double SHIELD_HIGH = 24;
     private static final double SHIELD = 30;
     private static final int SHIELD_ROWS = 7;
     private static final double GUARD_SECONDS = Chloris.Action.GUARD.ticks / 20.0;
 
-    private final SceneView view;
-    private final Show show;
+    final SceneView view;
+    final Show show;
     @Nullable
-    private final Chloris chloris;
-    private final List<Vec3> places;
-    private final boolean withered;
-    private final int[] colors;
+    final Entity source;
+    @Nullable
+    final Chloris chloris;
+    final List<Vec3> places;
+    final boolean withered;
+    final int[] colors;
     /** 꽃잎과 마른 잎 */
-    private final String leaf;
+    final String leaf;
 
     ChlorisScenes(SceneView view, Show show, @Nullable Entity source) {
         this.view = view;
         this.show = show;
+        this.source = source;
         chloris = source instanceof Chloris found ? found : null;
         places = show.places().stream().map(view::local).toList();
         withered = chloris != null && chloris.isWithered();
@@ -46,7 +49,7 @@ final class ChlorisScenes {
         leaf = withered ? "bloom_leaf" : "bloom_petal";
     }
 
-    private void strokes(double to, Strokes.Drawing drawing) {
+    void strokes(double to, Strokes.Drawing drawing) {
         view.add(new Strokes(0, to, drawing));
     }
 
@@ -55,18 +58,20 @@ final class ChlorisScenes {
     }
 
     void fill() {
-        switch (ChlorisCue.values()[(int) show.number()]) {
+        ChlorisCue cue = ChlorisCue.values()[(int) show.number()];
+        switch (cue) {
             case CUT -> cut();
             case SLAM -> slam();
             case GUARD -> guard();
             case BURST -> strokes(1.5, (strokes, time) -> {
                 strokes.bloom(new Vec3(0, 24, 0), time, 40, colors[0], 60, leaf, true);
-                strokes.groundLight("bloom_ring", 3 + time * 6, Vec3.ZERO, Chloris.BURST_RANGE * 32 * ramp(-0.1, 0.5, time)).tint(colors[2]).alpha(1 - ramp(0.3, 0.8, time));
+                strokes.groundLight("bloom_ring", 3 + time * 6, Vec3.ZERO, (chloris == null ? 5 : chloris.burstRange()) * 32 * ramp(-0.1, 0.5, time)).tint(colors[2]).alpha(1 - ramp(0.3, 0.8, time));
             });
             case LANDING -> landing();
             case OPENED -> opened();
             case SCATTER -> strokes(1.5, (strokes, time) -> strokes.bloom(new Vec3(0, 16, 0), time, 26, colors[0], 40, leaf, true));
             case MELON -> view.add(new ModelEffect("easy_melon").scale(new double[]{0, 0.5}).play(0, "act", false).time(0, 3.2));
+            default -> new ChlorisHardScenes(this).fill(cue);
         }
     }
 
@@ -130,7 +135,7 @@ final class ChlorisScenes {
         }
     }
 
-    private static Vec3 around(double angle, double far, double high) {
+    static Vec3 around(double angle, double far, double high) {
         return new Vec3(Math.sin(angle) * far, high, -Math.cos(angle) * far);
     }
 
@@ -189,7 +194,7 @@ final class ChlorisScenes {
             if (gone <= 0 || chloris == null) return;
             double full = clamp(time / GUARD_SECONDS), shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
             int warm = blend(colors[0], WARNING, full);
-            double wide = Chloris.BURST_RANGE * 32;
+            double wide = (chloris == null ? 5 : chloris.burstRange()) * 32;
             strokes.ground("bloom_zone", 1, Vec3.ZERO, wide * full).tint(warm).alpha(0.5 * shown * blink);
             strokes.ground("bloom_zone", 0, Vec3.ZERO, wide * ramp(0.1, 0.7, time)).tint(warm).alpha(0.95 * shown * blink).turn(time * 0.15);
             double flash = 0;
@@ -239,7 +244,7 @@ final class ChlorisScenes {
         strokes.light("bloom_shield", 0, middle, radius * 2.1).tint(blend(colors[0], 0xFFFFFF, 0.4)).alpha(shown * (0.16 + 0.6 * flash));
     }
 
-    private static int blend(int from, int to, double part) {
+    static int blend(int from, int to, double part) {
         int mixed = 0;
         for (int shift = 16; shift >= 0; shift -= 8) mixed |= (int) Math.round(Mth.lerp(part, from >> shift & 255, to >> shift & 255)) << shift;
         return mixed;

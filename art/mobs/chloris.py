@@ -20,19 +20,30 @@ SPIRIT=dict(
  spring=dict(hair='8a2a8c b84cae e27cc6 f8b0da ffdcee fffafd',petal='8a2a8c b84cae e27cc6 f8b0da ffdcee fffafd',leaf='14503c 1f6e4e 349064 5cb880 96dca0 d2f8c4',under='a884cc c4a4e0 dcc6f0 efe2fa ffffff',big='c89020 ecb83c ffd868 ffeca0 fffbe0',eye='0c5c50 14b090 6cf4c4 e4fff0',skin='5a9c84 7cbc9c a4dab6 c6f0ce e0fbe2 f4fff2'),
  summer=dict(hair='a01838 d43450 f8686c ffa088 ffd4a8 fff6dc',petal='a01838 d43450 f8686c ffa088 ffd4a8 fff6dc',leaf='0c4428 14643a 249050 4cb868 8cdc7c ccf8a0',under='e8903c f8b858 ffd884 fff0bc fffce8',big='d88c14 f8b428 ffd850 fff094 fffce0',eye='7a3c08 e08c14 ffd848 fffce0',skin='4c9068 6cb07c 94d094 bce8ac dcf8c8 f2ffe4'),
  autumn=dict(hair='581828 8c2a2c c04c2c e88038 fab860 ffe8b0',petal='581828 8c2a2c c04c2c e88038 fab860 ffe8b0',leaf='38240f 5c3c18 846024 b08838 d4b05c f0dc98',under='5c2c34 844444 ac6450 d09470 ecc8a0',big='b87010 e09820 fcc444 ffe48c fff8d8',eye='8c1c10 e0481c ffa040 fff0c0',skin='8c7448 ac9460 ccb884 e4d4a8 f4e8c8 fff8e4'),
+ # 하드의 시작 겉모습 도안: 1안 밤의 여왕, 2안 여신. 뼈대는 이지와 같은 꽃의 정령이다
+ night=dict(hair='0c0c34 1c1c5c 343490 5c5cc0 9490e8 d4d0ff',petal='0c0c34 1c1c5c 343490 5c5cc0 9490e8 d4d0ff',leaf='080c24 121a42 222e6c 3a4c98 6880cc acc4f8',under='343c84 5460ac 8090d0 b0c0f0 e0ecff',big='4880d0 78b4f4 b0e0ff e4f8ff ffffff',eye='182c80 2c80e0 70e8ff f0ffff',skin='4c4888 6c64ac 9088cc b0a8e4 ccc4f6 ece8ff'),
+ goddess=dict(hair='b83c70 dc6898 f494b4 fcbccc ffdce0 fff4ee',petal='b83c70 dc6898 f494b4 fcbccc ffdce0 fff4ee',leaf='70501c 9c7830 c8a448 e4c870 f6e4a0 fffad8',under='d8a888 ecc8a8 f8e0c8 fef0e0 fffaf2',big='c47c10 eca428 ffcc50 ffe890 fffbd4',eye='8c4c0c d88c18 ffd850 fffbd8',skin='a88c5c ccb07c e8d4a4 f6e8c4 fdf4dc fffcf0'),
+ # 각성: 체력 10%에서 정원을 태운 뒤. 1안 잿불, 2안 불꽃의 여왕
+ ash=dict(hair='0c090c 1c1318 30222a 48343e 644a56 846870',petal='0c090c 1c1318 30222a 48343e 644a56 846870',leaf='0e0a0a 1e1614 34261e 543a2c 785440 a87c5c',under='220e10 4c1a14 8c3014 d05818 ff9434',big='a01c08 e84810 ff801c ffbc40 fff4a8',eye='a82808 f86810 ffb830 fff8c0',skin='4c424a 6a5c66 8a7a84 a89a9e c4b6b4 e0d4cc'),
+ blaze=dict(hair='780818 b41420 e83420 fc6c24 ffa838 ffdc74',petal='780818 b41420 e83420 fc6c24 ffa838 ffdc74',leaf='58081c 901424 c82c20 f06020 ffa03c ffe08c',under='a02010 d84818 f47c28 ffac40 ffd46c',big='e46810 ffa024 ffcc40 ffec84 ffffdc',eye='700818 c01020 ff4020 fff0a0',skin='a83c34 cc5c44 e88458 f8a874 ffc894 ffe0b4'),
+ # 각성 새 도안: 바싹 마른 꽃이 주인공이고, 불은 가장자리를 따라 가늘게 타들어 간다
+ sear=dict(hair='2a1a16 46302a 6a4a3e 8c6a56 ae8e74 ceb498',petal='341e1c 54342e 7a5046 9e7260 be9680 dabca4',leaf='1a1812 2e2a1e 48422e 665e42 877c5a aa9e78',under='32261e 524030 766046 9a8262 bea686',big='4a3422 74583a 9c7e54 c2a678 e0cca4',eye='5a2010 c05018 f0a050 ffe0b0',skin='675a52 877870 a69688 c0b2a2 d8ccbc ebe2d4'),
+ # 아기 클로리스가 자란 모습: 청소년과 성인, 꽃과 불꽃
+ **{k:dict(hair='b8447c e070a0 f6a0c0 ffc4d8 ffe0ea fffafc',petal='b8447c e070a0 f6a0c0 ffc4d8 ffe0ea fffafc',leaf='1c5c48 2c8060 48a87c 78cc9c b0e8bc e4fcdc',under='eca4c4 f8c8dc ffe6ee fffafa ffffff',big='c88c20 ecb43c ffd668 ffec9c fffce0',eye='0c5c50 14b090 6cf4c4 e4fff0',skin='d8a098 f0bcb0 fccfc2 ffe0d4 ffeee4 fff8f2') for k in('teen','adult')},**{k:dict(hair='a82c18 dc5424 f88438 ffb45c ffdc94 fff6d4',petal='a82c18 dc5424 f88438 ffb45c ffdc94 fff6d4',leaf='5c1820 8c2828 b84430 dc7038 f4a454 ffdc94',under='f49848 ffc068 ffe09c fff4cc fffdf0',big='d87010 f8a020 ffd040 fff090 ffffe0',eye='7c1410 d83818 ff9038 fff0b0',skin='cc8464 e4a480 f6c09c ffd6b4 ffe8cc fff4e0') for k in('teenfire','adultfire')},
  # 하드: 체력이 0이 된 뒤 다시 일어난 시든 클로리스
  withered=dict(hair='0c0812 1c1226 32203e 4c3458 6a4c70 8c6c8c',petal='0c0812 1c1226 32203e 4c3458 6a4c70 8c6c8c',leaf='0c0e12 1a1c20 2c2c30 44403e 605850 847864',under='14101c 262030 3c3246 584a60 78687c',big='4c0828 98104c e02c78 ff70a8 ffc4dc',eye='50061c c0143c ff4468 ffc0c8',skin='4c4858 6a6474 88808e a49ca6 beb6bc d6d0d2'))
 
 def build(season,spirit=False):
-    dead=season=='withered'
+    sear=season=='sear'; dead=season=='withered'; night=season=='night'; god=season=='goddess'; ash=season in('ash','sear'); blz=season=='blaze'; fire=ash or blz; gr=season in('teen','adult','teenfire','adultfire'); teen=season[:4]=='teen'; hot=season[-4:]=='fire'; look=night or god or fire or gr; flap={}
     c=(SPIRIT if spirit else SEASONS)[season]; SK=ramp(c['skin']) if spirit else HUMAN; HR,PE,LF,UN,BG,EY=(ramp(c[k]) for k in('hair','petal','leaf','under','big','eye'))
-    m=Model('chloris3' if dead else 'chloris2' if spirit else 'chloris',256,256,seed=11); G=m.G; C=m.C
+    EM=ramp('5a1c0c a83c14 e0681e f0983c ffd088') if sear else BG; dr=dead or sear
+    m=Model('grown_'+season if gr else 'awake_'+season if fire else 'hard_'+season if look else 'chloris3' if dead else 'chloris2' if spirit else 'chloris',256,512 if look else 256,seed=11); G=m.G; C=m.C
     # ------------------------------------------------ 재질
     def leafy(rp,W,L,off,up,shape,kind='petal',lo=1.2,hi=4.2):
         """꽃잎이나 잎 한 장. 여러 마디로 나뉘어도 무늬가 이어진다"""
         def p(f,x,y,w,h):
             y2=(h-1-y) if up else y; t=(off+y2+.5)/L; d=abs(x+.5-w/2); hw=shape(t)*W/2
-            if dead:   # 가장자리가 뜯기고 벌레 먹은 구멍이 난다
+            if dr:   # 가장자리가 뜯기고 벌레 먹은 구멍이 난다
                 hw-=((x*5+y2*3)%7<3)*1.1+((y2//2*5+(x>w/2)*3)%6<2)*1.5*(t>.3)
                 if t>.35 and (x*7+y2*11+int(W))%23==0: return None
             if d>hw: return None
@@ -46,7 +57,34 @@ def build(season,spirit=False):
                 if d<=.6: i=hi+.8
                 elif int(d+y2)%4==0: i-=1                             # 잎맥
                 if e<1: i-=.9
+            if sear:   # 마른 결 → 그을린 띠 → 가는 불씨 선 → 재. 불씨는 몇 군데에서만 이어진다
+                if kind=='petal':
+                    T0=.70 if W>8 else .78; q=t+.07*math.sin(x*1.7+W+L)+.05*math.sin(x*.7+L*2); seg=(int(x*.45)+int(W)+int(L)*3+int(off))%5
+                    if q>T0+.2: return rgb('#241a18') if (x+y2)%3 else rgb('#4a403c')
+                    if q>T0+.14: return lit(EM[2 if seg<2 else 1]) if seg<3 else rgb('#1c1412')
+                    if q>T0+.03: return cl(rp,0) if q>T0+.09 else cl(rp,1)
+                    v=1.6+2.2*t+(.6 if d<W*.16 else 0)-(1.1 if int(d*1.1+y2*.35)%3==0 else 0)-(1.2 if e<1 else 0)
+                    if d<=.6: v+=.9
+                    if (x*13+y2*29+int(W)*7)*(x*3+y2*5+11)%97<4: v-=1.6     # 검버섯
+                    return cl(rp,round(v-(.5 if f=='south' else 0)))
+                if t>.55 and e<1 and (y2*3+x+int(W))%4==0: return lit(EM[1])
+                return cl(rp,round(i-.3))
+            if ash and kind=='petal' and rp is not BG:            # 끝에서부터 타들어 가는 숯. 속에는 가는 금이 비친다
+                T0=.62 if W>8 else .74; bite=.09*math.sin(x*1.9+W)+.06*math.sin(x*.8+L); q=t+bite*(d<hw*.8)+.16*max(0,1-e/3)
+                if q>T0+.34 or (t>.45 and e<1): return lit(EM[3 if q>T0+.4 else 2])
+                if q>T0+.27 or (t>.3 and e<1): return lit(EM[1])
+                if q>T0+.16: return cl(rp,0)
+                if W>8 and .12<t<.6 and abs(d-(t*W*.36+math.sin(y2*.9)*.7))<.5 and (y2*7+int(W))%4: return lit(EM[0 if t>.4 else 1])
+                return cl(rp,round(min(3.6,1+2.6*t+(.5 if d<W*.18 else 0)-(1 if e<1 else 0))))
+            if blz and kind=='petal' and rp is not BG:            # 뿌리는 검붉고 끝만 금빛인 불길
+                v=.3+3.1*t+.5*math.sin(d*1.9-y2*.55)*t+(.5 if d<hw*.4 else 0)
+                if t>.84: return lit(EM[2 if e>1 else 1])
+                if e<1.2: return lit(PE[4] if t>.5 else PE[3])
+                return lit(cl(PE,round(v+.4))) if t>.6 else cl(PE,round(v))
+            if fire and kind!='petal' and (d<=.6 or (ash and e<1 and t>.6)): return lit(EM[2 if t>.4 else 1])
             if f=='south': i-=.45
+            if night and kind=='petal' and t>.25 and (x*13+y2*29+int(W)*7)*(x*3+y2*5+11)%97<2: return lit(EM[4])
+            if god and kind=='petal' and e<1 and rp is not BG and shape is ROUND: return cl(BG,1.6+(y2%3==0))
             return cl(rp,round(i+m.n(.06)*.4))
         return p
     def hairp(L,off=0,tip=0,seed=0,ring=None):
@@ -101,7 +139,9 @@ def build(season,spirit=False):
     if spirit: face=["cccccccccccccccc"]*3+["cccccccggccccccc","cccccccggccccccc","ccccccccgccccccc","kkcccccccccccckk","ckkkkcccccckkkkc","ccDMMkcccckMMDcc","ccDMLHccccHLMDcc","gccDLLccccLLDccg","cgccccccccccccgc","ccgcccccccccvgcc".replace("v","c"),"cccccccttccccccc","cccccccccccccccc","dccccccccccccccd"]
     if dead:   # 금이 간 얼굴, 검은 눈물 자국, 다문 입
         face=["cccccccccccccccc","ccccccccccccgccc","cccccccccccgcccc","ccccccccccggcccc","cccccccccgcccccc","cccccccccccccccc","cckkccccccccckcc","ckkkkcccccckkkkc","cckMMkcccckMMkcc","ccDMLkcccckLMDcc","ccDLLcccccccLLDc"[:16],"cckccccccccccgcc","cckcccccccckgccc","ccckccctttcccccc","gccccccccccccccc","dgccccccccccckcd"]
-    C('head','head',(-8,48,-8),(16,16,16),m.on(skin,'north',face,dict(c=SK[4],s=SK[3],d=SK[2],h=HR[1],k=LF[0] if spirit else K,w=rgb('#ffffff'),D=EY[0],H=rgb('#ffffff')+(1,),M=lit(EY[1]),L=lit(EY[2]),p=rgb('#fccdc0'),q=rgb('#f0a098'),t=rgb('#b03c78' if spirit else '#c43a58'),g=lit(LF[4]))))
+    if ash: face=["ccccccccccgccccc","cccccccccggccccc","cgcccccccgcccccc","ccgccccccggccccc","ccggcccccgcccccc","cccccccccccccccc","kkccccccccccccck","kkkkccccccccckkk","ckkkkkcccckkkkkc","ckDMLkcccckLMDkc","ccDLHkcccckHLDcc","ccgcccccccccccgc","cggcccccccccgggc","cgccccctttcccgcc","cccccccccccccccc","dgcccccccccccccd"]
+    if blz: face=["ccccccckkccccccc","cccccccggccccccc","ccccccgkkgcccccc","ccccccgggccccccc","ccccccccgccccccc","cccccccccccccccc","kkcccccccccccckk","kkkkcccccccckkkk","ckkMkkcccckkMkkc","ccDMHLkcckLHMDcc","gccDLLccccLLDccg","ggccccccccccccgg","cgcccccccccccccg","cccccccttccccccc","cccccccccccccccc","dccccccccccccccd"]
+    C('head','head',(-8,48,-8),(16,16,16),m.on(skin,'north',face,dict(c=SK[4],s=SK[3],d=SK[2],h=HR[1],k=LF[0] if spirit else K,w=rgb('#ffffff'),D=EY[0],H=rgb('#ffffff')+(1,),M=lit(EY[1]),L=lit(EY[2]),p=rgb('#fccdc0'),q=rgb('#f0a098'),t=rgb('#b03c78' if spirit else '#c43a58'),g=lit(EM[2] if fire else LF[4]))))
     G('lids','head',(0,56,-8)); 
     for s in(-1,1): C(f'lid{s+1}','lids',(2 if s>0 else -6,53,-8.25),(4,3,1),lambda f,x,y,w,h: (LF[0] if spirit else K) if y==h-1 and f=='north' else SK[4] if y else SK[3],share='lid')
     if not spirit:
@@ -145,9 +185,11 @@ def build(season,spirit=False):
         line=[13,9,6,4,3,2,1,1,1,1,2,3,4,6,9,13]
         C('scalp','head',(-8,48,-8),(16,16,16),lambda f,x,y,w,h: None if f=='down' or (f=='north' and y>=line[x]) else cl(HR,round((1.2 if f!='up' else 2.4)+(1.4 if (x*3+y)%7==0 else 0)+1.6*y/16)),.5)
         G('halo','head',(0,57,6))
-        for k,(n,W,L,t,z,off_) in enumerate(((9,13,(15,11),20,7.2,0),(8,11,(12,8),4,5.6,.5))):
+        CER=lambda t: min(1,.42+.7*smooth(0,.4,t))*(1-max(0,(t-.45)/.55)**2.1); SOFT=lambda t: ROUND(t); FLM=lambda t:(min(1,.45+.8*smooth(0,.35,t))*(1-max(0,(t-.36)/.64)**1.25))*(1+.13*math.sin(t*17)); HSH=CER if night or gr and hot else SOFT if god else FLM if blz else ROUND
+        HL=((9,12,(11,8),34,7.6,0),(8,9,(8,6),14,6.4,.5)) if teen else ((13,12,(15,11),30,8,0),(12,10,(12,8),16,6.8,.5),(11,8,(8,6),2,5.6,0)) if gr else ((11,13,(17,13),24,8,0),(11,11,(13,9),8,6.4,.5),(10,8,(9,7),-2,5.2,0)) if ash else ((15,11,(20,20),26,8.4,0),(13,11,(16,14),12,6.8,.5),(11,8,(10,8),0,5.4,0)) if blz else ((13,9,(17,16),30,7.8,0),(12,9,(15,12),14,6.6,.5),(11,7,(11,8),0,5.4,0)) if night else ((13,12,(18,13),26,8,0),(12,11,(14,10),12,6.6,.5),(11,9,(9,8),0,5.4,0)) if god else ((9,13,(15,11),20,7.2,0),(8,11,(12,8),4,5.6,.5))
+        for k,(n,W,L,t,z,off_) in enumerate(HL):
             for i in range(n):
-                roll=(i-(n-1)/2)*(31 if k==0 else 32)+dead*((i*37+k*11)%13-6); nm=f'halo{k}_{i}'; G(nm+'z','halo',(0,57,z),(0,0,roll)); petal(nm,nm+'z',(0,61,z),(t+dead*((i*29)%31),0,0),W,[(L[0],0),(L[1]-dead*(i%3)*2,-20+dead*(50 if i%2 else 10))],PE,ROUND,True,'petal',f'halo{k}'+(str(i) if dead else ''),.12+.02*(i%2),0 if k==0 else .6,3.7 if k==0 else 3.3)
+                roll=(i-(n-1)/2)*((300 if k<2 else 290)/n if look else 31 if k==0 else 32)+dr*((i*37+k*11)%13-6); nm=f'halo{k}_{i}'; G(nm+'z','halo',(0,57,z),(0,0,roll)); petal(nm,nm+'z',(0,61,z),(t+dr*((i*29)%31),0,0),W,[(L[0],0),(L[1]-dr*(i%3)*2,-20+dr*(50 if i%2 else 10))],(PE,UN,BG)[k] if night else (PE,UN,PE)[k] if god or gr else (PE,PE,BG)[k] if blz else (PE,PE,UN)[k] if ash else PE,HSH,True,'petal',f'halo{k}'+(str(i) if dr else ''),.12+.02*(i%2),(0,.6,1)[k],((3.2,3.1,4.2)[k] if night else (3.4,4.4,4.6)[k] if god else 3.7 if k==0 else 3.3))
         # 이마에서 양옆으로 빗어 넘긴 꽃잎
         # 정수리를 덮는 꽃잎 봉오리
         for k,(n,r,W,L,t,o) in enumerate(((8,3,9,9,106,0),(8,1.2,8,8,97,22.5))):
@@ -165,9 +207,9 @@ def build(season,spirit=False):
             C(f'ant{s_+1}_tip',par,(s_*3-1.5,y-.5,-7.5),(3,3,3),gem(BG),0,share='tip')
         for i,(x,z,ry) in enumerate(((-6.5,7,14),(-3.2,8.4,7),(0,9.2,0),(3.2,8.4,-7),(6.5,7,-14))):
             n=f'hair{i}'; petal(n,'head',(x,60,z),(9,180+ry*1.6,0),10,[(16,0),(15,-6),(14,14)],PE,ROUND,False,'petal','hr',.12+.03*(i%2),.2,4)
-        if dead:   # 검은 가시관
+        if dead or ash:   # 검은 가시관
             for i in range(9):
-                a=40*i; n=f'th{i}'; at=ring(9.6,a,63); G(n,'head',at,(-24-(i*17)%20,a,(i*23)%30-15)); C(n,n,(at[0]-1,62,at[2]-1),(2,6,2),lambda f,x,y,w,h: cl(LF,1+(y<2)*2),0,share='th0'); G(n+'_2',n,(at[0],68,at[2]),(-14,0,0)); C(n+'_2',n+'_2',(at[0]-.5,67.6,at[2]-.5),(1,5+i%3,1),lambda f,x,y,w,h: lit(BG[2]) if y<2 else LF[2],0,share=f'th1{i%3}')
+                a=40*i; n=f'th{i}'; at=ring(9.6,a,63); G(n,'head',at,(-24-(i*17)%20,a,(i*23)%30-15)); C(n,n,(at[0]-1,62,at[2]-1),(2,6,2),lambda f,x,y,w,h: cl(LF,1+(y<2)*2),0,share='th0'); G(n+'_2',n,(at[0],68,at[2]),(-14,0,0)); C(n+'_2',n+'_2',(at[0]-.5,67.6,at[2]-.5),(1,5+i%3,1),lambda f,x,y,w,h: lit(EM[2]) if y<2 else LF[2],0,share=f'th1{i%3}')
         G('forehead','head',(0,61.5,-9),(8,0,0))
         for i in range(5): G(f'fh{i}z','forehead',(0,61.5,-9),(0,0,72*i)); petal(f'fh{i}',f'fh{i}z',(0,62,-9),(-22,0,0),3,[(4,0)],BG,ROUND,True,'petal','fh',.08,1,4)
         C('fh_c','forehead',(-1,60.5,-10.2),(2,2,1),gem(EY))
@@ -177,6 +219,7 @@ def build(season,spirit=False):
     ls=leafscale(2.6)
     def chest(f,x,y,w,h):
         if f=='up': return skin(f,x,y,w,h)
+        if gr: return cl(GD,2.2+(x%2)) if y==0 or y==5 and f=='north' and x in(6,7) else ls(f,x,y,w,h)
         if f=='north':
             if y<neck[x]: return SK[2] if y==1 and x in(4,5,8,9) else SK[4]
             if y==neck[x]: return cl(GD,2.4+(x%2))
@@ -185,7 +228,8 @@ def build(season,spirit=False):
         return ls(f,x,y,w,h)
     C('chest','body',(-7,36,-4),(14,12,8),chest)
     # 가슴선: 윗옷에 덮인 한 덩어리의 완만한 굴곡
-    G('bust','body',(0,44.2,-3.6),(24,0,0)); C('bust','bust',(-6,37.8,-4.4),(12,6,4),lambda f,x,y,w,h: cl(GD,2.4+(x%2)) if f=='north' and y==0 else cl(LF,round(3-(y>3)*.9+(.8 if (x+(y//3)*2)%4==1 else 0)-(y%3==2)*.7-(.8 if x in(0,w-1) else 0)-(.7 if x in(5,6) and y>1 else 0)+SH[f]*.35)),.1)
+    G('bust','body',(0,44.2,-3.6),(24,0,0)); (lambda *a:None) if gr else 0
+    if not gr: C('bust','bust',(-6,37.8,-4.4),(12,6,4),lambda f,x,y,w,h: cl(GD,2.4+(x%2)) if f=='north' and y==0 else cl(LF,round(3-(y>3)*.9+(.8 if (x+(y//3)*2)%4==1 else 0)-(y%3==2)*.7-(.8 if x in(0,w-1) else 0)-(.7 if x in(5,6) and y>1 else 0)+SH[f]*.35)),.1)
     if spirit:
         for i in range(8): a=45*i; petal(f'cup{i}','body',ring(5,a,31,0),(-7 if i%4 else -4,a,0),6,[(13,0)],LF,POINT,True,'leaf','cup',.12,.6,4.2)
     C('waist','body',(-5,28,-3.5),(10,9,7),m.on(leafscale(2),'north',["....gg....","...g..g...","....gg....","...g..g...","....gg....","...g..g...","....gg....","...g..g...","....gg...."],dict(g=GD[3])),.15)
@@ -205,20 +249,35 @@ def build(season,spirit=False):
         a=45*i; petal(f'ov{i}','skirt',ring(6,a,28),(42 if spirit else 28,a,0),13,OVS,PE,ROUND,False,'petal','ov',.1,1,3.9)
     for i in range(8):
         a=22.5+45*i; petal(f'se{i}','skirt',ring(6.4,a,28.6),(46,a,0),5,[(9,0)],LF,POINT,False,'leaf','se',.1)
+    if gr:
+        for i in range(8): a=45*i+22; petal(f'cap{i}','body',ring(4.4,a,47.6),(74 if i in(0,7) else 58,a,0),7,[(6,0),(5,-26)],PE if i%2 else UN,ROUND,False,'petal','cap',.12,1.4,4.6)   # 꽃잎 어깨 망토
+    if look and not teen:   # 치마 밑단을 한 겹 더, 뒤로는 뿌리 위에 끌리는 꽃잎 옷자락
+        for i in range(10): a=36*i; petal(f'hem{i}','skirt',ring(5.4,a,24),(19,a,0),12,[(13,0),(12,10)],PE if night or fire or gr else BG,FLM if blz else POINT if night or fire else ROUND,False,'petal','hem',.08,.8 if night else 1.6,3.8)
+        for i,a in enumerate((180,158,202)): petal(f'train{i}','skirt',ring(6.4,a,27),(34,a,0),18,[(14,0),(12,6),(13,26),(12,10),(10,-16)] if not gr else [(14,0),(14,-14),(13,-8),(12,8),(11,16)],PE if night or fire else UN,FLM if blz else ROUND,False,'petal','trn',.14-.03*(i>0),.8,4.2)
     if not spirit:
       for i,(a,k) in enumerate(((22.5,'daisy'),(-67.5,'corn'),(112.5,'violet'),(157.5,'butter'),(-157.5,'daisy'))): flower(f'skfl{i}',f'sk{int((a%360-22.5)//45)}_2',(ring(5.6,a,27)[0],3,ring(5.6,a,27)[2]-.7),(0,0,0),k)
     # 다리: 잎 장화와 감긴 덩굴
     if spirit:
         # 다리 대신 꼬인 줄기와 땅을 기는 뿌리 여덟 가닥
-        twist=lambda f,x,y,w,h: cl(LF,round(1+((x+y+OFF[f]*2)%5<2)*1.3+m.n(.2)*.5))
-        C('trunk','fig',(-4.5,4,-4.5),(9,24,9),twist); C('trunk2','fig',(-6,4,-6),(12,8,12),twist)
+        twist=lambda f,x,y,w,h: lit(EM[1+(y%3==0)]) if fire and (x*2+y+OFF[f]*2)%(37 if sear else 11)==0 else cl(LF,round(1+((x+y+OFF[f]*2)%5<2)*1.3+m.n(.2)*.5))
+        if not gr or teen: C('trunk','fig',(-4.5,4,-4.5),(9,24,9),twist); C('trunk2','fig',(-6,4,-6),(12,8,12),twist)
         G('roots','fig',(0,6,0))
-        for i in range(8):
+        if gr and not teen:   # 아래로 갈수록 가늘어지는 겹꽃잎 꼬리와 나풀거리는 리본 덩굴
+            for k,(n_,y_,W_,sg,t_,rp) in enumerate(((9,20,12,[(13,0),(12,-8)],19,UN),(8,12,11,[(12,0),(12,-6)],14,PE),(7,3,10,[(11,0),(11,-5)],11,UN),(6,-7,8,[(10,0),(12,-4)],8,PE),(5,-18,6,[(9,0),(12,2)],6,UN))):
+                for i in range(n_): a=360/n_*i+k*19; n=f'tl{k}_{i}'; petal(n,'roots',ring(5-.8*k,a,y_),(t_,a,0),W_,sg,rp,POINT if hot else ROUND,False,'petal',f'tl{k}',.08,1.2,4.6); flap[n]=(2+k*.8,0,1.5,-k*.7+i*.5)
+            C('tailc','roots',(-2,-18,-2),(4,44,4),twist)
+            for i in range(6):
+                a=60*i+30; n=f'rb{i}'; petal(n,'roots',ring(5.5,a,20),(58,a,0),4,[(14,0),(14,-26),(13,-22),(12,-6),(11,30)],LF if i%2 else PE,lambda t:(.75+.25*math.sin(t*9))*(1-max(0,(t-.75)/.25)**2),False,'petal','rb',.06,1.6,4.8)
+                for j in range(5): flap[n+(f'_{j+1}' if j else '')]=(4+2*j,0,3+j,-j*.8+i)
+                at=ring(5.5,a,20); G(f'rf{i}',n+'_5',(at[0],-44,at[2]),(0,0,0))
+                for j in range(5): G(f'rf{i}{j}z',f'rf{i}',(at[0],-44,at[2]),(0,0,72*j)); petal(f'rf{i}{j}',f'rf{i}{j}z',(at[0],-43.4,at[2]),(-14,0,0),4,[(5,0)],PE if i%2 else UN,ROUND,True,'petal','rf',.08,1.4,4.6)
+                C(f'rfc{i}',f'rf{i}',(at[0]-1,-45,at[2]-1.6),(2,2,2),gem(BG),0,share='rfc')
+        for i in range(0 if gr and not teen else 8):
             a=45*i+22.5; at=ring(4.5,a,9); par='roots'; y=9; L_=1+.12*(i%3-1)
-            for j,(l,q,w) in enumerate(((10,-122,5),(10,20,4),(9,16,3),(8,34,3),(6,44,2))):
+            for j,(l,q,w) in enumerate(((8,-126,4),(7,24,3),(6,30,2)) if gr else ((10,-122,5),(10,20,4),(9,16,3),(8,34,3),(6,44,2))):
                 n=f'root{i}'+(f'_{j+1}' if j else ''); G(n,par,(at[0],y,at[2]),(q,a,0) if j==0 else (q*L_,0,(8 if i%2 else -8) if j>1 else 0)); C(n,n,(at[0]-w/2,y-.5,at[2]-w/2),(w,l+1,w),twist,0,share=f'rt{j}'); par=n; y+=l
                 if j in(1,3): petal(n+'l',n,(at[0],y-4,at[2]),(-52,90 if (i+j)%2 else -90,0),5,[(8,0)],LF,POINT,True,'leaf','rl',.08)
-            if i%2==0:
+            if i%2==0 or look:
                 for k in range(5): petal(f'root{i}b{k}',par,(at[0],y,at[2]),(-40,72*k,0),4,[(5,0)],BG,ROUND,True,'petal','rb',.08,.8,3.8)
         G('orbit','fig',(0,34,0))
         for i in range(7): u=i*360/7; C(f'orb{i}','orbit',(27*math.sin(math.radians(u))-1,22+(i*17)%38,27*math.cos(math.radians(u))-1),(2,2,2),gem(BG if i%2 else EY),0,share=f'orb{i%2}')
@@ -235,12 +294,100 @@ def build(season,spirit=False):
         for i in range(4): petal(f'{f}_cf{i}',f,(x-2.5*math.sin(math.pi/2*i),27,-2.5*math.cos(math.pi/2*i)),(150,90*i,0),5,[(6,0)],LF,POINT,False,'leaf','cf',.1)
     # 등 뒤의 꽃잎 날개
     G('wings','body',(0,41,5))
+    if night:      # 달나방 날개: 눈알 무늬가 빛난다
+        wx=lambda f,x,w:(w-1-x) if f=='north' else x
+        def upper(s,W=40,H=44):
+            def p(f,x,y,w,h):
+                X=wx(f,x,w) if s>0 else w-1-wx(f,x,w); u=X/w; top=17*(1-u)**1.6; bot=32+11*math.sin(u*2.6); 
+                if u>.8: q=(u-.8)/.2; bot-=26*q*q; top+=5*q*q
+                if y<top or y>bot: return None
+                e=min(y-top,bot-y,w-1-X); d=math.hypot(X-25,y-20)
+                if d<6.4: return lit(EM[4]) if 3<d<4.4 else PE[0] if d<=3 and (abs(X-25)>.6 or y>21) else lit(EM[1]) if d<=3 else cl(PE,1)
+                if y-top<2.6: return cl(PE,1+(X%3==0)*2)
+                if e<1.4: return cl(BG,2)
+                i=.8+3*u-(int((math.atan2(y-28,X+3)+2)*13)%3==0)*.9; return lit(EM[3]) if (X*13+y*29)*(X*3+y*5+11)%97<2 else cl(UN if u>.4 else PE,round(i if u>.4 else 1.4+3*u))
+            return p
+        def lower(s):
+            def p(f,x,y,w,h):
+                X=wx(f,x,w) if s>0 else w-1-wx(f,x,w); t=y/h; hw=10*(1-smooth(.1,.62,t))+2+2.4*smooth(.8,.95,t); d=abs(X-10-5*math.sin(t*3.4))
+                if d>hw or (t>.95 and d>2): return None
+                if hw-d<1.2: return cl(BG,2)
+                q=math.hypot(X-11,y-13)
+                return (lit(EM[4]) if q>2 else PE[0]) if q<4 else cl(UN,round(.4+3*t-(X%4==0)*.8))
+            return p
+        for s in(-1,1):
+            G(f'mu{s}','wings',(s,43,5.4),(0,-s*24,0)); C(f'mu{s}',f'mu{s}',(s if s>0 else -1-40,18,5.4),(40,44,0),upper(s),.05); G(f'ml{s}','wings',(s,36,6),(0,-s*32,s*10)); C(f'ml{s}',f'ml{s}',(s if s>0 else -1-22,-10,6),(22,48,0),lower(s),.05); flap[f'mu{s}']=(0,s*11,0,0); flap[f'ml{s}']=(0,s*9,0,-.5)
+        # 두 더듬이 사이에 떠 있는 초승달, 검은 장미와 은빛 가시로 된 관
+        def moon(f,x,y,w,h):
+            if f not in('north','south'): return None
+            X=x-w/2+.5; Y=h/2-.5-y; q=math.hypot(X,Y); q2=math.hypot(X,Y-4)
+            return None if q>w/2 or q2<w/2-2.4 else lit(rgb('#fff6c4') if (x*5+y*3)%7 else rgb('#ffe48c'))
+        G('moon','head',(0,91,-3)); C('moon','moon',(-11,80,-3.5),(22,22,1),moon); flap['moon']=(0,0,7,0)
+        BRS=ramp('0a0818 1c1434 34245c 58408c 8468b8')
+        for i in range(9):
+            a=-88+22*i; q=ring(9.8,a,65.6,.5); G(f'spk{i}','head',q,(-14,a,0)); h=(5,7,6,9,8,9,6,7,5)[i]; C(f'spk{i}',f'spk{i}',(q[0]-.5,q[1],q[2]-.5),(1,h,1),lambda f,x,y,w,h: lit(EM[3]) if y<2 else cl(UN,1.6+y*.1),0,share=f'spk{h}')
+            G(f'cr{i}','head',q,(10,a,i*17))
+            for k,(n_,W_,L_,t_) in enumerate(((5,5,4,14),(4,3,3,44))):
+                for j in range(n_): G(f'cr{i}{k}{j}z',f'cr{i}',(q[0],q[1],q[2]-k*.4),(0,0,360/n_*j+k*30)); petal(f'cr{i}{k}{j}',f'cr{i}{k}{j}z',(q[0],q[1]+.4,q[2]-k*.4),(t_,0,0),W_,[(L_,0)],BRS,ROUND,True,'rose',f'crp{k}',.08,.8,3.8)
+    if gr:
+        def lepi(s,W,H,top):   # 꽃잎으로 된 나비 날개. 금빛 잎맥, 물방울 무늬, 짙은 테두리
+            def p(f,x,y,w,h):
+                X=((w-1-x) if f=='north' else x) if s>0 else (x if f=='north' else w-1-x); u=X/w; v=y/h
+                if top: a=.50*(1-u)**1.25+.26*max(0,(u-.84)/.16)**2; b=.60+.20*math.sin(u*2.3)-.46*max(0,(u-.70)/.30)**1.8
+                else: a=.02+.22*max(0,(u-.55)/.45)**2; b=.50+.48*math.sin(min(1,u*1.25+.12)*2.4)-.75*max(0,(u-.62)/.38)**1.7
+                scal=.022*math.sin(X*1.05); a+=scal; b+=scal
+                if v<a or v>b or X>w-1.2: return None
+                e=min((v-a)*h,(b-v)*h,w-X); cx,cy=(0,.54) if top else (0,.12); an=math.atan2(v-cy,(u-cx)*1.1+.05); vein=abs(math.sin(an*(6.5 if top else 5.5)))<.11
+                if e<1.1: return cl(PE,1)
+                if e<2.4: return cl(PE,2 if (X+y)%3 else 1)
+                for (dx,dy,q_) in (((.80,.21,3.1),(.84,.42,2.5),(.74,.60,2.1),(.58,.30,1.9)) if top else ((.60,.30,2.8),(.56,.58,2.3),(.40,.76,1.8))):
+                    d=math.hypot((u-dx)*w,(v-dy)*h)
+                    if d<q_-1.2: return lit(BG[4])
+                    if d<q_: return lit(BG[2])
+                if vein and u>.1: return cl(BG,3) if u<.62 else cl(PE,4)
+                q=math.hypot(u,(v-cy)*1.1); i=5.2-3.6*q+.35*((X+y*2)%5==0); return cl(UN,round(i)) if q<.36 else cl(PE,round(i+.6))
+            return p
+        for s in(-1,1):
+            W1,H1,W2,H2=(26,27,18,24) if teen else (48,54,32,44)
+            G(f'mu{s}','wings',(s,43,5.4),(0,-s*22,s*(6 if teen else 10))); C(f'mu{s}',f'mu{s}',(s if s>0 else -1-W1,43-H1*.42,5.4),(W1,H1,0),lepi(s,W1,H1,1),.05); G(f'ml{s}','wings',(s,38,6),(0,-s*32,-s*8)); C(f'ml{s}',f'ml{s}',(s if s>0 else -1-W2,38-H2*.86,6),(W2,H2,0),lepi(s,W2,H2,0),.05); flap[f'mu{s}']=(0,s*(20 if teen else 24),0,0); flap[f'ml{s}']=(0,s*(16 if teen else 20),0,-.6)
+        FN=(-66,-48) if teen else tuple(range(-80,81,20))
+        for i,a in enumerate(FN):   # 화관
+            q=ring(10,a,66,.5); G(f'cr{i}','head',q,(12,a,i*17)); big=1.6 if teen and i==0 else 1.25 if abs(a)<5 else 1
+            for k,(n_,W_,L_,t_) in enumerate(((6,5,5,12),(5,3,3,40))):
+                for j in range(n_): G(f'cr{i}{k}{j}z',f'cr{i}',(q[0],q[1],q[2]-k*.4),(0,0,360/n_*j+k*30)); petal(f'cr{i}{k}{j}',f'cr{i}{k}{j}z',(q[0],q[1]+.4,q[2]-k*.4),(t_,0,0),round(W_*big),[(round(L_*big),0)],(BG if teen or i%2 else UN),SOFT,True,'petal',f'crp{k}{(teen or i%2)*1}{big}',.08,1.4,4.4)
+            C(f'cr{i}c',f'cr{i}',(q[0]-1,q[1]-1,q[2]-2),(2,2,2),gem(EY if teen or i%2 else BG),0,share=f'crc{(teen or i%2)*1}')
+        for i in range(12): a=30*i+8; petal(f'lau{i}','head',ring(9.6,a,64.6),(-12,a,-34 if a<180 else 34),4,[(8,0)],LF,POINT,True,'leaf','lau',.1,1.6,4.4)
+    if god:        # 해무리: 금빛 고리와 햇살. 여섯 쌍의 꽃잎 날개
+        def sunp(f,x,y,w,h):
+            if f not in('north','south'): return None
+            X=x-w/2+.5; Y=y-h/2+.5; q=math.hypot(X,Y); A=math.degrees(math.atan2(X,Y)); a=min(A%30,30-A%30)
+            if 17<=q<19.4: return lit(EM[2] if q>18.2 else BG[3])
+            if 19.4<=q<19.4+(9 if int((A+195)//30)%2 else 5)*(1-a/(4.4 if q<23 else 3)): return lit(EM[4] if a<1.6 else BG[3])
+        G('sunr','head',(0,59,4.4)); C('sunr','sunr',(-29,30,4.4),(58,58,0),sunp); flap['sunr']=(0,0,'spin',0)
+        for s in(-1,1):
+            for i,(r_,W,L_) in enumerate(((66,12,42),(84,13,42),(101,12,38),(118,11,33),(135,10,28),(151,9,22))):
+                n=f'gw{s+1}{i}'; G(n+'z','wings',(s*1.5,43,5.4+i*.45),(0,-s*22,-s*r_)); petal(n,n+'z',(s*1.5,46,5.4+i*.45),(8,0,0),W,[(L_//2,0),(L_//2,-10)],UN if i%2 else PE,ROUND,True,'petal',f'gwf{i}',.1,1.2,4.6); flap[n]=(4,0,0,-i*.5)
+        for i in range(12): a=30*i+8; petal(f'lau{i}','head',ring(9.6,a,64.6),(-12,a,-34 if a<180 else 34),4,[(8,0)],BG,POINT,True,'leaf','lau',.1,1,3.4)
+        for i in range(9):
+            a=-80+20*i; q=ring(10,a,66,.5); G(f'cr{i}','head',q,(12,a,i*17))
+            for k,(n_,W_,L_,t_) in enumerate(((6,5,5,12),(5,3,3,40))):
+                for j in range(n_): G(f'cr{i}{k}{j}z',f'cr{i}',(q[0],q[1],q[2]-k*.4),(0,0,360/n_*j+k*30)); petal(f'cr{i}{k}{j}',f'cr{i}{k}{j}z',(q[0],q[1]+.4,q[2]-k*.4),(t_,0,0),W_,[(L_,0)],UN if i%2 else PE,SOFT,True,'petal',f'crp{k}{i%2}',.08,1.4,4.4)
+            C(f'cr{i}c',f'cr{i}',(q[0]-1,q[1]-1,q[2]-2),(2,2,2),gem(BG),0,share='crc')
+    if fire:       # 불타는 꽃잎 날개. 깃마다 끝이 타오른다
+        WG=((52,12,34),(72,14,42),(93,14,44),(114,13,38),(136,12,30)) if ash else ((40,12,38),(60,14,50),(80,15,54),(100,14,48),(120,13,38),(141,11,28))
+        for s in(-1,1):
+            for i,(r_,W,L_) in enumerate(WG):
+                n=f'fw{s+1}{i}'; G(n+'z','wings',(s*1.5,43,5.4+i*.45),(0,-s*24,-s*r_)); petal(n,n+'z',(s*1.5,46,5.4+i*.45),(8,0,0),W,[(L_//2,0),(L_//2,(-14,26,-30,34,-20)[i] if sear else -14)],PE,FLM if blz else ROUND,True,'petal',f'fwf{i}',.1,.6,4.8); flap[n]=(5,0,0,-i*.5)
+                q=.55*L_; petal(n+'t',n,(s*1.5,46+L_*.18,5.1+i*.45),(4,0,0),5,[(int(q),0)],BG,FLM,True,'petal',f'fwt{i}',.06,0,2) if blz else None
+        for i in range(11 if blz else 7):   # 머리 위에서 타오르는 불꽃 관
+            nn=11 if blz else 7; a=(-90+180/(nn-1)*i); q=ring(9.4,a,65,.5); L_=(9,13,10,16,13,20,13,16,10,13,9)[i] if blz else (6,9,8,12,8,9,6)[i]; petal(f'fc{i}','head',q,(-10,a,0),6 if blz else 5,[(L_//2,0),(L_-L_//2,10)],PE,POINT if sear else FLM,True,'petal',f'fc{L_}',.08,.2,4); flap[f'fc{i}']=(7,0,5,i*1.7)
     for s in(-1,1):
+        if look: break
         for i,(r,W,a,b) in enumerate(((112,13,17,17),(136,13,18,18),(160,11,16,16)) if spirit else ((38,14,13,13),(76,14,12,12),(116,11,9,9))):
             n=f'wing{"r" if s>0 else "l"}{i}'; G(n+'z','wings',(0,41,5+i*.5),(0,0,-s*r)); petal(n,n+'z',(0,43,5+i*.5),(20,0,0),W,[(a,0),(b,-9)],LF if spirit else PE,ROUND,True,'leaf' if spirit else 'petal',f'wing{i}',.1,.8,4)
     # 치마 뒤에서 솟은 덩굴 네 줄기
     VN=[(-7,150),(7,-150),(-9,110),(9,-110)]
-    for i,(x,a) in enumerate(VN):
+    for i,(x,a) in enumerate(() if gr else VN):
         par='fig'; at=(-x*.9,3,6 if i<2 else 3); bend=[(-62,),(34,),(30,),(26,),(-40,)]
         for j in range(5):
             n=f'vine{i}'+(f'_{j+1}' if j else ''); y=at[1]+j*8; G(n,par,(at[0],y,at[2]),(-66,a,0) if j==0 else (bend[j][0],0,0)); w=2 if j<4 else 1
@@ -294,10 +441,17 @@ def build(season,spirit=False):
             for i in range(8):
                 for j in range(5): tr[f'root{i}'+(f'_{j+1}' if j else '')]={R:wave(L,lambda u:(amp*(.35+.2*j)*math.sin(u-j*.8+i*2.4),0,amp*(.3+.25*j)*math.sin(u-j*.9+i*1.7)))}
             tr['orbit']={R:[[round(q*L/8,3),0,q*45,0] for q in range(9)]}
-            for k,n in((0,9),(1,8)):
+            for k,n in(((0,13),(1,12),(2,11)) if look else ((0,9),(1,8))):
                 for i in range(n): tr[f'halo{k}_{i}']={R:wave(L,lambda u:(2.4*math.sin(u-i*.7+k),0,0))}; tr[f'halo{k}_{i}_2']={R:wave(L,lambda u:(4*math.sin(u-i*.7+k-1),0,0))}
             for q in(0,2):
                 for j in range(3): tr[f'ant{q}_{j}']={R:wave(L,lambda u:(4*math.sin(u-j*.7+q),0,3*math.sin(u-j*.6)))}
+        for b,(rx,ry,rz,ph) in flap.items():
+            f=round(L/2.4) or 1
+            if gr and b[:2] in('mu','ml'): f=round(L/(.55 if name=='fly' else 1))
+            tr[b]={R:[[0,0,0,0],[L,0,0,30]]} if rz=='spin' else {R:wave(L,lambda u:(rx*math.sin(u+ph),ry*math.sin(f*u+ph),rz*math.sin(u)),16 if f<3 else f*8)}
+        if look:
+            for i in range(10): tr[f'hem{i}']={R:wave(L,lambda u:(1.6*math.sin(u-i*.7),0,0))}
+            for i in range(3): tr[f'train{i}']={R:wave(L,lambda u:(math.sin(u+i),0,0))}
         tr={b:t for b,t in tr.items() if b in names}
         m.anim[name]=dict(length=L,tracks={**tr,'bloom':bloom or off(L),'lids':lids or off(L),'bud':bud or off(L),'whip0':tr.get('whip0') or off(L)})
     blink=lambda L,*ts:{S:[[0,.01,.01,.01]]+[k for t in ts for k in([t-.07,1,.01,1],[t,1,1,1],[t+.06,1,1,1],[t+.13,1,.01,1],[t+.14,.01,.01,.01])]+[[L,.01,.01,.01]]}
@@ -324,6 +478,15 @@ def build(season,spirit=False):
     T=(0,.45,.8,1.3,1.8)
     sw=pose(1.8,T,dict(right_arm=[Z,(74,-34,-10),(70,40,34),(60,46,38),Z],right_fore=[Z,(58,0,-20),(2,0,0),(6,0,0),Z],left_arm=[Z,(-20,0,-14),(-30,0,-34),(-24,0,-30),Z],body=[Z,(0,34,0),(-6,-30,0),(-4,-24,0),Z],head=[Z,(0,-22,0),(2,18,0),(2,14,0),Z]),soft(1.8,1.8))
     anim('throw',1.8,sw)
+    # 재 불기: 손바닥을 입 앞에 받치고, 숨을 들이쉰 뒤 길게 분다
+    T=(0,.7,1.2,1.55,2.7,3.4); UP=(58,0,-6); FO=(66,0,-34)
+    anim('blow',3.4,pose(3.4,T,dict(right_arm=[Z,UP,(62,0,-6),(56,0,-6),(56,0,-6),Z],right_fore=[Z,FO,(70,0,-34),FO,FO,Z],left_arm=[Z,(-14,0,-22),(-20,0,-30),(-26,0,-40),(-26,0,-40),Z],body=[Z,(2,0,0),(9,0,0),(-9,0,0),(-10,0,0),Z],head=[Z,(-8,0,0),(12,0,0),(-12,0,0),(-10,0,0),Z]),soft(3.4,1.8)))
+    # 다가가기: 두 팔을 벌리고 미끄러지듯 온다
+    anim('reach',2,{**soft(2,1.4),'right_arm':{R:wave(2,lambda u:(58+3*sn(u),0,44))},'left_arm':{R:wave(2,lambda u:(58+3*sn(u+1),0,-44))},'right_fore':{R:wave(2,lambda u:(16+5*sn(u-.7),0,0))},'left_fore':{R:wave(2,lambda u:(16+5*sn(u+.3),0,0))},'body':{R:wave(2,lambda u:(-6,2*sn(u),0))},'head':{R:wave(2,lambda u:(-7,0,3*sn(u)))}})
+    if gr:
+        # 기뻐하기: 두 팔을 올리고 한 바퀴 돈다. 날기: 몸을 앞으로 기울이고 꽃잎 꼬리를 뒤로 흘린다
+        T=(0,.45,1,1.8,2.4); q=soft(2.4,2.2); q=pose(2.4,T,dict(right_arm=[Z,(20,0,20),(150,0,-18),(150,0,-26),Z],left_arm=[Z,(20,0,-20),(150,0,18),(150,0,26),Z],right_fore=[Z,(34,0,0),(10,0,0),(14,0,0),Z],left_fore=[Z,(34,0,0),(10,0,0),(14,0,0),Z],head=[Z,(-8,0,0),(10,0,6),(10,0,-6),Z]),q); q['fig']={R:keys((0,0,0,0),(.45,0,-20,0),(1.7,0,380,0),(2,0,360,0),(2.4,0,360,0)),P:keys((0,0,0,0),(.45,0,-2,0),(1.05,0,11,0),(1.75,0,4,0),(2.1,0,0,0),(2.4,0,0,0))}; anim('cheer',2.4,q,lids={S:keys((0,.01,.01,.01),(.6,.01,.01,.01),(.66,1,1,1),(1.8,1,1,1),(1.86,.01,.01,.01),(2.4,.01,.01,.01))})
+        L=2.2; q=soft(L,2,16); q.update({'fig':{R:wave(L,lambda u:(-34+2*sn(u),0,4*sn(u))),P:wave(L,lambda u:(0,2.5*sn(2*u),0))},'head':{R:wave(L,lambda u:(26,2*sn(u),0))},'right_arm':{R:wave(L,lambda u:(-30+4*sn(u),0,26+4*sn(u)))},'left_arm':{R:wave(L,lambda u:(-30+4*sn(u+1),0,-26-4*sn(u+1)))},'right_fore':{R:wave(L,lambda u:(8,0,0))},'left_fore':{R:wave(L,lambda u:(8,0,0))}}); anim('fly',L,q)
     # 꽃인 척하기, 피어나기, 꽃으로 돌아가기
     sleep=dict(right_arm=(52,0,-6),left_arm=(52,0,6),right_fore=(74,0,-24),left_fore=(74,0,24),head=(-20,0,0),body=(-6,0,0))
     L=4; br={}
@@ -381,14 +544,22 @@ def build(season,spirit=False):
     for i in range(8):
         a=22.5+45*i; f=max(0,math.cos(math.radians(a))); g[f'sk{i}']={R:keys((0,0,0,0),(.5,24*f,0,0),(.64,12,0,0),(.9,6,0,0),(L,0,0,0))}; a=45*i; f=max(0,math.cos(math.radians(a))); g[f'ov{i}']={R:keys((0,0,0,0),(.5,22*f,0,0),(.64,16,0,0),(.9,6,0,0),(L,0,0,0))}
     g['fig']={P:keys((0,0,0,0),(.5,0,3,0),(.62,0,-.5,0),(.8,0,0,0),(L,0,0,0))}; anim('stomp',L,g)
-    if dead:   # 식물의 생명력을 빨아들이기: 몸을 젖히고 두 팔을 넓게 벌려 끌어당긴다
+    if dead or fire:   # 식물의 생명력을 빨아들이기: 몸을 젖히고 두 팔을 넓게 벌려 끌어당긴다
         L=3; g=soft(L,2.2,0,2)
         g.update({'body':{R:wave(L,lambda u:(14+3*sn(2*u),0,0))},'head':{R:wave(L,lambda u:(20+3*sn(2*u+1),4*sn(u),0))},'right_arm':{R:wave(L,lambda u:(64+6*sn(2*u),0,58+4*sn(u)))},'left_arm':{R:wave(L,lambda u:(64+6*sn(2*u),0,-58-4*sn(u)))},'right_fore':{R:wave(L,lambda u:(30+8*sn(2*u),0,0))},'left_fore':{R:wave(L,lambda u:(30+8*sn(2*u),0,0))},'fig':{P:wave(L,lambda u:(0,5+1.4*sn(2*u),0))}}); anim('drain',L,g)
     opening(3.4,False); opening(3.4,True)
+    if gr:
+        for k in list(m.anim):
+            if k not in('idle','walk','cheer','fly','throw','raise'): del m.anim[k]
+            else: v=1.24 if teen else 1.08; m.anim[k]['tracks'].setdefault('head',{})[S]=keys((0,v,v,v),(m.anim[k]['length'],v,v,v))
     m.save(OUT)
     return m
 if __name__=='__main__':
-    build('withered',True)
+    if 'grown' in sys.argv: [build(k,True) for k in('teen','teenfire','adult','adultfire')]; sys.exit()
+    if 'sear' in sys.argv: build('sear',True); sys.exit()
+    build('ash',True); build('blaze',True); build('sear',True)
+    if 'awake' in sys.argv: sys.exit()
+    build('withered',True); build('night',True); build('goddess',True)
     for name,spirit in(('chloris',False),('chloris2',True)):
         for s in('autumn','summer','spring'):
             m=build(s,spirit); m.tex.save(f'{OUT}/{name}_{s}.png'); m.glow.save(f'{OUT}/{name}_{s}_glow.png')

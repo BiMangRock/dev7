@@ -65,6 +65,8 @@ public final class ModMobs {
             () -> EntityType.Builder.<ChlorisFlower>of(ChlorisFlower::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("chloris_flower"));
     public static final RegistryObject<EntityType<ChlorisStalk>> CHLORIS_STALK = TYPES.register("chloris_stalk",
             () -> EntityType.Builder.<ChlorisStalk>of(ChlorisStalk::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(10).updateInterval(20).build("chloris_stalk"));
+    public static final RegistryObject<EntityType<ChlorisPillar>> CHLORIS_PILLAR = TYPES.register("chloris_pillar",
+            () -> EntityType.Builder.<ChlorisPillar>of(ChlorisPillar::new, MobCategory.MISC).sized(0.6F, 0.2F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(20).build("chloris_pillar"));
     public static final RegistryObject<EntityType<DeadLord>> DEAD_LORD = TYPES.register("dead_lord",
             () -> EntityType.Builder.of(DeadLord::new, MobCategory.MONSTER).sized(0.98F, 2.6F).clientTrackingRange(10).updateInterval(1).build("dead_lord"));
     /** 망자의 군주가 세우거나 내보내는 것 */

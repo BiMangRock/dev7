@@ -25,7 +25,26 @@ public enum ChlorisCue {
     /** 꽃잎으로 흩어지거나 꽃잎에서 나타난다. */
     SCATTER,
     /** 수박이 터져 조각이 날아간다. */
-    MELON;
+    MELON,
+    /** 하드: 뿌리가 사방으로 퍼진다. places는 꽃이나 가시가 솟는 자리 */
+    RING,
+    /** 하드: 꽃잎 드레스를 두르고 있는 동안의 꽃잎 */
+    GOWN,
+    /** 하드: 드레스가 한 바퀴 돌며 꽃잎을 뿌린다. */
+    TWIRL,
+    /** 날아온 것이 치맛자락을 타고 돈다. places[0]은 날아온 자리 */
+    CATCH,
+    /** 걷는 식물: 수박의 부풀기, 넝쿨이 감는 자리, 헛친 자리, 독 홀씨, 날아가는 하트, 햇빛 기둥 */
+    FUSE,
+    COIL,
+    SNAP,
+    SPORES,
+    HEART,
+    SUNLIGHT,
+    /** 홀린 상대를 도는 하트 */
+    CHARMED,
+    /** 뿌리 기둥이 솟을 자리. places의 순서대로 한 틱씩 늦게 솟는다. */
+    PILLARS;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -33,6 +52,17 @@ public enum ChlorisCue {
     static final int SLAM_AT = 23;
     static final int ERUPT_AT = SLAM_AT + 24;
     public static final int ERUPT_GAP = 2;
+
+    /** 사방으로 퍼지는 뿌리의 줄 수와 줄마다의 꽃, 바깥 꽃이 늦게 솟는 사이 (틱) */
+    public static final int RING_LINES = 8;
+    public static final int RING_ROWS = 4;
+    public static final int RING_GAP = 4;
+    public static final int RING_AT = 9;
+    /** 튕긴 것이 치맛자락을 타고 돌다가 날아가는 때 (틱) */
+    public static final int RIDE = 8;
+    public static final int TWIRL_TICKS = 34;
+    /** 땅이 갈라지고 첫 기둥이 솟기까지 */
+    public static final int PILLAR_AT = 6;
 
     /** 씨앗 순간이동의 때 (틱): 던지고, 몸이 흩어지고, 씨앗이 떨어지고, 줄기가 다 자라고, 꽃이 열리고, 땅에 내려선다. */
     public static final int THROWN = 16;

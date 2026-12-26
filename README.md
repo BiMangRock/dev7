@@ -64,7 +64,8 @@
   꽃잎 베기, 땅을 가르는 뿌리 내려찍기, 수면가루. 식물은 스킬을 쓰기 전에 예고 동작을 해서 피할 수 있다. 멀리 달아나면 씨앗을 던져
   곁에서 피어나고(줄기를 꺾으면 떨어진다), 높은 곳에 올라가면 날아올라 꽃잎을 던진다. 꽃 숲에서는 더 강하고, 체력이 절반 아래면 날아올라 도는 꽃, 꽃길 돌진, 하늘 꽃을 쓴다. 보상도 두 배다.
   추운 곳과 사막에서는 약하고 절반만 준다. 남은 체력에 따라 봄, 여름, 가을 색으로 바뀐다.
-- 클로리스 하드: 이지를 잡으면 나오는 "검은 꽃씨"를 흙이나 풀에 심으면 피어난다. 식물이 뿌리를 뽑고 쫓아오고, 두 색 씨앗에서
+- 클로리스 하드: 이지를 잡으면 나오는 "검은 꽃씨"를 흙이나 풀에 심으면 꽃의 여신이 피어난다. 식물은 넝쿨 뱀, 이쁜 꽃 무희, 숲의 정령
+  같은 모습으로 걸어와 저마다 스킬을 쓰고, 꽃잎 드레스를 두르면 화살을 쏜 사람에게 되돌려 보낸다. 꽃봉오리를 못 뜯으면 뿌리가 사방으로 솟는다. 두 색 씨앗에서
   식물이 둘씩 자라고, 꽃봉오리 안에서 회복한다. 재채기하게 하는 간질가루, 불에 닿으면 터지는 불씨가루, 셋으로 보이는
   환각가루도 던진다. 체력이 0이 되면 시든 클로리스로 한 번 더 일어나 식물의 생명력을 빨아들인다.
 - 보스 미친 광대 잭: 밤에 평원에 서커스 천막이 생기고, 들어가면 문이 닫히며 공연이 시작된다. 포션 저글링(화살로 맞히면 잭이
@@ -105,7 +106,7 @@
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.21.0)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.22.0)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
@@ -145,5 +146,5 @@ JDK 17로 실행한다.
 - `python3 art/mobs/dawn.py 폴더`, `flock.py 폴더`, `rites.py 폴더`, `export_dawn.py 폴더` : 여명 교단의 교주, 신도, 소품, 예배당을 다시 만들어 모드에 넣기
 - `art/mobs/serpents` 폴더에서 `python3 export_serpents.py 폴더` : 자라는 뱀 넷, 종유석, 독니와 바위 표시를 다시 만들기
 - `python3 art/mobs/gorgon.py 폴더`, `statues.py 폴더`, `export.py 폴더` : 하드 메두사, 머리 뱀, 석상, 돌 병사를 다시 만들어 모드에 넣기
-- `art/mobs`에서 `python3 chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `sky.py 폴더`, `withered.py 폴더`, `easy_plants.py 폴더`, `fxtree.py 폴더`, `fxflower.py 폴더`, `sprout.py 폴더 husk`, `sprout.py 폴더 stalk`, `export_chloris.py 폴더` 차례로 : 클로리스, 식물, 꽃가루, 줄기를 다시 만들어 모드에 넣기
+- `art/mobs`에서 `python3 chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `sky.py 폴더`, `withered.py 폴더`, `easy_plants.py 폴더`, `fxtree.py 폴더`, `fxflower.py 폴더`, `sprout.py 폴더 husk`, `sprout.py 폴더 stalk`, `fxmodels.py 폴더`, `gown.py 폴더`, `vine2.py 폴더`, `charm.py 폴더`, `spirit.py 폴더`, `walkers.py 폴더 poison melon sun trap`, `export_chloris.py 폴더` 차례로 : 클로리스, 식물, 꽃가루, 줄기를 다시 만들어 모드에 넣기
 - `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기

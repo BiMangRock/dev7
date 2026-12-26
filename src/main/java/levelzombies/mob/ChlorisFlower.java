@@ -66,6 +66,7 @@ public class ChlorisFlower extends Entity {
     @Nullable
     private LivingEntity target;
     private int fuse = PATH_FUSE;
+    private float petalDamage = PETAL_DAMAGE;
 
     public ChlorisFlower(EntityType<? extends ChlorisFlower> type, Level level) {
         super(type, level);
@@ -114,6 +115,16 @@ public class ChlorisFlower extends Entity {
         chloris.level.addFreshEntity(flower);
     }
 
+    /** 드레스가 튕겨 낸 것을 꽃잎 한 장으로 돌려보낸다. */
+    static void sendBack(Chloris chloris, Vec3 from, LivingEntity shooter, float damage) {
+        ChlorisFlower flower = create(chloris, Form.PETAL, from);
+        if (flower == null) return;
+        flower.petalDamage = damage;
+        flower.entityData.set(PETAL, FAN / 2);
+        flower.setDeltaMovement(shooter.position().add(0, shooter.getBbHeight() * 0.6, 0).subtract(from).normalize().scale(PETAL_SPEED));
+        chloris.level.addFreshEntity(flower);
+    }
+
     /** 부채의 가운데에서 기운 정도 (라디안) */
     public float fanAngle() {
         return (entityData.get(PETAL) % FAN - (FAN - 1) / 2F) * 0.5F;
@@ -140,7 +151,7 @@ public class ChlorisFlower extends Entity {
                 playSound(ModSounds.CHLORIS_WHIP, 0.6F, 1.6F);
             }
         } else if (tickCount > launchAt() + PETAL_LIFE) pop();
-        else strike(chloris, PETAL_DAMAGE);
+        else strike(chloris, petalDamage);
     }
 
     public Form form() {

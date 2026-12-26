@@ -89,6 +89,8 @@ public final class BoneModel {
         /** 부풀린 상자. 무늬가 흐르는 빛을 이 위에 그린다. */
         private ModelPart shell;
         private float tall;
+        /** 이 뼈에 달린 상자의 가장 긴 변 */
+        private float longest;
         public final float[] rotation = new float[3];
         public final float[] position = new float[3];
         public final float[] scale = {1, 1, 1};
@@ -149,11 +151,14 @@ public final class BoneModel {
             if (isGone()) return;
             pose.pushPose();
             move(pose);
-            if (!bare) part.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            if (!bare && longest >= coarse) part.render(pose, buffer, light, overlay, red, green, blue, alpha);
             for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
             pose.popPose();
         }
     }
+
+    /** 지금 그리는 모델에서 이보다 작은 뼈는 건너뛴다. */
+    private static float coarse;
 
     private final Map<String, Bone> bones = new LinkedHashMap<>();
     private final List<Bone> roots = new ArrayList<>();
@@ -193,6 +198,7 @@ public final class BoneModel {
             for (BoxData box : data.cubes) {
                 if (!box.group.equals(group.name) || !boxes.test(box.name)) continue;
                 bone.tall = Math.max(bone.tall, box.size[1]);
+                bone.longest = Math.max(bone.longest, Math.max(box.size[0], Math.max(box.size[1], box.size[2])));
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
                 if (!box.bare) shells.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
             }
@@ -349,6 +355,13 @@ public final class BoneModel {
         pose.translate(0, 1.5, 0);
         for (Bone root : roots) root.render(pose, buffer, light, overlay, red, green, blue, alpha);
         pose.popPose();
+    }
+
+    /** 멀리 있는 모델에서 smallest픽셀보다 작은 뼈를 빼고 가볍게 그린다. */
+    void renderCoarse(float smallest, PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+        coarse = smallest;
+        render(pose, buffer, light, overlay, red, green, blue, alpha);
+        coarse = 0;
     }
 
     /** 부모가 없는 뼈 하나와 거기에 달린 것만 그린다. 갑옷이나 장식을 몸의 뼈마다 따로 붙일 때 쓴다. */

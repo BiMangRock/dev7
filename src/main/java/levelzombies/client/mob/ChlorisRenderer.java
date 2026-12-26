@@ -21,9 +21,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** 체력이 줄면 봄, 여름, 가을 색으로 바뀌고, 시들면 모델이 바뀐다. 다른 몹보다 픽셀이 두 배 촘촘해서 절반 크기로 그린다. */
+/** 체력이 줄면 봄, 여름, 가을 색으로 바뀌고, 하드는 꽃의 여신으로 시작해 시들면 다시 모델이 바뀐다. 다른 몹보다 픽셀이 두 배 촘촘해서 절반 크기로 그린다. */
 class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
-    private static final String[] SEASONS = {"spring", "summer", "autumn", "withered"};
+    private static final String[] SEASONS = {"spring", "summer", "autumn"};
 
     private static final float SHADOW = 0.7F;
 
@@ -45,6 +45,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         super(context, new Model(context.getResourceManager()), SHADOW);
         addLayer(new Glow(this));
         addLayer(new Wings(this, context.getResourceManager()));
+        addLayer(new Gown(this));
         flower = new BoneModel(context.getResourceManager(), "chloris_bloom");
     }
 
@@ -160,17 +161,17 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         return new double[]{Mth.lerp(part, SWING[i][1], SWING[i + 1][1]), Mth.lerp(part, SWING[i][2], SWING[i + 1][2])};
     }
 
-    private static int season(Chloris chloris) {
-        if (chloris.isWithered()) return 3;
-        // 메마른 땅에서는 처음부터 시들어 있다.
-        if (chloris.soil() == Chloris.Soil.BARREN) return 2;
+    private static String skin(Chloris chloris) {
+        if (chloris.isWithered()) return "chloris_withered";
+        if (chloris instanceof HardChloris) return "chloris_goddess";
         float left = chloris.getHealth() / chloris.getMaxHealth();
-        return left > 0.6F ? 0 : left > 0.25F ? 1 : 2;
+        // 메마른 땅에서는 처음부터 시들어 있다.
+        return "chloris_" + SEASONS[chloris.soil() == Chloris.Soil.BARREN || left <= 0.25F ? 2 : left > 0.6F ? 0 : 1];
     }
 
     @Override
     public ResourceLocation getTextureLocation(Chloris chloris) {
-        return MobModels.texture("chloris_" + SEASONS[season(chloris)]);
+        return MobModels.texture(skin(chloris));
     }
 
     @Override
@@ -198,11 +199,13 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         private static final int JOINTS = 5;
 
         private final BoneModel withered;
+        private final BoneModel goddess;
         private BoneModel now;
 
         Model(ResourceManager resources) {
             super(resources, "chloris");
             withered = new BoneModel(resources, "chloris_withered");
+            goddess = new BoneModel(resources, "chloris_goddess");
             now = bones;
         }
 
@@ -215,7 +218,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         public void animate(Chloris chloris, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             Chloris.Action action = chloris.action();
             float seconds = age / 20;
-            now = chloris.isWithered() ? withered : bones;
+            now = chloris.isWithered() ? withered : chloris instanceof HardChloris ? goddess : bones;
             now.reset();
             now.play("idle", seconds, true, 1);
             if (action == Chloris.Action.DISGUISE) {
@@ -231,6 +234,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             else now.play("walk", walk * 0.11F, true, walkAmount);
             if (action.clip.isEmpty()) {
                 look(headYaw, headPitch);
+                if (chloris instanceof HardChloris hard) twirl(hard, partial);
                 return;
             }
             float time = actionTime(chloris, partial);
@@ -252,6 +256,32 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             if (action == Chloris.Action.GUARD || action == Chloris.Action.BURST) tearPetals(chloris, partial);
             // 온몸으로 하는 동작이 아니면 스킬을 쓰는 동안에도 상대를 본다.
             if (!follows && action != Chloris.Action.GUARD && action != Chloris.Action.CUT) look(headYaw, headPitch);
+            if (chloris instanceof HardChloris hard) twirl(hard, partial);
+        }
+
+        /** 드레스를 두르고 한 바퀴 돈다. 살짝 뒤로 감았다가 두 팔을 들고 떠오르며 돌고, 조금 지나쳤다가 돌아온다. */
+        private void twirl(HardChloris chloris, float partial) {
+            float worn = Gown.worn(chloris, partial), time = Gown.twirl(chloris, partial);
+            if (worn > 0.5F) now.bone("skirt").scale[0] = 0;
+            if (worn <= 0 || time < 0) return;
+            double raised = ChlorisCue.ease(0.05, 0.35, time) * (1 - ChlorisCue.ease(1, 1.5, time)), turning = ChlorisCue.ease(0.12, 1.1, time);
+            double spin = 6.5 * turning - 0.22 * ChlorisCue.ease(0, 0.16, time) * (1 - ChlorisCue.ease(0.16, 0.4, time)) - 0.217 * ChlorisCue.ease(0.95, 1.35, time);
+            now.bone("fig").rotation[1] -= (float) Math.toDegrees(spin);
+            now.bone("fig").position[1] += (float) (11 * Math.sin(Math.PI * ChlorisCue.ease(0.12, 1.15, time)));
+            now.bone("head").rotation[0] -= (float) (7 * raised);
+            now.bone("head").rotation[2] += (float) (9 * raised);
+            for (String side : new String[]{"right", "left"}) {
+                boolean right = side.equals("right");
+                reach(now.bone(side + "_arm"), raised, 14, right ? 148 : -96);
+                reach(now.bone(side + "_fore"), raised, right ? 34 : 12, 0);
+            }
+        }
+
+        /** 뼈를 원래 기울기에 상관없이 그 각도 쪽으로 당긴다. */
+        private static void reach(BoneModel.Bone bone, double weight, float x, float z) {
+            bone.rotation[0] = (float) Mth.lerp(weight, bone.rotation[0], x - bone.rest(0));
+            bone.rotation[1] = (float) Mth.lerp(weight, bone.rotation[1], -bone.rest(1));
+            bone.rotation[2] = (float) Mth.lerp(weight, bone.rotation[2], z - bone.rest(2));
         }
 
         /** 꽃봉오리를 두른 채 나와서 확 피어난다. */
@@ -359,22 +389,62 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         }
     }
 
-    private static final class Glow extends RenderLayer<Chloris, Model> {
-        private static final RenderType[] TYPES = {glow(0), glow(1), glow(2), glow(3)};
+    /** 허리에서 늘어진 꽃잎 드레스. 튕겨 낼 때 우산처럼 펼쳐지며 돈다. */
+    private static final class Gown extends RenderLayer<Chloris, Model> {
+        private static final int PUT_ON = 14;
+        private static final int TAKE_OFF = 10;
+        /** 드레스 모델에서 허리의 높이 (픽셀) */
+        private static final float WAIST = 36;
 
-        private Glow(ChlorisRenderer parent) {
+        private Gown(ChlorisRenderer parent) {
             super(parent);
         }
 
-        private static RenderType glow(int season) {
-            return RenderType.eyes(MobModels.texture("chloris_" + SEASONS[season] + "_glow"));
+        /** 두른 정도 0~1 */
+        static float worn(HardChloris chloris, float partial) {
+            float age = chloris.tickCount - chloris.gownChanged() + partial;
+            return (float) (chloris.isGowned() ? ChlorisCue.ease(0, PUT_ON, age) : 1 - ChlorisCue.ease(0, TAKE_OFF, age));
+        }
+
+        /** 돌기 시작한 뒤의 초. 돌고 있지 않으면 -1 */
+        static float twirl(HardChloris chloris, float partial) {
+            float age = chloris.tickCount - chloris.twirlStart() + partial;
+            return age >= 0 && age < ChlorisCue.TWIRL_TICKS ? age / 20 : -1;
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, Chloris chloris, float walk, float walkAmount, float partial,
+                           float age, float headYaw, float headPitch) {
+            if (!(chloris instanceof HardChloris hard) || chloris.isInvisible()) return;
+            float worn = worn(hard, partial), time = twirl(hard, partial);
+            if (worn < 0.03F) return;
+            String name = chloris.isWithered() ? "chloris_gown_dark" : "chloris_gown";
+            BoneModel gown = Models.get(name), body = getParentModel().now;
+            gown.reset();
+            gown.play(time < 0 ? "idle" : "twirl", time < 0 ? age / 20 : time, time < 0, 1);
+            float swell = 1 + 0.12F * Mth.sin(Mth.PI * worn);
+            float[] size = gown.bone("hip").scale;
+            size[0] = size[2] = worn * swell;
+            size[1] = worn;
+            pose.pushPose();
+            body.follow("body", pose);
+            pose.translate(0, (WAIST - body.bone("body").pivot(1)) / 16, 0);
+            gown.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, LivingEntityRenderer.getOverlayCoords(chloris, 0), 1, 1, 1, 1);
+            gown.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            pose.popPose();
+        }
+    }
+
+    private static final class Glow extends RenderLayer<Chloris, Model> {
+        private Glow(ChlorisRenderer parent) {
+            super(parent);
         }
 
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Chloris chloris, float walk, float walkAmount, float partial,
                            float age, float headYaw, float headPitch) {
             if (!chloris.isInvisible()) {
-                getParentModel().renderToBuffer(pose, buffers.getBuffer(TYPES[season(chloris)]), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(skin(chloris) + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             }
         }
     }

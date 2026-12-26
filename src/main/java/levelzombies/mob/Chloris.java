@@ -179,7 +179,7 @@ public class Chloris extends Monster {
     private static final int RAISE_COOLDOWN = 500;
     private static final int RAISE_SEEDS = 3;
     private static final int GUARD_COOLDOWN = 400;
-    public static final double BURST_RANGE = 5;
+    private static final double BURST_RANGE = 5;
     private static final float BURST_DAMAGE = 4;
     private static final int THROW_AT = 16;
     private static final int THROW_COOLDOWN = 200;
@@ -540,11 +540,16 @@ public class Chloris extends Monster {
         start(action == Action.GUARD ? Action.BURST : action == Action.HIDE ? Action.DISGUISE : Action.NONE);
     }
 
+    /** 꽃봉오리로 웅크릴 수 있는가 */
+    boolean canGuard() {
+        return true;
+    }
+
     void choose(LivingEntity target) {
         double distance = distanceTo(target);
         // 잠든 상대는 깨우지 않고 씨앗으로 둘러싼 채 기다린다.
         if (!hasLineOfSight(target) || Drowsiness.isAsleep(target)) return;
-        if (guardCooldown <= 0 && (shot || getHealth() < getMaxHealth() * 0.7F && distance < 12)) {
+        if (guardCooldown <= 0 && canGuard() && (shot || getHealth() < getMaxHealth() * 0.7F && distance < 12)) {
             shot = false;
             guardCooldown = GUARD_COOLDOWN;
             start(Action.GUARD);
@@ -840,14 +845,23 @@ public class Chloris extends Monster {
     // ---- 꽃봉오리 ----
 
     /** 못 뜯으면 확 피면서 밀쳐 내고 씨앗 셋을 뿌린다. */
-    private void burst() {
+    void burst() {
         playSound(ModSounds.CHLORIS_BURST, 2, 1);
         ChlorisCue.BURST.show(this);
         for (LivingEntity victim : foes(BURST_RANGE)) {
             victim.hurt(DamageSource.mobAttack(this), BURST_DAMAGE);
             push(victim, 1.1, 0.45);
         }
+        scatterSeeds();
+    }
+
+    void scatterSeeds() {
         for (int i = 0; i < 3; i++) dropSeed(position().add(Vec3.directionFromRotation(0, yBodyRot + 60 + 120 * i).scale(2.5)));
+    }
+
+    /** 못 뜯었을 때 다치는 범위 */
+    public double burstRange() {
+        return BURST_RANGE;
     }
 
     /** 때린 쪽의 꽃잎부터 뜯긴다. 남은 힘은 옆 꽃잎으로 이어진다. */
@@ -1173,9 +1187,14 @@ public class Chloris extends Monster {
         toss(victim, victim.position().subtract(position()).multiply(1, 0, 1).normalize().scale(speed).add(0, up, 0));
     }
 
-    private static void toss(LivingEntity victim, Vec3 way) {
+    static void toss(LivingEntity victim, Vec3 way) {
         if (victim instanceof ServerPlayer player) Network.push(player, way);
         else victim.setDeltaMovement(way);
+    }
+
+    /** 날아온 것을 튕겨 냈으면 true */
+    boolean deflect(DamageSource source, float amount) {
+        return false;
     }
 
     @Override
@@ -1183,6 +1202,7 @@ public class Chloris extends Monster {
         if (level.isClientSide || source.isBypassInvul()) return super.hurt(source, amount);
         Action action = action();
         if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE || isHidden()) return false;
+        if (deflect(source, amount)) return false;
         if (action == Action.GUARD) {
             Entity direct = source.getDirectEntity();
             if (direct instanceof Projectile) playSound(ModSounds.BUD_DEFLECT, 1.2F, 1);

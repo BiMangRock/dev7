@@ -13,11 +13,15 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /** 장면에 나오는 모델: 저승문, 뱀, 모루 위의 무기 */
 final class ModelEffect extends Effect {
     private record Clip(double at, String name, boolean loop) {
     }
+
+    /** 엔티티의 상태가 장면보다 늦게 올 수 있어서 처음에는 끝났는지 보지 않는다. */
+    private static final double ENDS_FROM = 0.3;
 
     private final String model;
     private final List<Clip> clips = new ArrayList<>();
@@ -30,6 +34,11 @@ final class ModelEffect extends Effect {
     /** 도 단위의 X, Y, Z 회전 */
     private Place turn = time -> Vec3.ZERO;
     private double[][] scale = {{0, 1}};
+    /** 이것이 거짓이 되면 마지막 동작을 하고 사라진다. */
+    @Nullable
+    private BooleanSupplier lasting;
+    private String ending;
+    private double ended = -1;
 
     ModelEffect(String model) {
         this.model = model;
@@ -73,12 +82,24 @@ final class ModelEffect extends Effect {
         return this;
     }
 
+    /** lasting이 거짓이 되는 순간 ending 동작을 하고 사라진다. */
+    ModelEffect until(BooleanSupplier lasting, String ending) {
+        this.lasting = lasting;
+        this.ending = ending;
+        return this;
+    }
+
     @Override
     void draw(Painter painter, double time) {
         BoneModel bones = Models.get(model);
         bones.reset();
         Clip now = null;
         for (Clip clip : clips) if (time >= clip.at) now = clip;
+        if (ended < 0 && lasting != null && time > ENDS_FROM && !lasting.getAsBoolean()) ended = time;
+        if (ended >= 0) {
+            if (time - ended > bones.length(ending)) return;
+            now = new Clip(ended, ending, false);
+        }
         if (now != null && bones.has(now.name)) bones.play(now.name, (float) (time - now.at), now.loop, 1);
         Vec3 at = place.at(time), angle = turn.at(time);
         float size = (float) track(scale, time);

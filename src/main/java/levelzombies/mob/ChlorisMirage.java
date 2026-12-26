@@ -33,6 +33,7 @@ public class ChlorisMirage extends HardChloris {
         setWithered(chloris.isWithered());
         // 계절의 색도 같아야 한다.
         setHealth(getMaxHealth() * chloris.getHealth() / chloris.getMaxHealth());
+        setTwirls(chloris.twirls());
         yBodyRot = yHeadRot = chloris.getYRot();
         start(Action.NONE);
     }
@@ -49,6 +50,9 @@ public class ChlorisMirage extends HardChloris {
             return;
         }
         setTarget(chloris.getTarget());
+        // 드레스가 있고 없는 것으로 가짜를 알아볼 수 없게 한다.
+        setGowned(chloris.isGowned());
+        setTwirls(chloris.twirls());
         if (chloris.actionStart() != copiedStart) {
             copiedStart = chloris.actionStart();
             start(chloris.action());
