@@ -57,6 +57,7 @@ final class Sights {
             case END -> new End(vision);
             case CUT -> new Cut(vision);
             case PUSHED -> new Pushed(vision);
+            case EMPOWERED -> new Empowered(vision);
             case LIFT -> new Lift(vision);
             default -> null;
         };
@@ -222,6 +223,24 @@ final class Sights {
                 double a = i * 0.63, r = 4 + 40 * u;
                 b.bit(Math.cos(a) * r, Math.sin(a) * r * 0.6, Math.sin(a * 2) * 6, 2 * (1 - lin(0, 0.6, u)), LIGHT[i % 4], u * 6);
             }
+        }
+    }
+
+    /** 상인의 기도를 받은 교주가 한동안 더 뜨겁게 빛난다. */
+    private static final class Empowered extends Sight {
+        Empowered(Vision vision) {
+            super(vision, 10, false);
+        }
+
+        @Override
+        void draw(Brush b, double u) {
+            Vec3 at = boss(b);
+            double left = 1 - lin(9, 10, u), tall = isTitan() ? 52 : 30;
+            b.glow(at.x, at.y + tall, at.z, 170, GOLD, (0.6 + 0.12 * Math.sin(b.clock * 6)) * ramp(0, 0.3, u) * left);
+            b.glow(at.x, at.y + tall, at.z, 260, CREAM, 1 - lin(0, 0.6, u));
+            for (int i = 0; i < 2; i++) b.sigil(at.x, at.z, 44 + 16 * i, CREAM, 0.7 * left, b.clock * (i == 0 ? 0.8 : -0.6), at.y + 1);
+            b.ring(at.x, at.z, u, 110, LIGHT, 90, 1.1, 4.4);
+            b.burst(at.x, at.y + tall, at.z, u, LIGHT, 70, 60, 1.2, 3.4, 4);
         }
     }
 

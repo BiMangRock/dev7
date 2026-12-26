@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
+import levelzombies.hostage.Hostages;
 import levelzombies.mob.ModMobs;
 import levelzombies.net.Network;
 import levelzombies.net.Vision;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -106,6 +108,8 @@ public final class Chapel extends SavedData {
     private UUID priest;
     /** 불려 온 사람과 돌아갈 자리 */
     private final Map<UUID, Vec3> guests = new HashMap<>();
+    /** 신자가 데려온 주민들. 예배당이 열리면 제단 앞에서 기도하고 있다. */
+    private final List<CompoundTag> converts = new ArrayList<>();
 
     public static Chapel of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(Chapel::load, Chapel::new, ID);
@@ -192,11 +196,25 @@ public final class Chapel extends SavedData {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(guest);
             if (player != null) sendBack(player);
         }
+        Hostages.sweep(level, new AABB(center).inflate(REACH, TOP, REACH));
         BlockPos old = center;
         center = null;
         guests.clear();
         plan().keySet().stream().sorted((a, b) -> b.getY() - a.getY()).forEach(cell -> level.setBlock(old.offset(cell), Blocks.AIR.defaultBlockState(), UPDATE));
         setDirty();
+    }
+
+    public void convert(CompoundTag villager) {
+        converts.add(villager);
+        setDirty();
+    }
+
+    /** 가장 먼저 온 주민. 없으면 null */
+    @Nullable
+    public CompoundTag takeConvert() {
+        if (converts.isEmpty()) return null;
+        setDirty();
+        return converts.remove(0);
     }
 
     /** 이 교주가 지금 여기서 싸우고 있는가 */
@@ -392,6 +410,9 @@ public final class Chapel extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag) {
+        ListTag taken = new ListTag();
+        taken.addAll(converts);
+        tag.put("Converts", taken);
         if (center == null) return tag;
         tag.put("Center", NbtUtils.writeBlockPos(center));
         tag.putString("State", state.name());
@@ -411,6 +432,7 @@ public final class Chapel extends SavedData {
 
     private static Chapel load(CompoundTag tag) {
         Chapel chapel = new Chapel();
+        for (Tag taken : tag.getList("Converts", Tag.TAG_COMPOUND)) chapel.converts.add((CompoundTag) taken);
         if (!tag.contains("Center")) return chapel;
         chapel.center = NbtUtils.readBlockPos(tag.getCompound("Center"));
         chapel.state = State.valueOf(tag.getString("State"));

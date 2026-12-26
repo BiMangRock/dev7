@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /** 여명 교단의 신도 여섯 */
-final class FollowerRenderer extends FineRenderer<Follower> {
+class FollowerRenderer extends FineRenderer<Follower> {
     private static final float BLEND = 0.25F;
     /** 하늘로 올라가다 사라지기 시작하는 때 */
     private static final float FADE = 64;

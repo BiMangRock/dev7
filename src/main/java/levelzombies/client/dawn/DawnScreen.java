@@ -2,6 +2,7 @@ package levelzombies.client.dawn;
 
 import levelzombies.LevelZombies;
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.dawn.ChapelLetter;
 import levelzombies.dawn.DawnItems;
 import levelzombies.dawn.DawnProp;
 import levelzombies.dawn.Follower;
@@ -9,9 +10,13 @@ import levelzombies.net.Vision;
 import levelzombies.net.Vision.Kind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -29,6 +34,9 @@ import java.util.function.Consumer;
 public final class DawnScreen {
     private static final double RANGE = 110;
     private static final int MOST = 90;
+    private static final double GLOW_RANGE = 64;
+    /** 이보다 멀면 빛기둥이 화면 끝에 잘린다. */
+    private static final double LETTER_RANGE = 190;
     private static final double SAFE = 2.5;
     private static final double SAFE_FRONT = 0.5;
     /** 프리즘을 지나는 빛의 높이 */
@@ -116,7 +124,8 @@ public final class DawnScreen {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || game.level == null) return;
         List<Entity> bright = new ArrayList<>();
         for (Entity entity : game.level.entitiesForRendering()) if (shines(entity)) bright.add(entity);
-        if (SIGHTS.isEmpty() && bright.isEmpty()) return;
+        BlockPos letter = letter(game.player);
+        if (SIGHTS.isEmpty() && bright.isEmpty() && letter == null) return;
         Vec3 camera = event.getCamera().getPosition();
         double now = EffectScreen.now();
         Brush brush = new Brush(event.getPoseStack(), event.getCamera(), now);
@@ -128,13 +137,23 @@ public final class DawnScreen {
         }
         for (Entity entity : bright) {
             brush.at(entity.getPosition(event.getPartialTick()));
-            glow(brush, entity, entity.tickCount + event.getPartialTick());
+            if (HostageLight.shines(entity)) HostageLight.draw(brush, entity, event.getPartialTick());
+            else glow(brush, entity, entity.tickCount + event.getPartialTick());
         }
+        if (letter != null && letter.distToCenterSqr(camera.x, letter.getY(), camera.z) < LETTER_RANGE * LETTER_RANGE) HostageLight.letter(brush, letter);
         brush.finish();
     }
 
+    /** 손에 든 초대장에 적힌 자리 */
+    @Nullable
+    private static BlockPos letter(@Nullable Player player) {
+        if (player == null || player.level.dimension() != Level.OVERWORLD) return null;
+        for (ItemStack stack : player.getHandSlots()) if (ChapelLetter.spot(stack) != null) return ChapelLetter.spot(stack);
+        return null;
+    }
+
     private static boolean shines(Entity entity) {
-        return entity instanceof DawnProp prop && prop.type() == DawnProp.Type.ORB
+        return HostageLight.shines(entity) && entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < GLOW_RANGE * GLOW_RANGE || entity instanceof DawnProp prop && prop.type() == DawnProp.Type.ORB
                 || entity instanceof Follower follower && follower.doing() == Follower.Act.FLOAT
                 || entity instanceof ItemEntity item && item.getItem().is(DawnItems.SHARD.get());
     }

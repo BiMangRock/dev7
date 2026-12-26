@@ -59,6 +59,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
+import levelzombies.hostage.Hostage;
+import levelzombies.hostage.Hostages;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 
@@ -83,7 +85,9 @@ public class Medusa extends Monster {
         /** 머리의 뱀을 뽑아 던진다. */
         SHED(48, ""),
         /** 뱀을 모두 잃고 머리를 감싸 쥔다. */
-        BALD(100, "");
+        BALD(100, ""),
+        /** 마주친 주민을 바라보아 돌로 만든다. 아무도 다치지 않는다. */
+        STARE(Hostage.State.SEIZED.ticks, "gaze");
 
         public final int ticks;
         public final String clip;
@@ -125,6 +129,9 @@ public class Medusa extends Monster {
     private static final int MOLT_AT = 14;
     private static final int MOLT_END = 30;
     private static final double MOLT_DISTANCE = 8;
+    private static final double MEET_RANGE = 16;
+    private static final double STARE_RANGE = 7;
+    private static final int MEET_COOLDOWN = 160;
 
     final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
     /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
@@ -133,6 +140,9 @@ public class Medusa extends Monster {
     private int releaseCooldown = 120;
     private int biteCooldown;
     private long reflectReadyAt;
+    private int meetCooldown;
+    /** 돌로 만들고 있는 주민의 자리 */
+    private Vec3 staredAt = Vec3.ZERO;
     private boolean molted;
     private Vec3 moltFrom = Vec3.ZERO;
     private Vec3 moltTo = Vec3.ZERO;
@@ -161,12 +171,12 @@ public class Medusa extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new StillGoal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1, true));
+        goalSelector.addGoal(4, new MeetGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 10));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Enemy.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
     }
 
@@ -207,6 +217,7 @@ public class Medusa extends Monster {
         gazeCooldown--;
         releaseCooldown--;
         biteCooldown--;
+        meetCooldown--;
         Action action = action();
         int age = tickCount - actionStart;
         if (action != Action.NONE) act(action, age);
@@ -279,6 +290,7 @@ public class Medusa extends Monster {
             // 눈길이 스친 몬스터는 어디를 보고 있든 굳는다.
             if (isInGaze(victim)) Petrify.gain(victim, MONSTER_PER_TICK, this);
         }
+        for (AbstractVillager villager : level.getEntitiesOfClass(AbstractVillager.class, getBoundingBox().inflate(GAZE_RANGE))) if (isInGaze(villager)) Hostages.petrify(this, villager);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GAZE_RANGE), this::canPetrify)) {
             if (!isInGaze(victim)) continue;
             if (victim instanceof Player player && isShielding(player)) {
@@ -306,8 +318,9 @@ public class Medusa extends Monster {
         return player.isBlocking() && flat(player.getViewVector(1)).dot(flat(getEyePosition().subtract(player.getEyePosition()))) > 0;
     }
 
+    /** 주민은 다치지 않고 석상이 되어 구해 줄 사람을 기다린다. */
     private boolean canPetrify(LivingEntity entity) {
-        return entity.isAlive() && !(entity instanceof Enemy) && (Sides.isFoe(entity) || entity instanceof Animal || entity == getTarget());
+        return entity.isAlive() && !(entity instanceof AbstractVillager villager && Hostages.canTake(villager)) && !(entity instanceof Enemy) && (Sides.isFoe(entity) || entity instanceof Animal || entity == getTarget());
     }
 
     Vec3 facing() {
@@ -445,13 +458,23 @@ public class Medusa extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType type,
                                         @Nullable SpawnGroupData group, @Nullable CompoundTag tag) {
         StatueGarden.plant(this);
+        Hostages.plant(this);
         return super.finalizeSpawn(world, difficulty, type, group, tag);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!level.isClientSide) Hostages.release(this);
     }
 
     /** 싸우지 않고 사라질 때는 정원도 함께 사라진다. 잡으면 남아서 천천히 둘러볼 수 있다. */
     @Override
     public void remove(RemovalReason reason) {
-        if (reason == RemovalReason.DISCARDED && level instanceof ServerLevel) StatueGarden.clear(this);
+        if (reason == RemovalReason.DISCARDED && level instanceof ServerLevel) {
+            StatueGarden.clear(this);
+            Hostages.clear(this);
+        }
         // 잡았든 사라졌든 돌이 된 땅과 나무는 되돌아온다.
         if (reason.shouldDestroy() && level instanceof ServerLevel server) StoneLand.get(server).release(server, getUUID(), position());
         super.remove(reason);
@@ -545,6 +568,55 @@ public class Medusa extends Monster {
         playSound(SoundEvents.WET_GRASS_STEP, 0.3F, 0.7F);
     }
 
+    /** 싸우지 않을 때 만난 주민은 때리지 않는다. 다가가서 눈을 마주쳐 돌로 만든다. */
+    private class MeetGoal extends Goal {
+        @Nullable
+        private AbstractVillager met;
+
+        private MeetGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (meetCooldown > 0 || getTarget() != null || action() != Action.NONE || !Hostages.hasRoom(Medusa.this)) return false;
+            meetCooldown = 20;
+            met = Hostages.meet(Medusa.this, MEET_RANGE);
+            return met != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return met != null && met.isAlive() && getTarget() == null && action() == Action.NONE && distanceTo(met) < MEET_RANGE + 6;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            // 이어 갈지는 두 틱에 한 번만 살피므로, 막 마주친 다음에도 한 번 더 불린다.
+            if (met == null) return;
+            getLookControl().setLookAt(met, 30, 30);
+            if (distanceTo(met) > STARE_RANGE || !hasLineOfSight(met)) {
+                if (tickCount % 10 == 0) getNavigation().moveTo(met, 0.9);
+                return;
+            }
+            staredAt = met.position();
+            if (Hostages.petrify(Medusa.this, met) != null) Medusa.this.start(Action.STARE);
+            met = null;
+            meetCooldown = MEET_COOLDOWN;
+        }
+
+        @Override
+        public void stop() {
+            met = null;
+            getNavigation().stop();
+        }
+    }
+
     /** 스킬을 쓰는 동안 멈춰 서서 표적 쪽으로 천천히 돈다. */
     private class StillGoal extends Goal {
         private StillGoal() {
@@ -570,8 +642,8 @@ public class Medusa extends Monster {
         public void tick() {
             LivingEntity target = getTarget();
             Action action = action();
-            if (target == null || action == Action.STONED || action == Action.MOLT) return;
-            Vec3 gap = target.position().subtract(position());
+            if (target == null && action != Action.STARE || action == Action.STONED || action == Action.MOLT) return;
+            Vec3 gap = (action == Action.STARE ? staredAt : target.position()).subtract(position());
             float wanted = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z));
             float yaw = rotlerp(getYRot(), wanted, action == Action.GAZE ? 1.5F : 12);
             setYRot(yaw);

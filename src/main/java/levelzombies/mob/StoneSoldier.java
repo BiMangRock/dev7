@@ -2,6 +2,7 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
+import levelzombies.hostage.Hostages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,6 +38,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+
+import javax.annotation.Nullable;
 
 /** 돌 병사. 하드 메두사에게 석화된 상대가 일어난 것이고, 정원에서는 석상인 척 서 있다가 캐는 순간 눈을 뜬다. */
 public class StoneSoldier extends Monster {
@@ -82,6 +85,9 @@ public class StoneSoldier extends Monster {
     private static final int DEATH_TICKS = 50;
 
     private int actionStart;
+    /** 이 병사가 된 주민의 원래 모습 */
+    @Nullable
+    private CompoundTag kept;
 
     public StoneSoldier(EntityType<? extends StoneSoldier> type, Level level) {
         super(type, level);
@@ -126,6 +132,19 @@ public class StoneSoldier extends Monster {
         soldier.dust(40);
         if (victim instanceof Mob) TickEndQueue.add(victim::discard);
         return true;
+    }
+
+    /** 늦게까지 구하지 못한 석상이 껍질을 깨고 일어난다. kept가 있으면 부서질 때 그 주민이 풀려난다. */
+    public static void hatch(LivingEntity statue, @Nullable LivingEntity target, @Nullable CompoundTag kept) {
+        StoneSoldier soldier = create(statue.level, Shape.SOLDIER, Action.NONE);
+        if (soldier == null) return;
+        soldier.moveTo(statue.getX(), statue.getY(), statue.getZ(), statue.yBodyRot, 0);
+        soldier.yBodyRot = soldier.yHeadRot = statue.yBodyRot;
+        soldier.start(Action.WAKE);
+        soldier.setTarget(target);
+        soldier.kept = kept;
+        if (kept != null) soldier.setPersistenceRequired();
+        statue.level.addFreshEntity(soldier);
     }
 
     /** 정원에 석상인 척 서 있는 것 */
@@ -248,6 +267,8 @@ public class StoneSoldier extends Monster {
     protected void tickDeath() {
         if (++deathTime < (shape() == Shape.SOLDIER ? DEATH_TICKS : 2) || level.isClientSide) return;
         dust(60);
+        if (kept != null) Hostages.restore((ServerLevel) level, kept, position());
+        kept = null;
         remove(RemovalReason.KILLED);
     }
 
@@ -273,6 +294,7 @@ public class StoneSoldier extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putString("Shape", shape().name());
         tag.putBoolean("Sleeping", action() == Action.STATUE);
+        if (kept != null) tag.put("Kept", kept);
     }
 
     @Override
@@ -280,6 +302,7 @@ public class StoneSoldier extends Monster {
         super.readAdditionalSaveData(tag);
         for (Shape shape : Shape.values()) if (shape.name().equals(tag.getString("Shape"))) entityData.set(SHAPE, shape.ordinal());
         refreshDimensions();
+        kept = tag.contains("Kept") ? tag.getCompound("Kept") : null;
         if (tag.getBoolean("Sleeping")) start(Action.STATUE);
     }
 

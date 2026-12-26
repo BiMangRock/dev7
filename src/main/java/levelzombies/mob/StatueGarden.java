@@ -2,6 +2,7 @@ package levelzombies.mob;
 
 import levelzombies.mob.GardenStatue.Fate;
 import levelzombies.mob.GardenStatue.Person;
+import levelzombies.hostage.Hostage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -121,10 +122,11 @@ public final class StatueGarden {
 
     // ---- 엄폐 ----
 
-    /** 돌이 되어 서 있는가. 정원의 석상이나 아직 눈을 안 뜬 돌 병사다. */
+    /** 돌이 되어 서 있는가. 정원의 석상, 아직 눈을 안 뜬 돌 병사, 돌이 된 사람이다. */
     static boolean isStanding(Entity entity) {
         return entity instanceof GardenStatue statue && statue.state() == GardenStatue.State.STANDING
-                || entity instanceof StoneSoldier soldier && soldier.action() == StoneSoldier.Action.STATUE;
+                || entity instanceof StoneSoldier soldier && soldier.action() == StoneSoldier.Action.STATUE
+                || entity instanceof Hostage hostage && hostage.isStatue();
     }
 
     /** 두 눈 사이를 서 있는 석상이 가리는가 */
