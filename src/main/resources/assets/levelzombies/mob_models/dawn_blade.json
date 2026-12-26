@@ -1,0 +1,1 @@
+{"tw":256,"th":128,"groups":[{"name":"root","parent":null,"pivot":[0,0,0],"rot":[0,0,0]}],"cubes":[{"name":"b","group":"root","org":[-30,0,-1],"size":[60,110,2],"infl":0,"uv":[0,0]}],"anim":{"idle":{"length":1,"tracks":{}}},"smooth":true}

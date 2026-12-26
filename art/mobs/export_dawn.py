@@ -1,6 +1,6 @@
 """여명 교단의 모델, 그림, 이펙트 그림, 예배당을 모드에 넣는다. 실행: python3 export_dawn.py <결과 폴더>
-먼저 dawn.py, flock.py, rites.py를 같은 결과 폴더로 실행해 둔다."""
-import json,math,os,sys
+먼저 dawn.py, flock.py, rites.py, hall.py를 이 차례대로 같은 결과 폴더로 실행해 둔다."""
+import json,math,os,re,sys
 from PIL import Image
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
 RES=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources')
@@ -21,15 +21,61 @@ def skin(name,to,much=SHINE):
             if b[x,y][3]: a[x,y]=tuple(int(v*BASE) for v in a[x,y][:3])+(a[x,y][3],); b[x,y]=tuple(int(v*GLOW) for v in b[x,y][:3])+(b[x,y][3],)
             else: b[x,y]=tuple(int(v*much) for v in a[x,y][:3])+(255,)
     base.save(f'{TEX}/{to}.png'); glow.save(f'{TEX}/{to}_glow.png')
-def model(name,to):
+def model(name,to,change=None):
     m=json.load(open(f'{OUT}/{name}.json'))
+    if change: change(m)
     for key in('tex','glow'): m.pop(key,None)
     m['smooth']=True
     for c in m['cubes']: c['org']=[round(v,3) for v in c['org']]
     json.dump(m,open(f'{ASSETS}/mob_models/{to}.json','w'),separators=(',',':'))
-model('priest','dawn_priest'); model('titan','dawn_titan'); skin('titan','dawn_titan')
+# ---- 신의 날갯짓: 0.8초에 맞는 gust와, 오므렸던 날개를 한 번에 활짝 펴는 dawn ----
+def flaps(m):
+    A=m['anim']; copy=lambda n,L: dict(length=L,tracks={k:v for k,v in A[n]['tracks'].items() if not re.match(r'(w[abc][lr]|body$|fig$)',k)})
+    def wings(T,f):
+        for n,w in enumerate(('wa','wb','wc')):
+            for j in range(3):
+                for s,d in(('r',1),('l',-1)): T[w+s+('','2','3')[j]]=dict(rotation=[[round(t,3),x,round(y*d,2),round(z*d,2)] for t,x,y,z in f(n,j)])
+    def flap(n,j):
+        d=n*.035+j*.045
+        if j: return [(0,0,0,0),(.5+d,0,-13,7-3*j),(.66+d,0,-15,7-3*j),(.8+d,0,27-j*2,-4),(1.08+d,0,21,-2),(2,0,0,0)]
+        return [(0,0,0,0),(.46+d,0,-44+n*6,26-n*13),(.64+d,0,-49+n*6,29-n*14),(.8+d,0,76-n*5,-9+n*9),(1.06+d,0,60-n*4,-7+n*7),(2,0,0,0)]
+    g=A['gust']=copy('beat',2); wings(g['tracks'],flap)
+    g['tracks'].update(body=dict(rotation=[[0,-2,0,0],[.48,17,0,0],[.66,20,0,0],[.82,-24,0,0],[1.1,-16,0,0],[2,-2,0,0]]),fig=dict(position=[[0,0,3,0],[.6,0,13,7],[.82,0,5,-12],[1.15,0,3,-7],[2,0,3,0]]))
+    o=A['dawn']=copy('genesis',4); wings(o['tracks'],lambda n,j: [(0,0,0,0),(.3+j*.06,0,-12,8),(.7,0,-6,4),(3,0,-5,4),(4,0,0,0)] if j else [(0,0,0,0),(.22+n*.04,0,-40,30-n*15),(.6,0,-24,20-n*11),(3,0,-20,22-n*12),(4,0,0,0)])
+    o['tracks'].update(body=dict(rotation=[[0,10,0,0],[.25,21,0,0],[.9,14,0,0],[3,12,0,0],[4,10,0,0]]),fig=dict(position=[[0,0,4,0],[.3,0,12,0],[3,0,8,0],[4,0,4,0]]))
+# ---- 최종 단계의 신: 구한 신도의 수(0~6)마다 색이 다르다. 아무도 못 구하면 피에 잠기고, 모두 구하면 거의 하얗다 ----
+FEATHER=[[(214,70,62),(186,36,44),(124,14,34),(66,6,26),(24,3,16)],[(255,190,140),(238,112,68),(206,50,40),(158,20,36),(78,8,34)],[(255,238,200),(255,182,92),(244,96,48),(204,34,40),(120,14,44)],[(255,244,208),(255,208,116),(255,152,58),(240,102,42),(194,54,44)],[(255,250,226),(255,228,146),(255,192,84),(246,148,50),(216,98,46)],[(255,253,240),(255,242,194),(255,222,136),(255,198,94),(238,162,72)],[(255,255,252),(255,252,236),(255,246,218),(255,234,178),(255,212,120)]]
+def stain():
+    hs=lambda n:(lambda s:s-math.floor(s))(math.sin(n*127.1+11.7)*43758.5453); mix=lambda a,b,t:a+(b-a)*t; clamp=lambda v:max(0,min(1,v))
+    cubes=json.load(open(f'{OUT}/titan.json'))['cubes']
+    for part in('','_glow'):
+        src=Image.open(f'{OUT}/titan{part}.png').convert('RGBA'); own={}
+        for c in cubes:
+            (w,h,d),(u,v)=c['size'],c['uv']; r=(re.match('w[abc][lr]_[fcb]',c['name']),v+d,h)
+            for y in range(max(0,int(v+d-8)),min(src.height,int(v+d+h))):
+                for x in range(int(u),min(src.width,int(u+2*(w+d)))): own[x,y]=r
+        for n in range(7):
+            im=src.copy(); p=im.load()
+            for y in range(im.height):
+                for x in range(im.width):
+                    R,G,B,al=p[x,y]
+                    if al<8: continue
+                    r=own.get((x,y)); L=(R*.3+G*.59+B*.11)/255; v=clamp((y-r[1])/max(1,r[2])) if r else 0; wing=r and r[0]; noise=hs(x*13+y*7)-.5
+                    if wing: q=v+noise*.22+(hs(x*3+7)-.5)*.2; c=[a*(.8+.25*L) for a in FEATHER[n][0 if q<.15 else 1 if q<.32 else 2 if q<.52 else 3 if q<.78 else 4]]
+                    else:
+                        if (R-B)/max(1,R)>.32: c=[130+125*L,34+140*L*L,22+50*L*L]
+                        else: k=math.floor(clamp((v+noise*.3-.3)/.7)*4)/4; c=[mix(252,214,k)*L,mix(232,70,k)*L,mix(206,62,k)*L]
+                        if n>2: c=[mix(a,b,(n-2)/4) for a,b in zip(c,(R,G,B))]
+                        if n<2: c=[a*mix(1,b,.5 if n else 1) for a,b in zip(c,(.6,.42,.52))]
+                    p[x,y]=tuple(max(0,min(255,int(a))) for a in c)+(al,)
+            im.save(f'{OUT}/titan_{n}{part}.png')
+stain()
+model('priest','dawn_priest'); model('titan','dawn_titan',flaps); skin('titan','dawn_titan')
+for v in range(7): skin(f'titan_{v}',f'dawn_titan_{v}')
 for v in('calm','open','crack'): skin(f'priest_{v}',f'dawn_priest_{v}')
-for name in 'candle choir knight bell confessor martyr spear scales altar bigbell mirror prism hexa shard soul_sheep soul_cow soul_pig soul_chicken soul_zombie'.split(): model(name,f'dawn_{name}'); skin(name,f'dawn_{name}')
+for name in 'candle choir knight bell confessor martyr spear scales altar bigbell mirror prism hexa shard soul_sheep soul_cow soul_pig soul_chicken soul_zombie booth relic blade arch'.split(): model(name,f'dawn_{name}'); skin(name,f'dawn_{name}')
+for v in('blue','red'): skin(f'arch_{v}',f'dawn_arch_{v}')
+for name in 'candle choir knight bell confessor martyr'.split(): model(f'gear_{name}',f'dawn_gear_{name}')
 
 # ---- 이펙트 그림: 겹쳐 그릴수록 밝아지므로 바탕이 검다 ----
 FX=f'{ASSETS}/textures/effect'
@@ -113,12 +159,14 @@ for z in(10,4):
         a=i/60*math.pi; x=round(-math.cos(a)*12); y=14+round(math.sin(a)*6)
         if z==4 and x>-4: continue
         put(x,y,z,'marble')
-for x,z,n in((9,-7,3),(-9,-9,3),(-9,-1,2),(9,1,2)):
+# 양옆의 여섯 자리는 고해소가 서므로 비워 둔다
+booths=lambda x,z: 7<abs(x)<13 and min(abs(z-6),abs(z),abs(z+6))<3
+for x,z,n in((8,-13,3),(-8,-13,3),(-5,-14,2),(5,-14,2)):
     for i in range(n): put(x+i-1,0,z,'pew')
-for x,z in((-8,8),(8,8),(-10,-5),(10,-8),(-10,2),(10,4),(-13,-13),(13,-13),(-13,8),(13,8)): put(x,0,z,'lamp'); put(x,1,z,'candle')
+for x,z in((-8,8),(8,8),(-14,-5),(14,-8),(-14,1),(14,1),(-13,-13),(13,-13),(-13,8),(13,8)): put(x,0,z,'lamp'); put(x,1,z,'candle')
 for i in range(40):
     x=int((rn()-.5)*2*(W-1)); z=int((rn()-.5)*2*(W-2))
-    if (abs(x)>9 or z<-13) and (x,-1,z) in M and (x,0,z) not in M: put(x,0,z,('rubble','moss','rubble','candle')[i%4])
+    if (abs(x)>9 or z<-13) and (x,-1,z) in M and (x,0,z) not in M and not booths(x,z): put(x,0,z,('rubble','moss','rubble','candle')[i%4])
 for x in(-6,-5,-3,3,5,6): put(x,1 if abs(x)==6 else 2,12,'candle')
 # 보이지 않는 빛. 좀비가 생기지 않게 한다
 for x in(-9,0,9):
