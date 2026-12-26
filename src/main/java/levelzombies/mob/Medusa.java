@@ -1,5 +1,6 @@
 package levelzombies.mob;
 
+import levelzombies.data.StoneLand;
 import levelzombies.ModSounds;
 import levelzombies.ability.Motion;
 import levelzombies.ability.Sides;
@@ -109,6 +110,7 @@ public class Medusa extends Monster {
     private static final int GAZE_END = 43;
     private static final int GAZE_COOLDOWN = 240;
     private static final float GAZE_PER_TICK = 3;
+    private static final float MONSTER_PER_TICK = 9;
     private static final int REFLECT_COOLDOWN = 300;
     private static final int SHIELD_STONE_TICKS = 100;
     private static final int SHIELD_WEAR = 20;
@@ -116,6 +118,8 @@ public class Medusa extends Monster {
     private static final int RELEASE_AT = 20;
     private static final int RELEASE_COOLDOWN = 320;
     private static final int SNAKES = 3;
+    /** 뱀은 스스로 사라지지 않고 자라므로 한꺼번에 이만큼까지만 풀어 놓는다. */
+    private static final int MOST_SNAKES = 6;
     private static final int BITE_AT = 3;
     private static final float BITE_DAMAGE = 2;
     private static final int MOLT_AT = 14;
@@ -213,7 +217,11 @@ public class Medusa extends Monster {
     void act(Action action, int age) {
         switch (action) {
             case GAZE -> {
-                if (age >= GAZE_START && age < GAZE_END) gaze();
+                if (age >= GAZE_START && age < GAZE_END) {
+                    double step = GAZE_RANGE / (GAZE_END - GAZE_START);
+                    StoneLand.get((ServerLevel) level).sweep((ServerLevel) level, this, facing(), (age - GAZE_START) * step, (age - GAZE_START + 1) * step, GAZE_COS);
+                    gaze();
+                }
                 if (action() == Action.GAZE && age == GAZE_END) finishGaze();
             }
             case RELEASE -> {
@@ -254,7 +262,7 @@ public class Medusa extends Monster {
             gazeCooldown = GAZE_COOLDOWN;
             shielded.clear();
             startGaze();
-        } else if (releaseCooldown <= 0 && distance <= 16 && getSensing().hasLineOfSight(target)) {
+        } else if (releaseCooldown <= 0 && distance <= 16 && snakes().size() < MOST_SNAKES && getSensing().hasLineOfSight(target)) {
             releaseCooldown = RELEASE_COOLDOWN;
             start(Action.RELEASE);
             Stage.show(Scene.SERPENTS, this, null, RELEASE_AT / 20.0, 0, snakePlaces());
@@ -267,6 +275,10 @@ public class Medusa extends Monster {
     // ---- 석화의 시선 ----
 
     private void gaze() {
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GAZE_RANGE), LongStone::canFreeze)) {
+            // 눈길이 스친 몬스터는 어디를 보고 있든 굳는다.
+            if (isInGaze(victim)) Petrify.gain(victim, MONSTER_PER_TICK, this);
+        }
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GAZE_RANGE), this::canPetrify)) {
             if (!isInGaze(victim)) continue;
             if (victim instanceof Player player && isShielding(player)) {
@@ -368,7 +380,8 @@ public class Medusa extends Monster {
 
     private void releaseSnakes() {
         playSound(ModSounds.MEDUSA_RELEASE, 1.5F, 1);
-        for (int i = 0; i < SNAKES; i++) {
+        int room = MOST_SNAKES - snakes().size();
+        for (int i = 0; i < Math.min(SNAKES, room); i++) {
             SmallSnake snake = ModMobs.SNAKE.get().create(level);
             if (snake == null) return;
             Vec3 place = snakePlaces().get(i);
@@ -439,6 +452,8 @@ public class Medusa extends Monster {
     @Override
     public void remove(RemovalReason reason) {
         if (reason == RemovalReason.DISCARDED && level instanceof ServerLevel) StatueGarden.clear(this);
+        // 잡았든 사라졌든 돌이 된 땅과 나무는 되돌아온다.
+        if (reason.shouldDestroy() && level instanceof ServerLevel server) StoneLand.get(server).release(server, getUUID(), position());
         super.remove(reason);
     }
 
@@ -577,6 +592,6 @@ public class Medusa extends Monster {
 
     /** 자기가 풀어 놓은 뱀들 */
     public List<SmallSnake> snakes() {
-        return level.getEntitiesOfClass(SmallSnake.class, getBoundingBox().inflate(48), snake -> getUUID().equals(snake.owner()));
+        return level.getEntitiesOfClass(SmallSnake.class, getBoundingBox().inflate(48), snake -> snake.isAlive() && getUUID().equals(snake.owner()));
     }
 }

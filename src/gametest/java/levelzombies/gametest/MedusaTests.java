@@ -16,6 +16,8 @@ import levelzombies.mob.MedusaSpawner;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.Petrify;
 import levelzombies.mob.SmallSnake;
+import levelzombies.mob.SnakeMove;
+import levelzombies.mob.SnakeStage;
 import levelzombies.mob.Statue;
 import levelzombies.mob.StoneSoldier;
 import levelzombies.mob.VenomEffect;
@@ -75,7 +77,7 @@ public class MedusaTests {
     }
 
     /** 남쪽(+Z)을 보고 제자리에 서 있는 메두사 */
-    private static Medusa medusa(GameTestHelper helper) {
+    static Medusa medusa(GameTestHelper helper) {
         clean(helper);
         Medusa medusa = helper.spawn(ModMobs.MEDUSA.get(), HERE);
         medusa.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
@@ -250,19 +252,20 @@ public class MedusaTests {
         helper.runAfterDelay(25, () -> near(medusa.snakes().size(), 3, "뱀 세 마리"));
         helper.runAfterDelay(26, () -> {
             List<SmallSnake> snakes = medusa.snakes();
-            check(snakes.get(0).doHurtTarget(villager), "물기");
-            villager.invulnerableTime = 0;
-            check(snakes.get(0).isCoiled(), "발에 감김");
-            check(snakes.get(1).doHurtTarget(villager) && !snakes.get(1).isCoiled(), "한 마리만 감김");
-            check(VenomEffect.stacks(villager) >= 2, "독이 쌓임");
-            snakes.get(0).hurt(DamageSource.GENERIC, 6);
-            check(!snakes.get(0).isAlive() && !snakes.get(0).isCoiled(), "잡으면 풀림");
-            villager.invulnerableTime = 0;
-            snakes.get(1).doHurtTarget(villager);
-            check(!snakes.get(1).isCoiled(), "풀린 뒤 잠시는 안 감김");
+            snakes.forEach(snake -> snake.setAge(SnakeStage.COBRA.age));
+            snakes.get(0).force(SnakeMove.COIL, villager);
+        });
+        helper.runAfterDelay(80, () -> {
+            SmallSnake cobra = medusa.snakes().stream().filter(SmallSnake::isCoiled).findFirst().orElse(null);
+            check(cobra != null, "코브라가 휘감음");
+            cobra.hurt(DamageSource.GENERIC, 9);
+        });
+        helper.runAfterDelay(83, () -> {
+            check(medusa.snakes().stream().noneMatch(SmallSnake::isCoiled), "세게 맞으면 풀림");
+            near(medusa.snakes().size(), 3, "세 마리 그대로");
             medusa.discard();
         });
-        helper.runAfterDelay(60, () -> {
+        helper.runAfterDelay(125, () -> {
             check(helper.getLevel().getEntitiesOfClass(SmallSnake.class, area(helper).inflate(16), LivingEntity::isAlive).isEmpty(), "메두사가 없으면 사라짐");
             helper.succeed();
         });

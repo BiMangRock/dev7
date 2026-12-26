@@ -86,6 +86,7 @@ public final class BoneModel {
         private ModelPart part;
         /** 부풀린 상자. 무늬가 흐르는 빛을 이 위에 그린다. */
         private ModelPart shell;
+        private float tall;
         public final float[] rotation = new float[3];
         public final float[] position = new float[3];
         public final float[] scale = {1, 1, 1};
@@ -102,6 +103,16 @@ public final class BoneModel {
         /** 동작이 없을 때의 기울기 (도) */
         public float rest(int axis) {
             return rest[axis];
+        }
+
+        /** 모델 좌표에서 이 뼈가 도는 자리 */
+        public float pivot(int axis) {
+            return pivot[axis];
+        }
+
+        /** 이 뼈에 달린 가장 높은 상자의 높이 */
+        float tall() {
+            return tall;
         }
 
         private void move(PoseStack pose) {
@@ -179,6 +190,7 @@ public final class BoneModel {
             List<ModelPart.Cube> shells = new ArrayList<>();
             for (BoxData box : data.cubes) {
                 if (!box.group.equals(group.name) || !boxes.test(box.name)) continue;
+                bone.tall = Math.max(bone.tall, box.size[1]);
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
                 if (!box.bare) shells.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
             }

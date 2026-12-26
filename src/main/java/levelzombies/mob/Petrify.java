@@ -93,14 +93,20 @@ public final class Petrify {
         gain(victim, percent, null);
     }
 
-    static void gain(LivingEntity victim, float percent, @Nullable Medusa by) {
+    public static void gain(LivingEntity victim, float percent, @Nullable Medusa by) {
         long now = victim.level.getGameTime();
         State state = STATES.computeIfAbsent(victim, key -> new State());
+        if (LongStone.is(victim)) return;
         if (state.statueLeft > 0 || now < state.immuneUntil || !victim.isAlive() || percent <= 0 || MedusaShield.blocksPetrify(victim)) return;
         state.amount += percent * (1 + 0.1F * VenomEffect.stacks(victim));
         state.gainedAt = now;
         state.hard = by instanceof HardMedusa medusa ? medusa : null;
-        if (state.amount >= 100) turn(victim, state);
+        if (state.amount >= 100 && by != null && LongStone.canFreeze(victim)) {
+            // 몬스터는 잠깐 굳는 것이 아니라 오래 굳어 석상이 되어 간다.
+            state.amount = 0;
+            setStage(victim, state, 0);
+            LongStone.freeze(victim, by);
+        } else if (state.amount >= 100) turn(victim, state);
         else setStage(victim, state, state.amount >= 60 ? 2 : state.amount >= 30 ? 1 : 0);
     }
 

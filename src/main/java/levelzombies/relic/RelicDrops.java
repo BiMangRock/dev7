@@ -107,6 +107,11 @@ public final class RelicDrops {
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide || victim instanceof Player || !MedusaEye.isStoned(victim)) return;
+        doubleLoot(victim);
+    }
+
+    /** 이제 죽는 이 몹의 전리품을 두 배로 만든다. */
+    public static void doubleLoot(LivingEntity victim) {
         List<String> carried = new ArrayList<>();
         for (ItemStack stack : victim.getAllSlots()) if (!stack.isEmpty()) carried.add(stack.getItem().getRegistryName().toString());
         victim.getPersistentData().putString(CARRIED, String.join(",", carried));

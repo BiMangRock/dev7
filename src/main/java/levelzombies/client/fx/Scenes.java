@@ -3,6 +3,7 @@ package levelzombies.client.fx;
 import levelzombies.ability.BodySize;
 import levelzombies.client.look.Acts;
 import levelzombies.lord.Skill;
+import levelzombies.mob.SnakeCue;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import levelzombies.relic.RelicCue;
@@ -56,6 +57,7 @@ final class Scenes {
         Scene scene = show.scene();
         if (scene == Scene.LORD) return show.number() < Skill.values().length;
         if (scene == Scene.RELIC) return RelicCue.of(show.number()) == RelicCue.GAZE;
+        if (scene == Scene.SERPENT) return show.number() == SnakeCue.ROCK.ordinal() || show.number() == SnakeCue.COIL.ordinal();
         return switch (scene) {
             case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
             case GAZE, PULL, TOTEM, COILED -> true;
@@ -98,6 +100,7 @@ final class Scenes {
         switch (show.scene()) {
             case STOP -> { }
             case LORD -> new LordScenes(view, show, source).fill();
+            case SERPENT -> new SnakeScenes(view, show, source).fill();
             case RELIC -> new RelicScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {

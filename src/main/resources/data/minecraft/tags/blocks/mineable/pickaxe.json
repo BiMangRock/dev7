@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "levelzombies:gods_anvil"
+    "levelzombies:gods_anvil",
+    "levelzombies:petrified_log",
+    "levelzombies:petrified_leaves"
   ]
 }
