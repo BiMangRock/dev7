@@ -566,7 +566,8 @@ public class Hostage extends PathfinderMob {
     public void free(@Nullable LivingEntity by) {
         if (level.isClientSide || !isBound()) return;
         rescuer = by != null ? by : level.getNearestPlayer(this, TELL_RANGE);
-        family().forEach(other -> other.rescued++);
+        // 보스가 쓰러져 저절로 풀려난 사람은 구한 수에 넣지 않는다.
+        if (by != null) family().forEach(other -> other.rescued++);
         getNavigation().stop();
         start(State.FREED);
         switch (captor()) {
