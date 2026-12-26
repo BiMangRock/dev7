@@ -43,7 +43,12 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
     /** 자라기 전의 두 색 씨앗은 그림과 모델이 따로 있다. */
     private static String skin(ChlorisSeed seed) {
-        return isMixedSeed(seed) ? mixed(seed.plant()) : "plant_" + seed.plant().id();
+        return isMixedSeed(seed) ? mixed(seed.plant()) : (isRooted(seed) ? "easy_" : "plant_") + seed.plant().id();
+    }
+
+    /** 이지의 뿌리박힌 식물은 예고 동작이 있는 모델을 쓴다. */
+    private static boolean isRooted(ChlorisSeed seed) {
+        return !seed.canRoam();
     }
 
     private static boolean isMixedSeed(ChlorisSeed seed) {
@@ -106,6 +111,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         private static final String[] MELON_VINES = {"g0", "g1", "g2", "g3", "g4", "s"};
 
         private final Map<ChlorisSeed.Plant, BoneModel> models = new EnumMap<>(ChlorisSeed.Plant.class);
+        private final Map<ChlorisSeed.Plant, BoneModel> rooted = new EnumMap<>(ChlorisSeed.Plant.class);
         private final Map<String, BoneModel> mixes = new HashMap<>();
         private BoneModel now;
 
@@ -113,6 +119,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             super(resources, "plant_vine");
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) {
                 models.put(plant, plant == ChlorisSeed.Plant.VINE ? bones : new BoneModel(resources, "plant_" + plant.id()));
+                rooted.put(plant, new BoneModel(resources, "easy_" + plant.id()));
             }
             now = bones;
             for (String name : MIXES) mixes.put(name, new BoneModel(resources, name));
@@ -129,7 +136,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
                 if (seed.stage() == ChlorisSeed.Stage.GROWING) now.bone("root").position[1] += Math.abs(Mth.sin(time * 9)) * time * 2;
                 return;
             }
-            now = models.get(seed.plant());
+            now = (isRooted(seed) ? rooted : models).get(seed.plant());
             now.reset();
             if (seed.isRoaming() && seed.plant() == ChlorisSeed.Plant.MELON) {
                 roll(seed, partial);
@@ -140,11 +147,21 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
                 case GROWING -> now.play("grow", Math.min(time, GROWN), false, 1);
                 case GROWN -> {
                     float grow = time + GROWN;
-                    if (grow < now.length("grow")) now.play("grow", grow, false, 1);
+                    if (isRooted(seed) && seed.mood() != ChlorisSeed.Mood.IDLE) act(seed, partial);
+                    else if (grow < now.length("grow")) now.play("grow", grow, false, 1);
+                    else if (isRooted(seed)) now.play("idle", age / 20, true, 1);
                     else if (seed.plant() == ChlorisSeed.Plant.TRAP) now.play("idle", biteTime(seed, partial), false, 1);
                     else now.play("idle", grow, true, 1);
                 }
             }
+        }
+
+        /** 예고하거나 스킬을 쓴다. 넝쿨과 파리지옥이 아무도 못 잡으면 일찍 풀린다. */
+        private void act(ChlorisSeed seed, float partial) {
+            float time = (seed.tickCount - seed.moodStart() + partial) / 20;
+            boolean warns = seed.mood() == ChlorisSeed.Mood.WARN;
+            if (warns) now.play("idle", (seed.tickCount + partial) / 20, true, 1);
+            now.play(warns ? "warn" : "act", time, false, warns ? Math.min(1, time * 6) : 1);
         }
 
         /** 넝쿨을 떼어 내고 열매만 굴러간다. */
@@ -175,6 +192,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
         static {
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("plant_" + plant.id(), RenderType.eyes(MobModels.texture("plant_" + plant.id() + "_glow")));
+            for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("easy_" + plant.id(), RenderType.eyes(MobModels.texture("easy_" + plant.id() + "_glow")));
             for (String name : MIXES) TYPES.put(name, RenderType.eyes(MobModels.texture(name + "_glow")));
         }
 

@@ -54,6 +54,9 @@ public enum Scene {
     /** 자라는 뱀. number가 어떤 장면인지 정한다. */
     SERPENT,
 
+    /** 클로리스. number가 어떤 장면인지 정한다. */
+    CHLORIS,
+
     /** 유물과 좀비 영혼. number가 어떤 장면인지 정한다. */
     RELIC,
 

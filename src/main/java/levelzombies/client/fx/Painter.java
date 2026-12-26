@@ -44,6 +44,10 @@ final class Painter {
     private Spot spot;
     /** 겹친 바닥 그림이 서로 깜빡이지 않게 조금씩 띄운다. */
     private int layer;
+    /** 그림에 곱하는 색 */
+    private float red = 1;
+    private float green = 1;
+    private float blue = 1;
 
     Painter(Level level, Matrix4f matrix, Camera camera, Map<BlockPos, Double> floors) {
         this.level = level;
@@ -96,6 +100,13 @@ final class Painter {
         if (throughWalls) RenderSystem.disableDepthTest();
         else RenderSystem.enableDepthTest();
         buffer.begin(mode, DefaultVertexFormat.POSITION_TEX_COLOR);
+    }
+
+    /** 투명도 대신 밝기로 옅어지는 그림. darkens면 빛을 더하지 않고 밝은 만큼 뒤를 어둡게 한다. */
+    void beginGlow(Sprite sprite, boolean darkens, VertexFormat.Mode mode) {
+        begin(sprite, true, false, mode);
+        if (darkens) RenderSystem.blendFunc(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
+        else RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
     }
 
     /** 그림 없이 색만 칠한다. 겹칠수록 밝아진다. */
@@ -196,14 +207,44 @@ final class Painter {
 
     private void vertex(double x, double y, double z, double u, double v, double alpha) {
         buffer.vertex(matrix, (float) (x - camera.x), (float) (y - camera.y), (float) (z - camera.z)).uv((float) u, (float) v)
-                .color(1, 1, 1, (float) alpha).endVertex();
+                .color(red, green, blue, (float) alpha).endVertex();
     }
 
     private void vertex(Vec3 place, double u, double v, double alpha) {
         vertex(place.x, place.y, place.z, u, v, alpha);
     }
 
+    void tint(int rgb, double light) {
+        red = (float) ((rgb >> 16 & 255) / 255.0 * light);
+        green = (float) ((rgb >> 8 & 255) / 255.0 * light);
+        blue = (float) ((rgb & 255) / 255.0 * light);
+    }
+
     // ---- 서 있는 판 ----
+
+    /** 카메라를 보면서 돌아간 판. turn은 라디안 */
+    void turned(Sprite sprite, int frame, Vec3 local, double size, double turn, double alpha) {
+        double half = size * spot.turn(new Vec3(0, 1, 0)).y / 2, cos = Math.cos(turn), sin = Math.sin(turn);
+        plane(sprite, frame, spot.toWorld(local), cameraRight.scale(cos).add(cameraUp.scale(sin)).scale(half),
+                cameraUp.scale(cos).subtract(cameraRight.scale(sin)).scale(half * sprite.height() / sprite.width()), alpha);
+    }
+
+    /** 장면 안에 놓인 판. right와 up은 가운데에서 가장자리까지 */
+    void panel(Sprite sprite, int frame, Vec3 local, Vec3 right, Vec3 up, double alpha) {
+        plane(sprite, frame, spot.toWorld(local), spot.turn(right), spot.turn(up), alpha);
+    }
+
+    /** 두 가장자리 사이를 채우는 네모 */
+    void strip(Vec3 a, Vec3 b, Vec3 c, Vec3 d, double u0, double u1, double alpha) {
+        vertex(spot.toWorld(a), u0, 0, alpha);
+        vertex(spot.toWorld(b), u1, 0, alpha);
+        vertex(spot.toWorld(c), u1, 1, alpha);
+        vertex(spot.toWorld(d), u0, 1, alpha);
+    }
+
+    Vec3 cameraAt() {
+        return spot.toLocal(camera);
+    }
 
     /** 카메라를 보는 판 */
     void billboard(Sprite sprite, int frame, Vec3 local, double size, double alpha) {

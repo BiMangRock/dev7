@@ -211,5 +211,20 @@
   "mark_venom_rim": [48, 48, 1],
   "mark_venom_fill": [48, 48, 1],
   "hole": [32, 32, 1],
-  "poison_pool": [24, 24, 1]
+  "poison_pool": [24, 24, 1],
+  "bloom_petal": [13, 13, 6],
+  "bloom_leaf": [13, 13, 6],
+  "bloom_glow": [64, 64, 1],
+  "bloom_ring": [96, 96, 8],
+  "bloom_zone": [128, 128, 2],
+  "bloom_crack": [96, 96, 5],
+  "bloom_star": [21, 21, 4],
+  "bloom_chunk": [9, 9, 4],
+  "bloom_shield": [96, 96, 1],
+  "bloom_mote": [17, 17, 4],
+  "bloom_waft": [96, 24, 1],
+  "bloom_dust0": [48, 48, 10],
+  "bloom_dust1": [48, 48, 10],
+  "bloom_dust2": [48, 48, 10],
+  "bloom_streak": [64, 12, 1]
 }

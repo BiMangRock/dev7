@@ -28,11 +28,13 @@ import net.minecraftforge.network.NetworkHooks;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/** 나는 클로리스가 피우는 꽃: 날아가는 꽃, 꽃길에 피었다 터지는 꽃, 빛을 쏟는 하늘 꽃 */
+/** 나는 클로리스가 피우는 꽃: 날아가는 꽃, 꽃길에 피었다 터지는 꽃, 빛을 쏟는 하늘 꽃, 부채로 펼쳐 날리는 꽃잎 */
 public class ChlorisFlower extends Entity {
-    public enum Form {SHOT, PATH, SKY}
+    public enum Form {SHOT, PATH, SKY, PETAL}
 
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
+    /** 꽃잎이 부채에서 몇 번째인지와 날아가는 때. 부채 순서 + FAN × 틱 */
+    private static final EntityDataAccessor<Integer> PETAL = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
 
     private static final float SHOT_DAMAGE = 5;
     private static final double SHOT_SPEED = 0.7;
@@ -48,8 +50,16 @@ public class ChlorisFlower extends Entity {
     public static final int RAIN_TO = 154;
     public static final int SKY_LIFE = 184;
     private static final float RAIN_DAMAGE = 4;
+    /** 받침 나무가 비가 오기 전에 미리 솟는 시간 */
+    private static final int TREE_WARNING = 34;
     /** 씨앗에서 자란 나무 밑도 비를 막아 준다. */
     private static final double TREE_SHELTER = 1.8;
+
+    /** 부채로 펼치는 꽃잎의 수 */
+    public static final int FAN = 5;
+    private static final float PETAL_DAMAGE = 3;
+    private static final double PETAL_SPEED = 0.85;
+    private static final int PETAL_LIFE = 40;
 
     @Nullable
     private UUID owner;
@@ -94,6 +104,45 @@ public class ChlorisFlower extends Entity {
         if (flower != null) chloris.level.addFreshEntity(flower);
     }
 
+    /** 클로리스의 앞에 부채로 펼쳐 두었다가 delay틱 뒤에 날린다. */
+    static void fan(Chloris chloris, LivingEntity target, int order, int delay) {
+        ChlorisFlower flower = create(chloris, Form.PETAL, chloris.position());
+        if (flower == null) return;
+        flower.target = target;
+        flower.entityData.set(PETAL, order + FAN * delay);
+        flower.hold(chloris);
+        chloris.level.addFreshEntity(flower);
+    }
+
+    /** 부채의 가운데에서 기운 정도 (라디안) */
+    public float fanAngle() {
+        return (entityData.get(PETAL) % FAN - (FAN - 1) / 2F) * 0.5F;
+    }
+
+    public int launchAt() {
+        return entityData.get(PETAL) / FAN;
+    }
+
+    private void hold(Chloris chloris) {
+        Vec3 aim = target.position().subtract(chloris.position()).multiply(1, 0, 1);
+        Vec3 way = aim.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, chloris.getYRot()) : aim.normalize();
+        float angle = fanAngle();
+        setPos(chloris.position().add(way.scale(0.56)).add(-way.z * Mth.sin(angle) * 1.56, 1.7 + Mth.cos(angle) * 1.56, way.x * Mth.sin(angle) * 1.56));
+        setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+    }
+
+    private void launch(Chloris chloris) {
+        if (tickCount <= launchAt()) {
+            if (chloris.action() != Chloris.Action.VOLLEY || target == null || !target.isAlive()) pop();
+            else hold(chloris);
+            if (tickCount == launchAt() && target != null) {
+                setDeltaMovement(target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(position()).normalize().scale(PETAL_SPEED));
+                playSound(ModSounds.CHLORIS_WHIP, 0.6F, 1.6F);
+            }
+        } else if (tickCount > launchAt() + PETAL_LIFE) pop();
+        else strike(chloris, PETAL_DAMAGE);
+    }
+
     public Form form() {
         return Form.values()[entityData.get(FORM)];
     }
@@ -118,6 +167,7 @@ public class ChlorisFlower extends Entity {
                 if (tickCount >= fuse) explode(chloris);
             }
             case SKY -> shine(chloris);
+            case PETAL -> launch(chloris);
         }
     }
 
@@ -129,12 +179,21 @@ public class ChlorisFlower extends Entity {
         if (tickCount > 5 && tickCount <= SHOT_FOLLOWS && target != null && target.isAlive()) {
             setDeltaMovement(target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(position()).normalize().scale(SHOT_SPEED));
         }
+        strike(chloris, SHOT_DAMAGE);
+    }
+
+    /** 상대나 벽에 닿을 때까지 곧게 나아간다. */
+    private void strike(Chloris chloris, float damage) {
         HitResult hit = ProjectileUtil.getHitResult(this, entity -> entity instanceof LivingEntity living && chloris.isFoe(living));
         if (hit.getType() == HitResult.Type.MISS) {
             setPos(position().add(getDeltaMovement()));
             return;
         }
-        if (hit instanceof net.minecraft.world.phys.EntityHitResult struck) struck.getEntity().hurt(damage(chloris), SHOT_DAMAGE);
+        if (hit instanceof net.minecraft.world.phys.EntityHitResult struck) {
+            // 꽃잎은 잇따라 날아오므로 한 장씩 따로 맞는다.
+            if (form() == Form.PETAL) struck.getEntity().invulnerableTime = 0;
+            struck.getEntity().hurt(damage(chloris), damage);
+        }
         setPos(hit.getLocation());
         pop();
     }
@@ -162,6 +221,7 @@ public class ChlorisFlower extends Entity {
             }
         }
         if (tickCount == RAIN_FROM - 30) level.playSound(null, new BlockPos(ground), ModSounds.SKY_FLOWER_WARN, getSoundSource(), 3, 1);
+        if (tickCount == RAIN_FROM - TREE_WARNING) chloris.seeds().forEach(ChlorisSeed::shelter);
         if (tickCount >= SKY_LIFE) discard();
         if (tickCount < RAIN_FROM || tickCount > RAIN_TO || (tickCount - RAIN_FROM) % 10 != 0) return;
         level.playSound(null, new BlockPos(ground), ModSounds.PETAL_RAIN, getSoundSource(), 2, 1);
@@ -175,24 +235,28 @@ public class ChlorisFlower extends Entity {
         BlockPos pos = victim.blockPosition();
         if (victim.level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > victim.getEyeY()) return true;
         return !victim.level.getEntitiesOfClass(ChlorisSeed.class, victim.getBoundingBox().inflate(TREE_SHELTER, 0.5, TREE_SHELTER),
-                seed -> seed.plant() == ChlorisSeed.Plant.TREE && seed.stage() == ChlorisSeed.Stage.GROWN && victim.getY() < seed.getY() + 1).isEmpty();
+                seed -> seed.plant() == ChlorisSeed.Plant.TREE && seed.stage() == ChlorisSeed.Stage.GROWN && (seed.canRoam() || seed.isRaised()) && victim.getY() < seed.getY() + 1).isEmpty();
     }
 
     private void pop() {
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PINK_TULIP.defaultBlockState()), getX(), getY() + 0.3, getZ(), 20, 0.4, 0.3, 0.4, 0.1);
-        if (form() == Form.SHOT) playSound(ModSounds.FLOWER_HIT, 1, 1);
+        if (isInFlight()) playSound(ModSounds.FLOWER_HIT, 1, 1);
         discard();
     }
 
     /** 날아오는 꽃은 때리거나 쏘아서 떨어뜨릴 수 있다. */
     @Override
     public boolean isPickable() {
-        return form() == Form.SHOT;
+        return isInFlight();
+    }
+
+    private boolean isInFlight() {
+        return form() == Form.SHOT || form() == Form.PETAL;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (form() != Form.SHOT || source.getEntity() instanceof Enemy || isInvulnerableTo(source)) return false;
+        if (!isInFlight() || source.getEntity() instanceof Enemy || isInvulnerableTo(source)) return false;
         if (!level.isClientSide && isAlive()) pop();
         return true;
     }
@@ -210,6 +274,7 @@ public class ChlorisFlower extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(FORM, 0);
+        entityData.define(PETAL, 0);
     }
 
     @Override

@@ -43,6 +43,8 @@ public final class BoneModel {
 
     private static final class Clip {
         private float length;
+        /** 키가 촘촘해서 사이를 곧게 잇는 동작 */
+        private boolean linear;
         private Map<String, Track> tracks;
     }
 
@@ -242,25 +244,25 @@ public final class BoneModel {
         float time = loop ? seconds % clip.length : Math.min(seconds, clip.length);
         clip.tracks.forEach((bone, track) -> {
             Bone target = bones.get(bone);
-            blend(target.rotation, track.rotation, track.rotationSpeed, time, weight);
-            blend(target.position, track.position, track.positionSpeed, time, weight);
-            blend(target.scale, track.scale, track.scaleSpeed, time, weight);
+            blend(target.rotation, track.rotation, track.rotationSpeed, time, weight, clip.linear);
+            blend(target.position, track.position, track.positionSpeed, time, weight, clip.linear);
+            blend(target.scale, track.scale, track.scaleSpeed, time, weight, clip.linear);
         });
     }
 
-    private static void blend(float[] now, float[][] keys, @Nullable float[][] speeds, float time, float weight) {
+    private static void blend(float[] now, float[][] keys, @Nullable float[][] speeds, float time, float weight, boolean linear) {
         if (keys == null) return;
         if (speeds != null) {
             glide(now, keys, speeds, time, weight);
             return;
         }
-        int i = 0;
+        int i = linear && keys.length > 2 ? Mth.clamp((int) (time / keys[1][0]) - 1, 0, keys.length - 2) : 0;
         while (i < keys.length - 2 && time > keys[i + 1][0]) i++;
         float[] from = keys[i];
         float[] to = keys[Math.min(i + 1, keys.length - 1)];
         float part = to[0] == from[0] ? 1 : Mth.clamp((time - from[0]) / (to[0] - from[0]), 0, 1);
         // 빙글빙글 도는 뼈는 빠르기가 일정해야 끊겨 보이지 않는다.
-        if (Math.abs(to[2] - from[2]) < 100) part = part * part * (3 - 2 * part);
+        if (!linear && Math.abs(to[2] - from[2]) < 100) part = part * part * (3 - 2 * part);
         for (int axis = 0; axis < 3; axis++) {
             now[axis] = Mth.lerp(weight, now[axis], Mth.lerp(part, from[axis + 1], to[axis + 1]));
         }

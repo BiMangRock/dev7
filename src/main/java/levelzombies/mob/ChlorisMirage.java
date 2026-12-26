@@ -44,7 +44,7 @@ public class ChlorisMirage extends HardChloris {
     @Override
     protected void customServerAiStep() {
         HardChloris chloris = owner != null && ((ServerLevel) level).getEntity(owner) instanceof HardChloris found && found.isAlive() ? found : null;
-        if (chloris == null || tickCount > LIFE_TICKS || chloris.isFlying() || !chloris.isAwake()) {
+        if (chloris == null || tickCount > LIFE_TICKS || chloris.isFlying() || chloris.action() == Action.WARP || !chloris.isAwake()) {
             vanish();
             return;
         }

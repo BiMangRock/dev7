@@ -14,15 +14,17 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Random;
 
-/** 날아가는 꽃, 꽃길의 꽃, 하늘 꽃과 거기서 쏟아지는 빛 */
+/** 날아가는 꽃과 꽃잎, 꽃길의 꽃, 하늘 꽃과 거기서 쏟아지는 빛 */
 class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
     private static final ResourceLocation BLOOM = MobModels.texture("chloris_bloom");
     private static final RenderType BLOOM_GLOW = RenderType.eyes(MobModels.texture("chloris_bloom_glow"));
     private static final ResourceLocation SKY = MobModels.texture("chloris_sky_flower");
     private static final RenderType SKY_GLOW = RenderType.eyes(MobModels.texture("chloris_sky_flower_glow"));
+    private static final float PETAL_SIZE = 0.36F;
     private static final float SKY_SIZE = 2.2F;
     private static final int BEAMS = 130;
     /** 빛줄기 하나가 위에서 아래까지 떨어지는 틱 */
@@ -49,6 +51,7 @@ class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
         switch (flower.form()) {
             case SHOT -> bloom(bloom, age * 0.4F, 1.2F, pose, buffers, light);
             case PATH -> bloom(bloom, age * 0.05F, Math.min(1, age / 5) * (1.1F + 0.3F * Mth.clamp((age - ChlorisFlower.PATH_FUSE + 7) / 7, 0, 1)), pose, buffers, light);
+            case PETAL -> petal(flower, partial, pose, buffers);
             case SKY -> {
                 float open = Mth.clamp(age / 10, 0, 1) * Mth.clamp((ChlorisFlower.SKY_LIFE - age) / 14, 0, 1);
                 pose.pushPose();
@@ -61,6 +64,26 @@ class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
             }
         }
         super.render(flower, yaw, partial, pose, buffers, light);
+    }
+
+    /** 겨누는 동안은 부채로 서 있고, 날아갈 때는 끝을 앞으로 두고 돈다. */
+    private static void petal(ChlorisFlower flower, float partial, PoseStack pose, MultiBufferSource buffers) {
+        float age = flower.tickCount + partial, size = PETAL_SIZE * Mth.clamp(age / 7, 0.02F, 1);
+        Vec3 way = new Vec3(flower.getX() - flower.xOld, flower.getY() - flower.yOld, flower.getZ() - flower.zOld);
+        Models.get("chloris_petal").reset();
+        Models.get("chloris_petal").play("idle", age / 20, true, 1);
+        pose.pushPose();
+        if (age > flower.launchAt() + 1 && way.lengthSqr() > 0.05) {
+            pose.mulPose(Vector3f.YP.rotation((float) Math.atan2(-way.x, -way.z)));
+            pose.mulPose(Vector3f.XP.rotation((float) Math.asin(way.normalize().y) - Mth.HALF_PI));
+            pose.mulPose(Vector3f.YP.rotation(age * 0.25F));
+        } else {
+            pose.mulPose(Vector3f.YP.rotationDegrees(180 - flower.getYRot()));
+            pose.mulPose(Vector3f.ZP.rotation(-flower.fanAngle()));
+        }
+        pose.scale(size, size, size);
+        Models.render("chloris_petal", pose, buffers, LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
 
     static void bloom(BoneModel model, float turn, float size, PoseStack pose, MultiBufferSource buffers, int light) {
