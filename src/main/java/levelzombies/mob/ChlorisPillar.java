@@ -32,15 +32,23 @@ import javax.annotation.Nullable;
 public class ChlorisPillar extends Entity {
     private static final EntityDataAccessor<Integer> WAIT = SynchedEntityData.defineId(ChlorisPillar.class, EntityDataSerializers.INT);
 
+    /** 고목의 정령이 세운 마른 가지 감옥인가 */
+    private static final EntityDataAccessor<Boolean> GRIM = SynchedEntityData.defineId(ChlorisPillar.class, EntityDataSerializers.BOOLEAN);
+    /** 부수면 감옥이 모두 무너지는 빛나는 가지인가 */
+    private static final EntityDataAccessor<Boolean> KEY = SynchedEntityData.defineId(ChlorisPillar.class, EntityDataSerializers.BOOLEAN);
+
     public static final int RISE_TICKS = 7;
     private static final int STAND_TICKS = 80;
     public static final int SINK_TICKS = 18;
     private static final float HEALTH = 8;
+    private static final float GRIM_HEALTH = 16;
+    private static final double GRIM_RANGE = 7;
     private static final float DAMAGE = 3;
     private static final EntityDimensions PILLAR = EntityDimensions.scalable(1, 2.6F);
 
     private float health = HEALTH;
     private DamageSource source = DamageSource.GENERIC;
+    private int tree;
 
     public ChlorisPillar(EntityType<? extends ChlorisPillar> type, Level level) {
         super(type, level);
@@ -49,7 +57,7 @@ public class ChlorisPillar extends Entity {
 
     /** wait틱 동안 땅이 갈라져 보이다가 솟는다. 설 땅이 없으면 솟지 않는다. 솟을 자리를 돌려준다. */
     @Nullable
-    static Vec3 raise(ChlorisSeed tree, Vec3 place, int wait) {
+    static Vec3 raise(ChlorisSeed tree, Vec3 place, int wait, boolean key) {
         Level level = tree.level;
         HitResult hit = level.clip(new ClipContext(place.add(0, 2, 0), place.add(0, -3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, tree));
         if (hit.getType() == HitResult.Type.MISS) return null;
@@ -59,6 +67,10 @@ public class ChlorisPillar extends Entity {
         if (pillar == null) return null;
         pillar.entityData.set(WAIT, wait);
         pillar.source = tree.damage();
+        pillar.tree = tree.getId();
+        pillar.entityData.set(GRIM, tree.isGrim());
+        pillar.entityData.set(KEY, key);
+        if (tree.isGrim() && !key) pillar.health = GRIM_HEALTH;
         pillar.setPos(ground);
         pillar.setYRot(tree.getRandom().nextFloat() * 360);
         level.addFreshEntity(pillar);
@@ -68,6 +80,14 @@ public class ChlorisPillar extends Entity {
     /** 솟기 시작한 뒤의 틱. 음수면 아직 땅만 갈라져 있다. */
     public int age() {
         return tickCount - entityData.get(WAIT);
+    }
+
+    public boolean isGrim() {
+        return entityData.get(GRIM);
+    }
+
+    public boolean isKey() {
+        return entityData.get(KEY);
     }
 
     public static int life() {
@@ -86,6 +106,7 @@ public class ChlorisPillar extends Entity {
         if (level.isClientSide) return;
         if (age < 0 && tickCount % 2 == 0) crumbs(3, 0.1);
         if (age == 1) lift();
+        if (isKey() && isUp() && tickCount % 3 == 0) ((ServerLevel) level).sendParticles(ParticleTypes.SMALL_FLAME, getX(), getY() + 1.4, getZ(), 2, 0.4, 0.8, 0.4, 0.005);
         if (age == RISE_TICKS) level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().deflate(0.05), other -> other.isAlive() && !(other instanceof Enemy)).forEach(this::standOnTop);
         if (age > life() + SINK_TICKS) discard();
     }
@@ -133,6 +154,10 @@ public class ChlorisPillar extends Entity {
         playSound(ModSounds.PETAL_HIT, 1, 0.6F);
         if (health > 0) return true;
         crumbs(50, 1.3);
+        if (isKey()) for (ChlorisPillar other : level.getEntitiesOfClass(ChlorisPillar.class, getBoundingBox().inflate(GRIM_RANGE), other -> other != this && other.tree == tree)) {
+            other.crumbs(20, 1);
+            other.discard();
+        }
         discard();
         return true;
     }
@@ -145,6 +170,8 @@ public class ChlorisPillar extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(WAIT, 0);
+        entityData.define(GRIM, false);
+        entityData.define(KEY, false);
     }
 
     @Override

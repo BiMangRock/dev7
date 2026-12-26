@@ -28,6 +28,8 @@ import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -43,7 +45,7 @@ import java.util.Set;
 /**
  * 클로리스 하드. 식물이 걸어 다니고, 씨앗이 두 색으로 섞이고, 꽃봉오리 안에서 회복하고, 만개가 두 번 핀다.
  * 꽃잎 드레스를 두르면 날아오는 것을 튕겨 내고, 꽃봉오리를 못 뜯으면 뿌리가 사방으로 퍼진다.
- * 체력이 0이 되면 시든 클로리스로 한 번 다시 일어나 {@link WitheredSkills}를 쓴다.
+ * 체력이 0이 되면 시든 클로리스로 한 번 다시 일어나 {@link WitheredSkills}를 쓰고, 체력이 10%가 되면 각성해 {@link AshenSkills}를 쓴다.
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public class HardChloris extends Chloris {
@@ -52,6 +54,10 @@ public class HardChloris extends Chloris {
     private static final EntityDataAccessor<Boolean> GOWNED = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.BOOLEAN);
     /** 드레스가 지금까지 돈 바퀴 수 */
     private static final EntityDataAccessor<Integer> TWIRLS = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.INT);
+
+    private static final EntityDataAccessor<Boolean> ASHEN = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.BOOLEAN);
+    /** 검은 해바라기가 띄운 검은 해의 수 */
+    private static final EntityDataAccessor<Integer> SUNS = SynchedEntityData.defineId(HardChloris.class, EntityDataSerializers.INT);
 
     private static final double MAX_HEALTH = 480;
     private static final double ATTACK = 10;
@@ -67,6 +73,12 @@ public class HardChloris extends Chloris {
     public static final int WITHER_AT = 60;
     /** 시든 뒤의 최대 체력은 처음의 이만큼이다. */
     private static final double WITHERED_HEALTH = 0.5;
+    /** 체력이 이만큼 남으면 각성하고, 이만큼까지 다시 찬다. */
+    private static final float REBIRTH_HEALTH = 0.1F;
+    static final float REBORN_HEALTH = 0.4F;
+    public static final int MAX_SUNS = 3;
+    private static final int SUN_TICKS = 400;
+    private static final float SUN_POWER = 0.12F;
     private static final double WITHERED_ATTACK = 1.2;
     private static final double WITHERED_SPEED = 0.31;
     private static final double FLIGHT_GAP = 2.4;
@@ -104,6 +116,11 @@ public class HardChloris extends Chloris {
     private int twirlStart = -1000;
     private int gownChanged = -1000;
     final WitheredSkills withered = new WitheredSkills(this);
+    private final AshenSkills ashen = new AshenSkills(this);
+    private int sunsUntil;
+    /** 지금 밀려나지 않고 다치는 상대 */
+    @Nullable
+    private static LivingEntity sickened;
     /** 상대마다 마지막으로 가시에 찔린 때 */
     private final Map<Integer, Integer> pricked = new HashMap<>();
     private final Set<LivingEntity> struck = new HashSet<>();
@@ -126,6 +143,8 @@ public class HardChloris extends Chloris {
         entityData.define(WITHERED, false);
         entityData.define(GOWNED, false);
         entityData.define(TWIRLS, 0);
+        entityData.define(ASHEN, false);
+        entityData.define(SUNS, 0);
     }
 
     @Override
@@ -163,8 +182,12 @@ public class HardChloris extends Chloris {
 
     @Override
     protected void customServerAiStep() {
+        if (isWithered() && !isAshen() && !(this instanceof ChlorisMirage) && getHealth() <= getMaxHealth() * REBIRTH_HEALTH && action() != Action.RISE && action() != Action.REBIRTH) crumble();
         super.customServerAiStep();
-        withered.tick();
+        if (isAshen()) {
+            ashen.tick();
+            if (suns() > 0 && tickCount > sunsUntil) entityData.set(SUNS, 0);
+        } else withered.tick();
         // 꽃 숲에서 날거나 돌진한 자리에도 가시가 남아 자란다.
         if (isFlying() && flowers() > 0 && isAirborne() && action() != Action.TAKEOFF) withered.leaveThorn(FLIGHT_GAP);
         dress();
@@ -192,7 +215,11 @@ public class HardChloris extends Chloris {
                 if (age == WITHER_AT) witherAway();
                 if (age > WITHER_AT) setHealth(getHealth() + getMaxHealth() / (Action.RISE.ticks - WITHER_AT - 2));
             }
-            default -> withered.act(action, age);
+            case REBIRTH -> rebirth(age);
+            default -> {
+                if (isAshen()) ashen.act(action, age);
+                else withered.act(action, age);
+            }
         }
     }
 
@@ -290,7 +317,7 @@ public class HardChloris extends Chloris {
     /** 꽃봉오리로 웅크리거나 날거나 쓰러져 있을 때는 두르지 않는다. */
     private boolean canWearGown() {
         return isAwake() && !isFlying() && switch (action()) {
-            case BLOOM, GUARD, BURST, STAGGER, TIRED, DIZZY, WARP, RISE, DRAIN, CIRCLE, CHARGE, GUST, BURN, DANCE -> false;
+            case BLOOM, GUARD, BURST, STAGGER, TIRED, DIZZY, WARP, RISE, DRAIN, CIRCLE, CHARGE, GUST, BURN, DANCE, REBIRTH, SCOURGE, EMBERS, WRAP, UNFOLD, FULL_BLOOM, DAZED -> false;
             default -> true;
         };
     }
@@ -384,13 +411,20 @@ public class HardChloris extends Chloris {
 
     @Override
     void choose(LivingEntity target) {
-        if (!isWithered() || !withered.choose(target)) super.choose(target);
+        if (!isWithered() || !(isAshen() ? ashen.choose(target) : withered.choose(target))) super.choose(target);
     }
 
-    /** 시든 클로리스의 스킬을 쓴다. */
+    /** 시든 클로리스나 각성한 클로리스의 스킬을 쓴다. */
     public void use(Action action, LivingEntity target) {
         start(action);
-        withered.prepare(action, target);
+        if (isAshen()) ashen.prepare(action, target);
+        else withered.prepare(action, target);
+    }
+
+    /** 각성한 뒤에는 땅을 가르는 마른 채찍만 쓴다. */
+    @Override
+    boolean canWhip() {
+        return !isAshen();
     }
 
     /** 시든 몸은 만개하지 않는다. */
@@ -406,7 +440,7 @@ public class HardChloris extends Chloris {
     Powder pickPowder() {
         List<Powder> choices = new ArrayList<>(List.of(Powder.values()));
         choices.remove(lastPowder);
-        if (isFlying() || !mirages().isEmpty()) choices.remove(Powder.MIRAGE);
+        if (isFlying() || isAshen() || !mirages().isEmpty()) choices.remove(Powder.MIRAGE);
         // 졸다가 연달아 맞는 일이 없게 한다.
         if (isWithered()) choices.remove(Powder.SLEEP);
         lastPowder = choices.get(random.nextInt(choices.size()));
@@ -468,11 +502,15 @@ public class HardChloris extends Chloris {
     /** 처음 쓰러질 때는 죽지 않고 꽃으로 오그라든다. */
     @Override
     public void die(DamageSource source) {
-        if (level.isClientSide || isWithered() || source.isBypassInvul()) {
+        if (level.isClientSide || isAshen() || source.isBypassInvul()) {
             super.die(source);
             return;
         }
         setHealth(1);
+        if (isWithered()) {
+            crumble();
+            return;
+        }
         removeAllEffects();
         clearFire();
         land();
@@ -494,7 +532,98 @@ public class HardChloris extends Chloris {
 
     private void showWithered() {
         bossBar.setName(getDisplayName());
-        bossBar.setColor(BossEvent.BossBarColor.PURPLE);
+        bossBar.setColor(isAshen() ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.PURPLE);
+    }
+
+    // ---- 각성 ----
+
+    @Override
+    public boolean isAshen() {
+        return entityData.get(ASHEN);
+    }
+
+    void setAshen(boolean ashen) {
+        entityData.set(ASHEN, ashen);
+    }
+
+    /** 재가 되어 무너진다. 식물도 함께 스러진다. */
+    private void crumble() {
+        removeAllEffects();
+        clearFire();
+        land();
+        setGowned(false);
+        caught.clear();
+        mirages().forEach(ChlorisMirage::vanish);
+        seeds().forEach(ChlorisSeed::wither);
+        setDeltaMovement(Vec3.ZERO);
+        start(Action.REBIRTH);
+        ChlorisCue.REBIRTH.show(this);
+    }
+
+    /** 새싹의 줄기가 갈라져 열리고, 그 안의 꽃에서 바싹 마른 몸으로 나온다. */
+    private void rebirth(int age) {
+        if (age < ChlorisCue.ASHES && age % 2 == 0) ((ServerLevel) level).sendParticles(ParticleTypes.ASH, getX(), getY(0.5), getZ(), 40, 0.6, 0.9, 0.6, 0);
+        if (age == ChlorisCue.ASHES + 4) playSound(ModSounds.TREE_RISE, 2, 0.7F);
+        if (age == ChlorisCue.HUSK_OPEN) playSound(ModSounds.CHLORIS_BLOOM, 2, 0.7F);
+        if (age < ChlorisCue.REBORN) return;
+        if (age == ChlorisCue.REBORN) {
+            setAshen(true);
+            showWithered();
+            ashen.begin();
+            playSound(ModSounds.CHLORIS_BURST, 2, 0.7F);
+        }
+        float part = (age - ChlorisCue.REBORN) / (float) (Action.REBIRTH.ticks - ChlorisCue.REBORN - 1);
+        setHealth(Math.max(getHealth(), getMaxHealth() * REBORN_HEALTH * part));
+    }
+
+    /** 몸이 재나 새싹에 가려 보이지 않는가 */
+    @Override
+    public boolean isHidden() {
+        int age = tickCount - actionStart();
+        return super.isHidden() || action() == Action.REBIRTH && age >= ChlorisCue.ASHES && age < ChlorisCue.HUSK_OPEN;
+    }
+
+    boolean isAlone() {
+        return AshenSkills.isAlone(this);
+    }
+
+    /** 달리는 쪽으로 몸을 돌린다. */
+    void turnAlong(Vec3 way) {
+        setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    /** 맞은 쪽이 밀려나지 않게 다치게 한다. 가까이 있는 동안 계속 다치는 것에 쓴다. */
+    boolean sicken(LivingEntity victim, DamageSource source, float amount) {
+        sickened = victim;
+        boolean hurt = victim.hurt(source, amount);
+        sickened = null;
+        return hurt;
+    }
+
+    @SubscribeEvent
+    public static void onKnockBack(LivingKnockBackEvent event) {
+        if (event.getEntityLiving() == sickened) event.setCanceled(true);
+    }
+
+    /** 떠 있는 검은 해. 하나마다 모든 공격이 세진다. */
+    public int suns() {
+        return entityData.get(SUNS);
+    }
+
+    void raiseSun() {
+        entityData.set(SUNS, Math.min(MAX_SUNS, suns() + 1));
+        sunsUntil = tickCount + SUN_TICKS;
+    }
+
+    /** 검은 해바라기가 쓰러지면 해도 진다. */
+    void dropSuns() {
+        entityData.set(SUNS, 0);
+    }
+
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof HardChloris chloris && chloris.suns() > 0) event.setAmount(event.getAmount() * (1 + SUN_POWER * chloris.suns()));
     }
 
     /** 가시에 찔릴 차례인가. 가시가 겹쳐 있어도 1초에 한 번만 다친다. */
@@ -514,7 +643,7 @@ public class HardChloris extends Chloris {
         int age = tickCount - actionStart();
         return switch (action()) {
             case CIRCLE -> age >= ChlorisCue.CIRCLE_FROM && age < ChlorisCue.CIRCLE_TO;
-            case CHARGE, DANCE -> true;
+            case CHARGE, DANCE, EMBERS -> true;
             case BURN -> age >= ChlorisCue.BURN_AT;
             default -> false;
         };
@@ -533,7 +662,7 @@ public class HardChloris extends Chloris {
     /** 달리는 동안에만 숙인다. */
     @Override
     boolean isDiving() {
-        return super.isDiving() || (action() == Action.CHARGE || action() == Action.DANCE) && position().subtract(xOld, yOld, zOld).horizontalDistance() > DIVE_SPEED;
+        return super.isDiving() || (action() == Action.CHARGE || action() == Action.DANCE || action() == Action.EMBERS) && position().subtract(xOld, yOld, zOld).horizontalDistance() > DIVE_SPEED;
     }
 
     /** 시든 꽃봉오리에는 가시가 돋아서, 가까이에서 때리면 찔린다. */
@@ -543,7 +672,7 @@ public class HardChloris extends Chloris {
             // 스스로 터뜨리며 지나가는 불씨에는 다치지 않는다.
             if (action() == Action.BURN && source.isExplosion()) return false;
             boolean thorns = source instanceof EntityDamageSource struck && struck.isThorns();
-            if (isWithered() && action() == Action.GUARD && !thorns && !source.isMagic() && source.getDirectEntity() instanceof LivingEntity attacker && !(attacker instanceof Enemy)) {
+            if (isWithered() && !isAshen() && action() == Action.GUARD && !thorns && !source.isMagic() && source.getDirectEntity() instanceof LivingEntity attacker && !(attacker instanceof Enemy)) {
                 attacker.hurt(DamageSource.thorns(this), BUD_THORNS);
             }
         }
@@ -552,6 +681,7 @@ public class HardChloris extends Chloris {
 
     @Override
     protected Component getTypeName() {
+        if (isAshen()) return new TranslatableComponent("entity.levelzombies.chloris_ashen");
         return isWithered() ? new TranslatableComponent("entity.levelzombies.chloris_withered") : super.getTypeName();
     }
 
@@ -564,12 +694,14 @@ public class HardChloris extends Chloris {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Withered", isWithered());
+        tag.putBoolean("Ashen", isAshen());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setWithered(tag.getBoolean("Withered"));
+        setAshen(tag.getBoolean("Ashen"));
         if (isWithered()) showWithered();
     }
 
@@ -577,6 +709,7 @@ public class HardChloris extends Chloris {
     public void readyAll() {
         super.readyAll();
         withered.ready();
+        ashen.ready();
     }
 
     public void readyGown() {

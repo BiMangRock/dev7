@@ -123,7 +123,27 @@ public class Chloris extends Monster {
         /** 시든 클로리스: 불꽃을 튀기며 달려들어 길을 태운다. */
         BURN(48, ""),
         /** 시든 클로리스: 환각과 함께 차례로 달려든다. */
-        DANCE(ChlorisCue.CHARGE_AIM + 2 * ChlorisCue.DANCE_GAP + 14, "");
+        DANCE(ChlorisCue.CHARGE_AIM + 2 * ChlorisCue.DANCE_GAP + 14, ""),
+        /** 하드: 재로 무너진 자리의 새싹에서 바싹 마른 채 다시 피어난다. */
+        REBIRTH(120, ""),
+        /** 각성: 등 뒤의 마른 가시를 하나씩 날린다. */
+        QUILLS(88, "raise"),
+        /** 각성: 마른 꽃비 */
+        DROUGHT(92, "raise"),
+        /** 각성: 마른 덩굴 채찍으로 땅을 휩쓴다. */
+        SCOURGE(43, "lash"),
+        /** 각성: 마른 잎 나비 떼를 흩어 보낸다. */
+        FLOCK(36, "throw"),
+        /** 각성: 빠르게 옮겨 다니며 불씨를 던진다. */
+        EMBERS(0, ""),
+        /** 각성: 거대한 잎이 둘레를 감싸 닫힌다. 그 안에서 꽃잎 보호막을 두르고 있다. */
+        WRAP(0, "guard"),
+        /** 보호막을 두른 꽃잎이 다시 열린다. */
+        UNFOLD(30, "guard"),
+        /** 각성: 시든 꽃을 모두 터뜨리는 시든 만개 */
+        FULL_BLOOM(0, "raise"),
+        /** 감싸는 잎이나 시든 만개가 깨져 기절한다. */
+        DAZED(80, "guard_break");
 
         public final int ticks;
         public final String clip;
@@ -136,7 +156,7 @@ public class Chloris extends Monster {
         private boolean turnsToTarget() {
             return switch (this) {
                 // 꽃봉오리는 뜯던 꽃잎이 돌아가지 않게, 비틀거릴 때는 틈을 주려고 돌지 않는다.
-                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST -> false;
+                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST, REBIRTH, EMBERS, WRAP, UNFOLD, DAZED -> false;
                 default -> true;
             };
         }
@@ -389,7 +409,7 @@ public class Chloris extends Monster {
     public void start(Action action) {
         entityData.set(ACTION, action.ordinal());
         actionStart = tickCount;
-        if (action == Action.GUARD) {
+        if (action == Action.GUARD || action == Action.WRAP) {
             Arrays.fill(petals, petalHealth() * soil().power);
             entityData.set(TORN, 0);
         }
@@ -408,15 +428,15 @@ public class Chloris extends Monster {
         return switch (action) {
             case BLOOM -> ModSounds.CHLORIS_BLOOM;
             case HIDE -> ModSounds.CHLORIS_HIDE;
-            case RAISE -> ModSounds.CHLORIS_RAISE;
-            case THROW, POWDER, VOLLEY, WARP -> ModSounds.CHLORIS_THROW;
-            case GUARD -> ModSounds.CHLORIS_GUARD;
-            case STAGGER, TIRED, DIZZY -> ModSounds.CHLORIS_STAGGER;
-            case WHIP -> ModSounds.CHLORIS_WHIP;
+            case RAISE, FULL_BLOOM -> ModSounds.CHLORIS_RAISE;
+            case THROW, POWDER, VOLLEY, WARP, QUILLS, FLOCK -> ModSounds.CHLORIS_THROW;
+            case GUARD, WRAP -> ModSounds.CHLORIS_GUARD;
+            case STAGGER, TIRED, DIZZY, DAZED -> ModSounds.CHLORIS_STAGGER;
+            case WHIP, SCOURGE -> ModSounds.CHLORIS_WHIP;
             case TAKEOFF, SOAR, CIRCLE -> ModSounds.CHLORIS_TAKEOFF;
-            case GLOOM -> ModSounds.CHLORIS_SKY;
+            case GLOOM, DROUGHT -> ModSounds.CHLORIS_SKY;
             case DASH -> ModSounds.CHLORIS_DASH;
-            case RISE -> ModSounds.CHLORIS_RISE;
+            case RISE, REBIRTH -> ModSounds.CHLORIS_RISE;
             case DRAIN -> ModSounds.CHLORIS_DRAIN;
             default -> null;
         };
@@ -514,7 +534,7 @@ public class Chloris extends Monster {
                 if (age == THROW_AT) throwPowder();
             }
             case GUARD -> {
-                if (entityData.get(TORN) == ALL_TORN) start(Action.STAGGER);
+                if (isBare()) start(Action.STAGGER);
             }
             case BURST -> {
                 if (age == 3) burst();
@@ -551,7 +571,7 @@ public class Chloris extends Monster {
             default -> {
             }
         }
-        if (action() != action || age < action.ticks) return;
+        if (action() != action || action.ticks == 0 || age < action.ticks) return;
         start(action == Action.GUARD ? Action.BURST : action == Action.HIDE ? Action.DISGUISE : Action.NONE);
     }
 
@@ -563,6 +583,16 @@ public class Chloris extends Monster {
     /** 만개를 쓰는가 */
     boolean canRaise() {
         return true;
+    }
+
+    /** 평소의 채찍을 쓰는가 */
+    boolean canWhip() {
+        return true;
+    }
+
+    /** 두르고 있던 꽃잎이 다 뜯겼는가 */
+    boolean isBare() {
+        return entityData.get(TORN) == ALL_TORN;
     }
 
     void choose(LivingEntity target) {
@@ -585,7 +615,7 @@ public class Chloris extends Monster {
         } else if (powderCooldown <= 0 && distance > 4 && distance < POWDER_RANGE) {
             powderCooldown = POWDER_COOLDOWN;
             start(Action.POWDER);
-        } else if (whipCooldown <= 0 && distance < WHIP_RANGE - 0.6) {
+        } else if (whipCooldown <= 0 && canWhip() && distance < WHIP_RANGE - 0.6) {
             whipCooldown = WHIP_COOLDOWN;
             start(Action.WHIP);
         } else if (throwCooldown <= 0 && distance > 7) {
@@ -952,6 +982,11 @@ public class Chloris extends Monster {
         return false;
     }
 
+    /** 잿불의 클로리스로 각성했는가. 하드에만 있다. */
+    public boolean isAshen() {
+        return false;
+    }
+
     public int maxSeeds() {
         return soil() == Soil.LUSH ? MAX_SEEDS * 2 : MAX_SEEDS;
     }
@@ -1230,9 +1265,9 @@ public class Chloris extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         if (level.isClientSide || source.isBypassInvul()) return super.hurt(source, amount);
         Action action = action();
-        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE || isHidden()) return false;
+        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE || action == Action.REBIRTH || isHidden()) return false;
         if (deflect(source, amount)) return false;
-        if (action == Action.GUARD) {
+        if (action == Action.GUARD || action == Action.WRAP) {
             Entity direct = source.getDirectEntity();
             if (direct instanceof Projectile) playSound(ModSounds.BUD_DEFLECT, 1.2F, 1);
             else if (direct instanceof LivingEntity && !(direct instanceof Enemy) && !source.isMagic()) tear(direct.position(), amount);

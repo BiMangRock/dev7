@@ -19,12 +19,16 @@ import static levelzombies.client.fx.Strokes.ramp;
 final class ChlorisScenes {
     private static final int[] FRESH = {0xFF9AD0, 0xB880F0, 0xFFE0F0};
     private static final int[] DARK = {0xE05098, 0x8048C0, 0xD0A0E8};
+    private static final int[] ASHEN = {0xE09A60, 0x9A6448, 0xE8CCA4};
     static final int WARNING = 0xFF2430;
     /** 꽃봉오리 방어막의 가운데 높이와 반지름 */
     private static final double SHIELD_HIGH = 24;
     private static final double SHIELD = 30;
     private static final int SHIELD_ROWS = 7;
     private static final double GUARD_SECONDS = Chloris.Action.GUARD.ticks / 20.0;
+
+    /** 감싸는 잎이 가장 늦게 닫히는 때 */
+    private static final double WRAP_SECONDS = 16;
 
     final SceneView view;
     final Show show;
@@ -35,8 +39,10 @@ final class ChlorisScenes {
     final List<Vec3> places;
     final boolean withered;
     final int[] colors;
-    /** 꽃잎과 마른 잎 */
+    /** 흩날리는 잎과 꽃잎, 땅의 금. 각성하면 모두 바싹 마른 색이다. */
     final String leaf;
+    final String petal;
+    private final String crack;
 
     ChlorisScenes(SceneView view, Show show, @Nullable Entity source) {
         this.view = view;
@@ -45,8 +51,11 @@ final class ChlorisScenes {
         chloris = source instanceof Chloris found ? found : null;
         places = show.places().stream().map(view::local).toList();
         withered = chloris != null && chloris.isWithered();
-        colors = withered ? DARK : FRESH;
-        leaf = withered ? "bloom_leaf" : "bloom_petal";
+        boolean ashen = chloris != null && chloris.isAshen();
+        colors = ashen ? ASHEN : withered ? DARK : FRESH;
+        leaf = ashen ? "bloom_dry_leaf" : withered ? "bloom_leaf" : "bloom_petal";
+        petal = ashen ? "bloom_dry_petal" : "bloom_petal";
+        crack = ashen ? "bloom_dry_crack" : "bloom_crack";
     }
 
     void strokes(double to, Strokes.Drawing drawing) {
@@ -62,7 +71,8 @@ final class ChlorisScenes {
         switch (cue) {
             case CUT -> cut();
             case SLAM -> slam();
-            case GUARD -> guard();
+            case GUARD -> guard(Chloris.Action.GUARD, GUARD_SECONDS);
+            case LEAF_SHIELD -> guard(Chloris.Action.WRAP, WRAP_SECONDS);
             case BURST -> strokes(1.5, (strokes, time) -> {
                 strokes.bloom(new Vec3(0, 24, 0), time, 40, colors[0], 60, leaf, true);
                 strokes.groundLight("bloom_ring", 3 + time * 6, Vec3.ZERO, (chloris == null ? 5 : chloris.burstRange()) * 32 * ramp(-0.1, 0.5, time)).tint(colors[2]).alpha(1 - ramp(0.3, 0.8, time));
@@ -84,7 +94,7 @@ final class ChlorisScenes {
     }
 
     private void cut() {
-        int wind = withered ? 0xFF3C78 : 0xFF8CC4;
+        int wind = chloris != null && chloris.isAshen() ? 0xD8A070 : withered ? 0xFF3C78 : 0xFF8CC4;
         strokes(4.4, (strokes, time) -> {
             double speed = Math.abs(ChlorisCue.bladeAngle(time) - ChlorisCue.bladeAngle(time - 0.06)), blade = ChlorisCue.bladeSize(time);
             double swift = ramp(4, 16, speed);
@@ -107,7 +117,7 @@ final class ChlorisScenes {
                 double angle = Math.toRadians(ChlorisCue.bladeAngle(born) + way * 26 * (1 - Math.pow(1 - part, 3)) + 5 * Math.sin(part * 7 + i));
                 double far = 14 + (i < 68 ? 26 : 38) * Math.sqrt(dice(i, 41)) + 7 * part;
                 double high = 19 + (dice(i, 42) - 0.5) * 15 + 7 * part - 17 * part * part + 2 * Math.sin(part * 9 + i);
-                strokes.plain(i % 3 == 0 ? "bloom_petal" : leaf, (age * 9 + i) % 6, around(angle, far, Math.max(0.6, high)), 3.6 + 2.8 * dice(i, 43))
+                strokes.plain(i % 3 == 0 ? petal : leaf, (age * 9 + i) % 6, around(angle, far, Math.max(0.6, high)), 3.6 + 2.8 * dice(i, 43))
                         .turn(age * 4 * (i % 2 == 0 ? -1 : 1) + i).alpha(Math.min(1, Math.min(part * 9, (1 - part) * 2.6)));
             }
             // 마지막 회전에서 꽃잎이 소용돌이치며 멀리 날린다.
@@ -117,7 +127,7 @@ final class ChlorisScenes {
                 if (part <= 0 || part >= 1) continue;
                 double angle = i * 2.4 - 7.5 * Math.pow(part, 0.55), far = 12 + (34 + 30 * dice(i, 31)) * (1 - Math.pow(1 - part, 2));
                 double high = 8 + 26 * dice(i, 32) + 22 * part * dice(i, 33) - 24 * part * part;
-                if (high > 0.5) strokes.plain(i % 3 == 0 ? "bloom_petal" : leaf, (age * 16 + i) % 6, around(angle, far, high), 4 + 2.6 * dice(i, 34))
+                if (high > 0.5) strokes.plain(i % 3 == 0 ? petal : leaf, (age * 16 + i) % 6, around(angle, far, high), 4 + 2.6 * dice(i, 34))
                         .turn(age * 7 + i).tint(!withered && i % 4 == 0 ? 0xFFF0A8 : 0xFFFFFF).alpha(Math.min(1, (1 - part) * 3));
             }
         });
@@ -143,7 +153,7 @@ final class ChlorisScenes {
 
     /** 금이 번개처럼 뻗고, 그 틈에서 차례로 꽃이 솟는다. */
     private void slam() {
-        int light = withered ? 0xFF4A88 : 0xFFD070;
+        int light = chloris != null && chloris.isAshen() ? 0xFF8A40 : withered ? 0xFF4A88 : 0xFFD070;
         Vec3 end = places.get(places.size() - 1);
         Vec3 start = new Vec3(0, 0, -15);
         int cracks = Math.max(3, (int) Math.round(end.subtract(start).horizontalDistance() / 11));
@@ -156,7 +166,7 @@ final class ChlorisScenes {
                 double shown = open * cracks - i, along = i / (cracks - 1.0);
                 if (shown <= 0) continue;
                 Vec3 place = Bits.mix(start, end, along).add(i == 0 ? 0 : i % 2 == 0 ? -2.2 : 2.6, 0, 0);
-                strokes.ground("bloom_crack", Math.min(4.9, shown * 2.2), place, 27 - i % 3 * 3).turn(i * 2.4).tint(withered ? 0xFFFFFF : 0xFFE49C).alpha(gone);
+                strokes.ground(crack, Math.min(4.9, shown * 2.2), place, 27 - i % 3 * 3).turn(i * 2.4).tint(withered ? 0xFFFFFF : 0xFFE49C).alpha(gone);
                 strokes.groundLight("bloom_glow", 0, place, 26).tint(light).alpha(gone * (0.28 + 0.6 * charge + 0.1 * Math.sin(time * 9 + i)));
                 strokes.erupt(place, (time - 0.55 * along) * 1.5, 5, light);
                 for (int j = 0; j < 2 && charge > 0; j++) {
@@ -186,17 +196,20 @@ final class ChlorisScenes {
     // ---- 꽃봉오리 방어막 ----
 
     /** 꽃잎 비늘로 두른 방어막. 꽃잎 하나를 뜯을 때마다 다섯 조각 가운데 하나가 비고, 바닥의 원이 다 차면 터진다. */
-    private void guard() {
+    private void guard(Chloris.Action action, double seconds) {
+        boolean bursts = action == Chloris.Action.GUARD;
         double[] over = {-1};
-        strokes(GUARD_SECONDS + 0.6, (strokes, time) -> {
-            if (over[0] < 0 && time > 0.3 && !is(Chloris.Action.GUARD)) over[0] = time;
+        strokes(seconds + 0.6, (strokes, time) -> {
+            if (over[0] < 0 && time > 0.3 && !is(action)) over[0] = time;
             double gone = over[0] < 0 ? 1 : 1 - ramp(0, 0.3, time - over[0]);
             if (gone <= 0 || chloris == null) return;
-            double full = clamp(time / GUARD_SECONDS), shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
+            double full = bursts ? clamp(time / seconds) : 0, shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
             int warm = blend(colors[0], WARNING, full);
             double wide = (chloris == null ? 5 : chloris.burstRange()) * 32;
-            strokes.ground("bloom_zone", 1, Vec3.ZERO, wide * full).tint(warm).alpha(0.5 * shown * blink);
-            strokes.ground("bloom_zone", 0, Vec3.ZERO, wide * ramp(0.1, 0.7, time)).tint(warm).alpha(0.95 * shown * blink).turn(time * 0.15);
+            if (bursts) {
+                strokes.ground("bloom_zone", 1, Vec3.ZERO, wide * full).tint(warm).alpha(0.5 * shown * blink);
+                strokes.ground("bloom_zone", 0, Vec3.ZERO, wide * ramp(0.1, 0.7, time)).tint(warm).alpha(0.95 * shown * blink).turn(time * 0.15);
+            }
             double flash = 0;
             for (int i = 0; i < Chloris.PETALS; i++) if (chloris.isTorn(i)) flash = Math.max(flash, 1 - sinceTorn(i) / 0.4);
             Vec3 middle = new Vec3(0, SHIELD_HIGH, 0);
@@ -206,7 +219,7 @@ final class ChlorisScenes {
             for (int i = 0; i < Chloris.PETALS; i++) {
                 double torn = chloris.isTorn(i) ? sinceTorn(i) : 0, angle = (i - 2) * 0.42;
                 // 머리 위에 남은 꽃잎을 보여 준다.
-                if (torn < 0.5) strokes.plain("bloom_petal", 0, across.scale(Math.sin(angle) * 34).add(0, SHIELD_HIGH + Math.cos(angle) * 38 - 30 * torn * torn, 0), 10 * shown)
+                if (torn < 0.5) strokes.plain(petal, 0, across.scale(Math.sin(angle) * 34).add(0, SHIELD_HIGH + Math.cos(angle) * 38 - 30 * torn * torn, 0), 10 * shown)
                         .turn(-angle + torn * 5).alpha(1 - torn * 2).bright();
                 if (torn > 0) strokes.bloom(around(i * CIRCLE / Chloris.PETALS, 22, 22), torn, 13, colors[0], 18, leaf, false);
             }
@@ -237,7 +250,7 @@ final class ChlorisScenes {
                 Vec3 place = out.scale(far).add(0, SHIELD_HIGH, 0);
                 if (place.y < 1) continue;
                 int shade = blend(0x000000, blend(colors[0], 0xFFFFFF, 0.25 + 0.7 * flash), sheen);
-                strokes.plain("bloom_petal", 0, place, 1).lay(right.scale(half), lifted.scale(half)).tint(shade).alpha(shown * (0.5 + 0.12 * wave + 0.3 * flash) * (1 - torn / 0.45)).bright();
+                strokes.plain(petal, 0, place, 1).lay(right.scale(half), lifted.scale(half)).tint(shade).alpha(shown * (0.5 + 0.12 * wave + 0.3 * flash) * (1 - torn / 0.45)).bright();
             }
         }
         Vec3 middle = new Vec3(0, SHIELD_HIGH, 0);

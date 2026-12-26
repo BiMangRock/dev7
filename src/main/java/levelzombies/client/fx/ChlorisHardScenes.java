@@ -169,7 +169,7 @@ final class ChlorisHardScenes {
     }
 
     private String leafOf(int index) {
-        return index % 3 == 0 ? leaf : "bloom_petal";
+        return index % 3 == 0 ? leaf : scene.petal;
     }
 
     /** 도는 치맛자락 끝에서 바람 띠와 꽃잎이 사방으로 뿌려진다. */
@@ -219,7 +219,7 @@ final class ChlorisHardScenes {
                     below[i] = place.add(0, -1.8 * i / count, 0);
                 }
                 strokes.band("bloom_streak", above, below, colors[0], 0.9);
-                strokes.plain("bloom_petal", time * 20 % 6, riding(time / ride), 6).turn(time * 14).bright();
+                strokes.plain(scene.petal, time * 20 % 6, riding(time / ride), 6).turn(time * 14).bright();
                 strokes.light("bloom_glow", 0, riding(time / ride), 14).tint(colors[2]).alpha(0.7);
             }
             double thrown = time - ride;
@@ -269,13 +269,14 @@ final class ChlorisHardScenes {
     }
 
     private void bind(BooleanSupplier held, double seconds) {
-        view.add(new ModelEffect("vine_coil").play(0, "grow", false).play(1, "idle", true).until(held, "snap").scale(new double[]{0, 0.5}).time(0, seconds + 0.7));
+        boolean grim = scene.source instanceof ChlorisSeed seed && seed.isGrim();
+        view.add(new ModelEffect("vine_coil").look(grim ? "vine_coil_ash" : "vine_coil").play(0, "grow", false).play(1, "idle", true).until(held, "snap").scale(new double[]{0, 0.5}).time(0, seconds + 0.7));
         double[] over = {-1};
         scene.strokes(seconds + 1.2, (strokes, time) -> {
-            strokes.erupt(NONE, time, 13, 0x7CF08C);
-            if (time < 0.5) strokes.light("bloom_ring", time * 12, new Vec3(0, 14, 0), 34 * ramp(-0.1, 0.4, time)).tint(0xC8FFB0).alpha(1 - time / 0.5);
+            strokes.erupt(NONE, time, 13, grim ? 0xE09A60 : 0x7CF08C);
+            if (time < 0.5) strokes.light("bloom_ring", time * 12, new Vec3(0, 14, 0), 34 * ramp(-0.1, 0.4, time)).tint(grim ? 0xFFC890 : 0xC8FFB0).alpha(1 - time / 0.5);
             if (over[0] < 0 && time > 0.3 && !held.getAsBoolean()) over[0] = time;
-            if (over[0] >= 0) strokes.bloom(new Vec3(0, 12, 0), time - over[0], 16, 0xA8F090, 20, "bloom_leaf", false);
+            if (over[0] >= 0) strokes.bloom(new Vec3(0, 12, 0), time - over[0], 16, grim ? 0xC8A078 : 0xA8F090, 20, "bloom_leaf", false);
         });
     }
 
@@ -379,16 +380,17 @@ final class ChlorisHardScenes {
 
     /** 땅이 갈라져 빛나다가 기둥이 솟으며 흙과 잎이 튄다. */
     private void pillars() {
+        int light = scene.source instanceof ChlorisSeed seed && seed.isGrim() ? 0xFF9A50 : 0xB8FF80;
         scene.strokes(2.4, (strokes, time) -> {
             for (int i = 0; i < places.size(); i++) {
                 Vec3 place = places.get(i);
                 double born = (ChlorisCue.PILLAR_AT + i) / 20.0, age = time - born, gone = 1 - ramp(0.3, 1, age);
                 if (gone > 0) {
-                    strokes.ground("bloom_crack", 5 * Effect.clamp(time / born), place, 26).turn(i).tint(0xD8FF90).alpha(gone);
-                    strokes.light("bloom_glow", 0, place.add(0, 2, 0), 28).tint(0xB0FF60).alpha(0.7 * gone * Effect.clamp(time / born));
+                    strokes.ground("bloom_crack", 5 * Effect.clamp(time / born), place, 26).turn(i).tint(blend(light, 0xFFFFFF, 0.3)).alpha(gone);
+                    strokes.light("bloom_glow", 0, place.add(0, 2, 0), 28).tint(light).alpha(0.7 * gone * Effect.clamp(time / born));
                 }
-                strokes.erupt(place, age, 14, 0xB8FF80);
-                strokes.bloom(place.add(0, 14, 0), age - 0.05, 16, 0xB8FF80, 7, "bloom_leaf", false);
+                strokes.erupt(place, age, 14, light);
+                strokes.bloom(place.add(0, 14, 0), age - 0.05, 16, light, 7, "bloom_leaf", false);
             }
         });
     }

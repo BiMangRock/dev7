@@ -69,6 +69,10 @@ public final class ModMobs {
             () -> EntityType.Builder.<ChlorisPillar>of(ChlorisPillar::new, MobCategory.MISC).sized(0.6F, 0.2F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(20).build("chloris_pillar"));
     public static final RegistryObject<EntityType<ChlorisBriar>> CHLORIS_BRIAR = TYPES.register("chloris_briar",
             () -> EntityType.Builder.<ChlorisBriar>of(ChlorisBriar::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(20).build("chloris_briar"));
+    public static final RegistryObject<EntityType<DeadBloom>> DEAD_BLOOM = TYPES.register("dead_bloom",
+            () -> EntityType.Builder.<DeadBloom>of(DeadBloom::new, MobCategory.MISC).sized(1, 1.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(20).build("dead_bloom"));
+    public static final RegistryObject<EntityType<ChlorisAsh>> CHLORIS_ASH = TYPES.register("chloris_ash",
+            () -> EntityType.Builder.<ChlorisAsh>of(ChlorisAsh::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("chloris_ash"));
     public static final RegistryObject<EntityType<DeadLord>> DEAD_LORD = TYPES.register("dead_lord",
             () -> EntityType.Builder.of(DeadLord::new, MobCategory.MONSTER).sized(0.98F, 2.6F).clientTrackingRange(10).updateInterval(1).build("dead_lord"));
     /** 망자의 군주가 세우거나 내보내는 것 */

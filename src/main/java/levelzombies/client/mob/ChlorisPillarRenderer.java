@@ -3,6 +3,7 @@ package levelzombies.client.mob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import levelzombies.mob.ChlorisPillar;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -34,8 +35,9 @@ class ChlorisPillarRenderer extends EntityRenderer<ChlorisPillar> {
         else model.play("idle", age / 20, true, 1);
         pose.pushPose();
         pose.mulPose(Vector3f.YP.rotationDegrees(pillar.getYRot()));
+        if (pillar.isGrim()) pose.scale(0.8F, 0.9F, 0.8F);
         pose.scale(SIZE, SIZE, SIZE);
-        Models.render(MODEL, pose, buffers, light);
+        Models.render(MODEL, pillar.isGrim() ? "root_pillar_ash" : MODEL, pose, buffers, pillar.isKey() ? LightTexture.FULL_BRIGHT : light);
         pose.popPose();
         super.render(pillar, yaw, partial, pose, buffers, light);
     }

@@ -3,12 +3,14 @@ package levelzombies.gametest;
 import levelzombies.LevelZombies;
 import levelzombies.ability.CrowdControl;
 import levelzombies.mob.Chloris.Action;
+import levelzombies.mob.ChlorisAsh;
 import levelzombies.mob.ChlorisBriar;
 import levelzombies.mob.ChlorisMirage;
 import levelzombies.mob.ChlorisPillar;
 import levelzombies.mob.ChlorisSeed;
 import levelzombies.mob.ChlorisSeed.Plant;
 import levelzombies.mob.ChlorisSeed.Stage;
+import levelzombies.mob.DeadBloom;
 import levelzombies.mob.HardChloris;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.PollenCloud;
@@ -70,7 +72,7 @@ public class HardChlorisTests {
     }
 
     /** 풀밭 위에서 남쪽(+Z)을 보고 제자리에 서 있는, 이미 깨어난 하드 클로리스 */
-    private static HardChloris chloris(GameTestHelper helper) {
+    static HardChloris chloris(GameTestHelper helper) {
         grass(helper);
         HardChloris chloris = helper.spawn(ModMobs.HARD_CHLORIS.get(), HERE);
         chloris.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
@@ -83,7 +85,7 @@ public class HardChlorisTests {
     }
 
     /** 시험장보다 넓은 자리가 필요할 때 물 밖의 높은 곳에 까는 풀밭. 가운데를 돌려준다. */
-    private static BlockPos field(GameTestHelper helper, Block block) {
+    static BlockPos field(GameTestHelper helper, Block block) {
         BlockPos high = helper.absolutePos(new BlockPos(3, 2, 3)).atY(200);
         BlockPos.betweenClosed(high.offset(-9, -1, -9), high.offset(9, -1, 9)).forEach(pos -> helper.getLevel().setBlock(pos, block.defaultBlockState(), 2));
         return high;
@@ -93,7 +95,7 @@ public class HardChlorisTests {
         return Vec3.atBottomCenterOf(helper.absolutePos(pos));
     }
 
-    private static ChlorisSeed seed(GameTestHelper helper, HardChloris chloris, Plant plant, BlockPos pos, boolean mixed) {
+    static ChlorisSeed seed(GameTestHelper helper, HardChloris chloris, Plant plant, BlockPos pos, boolean mixed) {
         // 시험장 위의 땅에서 자갈이 떨어져 자리를 막을 때가 있다.
         helper.setBlock(pos, Blocks.AIR);
         ChlorisSeed seed = chloris.dropSeed(at(helper, pos));
@@ -133,7 +135,7 @@ public class HardChlorisTests {
     }
 
     @GameTest(template = FLOOR, batch = "levelzombies_hard_chloris_wither", timeoutTicks = 400)
-    public static void risesWitheredOnceThenDies(GameTestHelper helper) {
+    public static void risesWitheredThenAshenThenDies(GameTestHelper helper) {
         HardChloris chloris = chloris(helper);
         DamageSource punch = DamageSource.playerAttack(helper.makeMockPlayer());
         helper.runAfterDelay(3, () -> {
@@ -157,8 +159,20 @@ public class HardChlorisTests {
                 check(drops.stream().noneMatch(drop -> drop.getItem().is(ModMobs.BLACK_SEED.get())), "검은 꽃씨는 이지만 줌");
                 chloris.invulnerableTime = 0;
                 chloris.hurt(punch, 100000);
-                check(!chloris.isAlive(), "두 번째는 죽음");
-                helper.succeed();
+                check(chloris.isAlive() && chloris.action() == Action.REBIRTH && !chloris.isAshen(), "두 번째는 재로 무너짐 " + chloris.action());
+                chloris.invulnerableTime = 0;
+                check(!chloris.hurt(punch, 100000), "새싹에서 피는 동안은 안 다침");
+                helper.runAfterDelay(125, () -> {
+                    check(chloris.isAshen() && chloris.action() == Action.NONE, "각성해 일어남 " + chloris.action());
+                    near(chloris.getHealth() / chloris.getMaxHealth(), 0.4, "최대 체력의 40%");
+                    chloris.addAdditionalSaveData(saved);
+                    loaded.readAdditionalSaveData(saved);
+                    check(loaded.isAshen() && loaded.isWithered(), "저장해도 각성한 채");
+                    chloris.invulnerableTime = 0;
+                    chloris.hurt(punch, 100000);
+                    check(!chloris.isAlive(), "세 번째는 죽음");
+                    helper.succeed();
+                });
             });
         });
     }
@@ -316,7 +330,7 @@ public class HardChlorisTests {
     // ---- 시든 클로리스의 스킬 ----
 
     /** 넓은 풀밭 위의 시든 클로리스. 스스로 스킬을 고르지 않게 쉬게 해 둔다. */
-    private static HardChloris withered(GameTestHelper helper, BlockPos middle, int x, int z) {
+    static HardChloris withered(GameTestHelper helper, BlockPos middle, int x, int z) {
         HardChloris chloris = ModMobs.HARD_CHLORIS.get().create(helper.getLevel());
         chloris.moveTo(Vec3.atBottomCenterOf(middle.offset(x, 0, z)));
         CompoundTag tag = new CompoundTag();
@@ -330,7 +344,7 @@ public class HardChlorisTests {
         return chloris;
     }
 
-    private static Mob villager(GameTestHelper helper, BlockPos middle, int x, int z) {
+    static Mob villager(GameTestHelper helper, BlockPos middle, int x, int z) {
         Mob villager = EntityType.VILLAGER.create(helper.getLevel());
         villager.moveTo(Vec3.atBottomCenterOf(middle.offset(x, 0, z)));
         villager.goalSelector.removeAllGoals();
@@ -345,18 +359,18 @@ public class HardChlorisTests {
         return chloris.level.getEntitiesOfClass(ChlorisBriar.class, chloris.getBoundingBox().inflate(24), briar -> briar.form() == form && !briar.isOver());
     }
 
-    private static void clear(HardChloris chloris, LivingEntity... others) {
+    static void clear(HardChloris chloris, LivingEntity... others) {
         chloris.discard();
         for (LivingEntity other : others) other.discard();
-        chloris.level.getEntitiesOfClass(Entity.class, chloris.getBoundingBox().inflate(32), left -> left instanceof ChlorisBriar || left instanceof PollenCloud).forEach(Entity::discard);
+        chloris.level.getEntitiesOfClass(Entity.class, chloris.getBoundingBox().inflate(32), left -> left instanceof ChlorisBriar || left instanceof ChlorisAsh || left instanceof DeadBloom || left instanceof ChlorisSeed || left instanceof PollenCloud).forEach(Entity::discard);
     }
 
     /** 서버를 막 켰을 때는 높은 곳의 몹이 바로 움직이지 않아서, 조금 기다렸다가 시작한다. */
-    private static void after(GameTestHelper helper, int ticks, Runnable work) {
+    static void after(GameTestHelper helper, int ticks, Runnable work) {
         helper.runAfterDelay(30 + ticks, work);
     }
 
-    private static void cast(HardChloris chloris, Action action, LivingEntity target) {
+    static void cast(HardChloris chloris, Action action, LivingEntity target) {
         chloris.setTarget(target);
         chloris.use(action, target);
     }
@@ -649,7 +663,7 @@ public class HardChlorisTests {
         });
     }
 
-    private static List<ChlorisPillar> pillars(GameTestHelper helper, LivingEntity golem) {
+    static List<ChlorisPillar> pillars(GameTestHelper helper, LivingEntity golem) {
         return helper.getLevel().getEntitiesOfClass(ChlorisPillar.class, golem.getBoundingBox().inflate(9));
     }
 

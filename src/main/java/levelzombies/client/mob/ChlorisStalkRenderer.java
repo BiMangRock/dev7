@@ -22,11 +22,16 @@ class ChlorisStalkRenderer extends EntityRenderer<ChlorisStalk> {
     private static final double ARC = 9;
     private static final int TRAIL = 12;
 
-    private final BoneModel stalk;
+    private static final ResourceLocation ASH = MobModels.texture("chloris_stalk_ash");
+    private static final RenderType ASH_GLOW = RenderType.eyes(MobModels.texture("chloris_stalk_ash_glow"));
+
+    private final BoneModel fresh;
+    private final BoneModel ashen;
 
     ChlorisStalkRenderer(EntityRendererProvider.Context context) {
         super(context);
-        stalk = new BoneModel(context.getResourceManager(), "chloris_stalk");
+        fresh = new BoneModel(context.getResourceManager(), "chloris_stalk");
+        ashen = new BoneModel(context.getResourceManager(), "chloris_stalk_ash");
     }
 
     @Override
@@ -56,18 +61,19 @@ class ChlorisStalkRenderer extends EntityRenderer<ChlorisStalk> {
             pose.mulPose(Vector3f.ZP.rotation(age * 0.35F + i));
             float size = i == 0 ? 0.95F : 0.2F * (1 - i / (TRAIL + 1F));
             pose.scale(size, size, size);
-            String model = i == 0 ? "chloris_twin_seed" : i % 2 == 0 ? "chloris_petal" : "chloris_petal_dark";
+            String model = i == 0 ? entity.isAshen() ? "chloris_twin_seed_ash" : "chloris_twin_seed" : entity.isAshen() ? "chloris_petal" : i % 2 == 0 ? "chloris_petal" : "chloris_petal_dark";
             BoneModel bones = Models.get(model);
             bones.reset();
             bones.play("idle", age / 20, true, 1);
             // 씨앗은 가운데를 축으로 돈다.
             if (i == 0) pose.translate(0, -6 / 16.0, 0);
-            Models.render(model, pose, buffers, LightTexture.FULL_BRIGHT);
+            Models.render(model, i > 0 && entity.isAshen() ? "chloris_petal_ash" : model, pose, buffers, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
     }
 
     private void stalk(ChlorisStalk entity, float age, PoseStack pose, MultiBufferSource buffers, int light) {
+        BoneModel stalk = entity.isAshen() ? ashen : fresh;
         stalk.reset();
         float grown = age - ChlorisStalk.LANDED, open = age - ChlorisStalk.GROWN;
         if (open < 0) stalk.play("grow", Math.min(2.99F, grown / 20 * 1.72F), false, 1);
@@ -84,9 +90,9 @@ class ChlorisStalkRenderer extends EntityRenderer<ChlorisStalk> {
         pose.mulPose(Vector3f.ZP.rotationDegrees(Mth.sin(age * 2.2F) * 5 * shake));
         pose.scale(-SIZE, -SIZE, SIZE);
         pose.translate(0, -1.5, 0);
-        boolean withered = entity.isWithered();
-        stalk.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.pack(0, shake > 0), withered ? 0.66F : 1, withered ? 0.56F : 1, withered ? 0.72F : 1, 1);
-        stalk.render(pose, buffers.getBuffer(GLOW), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        boolean withered = entity.isWithered() && !entity.isAshen();
+        stalk.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(entity.isAshen() ? ASH : TEXTURE)), light, OverlayTexture.pack(0, shake > 0), withered ? 0.66F : 1, withered ? 0.56F : 1, withered ? 0.72F : 1, 1);
+        stalk.render(pose, buffers.getBuffer(entity.isAshen() ? ASH_GLOW : GLOW), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         pose.popPose();
     }
 }

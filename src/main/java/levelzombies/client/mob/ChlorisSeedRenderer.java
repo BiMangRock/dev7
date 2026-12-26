@@ -91,7 +91,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
     /** 자라기 전의 두 색 씨앗은 그림과 모델이 따로 있다. */
     private static String skin(ChlorisSeed seed) {
-        return isMixedSeed(seed) ? mixed(seed.plant()) : (isRooted(seed) ? "easy_" : isWalker(seed) ? "walker_" : "plant_") + seed.plant().id();
+        return isMixedSeed(seed) ? mixed(seed.plant()) : (isRooted(seed) ? "easy_" : isWalker(seed) ? seed.isGrim() ? "grim_" : "walker_" : "plant_") + seed.plant().id();
     }
 
     /** 이지의 뿌리박힌 식물은 예고 동작이 있는 모델을 쓴다. */
@@ -146,6 +146,8 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         private final Map<ChlorisSeed.Plant, BoneModel> models = new EnumMap<>(ChlorisSeed.Plant.class);
         private final Map<ChlorisSeed.Plant, BoneModel> rooted = new EnumMap<>(ChlorisSeed.Plant.class);
         private final Map<ChlorisSeed.Plant, BoneModel> walkers = new EnumMap<>(ChlorisSeed.Plant.class);
+        /** 각성한 클로리스의 걷는 식물 */
+        private final Map<ChlorisSeed.Plant, BoneModel> grims = new EnumMap<>(ChlorisSeed.Plant.class);
         private final Map<String, BoneModel> mixes = new HashMap<>();
         private BoneModel now;
         private float coarse;
@@ -156,6 +158,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
                 models.put(plant, plant == ChlorisSeed.Plant.VINE ? bones : new BoneModel(resources, "plant_" + plant.id()));
                 rooted.put(plant, new BoneModel(resources, "easy_" + plant.id()));
                 walkers.put(plant, new BoneModel(resources, "walker_" + plant.id()));
+                grims.put(plant, new BoneModel(resources, "grim_" + plant.id()));
             }
             now = bones;
             for (String name : MIXES) mixes.put(name, new BoneModel(resources, name));
@@ -172,7 +175,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
                 if (seed.stage() == ChlorisSeed.Stage.GROWING) now.bone("root").position[1] += Math.abs(Mth.sin(time * 9)) * time * 2;
                 return;
             }
-            now = (isRooted(seed) ? rooted : isWalker(seed) ? walkers : models).get(seed.plant());
+            now = (isRooted(seed) ? rooted : isWalker(seed) ? seed.isGrim() ? grims : walkers : models).get(seed.plant());
             now.reset();
             if (isWalker(seed)) {
                 walk(seed, age, walkAmount, partial);
@@ -211,6 +214,8 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             if (acts) {
                 boolean bites = plant == ChlorisSeed.Plant.TRAP && seed.isHolding();
                 if (bites) time = Math.min(time, BITING + 0.18F * Mth.sin((seed.tickCount + partial) * 0.45F));
+                // 터지는 순간의 자세를 넘겨 커지지 않는다.
+                if (rolls) time = Math.min(time, plant.strikeAt / 20F);
                 float spun = rolls ? now.bone("ball").rotation[0] : 0;
                 if (time < now.length("act")) now.play("act", time, false, begun * Mth.clamp((now.length("act") - time) * 5, 0, 1));
                 if (rolls) now.bone("ball").rotation[0] = spun;
@@ -244,6 +249,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("plant_" + plant.id(), RenderType.eyes(MobModels.texture("plant_" + plant.id() + "_glow")));
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("walker_" + plant.id(), RenderType.eyes(MobModels.texture("walker_" + plant.id() + "_glow")));
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("easy_" + plant.id(), RenderType.eyes(MobModels.texture("easy_" + plant.id() + "_glow")));
+            for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("grim_" + plant.id(), RenderType.eyes(MobModels.texture("grim_" + plant.id() + "_glow")));
             for (String name : MIXES) TYPES.put(name, RenderType.eyes(MobModels.texture(name + "_glow")));
         }
 

@@ -116,7 +116,7 @@ public final class Network {
     }
 
     /** 그동안 그 몹 쪽으로 걸어가게 한다. */
-    public static void charm(ServerPlayer player, LivingEntity charmer, int ticks) {
+    public static void charm(ServerPlayer player, Entity charmer, int ticks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Charmed(charmer.getId(), ticks));
     }
 

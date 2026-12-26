@@ -61,7 +61,38 @@ public enum ChlorisCue {
     /** 뿌리로 땅을 긁는 불꽃과 불타며 달리는 몸 */
     SCRATCH,
     /** 불타는 길의 한 자리 */
-    BLAZE;
+    BLAZE,
+    /** 재로 무너진 몸, 갈라지는 땅, 다시 열리는 새싹 */
+    REBIRTH,
+    /** 각성: 가시가 박힐 자리와 박히는 순간 */
+    QUILL,
+    /** 마른 꽃송이가 떨어질 자리의 그림자와 떨어지는 순간 */
+    BLOSSOM,
+    /** 채찍이 가른 골 */
+    FURROW,
+    /** 불씨가 터진다. */
+    EMBER_BURST,
+    /** 감싸는 잎이 일어나고 닫히는 땅과 하늘 */
+    LEAVES,
+    /** 감싸는 잎 안의 꽃잎 보호막 */
+    LEAF_SHIELD,
+    /** 앞을 가리는 재를 분다. */
+    ASH_BREATH,
+    /** 시든 꽃이 돋는다. */
+    DEAD_BLOOM,
+    /** 시든 꽃이 뿌리로 이어져 벌어진다. 바닥에 폭발할 범위가 퍼진다. */
+    OPENING,
+    /** 다 벌어진 꽃이 터지며 꽃잎이 휘날린다. */
+    BLAST,
+    /** 시든 꽃이 부서진다. */
+    BROKEN,
+    /** 하얀 꽃가루가 재를 씻어 낸다. */
+    CLEARED,
+    /** 재 버섯의 재 구름과 검은 웅덩이 */
+    ASH_CLOUD,
+    ASH_PUDDLE,
+    /** 해바라기가 띄운 검은 해가 클로리스에게 간다. */
+    ECLIPSE;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -97,6 +128,39 @@ public enum ChlorisCue {
     public static final int GUST_AT = 14;
     public static final int GUST_TICKS = 60;
     public static final double GUST_RANGE = 7;
+
+    /** 각성의 때 (틱): 몸이 재로 무너지고, 줄기가 다 자라 열리기 시작하고, 그 안에서 피어난다. */
+    public static final int ASHES = 26;
+    public static final int HUSK_OPEN = 72;
+    public static final int REBORN = 86;
+    /** 채찍이 땅을 휩쓸기 시작하는 때와 휩쓰는 동안 */
+    public static final int SCOURGE_AT = 14;
+    static final int SCOURGE_TICKS = 8;
+    /** 불씨 질주에서 옮겨 다니는 횟수, 한 번에 걸리는 틱, 그중 움직이는 틱 */
+    static final int DARTS = 5;
+    public static final int DART_LEG = 24;
+    public static final int DART_MOVE = 11;
+    /** 감싸는 잎: 일어나고, 닫히고, 삼키는 동안 (틱)과 반지름 (블록) */
+    public static final int LEAF_RISE = 40;
+    static final int LEAF_CLOSE = 180;
+    static final int LEAF_CLOSE_ALONE = 260;
+    public static final int LEAF_SWALLOW = 24;
+    public static final double LEAF_RANGE = 6;
+    /** 시든 만개: 재를 불고, 뿌리를 잇기 시작하고, 다 이어지고, 벌어지는 동안 (틱) */
+    static final int BREATH_AT = 22;
+    static final int ROOTS_AT = 40;
+    public static final int ROOT_TICKS = 30;
+    static final int BLOOM_OPEN = 160;
+    static final int BLOOM_OPEN_ALONE = 240;
+    /** 터지기 전에 부푸는 동안과 폭발 사이의 틱, 폭발의 반지름 (블록) */
+    public static final int SWELL_TICKS = 32;
+    static final int BLAST_GAP = 3;
+    public static final double BLAST_RANGE = 4;
+
+    /** 휩쓸기 시작한 뒤 그 틱에 채찍이 향하는 각도. 0은 앞, 오른쪽이 +다. */
+    static double scourgeAngle(int step) {
+        return 100 - 20.0 * step;
+    }
 
     /** 퍼지기 시작한 뒤 가루가 닿은 거리 (블록) */
     public static double gustReach(double seconds) {

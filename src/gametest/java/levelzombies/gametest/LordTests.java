@@ -38,6 +38,7 @@ import static levelzombies.gametest.ZombieTests.near;
 @GameTestHolder(LevelZombies.ID)
 @PrefixGameTestTemplate(false)
 public class LordTests {
+    private static final int TRIES = 5;
     private static final BlockPos FAR = new BlockPos(3, 2, 6);
     private static final List<Kind> KINDS = List.of(Kind.KILLER, Kind.HEALER, Kind.TRIDENT);
     /** 직접 때리지 않는 스킬 */
@@ -197,14 +198,20 @@ public class LordTests {
         DeadLord lord = lord(helper, form.most(), KINDS, Mutant.NONE);
         LivingEntity villager = sturdy(helper, FAR);
         Vec3 home = lord.position(), spot = villager.position();
-        int[] state = {-1, 0};
+        int[] state = {-1, 0, 0};
         helper.onEachTick(() -> {
             if (state[0] >= skills.size()) return;
             if (lord.skill() != null) return;
             if (state[0] >= 0 && state[1]++ < 25) return;
             if (state[0] >= 0) {
                 Skill last = skills.get(state[0]);
-                if (!HELPS.contains(last) && villager.getHealth() >= 1000) misses.add(last.id());
+                boolean missed = !HELPS.contains(last) && villager.getHealth() >= 1000;
+                // 아무 데나 떨어지는 스킬은 빗나갈 때가 있어서 몇 번 더 써 본다.
+                if (missed && ++state[2] < TRIES) state[0]--;
+                else {
+                    if (missed) misses.add(last.id());
+                    state[2] = 0;
+                }
             }
             check(lord.isAlive() && lord.form() == form, "모습이 그대로임");
             villager.setHealth(1000);

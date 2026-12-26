@@ -246,5 +246,8 @@
   "bloom_flame": [24, 40, 8],
   "bloom_scorch": [96, 96, 1],
   "bloom_splash": [64, 48, 7],
-  "bloom_puddle": [96, 96, 6]
+  "bloom_puddle": [96, 96, 6],
+  "bloom_dry_leaf": [13, 13, 6],
+  "bloom_dry_petal": [13, 13, 6],
+  "bloom_dry_crack": [96, 96, 5]
 }

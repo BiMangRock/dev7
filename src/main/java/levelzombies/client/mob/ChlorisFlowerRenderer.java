@@ -90,7 +90,7 @@ class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
             pose.mulPose(Vector3f.ZP.rotation(-flower.fanAngle()));
         }
         pose.scale(size, size, size);
-        Models.render("chloris_petal", pose, buffers, LightTexture.FULL_BRIGHT);
+        Models.render("chloris_petal", flower.isDry() ? "chloris_petal_ash" : "chloris_petal", pose, buffers, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
 

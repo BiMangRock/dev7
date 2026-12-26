@@ -36,6 +36,8 @@ public class ChlorisFlower extends Entity {
 
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
     /** 꽃잎이 부채에서 몇 번째인지와 날아가는 때. 부채 순서 + FAN × 틱 */
+    /** 각성한 클로리스의 바싹 마른 꽃잎인가 */
+    private static final EntityDataAccessor<Boolean> DRY = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> PETAL = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
 
     private static final float SHOT_DAMAGE = 5;
@@ -80,6 +82,7 @@ public class ChlorisFlower extends Entity {
         ChlorisFlower flower = ModMobs.CHLORIS_FLOWER.get().create(chloris.level);
         if (flower == null) return null;
         flower.owner = chloris.getUUID();
+        flower.entityData.set(DRY, chloris.isAshen());
         flower.entityData.set(FORM, form.ordinal());
         flower.setPos(place);
         return flower;
@@ -135,6 +138,10 @@ public class ChlorisFlower extends Entity {
         venom.setDeltaMovement(target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(from).normalize().scale(SHOT_SPEED));
         chloris.level.addFreshEntity(venom);
         venom.playSound(ModSounds.CHLORIS_THROW, 0.8F, 1.6F);
+    }
+
+    public boolean isDry() {
+        return entityData.get(DRY);
     }
 
     /** 부채의 가운데에서 기운 정도 (라디안) */
@@ -308,6 +315,7 @@ public class ChlorisFlower extends Entity {
     protected void defineSynchedData() {
         entityData.define(FORM, 0);
         entityData.define(PETAL, 0);
+        entityData.define(DRY, false);
     }
 
     @Override

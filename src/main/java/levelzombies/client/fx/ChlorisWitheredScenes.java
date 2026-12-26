@@ -47,8 +47,7 @@ final class ChlorisWitheredScenes {
             case GUST -> gust();
             case SCRATCH -> scratch();
             case BLAZE -> blaze();
-            default -> {
-            }
+            default -> new ChlorisAshenScenes(scene).fill(cue);
         }
     }
 
@@ -268,7 +267,7 @@ final class ChlorisWitheredScenes {
     }
 
     /** 땅에서 타오르는 불꽃. 카메라 쪽으로 서 있다. */
-    private static void flame(Strokes strokes, double time, Vec3 ground, double size, double alpha) {
+    static void flame(Strokes strokes, double time, Vec3 ground, double size, double alpha) {
         Vec3 place = ground.add(0, size * 0.95, 0);
         strokes.plain("bloom_flame", (time * 12) % 8, place, 1).lay(strokes.across(place).scale(size * 0.62), new Vec3(0, size, 0)).alpha(alpha).bright();
     }

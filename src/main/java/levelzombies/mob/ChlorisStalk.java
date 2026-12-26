@@ -30,6 +30,7 @@ public class ChlorisStalk extends Entity {
     /** 씨앗을 던진 자리 */
     private static final EntityDataAccessor<BlockPos> THROWN_FROM = SynchedEntityData.defineId(ChlorisStalk.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Boolean> WITHERED = SynchedEntityData.defineId(ChlorisStalk.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ASHEN = SynchedEntityData.defineId(ChlorisStalk.class, EntityDataSerializers.BOOLEAN);
 
     /** 줄기의 나이로 센 때 (틱): 땅에 떨어지고, 다 자라고, 꽃이 열리고, 땅속으로 들어간다. */
     public static final int LANDED = ChlorisCue.LANDED - ChlorisCue.THROWN;
@@ -58,6 +59,7 @@ public class ChlorisStalk extends Entity {
         stalk.owner = chloris.getUUID();
         stalk.entityData.set(THROWN_FROM, new BlockPos(chloris.position().add(0, 2, 0)));
         stalk.entityData.set(WITHERED, chloris.isWithered());
+        stalk.entityData.set(ASHEN, chloris.isAshen());
         stalk.setPos(place);
         stalk.setYRot(chloris.getRandom().nextFloat() * 360);
         chloris.level.addFreshEntity(stalk);
@@ -69,6 +71,10 @@ public class ChlorisStalk extends Entity {
 
     public boolean isWithered() {
         return entityData.get(WITHERED);
+    }
+
+    public boolean isAshen() {
+        return entityData.get(ASHEN);
     }
 
     @Override
@@ -144,6 +150,7 @@ public class ChlorisStalk extends Entity {
     protected void defineSynchedData() {
         entityData.define(THROWN_FROM, BlockPos.ZERO);
         entityData.define(WITHERED, false);
+        entityData.define(ASHEN, false);
     }
 
     @Override
