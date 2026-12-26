@@ -2,6 +2,8 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -29,7 +32,7 @@ import net.minecraftforge.network.NetworkHooks;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/** 주머니가 터져 생긴 꽃가루 구름. 6초 동안 바람을 따라 흐르고, 벽은 지나가지 못한다. */
+/** 주머니가 터져 생긴 꽃가루 구름. 6초 동안 바람을 따라 흐르고, 벽은 지나가지 못한다. 물에서는 수면에 떠 있다. */
 public class PollenCloud extends Entity {
     private static final EntityDataAccessor<Integer> POWDER = SynchedEntityData.defineId(PollenCloud.class, EntityDataSerializers.INT);
     public static final int LIFE_TICKS = 120;
@@ -39,6 +42,9 @@ public class PollenCloud extends Entity {
     private static final double WIND_SPEED = 0.012;
     /** 바람의 방향이 한 바퀴 도는 데 걸리는 틱 */
     private static final int WIND_TURN = 6000;
+    /** 이보다 깊이 잠기면 떠오르지 못하고 씻겨 없어진다. 구름에 물을 부었을 때다. */
+    private static final double FLOAT_DEPTH = 0.5;
+    private static final double ABOVE_WATER = 0.05;
     private static final int EVERY = 5;
     private static final int GAIN = 13;
     private static final double BLAST_RANGE = 3.5;
@@ -57,10 +63,20 @@ public class PollenCloud extends Entity {
     public static void release(Level level, Vec3 place, Powder powder, @Nullable Entity owner) {
         PollenCloud cloud = ModMobs.POLLEN_CLOUD.get().create(level);
         if (cloud == null) return;
-        cloud.setPos(place);
+        cloud.setPos(place.x, Math.max(place.y, waterSurface(level, place)), place.z);
         cloud.owner = owner == null ? null : owner.getUUID();
         cloud.entityData.set(POWDER, powder.ordinal());
         level.addFreshEntity(cloud);
+    }
+
+    /** 그 자리가 물속이면 구름이 뜰 높이, 아니면 아주 낮은 값 */
+    private static double waterSurface(Level level, Vec3 place) {
+        double surface = Double.NEGATIVE_INFINITY;
+        BlockPos.MutableBlockPos pos = new BlockPos(place).mutable();
+        for (FluidState fluid = level.getFluidState(pos); fluid.is(FluidTags.WATER); fluid = level.getFluidState(pos.move(Direction.UP))) {
+            surface = pos.getY() + fluid.getHeight(level, pos) + ABOVE_WATER;
+        }
+        return surface;
     }
 
     public Powder powder() {
@@ -77,11 +93,17 @@ public class PollenCloud extends Entity {
     public void tick() {
         super.tick();
         if (level.isClientSide) return;
-        if (tickCount > (level.isRainingAt(blockPosition()) ? RAIN_LIFE_TICKS : LIFE_TICKS) || isInWater()) {
+        if (tickCount > (level.isRainingAt(blockPosition()) ? RAIN_LIFE_TICKS : LIFE_TICKS)) {
             discard();
             return;
         }
         move(MoverType.SELF, wind(level).add(0, -0.05, 0));
+        double surface = waterSurface(level, position());
+        if (surface - getY() > FLOAT_DEPTH) {
+            discard();
+            return;
+        }
+        if (surface > getY()) setPos(getX(), surface, getZ());
         if (powder() == Powder.EMBER) {
             if (isLit()) explode();
             return;
