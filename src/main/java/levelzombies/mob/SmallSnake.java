@@ -31,8 +31,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
@@ -65,6 +67,12 @@ public class SmallSnake extends Monster {
     /** 동료애가 쌓인 수마다 뛰는 높이 1, 1.5, 2, 2.5블록 */
     private static final float[] HOPS = {0.42F, 0.5F, 0.57F, 0.63F};
     private static final UUID SPEED_ID = UUID.fromString("0e5d5e0a-9d0b-4f1b-8a51-1f0e5d2d7c33");
+    /** 뱀은 물에서도 잘 헤엄친다. */
+    private static final double SWIM = 3;
+    /** 떨어져도 다치지 않아서 이만큼 높은 곳에서도 따라 내려온다. */
+    private static final int BOLD_FALL = 16;
+    /** 숨은 상대를 이만큼은 잊지 않고 찾아다닌다. */
+    private static final int MEMORY_TICKS = 300;
     private static final int DEATH_TICKS = 30;
 
     @Nullable
@@ -97,6 +105,7 @@ public class SmallSnake extends Monster {
         super(type, level);
         xpReward = 0;
         maxUpStep = 1;
+        setPathfindingMalus(BlockPathTypes.WATER, 0);
         // 부품까지 차례로 이어진 번호를 써야 화면에서 때린 부품을 서버가 알아본다.
         setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
     }
@@ -116,7 +125,8 @@ public class SmallSnake extends Monster {
 
     public static AttributeSupplier.Builder attributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, SnakeStage.BABY.health).add(Attributes.ATTACK_DAMAGE, SnakeStage.BABY.damage)
-                .add(Attributes.MOVEMENT_SPEED, SnakeStage.BABY.speed).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0);
+                .add(Attributes.MOVEMENT_SPEED, SnakeStage.BABY.speed).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0)
+                .add(ForgeMod.SWIM_SPEED.get(), SWIM);
     }
 
     @Override
@@ -138,7 +148,7 @@ public class SmallSnake extends Monster {
         goalSelector.addGoal(3, new RandomStrollGoal(this, 0.7));
         // 메두사와 그 부하만 빼고, 누가 때리든 그 상대와 싸운다.
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Medusa.class, SmallSnake.class, HeadSnake.class, StoneSoldier.class));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true).setUnseenMemoryTicks(MEMORY_TICKS));
     }
 
     /** 메두사와 한편인가 */
@@ -177,6 +187,15 @@ public class SmallSnake extends Monster {
         }
         entityData.set(GROWN, (int) (stage.progress(this.age) * 100));
         if (stage != stage()) become(stage);
+    }
+
+    private boolean hasRoom(SnakeStage stage) {
+        return level.noCollision(this, stage.size.makeBoundingBox(position()).deflate(0.01));
+    }
+
+    @Override
+    public int getMaxFallDistance() {
+        return getTarget() == null ? super.getMaxFallDistance() : BOLD_FALL;
     }
 
     private boolean hasGiantNear() {
@@ -372,7 +391,9 @@ public class SmallSnake extends Monster {
             discard();
             return;
         }
-        if (move() == SnakeMove.NONE) setAge(age + 1);
+        // 좁은 굴에서는 몸이 벽에 끼이지 않게, 넓은 곳에 나올 때까지 자라지 않는다.
+        SnakeStage next = SnakeStage.of(age + 1);
+        if (move() == SnakeMove.NONE && (next.ordinal() <= stage().ordinal() || hasRoom(next))) setAge(age + 1);
         if (bondLeft > 0 && --bondLeft == 0) setBond(0);
         if (tickCount % 5 == 0) updateRage();
         LivingEntity target = getTarget();

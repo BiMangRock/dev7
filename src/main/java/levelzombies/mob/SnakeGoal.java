@@ -16,7 +16,8 @@ class SnakeGoal extends Goal {
 
     SnakeGoal(SmallSnake snake) {
         this.snake = snake;
-        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        // JUMP를 넣으면 물에서 뜨는 목표에 밀려서 헤엄치는 동안 쫓지 못한다.
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     @Override
@@ -55,15 +56,20 @@ class SnakeGoal extends Goal {
         };
         if (move == SnakeMove.CHASE_BITE) near = 0.3;
         double gap = snake.attacks.gap(target);
+        // 모퉁이 너머나 높은 곳에 멈추지 않고, 마주 볼 수 있는 자리까지 다가간다.
+        boolean facing = snake.getSensing().hasLineOfSight(target) && Math.abs(target.getY() - snake.getY()) < 2.5;
         if (move == SnakeMove.CHASE_BITE && gap > near && gap < 4 && snake.getSensing().hasLineOfSight(target)) {
             // 바로 앞에서는 길을 찾지 않고 곧장 덤벼야 몸이 옆으로 틀어지지 않는다.
             snake.getNavigation().stop();
             snake.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1.15);
-        } else if (gap > near) {
-            if (--repath <= 0) {
+        } else if (gap > near || !facing) {
+            // 공중에서 길을 다시 찾으면 가던 길까지 잊어버려서 물가를 못 넘는다.
+            if (--repath <= 0 && (snake.isOnGround() || snake.isInWater())) {
                 repath = 6;
                 snake.getNavigation().moveTo(target, move == SnakeMove.CHASE_BITE ? 1.15 : 1);
             }
+            // 물가에서는 길 찾기가 땅으로 이어 주지 못할 때가 있다. 상대 쪽으로 곧장 헤엄쳐 뭍으로 올라간다.
+            if (snake.getNavigation().isDone() && !snake.isOnGround()) snake.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), 1);
         } else {
             snake.getNavigation().stop();
             repath = 0;

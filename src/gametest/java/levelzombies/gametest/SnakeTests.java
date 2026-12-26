@@ -160,6 +160,53 @@ public class SnakeTests {
         });
     }
 
+    @GameTest(template = FLOOR, batch = "levelzombies_snake_wall")
+    public static void wallStopsTheTail(GameTestHelper helper) {
+        clean(helper);
+        SmallSnake snake = snake(helper, new BlockPos(3, 2, 3), SnakeStage.GIANT);
+        LivingEntity open = dummy(helper, EntityType.VILLAGER, new BlockPos(0, 2, 3));
+        LivingEntity hidden = dummy(helper, EntityType.VILLAGER, new BlockPos(6, 2, 3));
+        for (int z = 1; z < 6; z++) for (int y = 2; y < 5; y++) helper.setBlock(new BlockPos(5, y, z), Blocks.STONE);
+        snake.force(SnakeMove.SWEEP, open);
+        helper.runAfterDelay(46, () -> {
+            check(open.getHealth() < 1000, "트인 쪽은 맞음");
+            near(hidden.getHealth(), 1000, "벽 뒤는 안 맞음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_snake_burrow")
+    public static void growsOnlyWhereItFits(GameTestHelper helper) {
+        clean(helper);
+        for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 5, 4, 5)) helper.setBlock(pos, Blocks.STONE);
+        BlockPos hole = new BlockPos(3, 2, 3);
+        helper.setBlock(hole, Blocks.AIR);
+        SmallSnake snake = snake(helper, hole, SnakeStage.BABY);
+        snake.setAge(SnakeStage.COBRA.age - 3);
+        helper.runAfterDelay(20, () -> {
+            check(snake.stage() == SnakeStage.VIPER, "좁은 굴에서는 안 자람 " + snake.stage());
+            for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 5, 4, 5)) helper.setBlock(pos, Blocks.AIR);
+        });
+        helper.runAfterDelay(30, () -> {
+            check(snake.stage() == SnakeStage.COBRA, "트이면 자람 " + snake.stage());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_snake_swim", timeoutTicks = 200)
+    public static void swimsAfterItsPrey(GameTestHelper helper) {
+        clean(helper);
+        for (BlockPos pos : BlockPos.betweenClosed(0, 2, 0, 6, 3, 6)) {
+            boolean edge = pos.getX() == 0 || pos.getX() == 6 || pos.getZ() == 0 || pos.getZ() == 6;
+            helper.setBlock(pos, edge || pos.getZ() == 1 || pos.getZ() == 5 ? Blocks.STONE : Blocks.WATER);
+        }
+        SmallSnake snake = snake(helper, new BlockPos(3, 4, 1), SnakeStage.VIPER);
+        LivingEntity villager = dummy(helper, EntityType.VILLAGER, new BlockPos(3, 4, 5));
+        snake.moveTo(snake.getX(), snake.getY() - 1, snake.getZ() + 1);
+        snake.setTarget(villager);
+        helper.succeedWhen(() -> check(villager.getHealth() < 1000, "헤엄쳐 와서 묾"));
+    }
+
     // ---- 석화 ----
 
     @GameTest(template = FLOOR, batch = "levelzombies_stone_gaze", timeoutTicks = 200)

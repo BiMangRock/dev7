@@ -67,6 +67,8 @@ final class SnakeAttacks {
     private static final int[] DRIP_TICKS = {32, 20, 14, 10};
     private static final double DRIP_RADIUS = 1.1;
     private static final double DRIP_HEIGHT = 10;
+    /** 상대가 이만큼 오래 숨어 있으면 종유석도 멈춘다. */
+    private static final int DRIP_UNSEEN = 60;
     private static final int DRIP_STUN = 20;
     /** 한 번 기절하면 4초 동안은 종유석에 맞아도 기절하지 않는다. */
     private static final int DRIP_IMMUNE = 80;
@@ -89,9 +91,12 @@ final class SnakeAttacks {
     private int digRest = 100;
     private int dripRest = 40;
     private int drips;
+    private int unseen;
     private float coilHurt;
     private Vec3 leapFrom = Vec3.ZERO;
     private Vec3 leapTo = Vec3.ZERO;
+    /** 땅속으로 지나온 자리 가운데 마지막으로 몸이 나올 수 있던 땅 */
+    private Vec3 safe = Vec3.ZERO;
     private List<Vec3> spots = List.of();
     /** 상대가 가고 있는 빠르기. 앞질러 노릴 때 쓴다. */
     @Nullable
@@ -154,6 +159,23 @@ final class SnakeAttacks {
         return null;
     }
 
+    /** 두 자리 사이를 막는 블록이 없는가 */
+    private boolean isClear(Vec3 from, Vec3 to) {
+        return snake.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, snake)).getType() == HitResult.Type.MISS;
+    }
+
+    /** 뱉거나 던진 것이 떨어질 자리. 벽에 가려진 자리면 그 벽 앞에 떨어진다. */
+    private Vec3 landing(Vec3 spot, double y) {
+        Vec3 floor = ground(spot.x, spot.z, y);
+        Vec3 place = floor == null ? spot : floor;
+        Vec3 eye = snake.getEyePosition(), aim = place.add(0, 1, 0);
+        HitResult wall = snake.level.clip(new ClipContext(eye, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, snake));
+        if (wall.getType() == HitResult.Type.MISS) return place;
+        Vec3 front = wall.getLocation().subtract(aim.subtract(eye).normalize().scale(0.4));
+        floor = ground(front.x, front.z, front.y - 1);
+        return floor == null ? front : floor;
+    }
+
     // ---- 고르기 ----
 
     /** 가만히 있을 때 다음 동작을 고른다. */
@@ -182,7 +204,7 @@ final class SnakeAttacks {
                 } else chooseBite(target, gap, seen && level, 2);
             }
             case GIANT -> {
-                if (sweepRest <= 0 && distance < 7 && level) {
+                if (seen && sweepRest <= 0 && distance < 7 && level) {
                     sweepRest = 110;
                     begin(SnakeMove.SWEEP, target);
                     snake.playSound(ModSounds.WARN_SLASH, 2, 0.7F);
@@ -191,8 +213,10 @@ final class SnakeAttacks {
                     throwRest = 150;
                     begin(SnakeMove.THROW, target);
                 } else if (digRest <= 0 && distance > 3 && distance < 22 && target.isOnGround()) {
-                    digRest = 220;
-                    startDig(target);
+                    // 집 안이나 낮은 굴에는 솟구칠 자리가 없다. 벽과 지붕을 뚫지 않고 밖에서 기다린다.
+                    Leap leap = findLeap(target.position(), Stage.yawTo(snake.position(), target.position()));
+                    digRest = leap == null ? 20 : 220;
+                    if (leap != null) startDig(target);
                 }
             }
         }
@@ -273,6 +297,7 @@ final class SnakeAttacks {
         LivingEntity target = snake.getTarget();
         if (target != null && (!target.isAlive() || target.isRemoved())) target = null;
         watch(target);
+        unseen = target == null || snake.getSensing().hasLineOfSight(target) ? 0 : unseen + 1;
         drip(target);
         SnakeMove move = snake.move();
         if (move == SnakeMove.NONE) return;
@@ -308,7 +333,8 @@ final class SnakeAttacks {
     private void bite(@Nullable LivingEntity target, int age, int[] hits, int[] ends) {
         int stage = snake.stage().ordinal();
         if (age == hits[stage] - 3) snake.playSound(ModSounds.SNAKE_BITE, 0.6F + 0.3F * stage, 1.4F - 0.25F * stage);
-        if (age == hits[stage] && target != null && gap(target) < BITE_REACH[stage] + 0.6 && Math.abs(target.getY() - snake.getY()) < 2.5 && isAhead(target)) {
+        if (age == hits[stage] && target != null && gap(target) < BITE_REACH[stage] + 0.6 && Math.abs(target.getY() - snake.getY()) < 2.5 && isAhead(target)
+                && snake.hasLineOfSight(target)) {
             strike(target, damage(), stage == 0 ? 1 : 1 + stage / 2);
         }
         if (age >= ends[stage]) end();
@@ -416,6 +442,21 @@ final class SnakeAttacks {
         LivingEntity victim = snake.coiled();
         if (victim != null) victim.getPersistentData().putLong(FREE_UNTIL, snake.level.getGameTime() + FREE_TICKS);
         snake.setCoiled(null);
+        squeezeOut();
+    }
+
+    /** 벽에 붙은 상대를 감고 있었으면 굵은 몸이 벽에 끼인다. 바로 옆의 빈자리로 비킨다. */
+    private void squeezeOut() {
+        AABB body = snake.getBoundingBox().deflate(0.01);
+        if (snake.level.noCollision(snake, body)) return;
+        for (double far = 0.1; far <= 1.2; far += 0.1) {
+            for (int turn = 0; turn < 360; turn += 45) {
+                Vec3 step = Vec3.directionFromRotation(0, turn).scale(far);
+                if (!snake.level.noCollision(snake, body.move(step))) continue;
+                snake.setPos(snake.position().add(step));
+                return;
+            }
+        }
     }
 
     // ---- 독니 뿌리기 ----
@@ -430,8 +471,7 @@ final class SnakeAttacks {
             List<Vec3> places = new ArrayList<>();
             for (int i = 0; i < count; i++) {
                 Vec3 spot = aim.add(side.scale((i - (count - 1) / 2.0) * FANG_GAP));
-                Vec3 floor = ground(spot.x, spot.z, target.getY());
-                places.add(floor == null ? spot : floor);
+                places.add(landing(spot, target.getY()));
             }
             for (Vec3 place : places) blows.add(new Blow(Kind.FANG, now() + wait, place, FANG_RADIUS, damage() - 1));
             Stage.show(Scene.SERPENT, snake, target, SnakeCue.FANG_LAND, SnakeCue.FANGS.ordinal(), places);
@@ -457,6 +497,8 @@ final class SnakeAttacks {
             double half = Math.toDegrees(Math.atan2(victim.getBbWidth() / 2 + 0.5, Math.max(1, distance)));
             double ahead = Mth.wrapDegrees(angle - from);
             if (to - from < 1 || ahead < -half || ahead > to - from + half) continue;
+            // 벽 뒤에 있으면 꼬리가 닿지 않는다.
+            if (!isClear(snake.position().add(0, 0.8, 0), victim.position().add(0, victim.getBbHeight() / 2, 0))) continue;
             struck.add(victim);
             if (!strike(victim, damage(), 0)) continue;
             Vec3 push = way.multiply(1, 0, 1).normalize().scale(0.7);
@@ -485,8 +527,7 @@ final class SnakeAttacks {
             spots = new ArrayList<>();
             for (int i = 0; i < count; i++) {
                 Vec3 spot = aim.add(forward.scale(ROCK_SPOTS[i][0])).add(side.scale(ROCK_SPOTS[i][1]));
-                Vec3 floor = ground(spot.x, spot.z, target.getY());
-                spots.add(floor == null ? spot : floor);
+                spots.add(landing(spot, target.getY()));
             }
             double radius = count == 1 ? 1.5 : 1.2;
             for (Vec3 spot : spots) blows.add(new Blow(Kind.ROCK, now() + (int) (SnakeCue.ROCK_LAND * 20), spot, radius, damage() + 2));
@@ -503,6 +544,7 @@ final class SnakeAttacks {
         snake.setNoGravity(true);
         snake.noPhysics = true;
         leapFrom = snake.position();
+        safe = leapFrom;
         snake.playSound(ModSounds.STONE_BREAK, 2, 0.5F);
         Stage.show(Scene.SERPENT, snake, target, SnakeMove.DIG.ready / 20.0, SnakeCue.DIG.ordinal(), List.of(leapFrom.add(Vec3.directionFromRotation(0, snake.getYRot()).scale(SnakeCue.HOLE))));
     }
@@ -535,34 +577,59 @@ final class SnakeAttacks {
             return;
         }
         snake.setPos(next.x, snake.getY() + Mth.clamp(floor.y - DEEP - snake.getY(), -0.6, 0.6), next.z);
+        if (fits(floor)) safe = floor;
         if (way.lengthSqr() > 0.01) snake.setYRot(Stage.yawTo(Vec3.ZERO, way));
         if (age % 3 == 0) dirt(floor, 8, 0.6);
     }
 
+    /** 솟구치는 길. from에서 튀어나와 yaw 쪽으로 넘어가 to에 엎드린다. */
+    private record Leap(Vec3 from, Vec3 to, float yaw) {
+    }
+
+    /** 벽이나 지붕에 걸리지 않고 솟구칠 수 있는 길. 앞쪽부터 돌려 보고, 없으면 null */
+    @Nullable
+    private Leap findLeap(Vec3 aim, float forward) {
+        Vec3 hole = ground(aim.x, aim.z, aim.y);
+        if (hole == null) return null;
+        for (int turn : new int[]{0, 35, -35, 70, -70, 110, -110, 180}) {
+            Vec3 far = hole.add(Vec3.directionFromRotation(0, forward + turn).scale(SnakeCue.WHOLE));
+            Vec3 out = ground(far.x, far.z, hole.y);
+            if (out != null && fits(out) && isOpen(hole, out, forward + turn)) return new Leap(hole, out, forward + turn);
+        }
+        return null;
+    }
+
+    private boolean fits(Vec3 floor) {
+        return snake.level.noCollision(snake.getDimensions(snake.getPose()).makeBoundingBox(floor.add(0, 0.05, 0)));
+    }
+
+    /** 땅 위로 나온 동안 지나는 길이 비어 있는가. 땅에 닿을 만큼 낮은 곳은 뚫고 지나가도 된다. */
+    private boolean isOpen(Vec3 hole, Vec3 out, float yaw) {
+        double rise = out.y - hole.y;
+        for (double along = 0; along <= SnakeCue.SPAN; along += 0.8) {
+            Vec3 place = SnakeCue.leap(hole, yaw, along).add(0, rise * along / SnakeCue.WHOLE, 0);
+            if (place.y - hole.y < 1.5) continue;
+            if (!snake.level.noCollision(new AABB(place, place).inflate(0.5, 0.4, 0.5))) return false;
+        }
+        return true;
+    }
+
     private void startBurst(Vec3 aim, LivingEntity target) {
-        Vec3 hole = ground(aim.x, aim.z, target.getY());
-        if (hole == null) {
+        Leap leap = findLeap(new Vec3(aim.x, target.getY(), aim.z), Stage.yawTo(snake.position(), aim));
+        if (leap == null) {
             surface();
             end();
             return;
         }
-        float forward = Stage.yawTo(snake.position(), hole);
-        for (int turn : new int[]{0, 35, -35, 70, -70, 110, -110, 180}) {
-            Vec3 way = Vec3.directionFromRotation(0, forward + turn);
-            Vec3 far = hole.add(way.scale(SnakeCue.WHOLE));
-            Vec3 out = ground(far.x, far.z, hole.y);
-            if (out == null || !snake.level.noCollision(snake.getDimensions(snake.getPose()).makeBoundingBox(out.add(0, 0.05, 0)))) continue;
-            leapFrom = hole;
-            leapTo = out;
-            struck.clear();
-            snake.setYRot(forward + turn);
-            snake.start(SnakeMove.BURST, hole, forward + turn, out.y - hole.y);
-            snake.playSound(ModSounds.STONE_WAKE, 2, 0.7F);
-            Stage.showFrom(Scene.SERPENT, snake, hole, out, SnakeMove.BURST.ready / 20.0, SnakeCue.BURST.ordinal(), List.of(hole, hole.add(way.scale(SnakeCue.SPAN))));
-            return;
-        }
-        surface();
-        end();
+        leapFrom = leap.from;
+        leapTo = leap.to;
+        safe = leap.to;
+        struck.clear();
+        snake.setYRot(leap.yaw);
+        snake.start(SnakeMove.BURST, leap.from, leap.yaw, leap.to.y - leap.from.y);
+        snake.playSound(ModSounds.STONE_WAKE, 2, 0.7F);
+        Stage.showFrom(Scene.SERPENT, snake, leap.from, leap.to, SnakeMove.BURST.ready / 20.0, SnakeCue.BURST.ordinal(),
+                List.of(leap.from, leap.from.add(Vec3.directionFromRotation(0, leap.yaw).scale(SnakeCue.SPAN))));
     }
 
     private void burst(int age) {
@@ -571,6 +638,7 @@ final class SnakeAttacks {
             dirt(leapFrom, 60, 1.2);
             for (LivingEntity victim : victims(new AABB(leapFrom, leapFrom).inflate(BURST_RADIUS + 0.5, 3, BURST_RADIUS + 0.5))) {
                 if (victim.position().subtract(leapFrom).horizontalDistance() > BURST_RADIUS || victim.getY() - leapFrom.y > 2.5) continue;
+                if (!isClear(leapFrom.add(0, 0.6, 0), victim.position().add(0, victim.getBbHeight() / 2, 0))) continue;
                 if (strike(victim, damage() + 3, 1)) fling(victim, new Vec3(0, 0.95, 0));
             }
         }
@@ -584,7 +652,7 @@ final class SnakeAttacks {
     void surface() {
         if (snake.noPhysics) {
             Vec3 floor = ground(snake.getX(), snake.getZ(), snake.getY() + (snake.isBuried() ? DEEP : 0));
-            if (floor == null || !snake.level.noCollision(snake.getDimensions(snake.getPose()).makeBoundingBox(floor.add(0, 0.05, 0)))) floor = leapFrom;
+            if (floor == null || !fits(floor)) floor = safe;
             snake.setPos(floor);
             snake.setDeltaMovement(Vec3.ZERO);
         }
@@ -602,7 +670,7 @@ final class SnakeAttacks {
 
     /** 거대 뱀이 싸우는 동안에는 다른 공격과 상관없이 종유석이 계속 떨어진다. */
     private void drip(@Nullable LivingEntity target) {
-        if (snake.stage() != SnakeStage.GIANT || target == null || --dripRest > 0 || snake.distanceToSqr(target) > 28 * 28) return;
+        if (snake.stage() != SnakeStage.GIANT || target == null || --dripRest > 0 || snake.distanceToSqr(target) > 28 * 28 || unseen > DRIP_UNSEEN) return;
         dripRest = DRIP_TICKS[snake.rage()];
         // 하나는 지금 있는 자리에, 하나는 옆에, 하나는 가는 길 앞에 떨어진다.
         double angle = snake.getRandom().nextDouble() * Math.PI * 2;
