@@ -2,6 +2,8 @@ package levelzombies.dawn;
 
 import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
+import levelzombies.hostage.Hostage;
+import levelzombies.hostage.Hostages;
 import levelzombies.mob.Drowsiness;
 import levelzombies.net.Network;
 import levelzombies.net.Vision;
@@ -123,6 +125,8 @@ public class DawnPriest extends Monster {
     private static final int BLOOD_AGAIN = 500;
     private static final float SIN_DAMAGE = 0.1F;
     private static final float GUARDED = 0.35F;
+    private static final int EMPOWERED_TICKS = 200;
+    private static final float EMPOWERED_DAMAGE = 1.3F;
     private static final double GIVE_UP = 48;
     private static final double GLIDE = 2.4;
     private static final EntityDimensions TITAN_SIZE = EntityDimensions.scalable(2.2F, 5.6F);
@@ -144,6 +148,7 @@ public class DawnPriest extends Monster {
     private int genesisAt;
     private int totemAt;
     private int bloodAt;
+    private int empoweredUntil;
 
     private final List<Skill> bag = new ArrayList<>();
     @Nullable
@@ -297,6 +302,7 @@ public class DawnPriest extends Monster {
         enter(Phase.OPENING);
         start(Gesture.JUDGING);
         play(Tune.OPEN);
+        if (level instanceof ServerLevel world) Hostages.kneel(this, inChapel ? Chapel.of(world) : null);
     }
 
     // ---- 무대 ----
@@ -315,7 +321,7 @@ public class DawnPriest extends Monster {
     }
 
     /** 무대 가운데에서 잰 자리. 바닥의 높이를 따른다. */
-    Vec3 on(double x, double z) {
+    public Vec3 on(double x, double z) {
         return ground(stage.add(x, 0, z));
     }
 
@@ -628,7 +634,18 @@ public class DawnPriest extends Monster {
     /** 신의 빛은 모두 여기를 지난다. 죄가 쌓일수록 뜨겁다. from이 null이면 하늘에서 떨어져 막을 수 없다. */
     boolean strike(LivingEntity victim, float amount, @Nullable Vec3 from) {
         victim.invulnerableTime = 0;
-        return victim.hurt(new Light(this, from), amount * (1 + SIN_DAMAGE * sin(victim)));
+        return victim.hurt(new Light(this, from), amount * (1 + SIN_DAMAGE * sin(victim)) * (isEmpowered() ? EMPOWERED_DAMAGE : 1));
+    }
+
+    /** 상인의 기도가 끝까지 닿았다. 잠깐 동안 신의 빛이 더 뜨거워진다. */
+    public void empower() {
+        empoweredUntil = tickCount + EMPOWERED_TICKS;
+        show(Kind.EMPOWERED, position(), 0);
+        playSound(ModSounds.DAWN_CHOIR, 4, 0.7F);
+    }
+
+    public boolean isEmpowered() {
+        return tickCount < empoweredUntil;
     }
 
     // ---- 죄악 ----
@@ -654,12 +671,28 @@ public class DawnPriest extends Monster {
         return flock.isPraying();
     }
 
+    /** 잡힌 상인의 곁을 지키는 신도. 없으면 null */
+    @Nullable
+    public Follower guardOf(Hostage hostage) {
+        return flock.guardOf(hostage);
+    }
+
+    /** 이 신도가 지키는 상인. 없으면 null */
+    @Nullable
+    Hostage wardOf(Follower follower) {
+        return flock.wardOf(follower.kind());
+    }
+
     Vec3 postOf(Follower.Kind kind) {
         return flock.post(kind);
     }
 
     void pray(int ticks) {
         flock.pray(ticks);
+    }
+
+    void followerPushed(Follower follower, LivingEntity by) {
+        flock.freeWard(follower, by);
     }
 
     void followerKilled(Follower follower, @Nullable LivingEntity killer) {
@@ -697,6 +730,7 @@ public class DawnPriest extends Monster {
         play(Tune.END);
         bossBar.setProgress(0);
         flock.leave();
+        Hostages.release(this);
         say(Line.END);
         show(Kind.END, position(), 0);
         start(Gesture.TIRED);
@@ -739,6 +773,7 @@ public class DawnPriest extends Monster {
             if (rite != null) rite.end();
             rite = null;
             flock.leave();
+            if (reason == RemovalReason.DISCARDED) Hostages.clear(this);
         }
         super.remove(reason);
     }

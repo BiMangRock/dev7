@@ -2,6 +2,7 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import levelzombies.client.mob.TearRenderer;
+import levelzombies.hostage.Hostages;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -47,6 +48,7 @@ public class BlackSeed extends Item {
         chloris.moveTo(place.x, place.y, place.z, player == null ? 0 : player.getYRot() + 180, 0);
         chloris.yBodyRot = chloris.yHeadRot = chloris.getYRot();
         world.addFreshEntity(chloris);
+        Hostages.plant(chloris);
         chloris.wakeUp();
         ModSounds.playAt(world, place, ModSounds.BLACK_SEED_PLANT, 1.5F, 1);
         if (player == null || !player.getAbilities().instabuild) context.getItemInHand().shrink(1);

@@ -2,6 +2,8 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
+import levelzombies.hostage.Hostage;
+import levelzombies.hostage.Hostages;
 import levelzombies.net.Network;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -19,6 +21,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -26,8 +29,10 @@ import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -41,13 +46,13 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
@@ -260,6 +265,11 @@ public class Chloris extends Monster {
     private static final int VOLLEY_GAP = 2;
     private static final double VOLLEY_RANGE = 28;
 
+    /** 주민을 부르는 꽃을 피울지 살피는 간격과 한 번 피운 뒤 쉬는 시간 */
+    private static final int LURE_CHECK = 40;
+    private static final int LURE_COOLDOWN = 300;
+    private static final int LURE_FIRST = 100;
+
     private static final double MAX_HEALTH = 240;
     private static final double ATTACK = 7;
     private static final int XP = 100;
@@ -320,6 +330,7 @@ public class Chloris extends Monster {
     /** 화살에 맞아서 다음에 꽃봉오리로 막으려 한다. */
     private boolean shot;
     private int lonely;
+    private int lureCooldown = LURE_FIRST;
     private Vec3 lastDrop = Vec3.ZERO;
 
     private boolean settled;
@@ -376,7 +387,6 @@ public class Chloris extends Monster {
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Enemy.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
     }
 
@@ -496,6 +506,7 @@ public class Chloris extends Monster {
         flowerCooldown--;
         dashCooldown--;
         skyCooldown--;
+        if (--lureCooldown <= 0) lure();
         Action action = action();
         if (action == Action.DISGUISE) {
             heal(SLEEP_HEAL);
@@ -629,6 +640,15 @@ public class Chloris extends Monster {
     private boolean isSomeoneNear() {
         return !level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(WAKE_RANGE), player -> player.isAlive() && !player.isSpectator()
                 && player.distanceToSqr(this) < WAKE_RANGE * WAKE_RANGE).isEmpty();
+    }
+
+    /** 마주친 주민은 때리지 않는다. 예쁜 꽃을 피워 두고 다가오기를 기다린다. 꽃인 척할 때도 하고, 싸울 때는 하지 않는다. */
+    private void lure() {
+        lureCooldown = LURE_CHECK;
+        if (isAirborne() || getTarget() != null || !Hostages.lure(this)) return;
+        lureCooldown = LURE_COOLDOWN;
+        playSound(ModSounds.CHLORIS_THROW, 1, 1.3F);
+        if (action() == Action.NONE) start(Action.THROW);
     }
 
     /** 가까이 가거나, 때리거나, 옆의 꽃을 꺾으면 피어난다. */
@@ -1295,6 +1315,29 @@ public class Chloris extends Monster {
         if (level.isClientSide) return;
         burstOfPetals(80);
         seeds().forEach(ChlorisSeed::wither);
+        Hostages.release(this);
+    }
+
+    // ---- 꽃봉오리에 갇힌 사람들 ----
+
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType type, @Nullable SpawnGroupData group, @Nullable CompoundTag tag) {
+        Hostages.plant(this);
+        return super.finalizeSpawn(world, difficulty, type, group, tag);
+    }
+
+    /** 싸우지 않고 사라질 때는 갇힌 사람도 함께 보낸다. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason == RemovalReason.DISCARDED && !level.isClientSide) Hostages.clear(this);
+        super.remove(reason);
+    }
+
+    /** 꽃봉오리 사이에 걸려서 멈추지 않게 한다. */
+    @Override
+    public boolean canCollideWith(Entity entity) {
+        return !(entity instanceof Hostage) && super.canCollideWith(entity);
     }
 
     // ---- 보스 ----

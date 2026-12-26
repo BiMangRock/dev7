@@ -12,6 +12,7 @@ import levelzombies.ability.Ability;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnCommand;
+import levelzombies.hostage.HostageCommand;
 import levelzombies.jack.JackCommand;
 import levelzombies.lord.LordCommand;
 import levelzombies.myth.MythGear;
@@ -65,7 +66,7 @@ public final class ZombieCommand {
                                                         Arrays.stream(Kind.values()).map(Kind::id), builder))
                                                 .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"),
                                                         Kind.byId(StringArgumentType.getString(context, "kind"))))))))
-                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree())
+                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree())
                 .then(Commands.literal("levelup")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))

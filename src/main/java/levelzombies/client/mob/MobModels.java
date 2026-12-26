@@ -152,6 +152,8 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.TRICK_BOX.get(), TrickBoxRenderer::new);
             event.registerEntityRenderer(ModMobs.DAWN_PRIEST.get(), DawnRenderer::new);
             event.registerEntityRenderer(ModMobs.DAWN_FOLLOWER.get(), FollowerRenderer::new);
+            event.registerEntityRenderer(ModMobs.DAWN_PILGRIM.get(), PilgrimRenderer::new);
+            event.registerEntityRenderer(ModMobs.HOSTAGE.get(), HostageRenderer::new);
             event.registerEntityRenderer(ModMobs.DAWN_PROP.get(), DawnPropRenderer::new);
         }
     }

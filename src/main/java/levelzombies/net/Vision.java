@@ -41,6 +41,8 @@ public record Vision(Kind kind, int boss, int subject, Vec3 origin, float number
         ECHO, ECHO_AIM, GENESIS, RISE, END,
         /** 백자에 금이 간다. */
         CUT, PUSHED,
+        /** 상인의 기도를 받아 강해진다. */
+        EMPOWERED,
         /** 예배당으로 올려 주는 빛기둥 */
         LIFT,
         /** 하던 스킬이 끊긴다. */

@@ -174,8 +174,9 @@ public class DawnTests {
             near(around(helper, DawnProp.class).size(), 0, "남은 기둥");
             near(around(helper, Follower.class).size(), 0, "남은 신도");
             List<ItemEntity> left = around(helper, ItemEntity.class);
-            check(left.size() == 1 && left.get(0).getItem().is(DawnItems.SHARD.get()), "결백의 파편만 남음 " + left);
-            left.get(0).discard();
+            check(left.stream().filter(item -> item.getItem().is(DawnItems.SHARD.get())).count() == 1, "결백의 파편이 남음 " + left);
+            check(left.stream().allMatch(item -> item.getItem().is(DawnItems.SHARD.get()) || item.getItem().is(Items.EMERALD)), "그 밖에는 풀려난 상인의 선물뿐 " + left);
+            left.forEach(Entity::discard);
             finish(helper);
         });
     }

@@ -86,6 +86,15 @@
     굴절의 제단(프리즘을 때려 빛을 보호막으로 잇는다), 천지개벽(제단 앞 푸른 원에서 웅크려야 산다). 15블록 밖에서 쏜 화살은 심판경이 돌려보낸다.
   - 쓰러지면 하늘로 돌아가고 "결백의 파편" 하나만 남는다. 간직하거나, 웅크리고 사용해 깨뜨리면 정수 24~32개와 큐브 4개가 되고 몸이 낫는다.
   - 싸우다 죽으면 가진 것은 종을 울린 땅에 놓인다. 장면마다 곡이 바뀌고 대사는 자막으로 나온다.
+- 보스에게 잡힌 상인: 메두사, 클로리스, 여명 교단의 곁에 떠돌이 상인이 셋씩 잡혀 있다. 싸우는 동안 한 명씩 위험해지고, 구하면 선물을 던져 준다.
+  많이 구할수록 선물이 좋아지고(에메랄드, 황금 사과, 재생 물약), 보스를 잡으면 남은 사람도 모두 풀려난다.
+  - 메두사: 겁에 질린 석상. 초록 금이 가면 15초 안에 곡괭이로 세 번 깬다. 늦으면 돌 병사가 된다.
+  - 클로리스: 꽃봉오리에서 잠들어 있다가 꽃 인형이 되어 클로리스를 1초에 2씩 치료한다. 머리의 꽃을 꺾으면 풀려난다. 20초가 지나면 지쳐 쓰러진다.
+  - 여명 교단: 하얀 두건을 쓰고 기도한다. 15초 안에 곁의 신도를 밀쳐내면(오른쪽 클릭) 풀려난다. 기도가 끝나면 교주의 빛이 10초 동안 1.3배 아프다.
+- 마주친 주민: 메두사와 클로리스는 주민을 때리지 않는다. 메두사는 바라보아 석상으로 만들고, 클로리스는 예쁜 꽃으로 불러 꽃잎에 가둔다. 구하는 방법은 상인과 같고,
+  구한 주민은 직업과 거래 그대로 돌아온다. 돌 병사가 된 주민도 병사를 부수면 돌아온다.
+- 떠도는 신자: 낮에 가끔 교회 밖에 나타나 주민에게 말을 걸고, 하얀 두건을 씌워 예배당으로 데려간다. 두건을 쓰기 전에 주민에게 말을 걸거나 신자를 밀쳐내면 막을 수 있다.
+  데려간 주민은 다음에 예배당에 갔을 때 제단 앞에서 구할 수 있다. 신자를 베면 "여명의 초대장"이 나온다. 적힌 곳에 빛기둥이 보이고, 거기서 펼치면 여명의 종 없이 예배당이 열린다.
 - 크리에이티브의 "레벨업 좀비" 탭에 소환 알 28개: 0~5등급, 특수 좀비 7종, 메두사, 메두사 (하드), 뱀, 머리 뱀, 돌 병사, 클로리스, 클로리스 (하드),
   미친 광대 잭, 미친 광대 잭 (하드), 여명 교단의 교주,
   망자의 군주 네 모습, 돌연변이 군주
@@ -110,7 +119,7 @@
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.24.0)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.25.0)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
@@ -131,6 +140,8 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies jack cast 스킬` | 가까이에 있는 잭이 다음에 그 스킬을 쓴다. 스킬 이름은 자동 완성으로 나온다 |
 | `/levelzombies dawn call` | 여명의 종 없이 예배당을 열고 올라간다. `remove`는 예배당을 치우고, `unmask`는 바로 가면을 벗긴다 |
 | `/levelzombies dawn cast 스킬` | 가까이에 있는 교주가 다음에 그 스킬을 쓴다. 스킬 이름은 자동 완성으로 나온다 |
+| `/levelzombies dawn pilgrim` | 그 자리에 떠도는 신자를 부른다. 주민이 가까이 있으면 말을 걸러 간다 |
+| `/levelzombies hostage start` | 가장 가까이에 잡혀 있는 사람이 기다리지 않고 바로 위험해진다 |
 | `/summon levelzombies:medusa` | 메두사 소환. 뱀은 `levelzombies:small_snake {SnakeAge:900}`처럼 나이(틱)를 정할 수 있다. 200 독사, 500 코브라, 900 거대 뱀 |
 | `/summon levelzombies:medusa_hard` | 메두사 하드 소환. 머리 뱀은 `levelzombies:head_snake`, 돌 병사는 `levelzombies:stone_soldier` |
 | `/summon levelzombies:chloris` | 클로리스 소환 |
@@ -148,6 +159,7 @@ JDK 17로 실행한다.
 - `python3 art/mobs/gear.py 폴더` : 신화 무기, 도구, 모루, 저승문의 모델과 텍스처 다시 만들기
 - `python3 art/mobs/medusa.py 폴더` : 메두사와 작은 뱀의 모델, 동작, 텍스처 다시 만들기
 - `python3 art/mobs/dawn.py 폴더`, `flock.py 폴더`, `rites.py 폴더`, `export_dawn.py 폴더` : 여명 교단의 교주, 신도, 소품, 예배당을 다시 만들어 모드에 넣기
+- `art/mobs`에서 `python3 captive.py 폴더`, `export_captives.py 폴더` : 잡힌 상인과 주민, 꽃봉오리를 다시 만들어 모드에 넣기
 - `art/mobs/serpents` 폴더에서 `python3 export_serpents.py 폴더` : 자라는 뱀 넷, 종유석, 독니와 바위 표시를 다시 만들기
 - `python3 art/mobs/gorgon.py 폴더`, `statues.py 폴더`, `export.py 폴더` : 하드 메두사, 머리 뱀, 석상, 돌 병사를 다시 만들어 모드에 넣기
 - `art/mobs`에서 `python3 chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `sky.py 폴더`, `withered.py 폴더`, `easy_plants.py 폴더`, `fxtree.py 폴더`, `fxflower.py 폴더`, `sprout.py 폴더 husk`, `sprout.py 폴더 stalk`, `fxmodels.py 폴더`, `gown.py 폴더`, `vine2.py 폴더`, `charm.py 폴더`, `spirit.py 폴더`, `walkers.py 폴더 poison melon sun trap`, `export_chloris.py 폴더` 차례로 : 클로리스, 식물, 꽃가루, 줄기를 다시 만들어 모드에 넣기

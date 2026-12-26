@@ -6,6 +6,8 @@ import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.dawn.DawnProp;
 import levelzombies.dawn.Follower;
+import levelzombies.dawn.Pilgrim;
+import levelzombies.hostage.Hostage;
 import levelzombies.jack.HardJack;
 import levelzombies.jack.Invitation;
 import levelzombies.jack.Jack;
@@ -103,6 +105,12 @@ public final class ModMobs {
     /** 여명 교단의 신도. 교주가 부른다. */
     public static final RegistryObject<EntityType<Follower>> DAWN_FOLLOWER = TYPES.register("dawn_follower",
             () -> EntityType.Builder.<Follower>of(Follower::new, MobCategory.MONSTER).sized(0.6F, 1.95F).noSave().noSummon().clientTrackingRange(8).build("dawn_follower"));
+    /** 교회 밖을 떠도는 신자 */
+    public static final RegistryObject<EntityType<Pilgrim>> DAWN_PILGRIM = TYPES.register("dawn_pilgrim",
+            () -> EntityType.Builder.<Pilgrim>of(Pilgrim::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().clientTrackingRange(8).build("dawn_pilgrim"));
+    /** 보스에게 잡힌 상인이나 주민 */
+    public static final RegistryObject<EntityType<Hostage>> HOSTAGE = TYPES.register("hostage",
+            () -> EntityType.Builder.of(Hostage::new, MobCategory.MISC).sized(0.6F, 1.95F).noSummon().fireImmune().clientTrackingRange(8).build("hostage"));
     /** 교주가 세우거나 내보내는 빛 */
     public static final RegistryObject<EntityType<DawnProp>> DAWN_PROP = TYPES.register("dawn_prop",
             () -> EntityType.Builder.<DawnProp>of(DawnProp::new, MobCategory.MISC).sized(0.5F, 0.5F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("dawn_prop"));
@@ -200,6 +208,8 @@ public final class ModMobs {
             event.put(JACK_CLONE.get(), Jack.attributes().build());
             event.put(DAWN_PRIEST.get(), DawnPriest.attributes().build());
             event.put(DAWN_FOLLOWER.get(), Follower.attributes().build());
+            event.put(DAWN_PILGRIM.get(), Follower.attributes().build());
+            event.put(HOSTAGE.get(), Hostage.attributes().build());
         });
     }
 }

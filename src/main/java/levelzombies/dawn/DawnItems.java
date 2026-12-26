@@ -20,6 +20,10 @@ public final class DawnItems {
     public static final RegistryObject<Item> SHARD = ITEMS.register("innocence_shard",
             () -> new InnocenceShard(new Item.Properties().tab(TAB).stacksTo(16).fireResistant().rarity(Rarity.EPIC)));
 
+    /** 여명의 초대장. 예배당이 열릴 자리가 적혀 있다. */
+    public static final RegistryObject<Item> INVITATION = ITEMS.register("dawn_invitation",
+            () -> new ChapelLetter(new Item.Properties().tab(TAB).stacksTo(1).rarity(Rarity.RARE)));
+
     private DawnItems() {
     }
 

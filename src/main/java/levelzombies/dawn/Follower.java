@@ -1,6 +1,7 @@
 package levelzombies.dawn;
 
 import levelzombies.ModSounds;
+import levelzombies.hostage.Hostage;
 import levelzombies.net.Vision;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -99,7 +100,7 @@ public class Follower extends Monster {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 32);
     }
 
-    void join(DawnPriest priest, Kind kind) {
+    void join(@Nullable DawnPriest priest, Kind kind) {
         this.priest = priest;
         entityData.set(KIND, kind.ordinal());
     }
@@ -129,7 +130,7 @@ public class Follower extends Monster {
         return actStart;
     }
 
-    private void start(Act act) {
+    void start(Act act) {
         if (act == doing()) return;
         entityData.set(ACT, act.ordinal());
         actStart = tickCount;
@@ -149,6 +150,17 @@ public class Follower extends Monster {
 
     boolean canGuard() {
         return doing() != Act.PUSHED && tickCount >= restUntil;
+    }
+
+    /** 상인의 곁에서 함께 기도할 수 있는가 */
+    public boolean isCalm() {
+        return doing() != Act.PUSHED && doing() != Act.EMBRACE && doing() != Act.FLOAT;
+    }
+
+    /** 지키는 상인이 기도하고 있는가 */
+    private boolean isWardPraying() {
+        Hostage ward = priest == null ? null : priest.wardOf(this);
+        return ward != null && ward.state() == Hostage.State.PRAYING;
     }
 
     /** 맡은 일의 몸짓을 한다. */
@@ -178,7 +190,7 @@ public class Follower extends Monster {
         int age = tickCount - actStart;
         if (doing() == Act.ACT && age > ACT_TICKS || doing() == Act.PUSHED && age > PUSHED_TICKS) start(Act.IDLE);
         if (doing() == Act.EMBRACE) embrace(age);
-        else if (tickCount >= nextWork && doing() != Act.PUSHED && !priest.praying()) work();
+        else if (tickCount >= nextWork && doing() != Act.PUSHED && !priest.praying() && !isWardPraying()) work();
     }
 
     private List<Follower> friends() {
@@ -274,7 +286,9 @@ public class Follower extends Monster {
         setDeltaMovement(way.x, 0.22, way.z);
         hasImpulse = true;
         playSound(ModSounds.DAWN_FOLLOWER_PUSH, 1, 0.95F + random.nextFloat() * 0.1F);
-        if (priest != null) priest.show(Vision.Kind.PUSHED, position().add(0, 1.1, 0), 0);
+        if (priest == null) return;
+        priest.show(Vision.Kind.PUSHED, position().add(0, 1.1, 0), 0);
+        priest.followerPushed(this, by);
     }
 
     @Override
@@ -377,7 +391,7 @@ public class Follower extends Monster {
                 if (held != null) getLookControl().setLookAt(held, 30, 30);
                 return;
             }
-            boolean praying = priest.praying();
+            boolean praying = priest.praying() || isWardPraying();
             if (chasing && !praying && target != null && target.isAlive() && tickCount >= restUntil) {
                 getLookControl().setLookAt(target, 30, 30);
                 if (distanceTo(target) < REACH && Math.abs(target.getY() - getY()) < 1.2) hold(target);

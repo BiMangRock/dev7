@@ -28,6 +28,7 @@ public final class DawnCommand {
                 .then(Commands.literal("call").executes(context -> call(context.getSource())))
                 .then(Commands.literal("remove").executes(context -> remove(context.getSource())))
                 .then(Commands.literal("unmask").executes(context -> unmask(context.getSource())))
+                .then(Commands.literal("pilgrim").executes(context -> pilgrim(context.getSource())))
                 .then(Commands.literal("cast").then(Commands.argument("skill", StringArgumentType.word())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(DawnPriest.Skill.values()).map(skill -> skill.name().toLowerCase(Locale.ROOT)), builder))
                         .executes(context -> cast(context.getSource(), StringArgumentType.getString(context, "skill")))));
@@ -48,6 +49,11 @@ public final class DawnCommand {
         ServerLevel level = source.getServer().overworld();
         Chapel.of(level).remove(level);
         return done(source);
+    }
+
+    /** 가까이에 떠도는 신자를 부른다. */
+    private static int pilgrim(CommandSourceStack source) {
+        return Pilgrim.at(source.getLevel(), source.getPosition()) == null ? 0 : done(source);
     }
 
     private static DawnPriest nearest(CommandSourceStack source) throws CommandSyntaxException {
