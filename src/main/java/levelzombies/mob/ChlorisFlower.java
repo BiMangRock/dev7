@@ -12,6 +12,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,9 +30,9 @@ import net.minecraftforge.network.NetworkHooks;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/** 나는 클로리스가 피우는 꽃: 날아가는 꽃, 꽃길에 피었다 터지는 꽃, 빛을 쏟는 하늘 꽃, 부채로 펼쳐 날리는 꽃잎 */
+/** 나는 클로리스가 피우는 꽃: 날아가는 꽃, 꽃길에 피었다 터지는 꽃, 빛을 쏟는 하늘 꽃, 부채로 펼쳐 날리는 꽃잎, 시든 클로리스가 뱉는 독 */
 public class ChlorisFlower extends Entity {
-    public enum Form {SHOT, PATH, SKY, PETAL}
+    public enum Form {SHOT, PATH, SKY, PETAL, VENOM}
 
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
     /** 꽃잎이 부채에서 몇 번째인지와 날아가는 때. 부채 순서 + FAN × 틱 */
@@ -125,6 +127,16 @@ public class ChlorisFlower extends Entity {
         chloris.level.addFreshEntity(flower);
     }
 
+    /** 시든 클로리스가 뱉는 독 방울. 곧게 날아가서 피할 수 있다. */
+    static void spit(Chloris chloris, LivingEntity target) {
+        Vec3 from = chloris.position().add(0, 1.7, 0);
+        ChlorisFlower venom = create(chloris, Form.VENOM, from);
+        if (venom == null) return;
+        venom.setDeltaMovement(target.position().add(0, target.getBbHeight() * 0.6, 0).subtract(from).normalize().scale(SHOT_SPEED));
+        chloris.level.addFreshEntity(venom);
+        venom.playSound(ModSounds.CHLORIS_THROW, 0.8F, 1.6F);
+    }
+
     /** 부채의 가운데에서 기운 정도 (라디안) */
     public float fanAngle() {
         return (entityData.get(PETAL) % FAN - (FAN - 1) / 2F) * 0.5F;
@@ -179,6 +191,10 @@ public class ChlorisFlower extends Entity {
             }
             case SKY -> shine(chloris);
             case PETAL -> launch(chloris);
+            case VENOM -> {
+                if (tickCount > SHOT_LIFE) pop();
+                else strike(chloris, PETAL_DAMAGE);
+            }
         }
     }
 
@@ -203,7 +219,9 @@ public class ChlorisFlower extends Entity {
         if (hit instanceof net.minecraft.world.phys.EntityHitResult struck) {
             // 꽃잎은 잇따라 날아오므로 한 장씩 따로 맞는다.
             if (form() == Form.PETAL) struck.getEntity().invulnerableTime = 0;
-            struck.getEntity().hurt(damage(chloris), damage);
+            if (struck.getEntity().hurt(damage(chloris), damage) && form() == Form.VENOM && struck.getEntity() instanceof LivingEntity victim) {
+                victim.addEffect(new MobEffectInstance(MobEffects.POISON, ChlorisBriar.VENOM_TICKS), chloris);
+            }
         }
         setPos(hit.getLocation());
         pop();
@@ -245,8 +263,12 @@ public class ChlorisFlower extends Entity {
     private static boolean isSheltered(LivingEntity victim) {
         BlockPos pos = victim.blockPosition();
         if (victim.level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > victim.getEyeY()) return true;
-        return !victim.level.getEntitiesOfClass(ChlorisSeed.class, victim.getBoundingBox().inflate(TREE_SHELTER, 0.5, TREE_SHELTER),
-                seed -> seed.plant() == ChlorisSeed.Plant.TREE && seed.stage() == ChlorisSeed.Stage.GROWN && (seed.canRoam() || seed.isRaised()) && victim.getY() < seed.getY() + 1).isEmpty();
+        return isUnderTree(victim.level, victim.getBoundingBox());
+    }
+
+    static boolean isUnderTree(Level level, AABB body) {
+        return !level.getEntitiesOfClass(ChlorisSeed.class, body.inflate(TREE_SHELTER, 0.5, TREE_SHELTER),
+                seed -> seed.plant() == ChlorisSeed.Plant.TREE && seed.stage() == ChlorisSeed.Stage.GROWN && (seed.canRoam() || seed.isRaised()) && body.minY < seed.getY() + 1).isEmpty();
     }
 
     private void pop() {
@@ -262,7 +284,7 @@ public class ChlorisFlower extends Entity {
     }
 
     private boolean isInFlight() {
-        return form() == Form.SHOT || form() == Form.PETAL;
+        return form() == Form.SHOT || form() == Form.PETAL || form() == Form.VENOM;
     }
 
     @Override

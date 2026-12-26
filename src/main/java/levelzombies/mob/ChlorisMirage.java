@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -16,11 +17,14 @@ import java.util.UUID;
 /** 환각가루가 보여 주는 가짜 클로리스. 진짜를 흉내 내지만 그림자가 없고 아무도 다치게 하지 않는다. 때리면 무작위 가루가 터진다. */
 public class ChlorisMirage extends HardChloris {
     private static final int LIFE_TICKS = 200;
+    private static final int PUFF_TICKS = 50;
+    private static final int PUFF_EVERY = 80;
     private static final Powder[] INSIDE = {Powder.SLEEP, Powder.TICKLE, Powder.EMBER};
 
     @Nullable
     private UUID owner;
     private int copiedStart = -1;
+    private int puffed;
 
     public ChlorisMirage(EntityType<? extends ChlorisMirage> type, Level level) {
         super(type, level);
@@ -50,6 +54,7 @@ public class ChlorisMirage extends HardChloris {
             return;
         }
         setTarget(chloris.getTarget());
+        setNoGravity(isAirborne());
         // 드레스가 있고 없는 것으로 가짜를 알아볼 수 없게 한다.
         setGowned(chloris.isGowned());
         setTwirls(chloris.twirls());
@@ -57,6 +62,28 @@ public class ChlorisMirage extends HardChloris {
             copiedStart = chloris.actionStart();
             start(chloris.action());
         }
+        int age = tickCount - actionStart();
+        if (action() == Action.DANCE) withered.act(Action.DANCE, age);
+        // 가짜의 채찍은 아프지 않고 가루를 터뜨린다.
+        if (isWithered() && action() == Action.WHIP && age == WHIP_AT && getTarget() != null && distanceTo(getTarget()) < WHIP_RANGE) puff();
+    }
+
+    @Override
+    void trample(LivingEntity victim, float damage, Vec3 way) {
+        puff();
+    }
+
+    /** 무도회 한 번에 작은 가루 하나만 터뜨린다. */
+    private void puff() {
+        if (tickCount < puffed) return;
+        puffed = tickCount + PUFF_EVERY;
+        PollenCloud.release(level, position(), powder(), ((ServerLevel) level).getEntity(owner), PUFF_TICKS);
+    }
+
+    /** 시든 뒤에는 수면가루를 쓰지 않는다. */
+    private Powder powder() {
+        int first = isWithered() ? 1 : 0;
+        return INSIDE[first + random.nextInt(INSIDE.length - first)];
     }
 
     void vanish() {
@@ -70,7 +97,7 @@ public class ChlorisMirage extends HardChloris {
         if (level.isClientSide || !isAlive()) return false;
         if (!source.isBypassInvul() && (!(source.getEntity() instanceof LivingEntity) || source.getEntity() instanceof Enemy)) return false;
         Entity real = owner == null ? null : ((ServerLevel) level).getEntity(owner);
-        if (!source.isBypassInvul()) PollenCloud.release(level, position(), INSIDE[random.nextInt(INSIDE.length)], real);
+        if (!source.isBypassInvul()) PollenCloud.release(level, position(), powder(), real);
         vanish();
         return true;
     }

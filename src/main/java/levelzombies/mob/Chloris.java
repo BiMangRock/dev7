@@ -108,8 +108,22 @@ public class Chloris extends Monster {
         SKY(200, ""),
         /** 하드: 체력이 다한 몸이 꽃으로 오그라들었다가 검게 시든 채 다시 피어난다. */
         RISE(128, ""),
-        /** 하드: 식물의 생명력을 빨아들인다. */
-        DRAIN(60, "drain");
+        /** 시든 클로리스: 식물과 뿌리로 이어져 생명력을 빨아들인다. */
+        DRAIN(ChlorisCue.LEECH_AT + 160, "drain"),
+        /** 시든 클로리스: 낮게 떠서 상대의 둘레를 돌며 가시를 떨어뜨린다. */
+        CIRCLE(ChlorisCue.CIRCLE_TO + 18, ""),
+        /** 시든 클로리스: 세 번 이어서 달려들고 지쳐 앉는다. */
+        CHARGE(ChlorisCue.CHARGES * ChlorisCue.CHARGE_LEG + 1, ""),
+        /** 시든 클로리스: 상대의 발밑에 뿌리 감옥을 세운다. */
+        CAGE(52, "slam"),
+        /** 시든 클로리스: 검은 하늘 꽃을 피운다. */
+        GLOOM(ChlorisCue.GLOOM_AT + ChlorisBriar.RAIN_TO, "raise"),
+        /** 시든 클로리스: 돌면서 세 가지 가루를 사방으로 퍼뜨린다. */
+        GUST(ChlorisCue.GUST_AT + ChlorisCue.GUST_TICKS + 14, ""),
+        /** 시든 클로리스: 불꽃을 튀기며 달려들어 길을 태운다. */
+        BURN(48, ""),
+        /** 시든 클로리스: 환각과 함께 차례로 달려든다. */
+        DANCE(ChlorisCue.CHARGE_AIM + 2 * ChlorisCue.DANCE_GAP + 14, "");
 
         public final int ticks;
         public final String clip;
@@ -122,7 +136,7 @@ public class Chloris extends Monster {
         private boolean turnsToTarget() {
             return switch (this) {
                 // 꽃봉오리는 뜯던 꽃잎이 돌아가지 않게, 비틀거릴 때는 틈을 주려고 돌지 않는다.
-                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH -> false;
+                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST -> false;
                 default -> true;
             };
         }
@@ -185,10 +199,10 @@ public class Chloris extends Monster {
     private static final int THROW_COOLDOWN = 200;
     private static final int POWDER_COOLDOWN = 320;
     private static final double POWDER_RANGE = 16;
-    private static final double WHIP_RANGE = 4.6;
+    static final double WHIP_RANGE = 4.6;
     /** 채찍이 휩쓰는 부채꼴의 절반 각도 */
     private static final double WHIP_COS = Math.cos(Math.toRadians(75));
-    private static final int WHIP_AT = 18;
+    static final int WHIP_AT = 18;
     private static final int WHIP_COOLDOWN = 50;
     /** 몸을 돌려 겨누기를 멈추는 때 */
     private static final int WHIP_FIXED = WHIP_AT - 6;
@@ -399,7 +413,8 @@ public class Chloris extends Monster {
             case GUARD -> ModSounds.CHLORIS_GUARD;
             case STAGGER, TIRED, DIZZY -> ModSounds.CHLORIS_STAGGER;
             case WHIP -> ModSounds.CHLORIS_WHIP;
-            case TAKEOFF, SOAR -> ModSounds.CHLORIS_TAKEOFF;
+            case TAKEOFF, SOAR, CIRCLE -> ModSounds.CHLORIS_TAKEOFF;
+            case GLOOM -> ModSounds.CHLORIS_SKY;
             case DASH -> ModSounds.CHLORIS_DASH;
             case RISE -> ModSounds.CHLORIS_RISE;
             case DRAIN -> ModSounds.CHLORIS_DRAIN;
@@ -545,6 +560,11 @@ public class Chloris extends Monster {
         return true;
     }
 
+    /** 만개를 쓰는가 */
+    boolean canRaise() {
+        return true;
+    }
+
     void choose(LivingEntity target) {
         double distance = distanceTo(target);
         // 잠든 상대는 깨우지 않고 씨앗으로 둘러싼 채 기다린다.
@@ -553,7 +573,7 @@ public class Chloris extends Monster {
             shot = false;
             guardCooldown = GUARD_COOLDOWN;
             start(Action.GUARD);
-        } else if (raiseCooldown <= 0 && sleepingSeeds(RAISE_RANGE).size() >= RAISE_SEEDS) {
+        } else if (raiseCooldown <= 0 && canRaise() && sleepingSeeds(RAISE_RANGE).size() >= RAISE_SEEDS) {
             raiseCooldown = RAISE_COOLDOWN;
             start(Action.RAISE);
         } else if (cutCooldown <= 0 && distance < CUT_RANGE) {
@@ -1130,8 +1150,17 @@ public class Chloris extends Monster {
         if (!level.isClientSide) return;
         oldSpread = spread;
         oldLean = lean;
-        spread += ((isAirborne() || isTakingOff() ? 1 : isFlying() ? 0.55F : 0) - spread) * 0.12F;
-        lean += ((action() == Action.DASH ? 1 : 0) - lean) * 0.25F;
+        spread += ((spreadsWings() ? 1 : isFlying() ? 0.55F : 0) - spread) * 0.12F;
+        lean += ((isDiving() ? 1 : 0) - lean) * 0.25F;
+    }
+
+    boolean spreadsWings() {
+        return isAirborne() || isTakingOff();
+    }
+
+    /** 몸을 앞으로 숙이고 돌진하는가 */
+    boolean isDiving() {
+        return action() == Action.DASH;
     }
 
     public float spread(float partial) {

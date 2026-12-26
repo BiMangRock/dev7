@@ -1,6 +1,6 @@
 """클로리스와 식물, 수면가루 주머니를 모드에 넣는다. 실행: python3 export_chloris.py <결과 폴더>
 먼저 chloris.py, plants.py, powders.py, sky.py, easy_plants.py, fxtree.py, fxflower.py를 같은 결과 폴더로 실행하고,
-fxmodels.py, gown.py, vine2.py, charm.py, spirit.py, `walkers.py <결과 폴더> poison melon sun trap`,
+fxmodels.py, withered.py, thorngrow.py, gown.py, vine2.py, charm.py, spirit.py, `walkers.py <결과 폴더> poison melon sun trap`,
 `sprout.py <결과 폴더> husk`와 `sprout.py <결과 폴더> stalk`도 실행해 둔다.
 이펙트 그림은 이 폴더의 chloris_fx.png를 잘라 쓴다."""
 import json,os,shutil,sys
@@ -58,6 +58,14 @@ model('hard_goddess','chloris_goddess',lambda m:slim(fight(m))); shine('hard_god
 for p in('vine','poison','charm','melon','tree','sun','trap'): model(f'walker_{p}',f'walker_{p}',slim); shine(f'walker_{p}',f'walker_{p}',.1)
 for name,to in(('gown_goddess','chloris_gown'),('gown_dark','chloris_gown_dark')): model(name,to,slim); shine(name,to,SHINE)
 for name,to in(('vinecoil','vine_coil'),('rootlift','root_pillar'),('heart','chloris_heart'),('thornpatch2','chloris_thorns')): model(name,to,slim); shine(name,to,.5 if name=='heart' else 0)
+def flat(m):
+    """크게 그리는 꽃잎의 옆면이 선으로 보이지 않게 얇게 편다"""
+    for c in m['cubes']:
+        if 0 in c['size']: c['infl']=-1
+    return slim(m)
+# 시든 클로리스의 스킬에 쓰는 것
+for name,to in(('thorn','chloris_thorn'),('thorngrow','chloris_thorn_vines'),('briar','chloris_briar'),('rootcage','chloris_cage'),('darkflower','chloris_dark_flower'),('venom','chloris_venom'),('darkwings','chloris_dark_wings'),('rootlink','chloris_root_link')): model(name,to,flat if name=='darkflower' else slim); shine(name,to,.1)
+for tail in('','_glow'): shutil.copyfile(f'{OUT}/chloris3_fake{tail}.png',f'{TEX}/chloris_withered_fake{tail}.png')
 # 근접 공격과 추격에 쓰는 것
 for name,to,much in(('petalblade','chloris_petal',.35),('petalblade2','chloris_petal_dark',.2),('slamflower','chloris_slam_flower',.2),('whiplink','chloris_lash',0),('stalk','chloris_stalk',.12),('twinseed','chloris_twin_seed',.2)):
     model(name,to,slim); shine(name,to,much)
@@ -75,3 +83,15 @@ for y in range(64):
 glow.save(f'{ASSETS}/textures/fx/bloom_glow.png'); sprites['bloom_glow']=[64,64,1]
 json.dump({'texture':{'blur':True}},open(f'{ASSETS}/textures/fx/bloom_glow.png.mcmeta','w'))
 open(FX,'w').write('{\n'+',\n'.join(f'  "{k}": {json.dumps(v)}' for k,v in sprites.items())+'\n}\n')
+
+# 시든 클로리스의 채찍. 초록 넝쿨을 마른 자줏빛으로 물들인다
+DRY=[(24,12,30),(52,28,54),(84,46,78),(122,72,104),(176,128,142),(240,214,200)]
+def dry(p):
+    if not p[3]: return p
+    k=min(.999,(p[0]*.3+p[1]*.59+p[2]*.11)/235)*(len(DRY)-1); i=int(k); return tuple(int(a+(b-a)*(k-i)) for a,b in zip(DRY[i],DRY[i+1]))+(255,)
+for end in('','_glow'):
+    im=Image.open(f'{TEX}/chloris_lash{end}.png').convert('RGBA'); px=im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if end=='': px[x,y]=dry(px[x,y])
+    im.save(f'{TEX}/chloris_lash_dark{end}.png')

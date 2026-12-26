@@ -1,6 +1,7 @@
 package levelzombies.client;
 
 import levelzombies.LevelZombies;
+import levelzombies.mob.ChlorisBriar;
 import levelzombies.mob.ChlorisSeed;
 import levelzombies.net.Charmed;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,7 @@ import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 넝쿨에 묶이거나 파리지옥에 물린 발, 매혹되어 저절로 걷는 몸 */
+/** 넝쿨이나 뿌리 감옥에 묶이거나 파리지옥에 물린 발, 매혹되어 저절로 걷는 몸 */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class ChlorisView {
     private static final float TURN_SPEED = 15;
@@ -58,7 +59,8 @@ public final class ChlorisView {
     }
 
     private static boolean isHeld(LocalPlayer player) {
-        return !player.level.getEntitiesOfClass(ChlorisSeed.class, player.getBoundingBox().inflate(4), seed -> seed.isAlive() && seed.held() == player).isEmpty();
+        return !player.level.getEntitiesOfClass(ChlorisSeed.class, player.getBoundingBox().inflate(4), seed -> seed.isAlive() && seed.held() == player).isEmpty()
+                || !player.level.getEntitiesOfClass(ChlorisBriar.class, player.getBoundingBox().inflate(2), cage -> cage.held() == player).isEmpty();
     }
 
     @SubscribeEvent

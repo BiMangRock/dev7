@@ -1,7 +1,9 @@
 package levelzombies.gametest;
 
 import levelzombies.LevelZombies;
+import levelzombies.ability.CrowdControl;
 import levelzombies.mob.Chloris.Action;
+import levelzombies.mob.ChlorisBriar;
 import levelzombies.mob.ChlorisMirage;
 import levelzombies.mob.ChlorisPillar;
 import levelzombies.mob.ChlorisSeed;
@@ -22,6 +24,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -40,7 +44,9 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static levelzombies.gametest.HighTests.dummy;
 import static levelzombies.gametest.MedusaTests.clean;
@@ -88,8 +94,10 @@ public class HardChlorisTests {
     }
 
     private static ChlorisSeed seed(GameTestHelper helper, HardChloris chloris, Plant plant, BlockPos pos, boolean mixed) {
+        // 시험장 위의 땅에서 자갈이 떨어져 자리를 막을 때가 있다.
+        helper.setBlock(pos, Blocks.AIR);
         ChlorisSeed seed = chloris.dropSeed(at(helper, pos));
-        check(seed != null, "씨앗이 떨어짐");
+        check(seed != null, "씨앗이 떨어짐 " + pos + " " + helper.getBlockState(pos));
         seed.plant(chloris, plant, 30);
         seed.harden(mixed);
         return seed;
@@ -289,13 +297,284 @@ public class HardChlorisTests {
             chloris.seeds().forEach(ChlorisSeed::discard);
             chloris.setHealth(100);
             for (BlockPos pos : List.of(new BlockPos(0, 2, 0), new BlockPos(6, 2, 0), new BlockPos(0, 2, 3), new BlockPos(6, 2, 3))) seed(helper, chloris, Plant.TREE, pos, false);
-            chloris.readyAll();
             chloris.setTarget(golem);
+            chloris.use(Action.DRAIN, golem);
         });
-        helper.runAfterDelay(139, () -> check(chloris.action() == Action.DRAIN, "식물이 셋 이상이면 빨아들임 " + chloris.action()));
+        helper.runAfterDelay(139, () -> check(chloris.action() == Action.DRAIN && chloris.seeds().stream().allMatch(ChlorisSeed::isLinked), "식물과 이어짐 " + chloris.action()));
         helper.runAfterDelay(195, () -> {
-            check(chloris.getHealth() >= 130, "그만큼 회복 " + chloris.getHealth());
-            check(chloris.seeds().size() <= 1, "식물이 시듦 " + chloris.seeds().size());
+            // 나무 네 그루가 0.5초마다 6씩 채운다.
+            check(chloris.getHealth() >= 118, "이어진 만큼 회복 " + chloris.getHealth());
+            check(chloris.seeds().size() == 4 && chloris.seeds().stream().allMatch(ChlorisSeed::isLinked), "식물은 이어진 채 남아 있음");
+            chloris.seeds().forEach(seed -> seed.hurt(DamageSource.mobAttack(golem), 1000));
+        });
+        helper.runAfterDelay(198, () -> {
+            check(chloris.action() == Action.STAGGER, "줄을 모두 끊으면 비틀거림 " + chloris.action());
+            helper.succeed();
+        });
+    }
+
+    // ---- 시든 클로리스의 스킬 ----
+
+    /** 넓은 풀밭 위의 시든 클로리스. 스스로 스킬을 고르지 않게 쉬게 해 둔다. */
+    private static HardChloris withered(GameTestHelper helper, BlockPos middle, int x, int z) {
+        HardChloris chloris = ModMobs.HARD_CHLORIS.get().create(helper.getLevel());
+        chloris.moveTo(Vec3.atBottomCenterOf(middle.offset(x, 0, z)));
+        CompoundTag tag = new CompoundTag();
+        chloris.addAdditionalSaveData(tag);
+        tag.putBoolean("Withered", true);
+        tag.putBoolean("Awake", true);
+        chloris.readAdditionalSaveData(tag);
+        chloris.targetSelector.removeAllGoals();
+        chloris.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        helper.getLevel().addFreshEntity(chloris);
+        return chloris;
+    }
+
+    private static Mob villager(GameTestHelper helper, BlockPos middle, int x, int z) {
+        Mob villager = EntityType.VILLAGER.create(helper.getLevel());
+        villager.moveTo(Vec3.atBottomCenterOf(middle.offset(x, 0, z)));
+        villager.goalSelector.removeAllGoals();
+        villager.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        villager.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+        villager.setHealth(200);
+        helper.getLevel().addFreshEntity(villager);
+        return villager;
+    }
+
+    private static List<ChlorisBriar> briars(HardChloris chloris, ChlorisBriar.Form form) {
+        return chloris.level.getEntitiesOfClass(ChlorisBriar.class, chloris.getBoundingBox().inflate(24), briar -> briar.form() == form && !briar.isOver());
+    }
+
+    private static void clear(HardChloris chloris, LivingEntity... others) {
+        chloris.discard();
+        for (LivingEntity other : others) other.discard();
+        chloris.level.getEntitiesOfClass(Entity.class, chloris.getBoundingBox().inflate(32), left -> left instanceof ChlorisBriar || left instanceof PollenCloud).forEach(Entity::discard);
+    }
+
+    /** 서버를 막 켰을 때는 높은 곳의 몹이 바로 움직이지 않아서, 조금 기다렸다가 시작한다. */
+    private static void after(GameTestHelper helper, int ticks, Runnable work) {
+        helper.runAfterDelay(30 + ticks, work);
+    }
+
+    private static void cast(HardChloris chloris, Action action, LivingEntity target) {
+        chloris.setTarget(target);
+        chloris.use(action, target);
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_circle", timeoutTicks = 340)
+    public static void circleLeavesGrowingThorns(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -5);
+        Mob villager = villager(helper, middle, 0, 0);
+        after(helper, 2, () -> cast(chloris, Action.CIRCLE, villager));
+        after(helper, 80, () -> check(chloris.isAirborne() && chloris.getY() > middle.getY() + 2, "낮게 떠서 돎 " + chloris.getY()));
+        after(helper, 145, () -> {
+            List<ChlorisBriar> thorns = briars(chloris, ChlorisBriar.Form.PATCH);
+            check(thorns.size() >= 12 && thorns.size() <= ChlorisBriar.MAX_PATCHES, "둘레에 남은 가시 " + thorns.size());
+            check(thorns.stream().allMatch(thorn -> Math.abs(thorn.distanceTo(villager) - 5) < 1.6), "둥근 울타리");
+            near(villager.getHealth(), 200, "울타리 안은 안 다침");
+            ChlorisBriar grown = thorns.stream().filter(ChlorisBriar::grows).findFirst().orElseThrow();
+            check(grown.getBbHeight() > 1, "다시 자라서 커짐 " + grown.getBbHeight());
+            villager.moveTo(grown.position());
+        });
+        after(helper, 155, () -> {
+            check(villager.getHealth() < 199, "닿으면 다침 " + villager.getHealth());
+            check(villager.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "느려짐");
+            ChlorisBriar thorn = briars(chloris, ChlorisBriar.Form.PATCH).get(0);
+            thorn.hurt(DamageSource.mobAttack(villager), 1);
+            check(!thorn.isAlive(), "한 번 때리면 부서짐");
+            clear(chloris, villager);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_charge", timeoutTicks = 240)
+    public static void chargesThreeTimesThenTires(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -5);
+        Mob villager = villager(helper, middle, 0, 0);
+        villager.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+        helper.onEachTick(() -> {
+            villager.setPos(Vec3.atBottomCenterOf(middle));
+            villager.setDeltaMovement(Vec3.ZERO);
+        });
+        after(helper, 2, () -> cast(chloris, Action.CHARGE, villager));
+        after(helper, 14, () -> near(villager.getHealth(), 200, "줄이 보이는 동안은 안 다침"));
+        after(helper, 31, () -> check(chloris.getZ() > middle.getZ() + 2 && villager.getHealth() <= 193, "지나가며 침 " + chloris.getZ() + " " + villager.getHealth()));
+        after(helper, 95, () -> {
+            check(villager.getHealth() <= 200 - 3 * 7, "세 번 맞음 " + villager.getHealth());
+            check(chloris.action() == Action.STAGGER, "지쳐 앉음 " + chloris.action());
+            check(briars(chloris, ChlorisBriar.Form.PATCH).size() >= 6, "줄에 가시가 남음");
+            clear(chloris, villager);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_cage", timeoutTicks = 240)
+    public static void cageHoldsUntilHitThrice(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -6);
+        Mob villager = villager(helper, middle, 0, 0);
+        after(helper, 2, () -> cast(chloris, Action.CAGE, villager));
+        after(helper, 35, () -> check(briars(chloris, ChlorisBriar.Form.CAGE).size() == 1 && briars(chloris, ChlorisBriar.Form.CAGE).get(0).held() == null, "먼저 땅이 갈라짐"));
+        after(helper, 50, () -> {
+            ChlorisBriar cage = briars(chloris, ChlorisBriar.Form.CAGE).get(0);
+            check(cage.held() == villager, "갇힘");
+            for (int i = 0; i < 2; i++) cage.hurt(DamageSource.mobAttack(villager), 1);
+            check(cage.held() == villager, "두 번으로는 안 풀림");
+            cage.hurt(DamageSource.mobAttack(villager), 1);
+            check(cage.held() == null && cage.isOver(), "세 번째에 풀림");
+            check(!CrowdControl.claimBind(villager), "풀린 뒤 잠깐은 다시 안 묶임");
+            clear(chloris, villager);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_gloom", timeoutTicks = 240)
+    public static void darkFlowerRainsOutsideTheRoof(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -8);
+        Mob open = villager(helper, middle, 2, 0), hidden = villager(helper, middle, -3, 0);
+        BlockPos.betweenClosed(middle.offset(-6, 3, -3), middle.offset(-1, 3, 3)).forEach(pos -> helper.getLevel().setBlock(pos, Blocks.OAK_PLANKS.defaultBlockState(), 2));
+        after(helper, 2, () -> cast(chloris, Action.GLOOM, open));
+        after(helper, 125, () -> {
+            check(briars(chloris, ChlorisBriar.Form.BED).size() >= 3, "떨어진 자리가 가시밭이 됨");
+            check(open.getHealth() < 200, "밖에서는 다침");
+            near(hidden.getHealth(), 200, "지붕 밑은 안전");
+            BlockPos.betweenClosed(middle.offset(-6, 3, -3), middle.offset(-1, 3, 3)).forEach(pos -> helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 2));
+            clear(chloris, open, hidden);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_gust", timeoutTicks = 240)
+    public static void gustBlowsThreePowders(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, 0);
+        // 남쪽을 보고 시작하므로 앞은 간질이고, 그 반대편은 불씨와 환각의 사이다.
+        Mob front = villager(helper, middle, 0, 4), ember = villager(helper, middle, -4, -2), far = villager(helper, middle, 0, 9);
+        chloris.setYRot(0);
+        chloris.yBodyRot = 0;
+        after(helper, 1, () -> cast(chloris, Action.GUST, front));
+        after(helper, 25, () -> check(Sneezing.left(front) == 0, "아직 안 닿음"));
+        after(helper, 85, () -> {
+            check(Sneezing.left(front) > 0, "앞은 간질가루");
+            check(Sneezing.left(ember) == 0, "옆은 간질가루가 아님");
+            check(Sneezing.left(far) == 0, "멀리는 안 닿음");
+            check(chloris.level.getEntitiesOfClass(PollenCloud.class, chloris.getBoundingBox().inflate(10)).stream().filter(cloud -> cloud.powder() == Powder.EMBER).count() == 2, "불씨가루가 남음");
+            clear(chloris, front, ember, far);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_burn", timeoutTicks = 240)
+    public static void burningChargeBurnsOwnPlants(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -6);
+        Mob villager = villager(helper, middle, 0, 0);
+        ChlorisSeed[] seed = new ChlorisSeed[1];
+        after(helper, 2, () -> {
+            seed[0] = chloris.dropSeed(Vec3.atBottomCenterOf(middle.offset(0, 0, -3)));
+            seed[0].plant(chloris, Plant.SUN, 10);
+            PollenCloud.release(helper.getLevel(), Vec3.atBottomCenterOf(middle.offset(0, 0, 2)), Powder.EMBER, chloris);
+            cast(chloris, Action.BURN, villager);
+        });
+        float health = chloris.getHealth();
+        after(helper, 60, () -> {
+            check(villager.isOnFire() && villager.getHealth() < 193, "치이고 불이 붙음 " + villager.getHealth());
+            check(!seed[0].isAlive(), "길 위의 자기 식물도 탐");
+            check(chloris.level.getEntitiesOfClass(PollenCloud.class, chloris.getBoundingBox().inflate(16)).isEmpty(), "불씨가루가 터짐");
+            check(chloris.getHealth() >= health - 31, "거의 안 다침 " + chloris.getHealth());
+            check(helper.getLevel().getBlockStates(chloris.getBoundingBox().inflate(9, 2, 9)).noneMatch(state -> state.is(Blocks.FIRE)), "블록에는 불이 안 붙음");
+        });
+        after(helper, 110, () -> {
+            check(briars(chloris, ChlorisBriar.Form.FIRE).isEmpty(), "3초 뒤 꺼짐");
+            clear(chloris, villager);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_dance", timeoutTicks = 240)
+    public static void miragesDanceWithoutHurting(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -5);
+        Mob villager = villager(helper, middle, 0, 0);
+        after(helper, 2, () -> PollenCloud.release(helper.getLevel(), villager.position(), Powder.MIRAGE, chloris));
+        List<ChlorisMirage> fakes = new ArrayList<>();
+        after(helper, 9, () -> {
+            fakes.addAll(chloris.level.getEntitiesOfClass(ChlorisMirage.class, chloris.getBoundingBox().inflate(20)));
+            check(fakes.size() == 2 && fakes.stream().allMatch(HardChloris::isWithered), "시든 환각 둘 " + fakes.size());
+            cast(chloris, Action.DANCE, villager);
+        });
+        after(helper, 20, () -> check(fakes.stream().allMatch(fake -> fake.action() == Action.DANCE), "함께 춤"));
+        after(helper, 59, () -> {
+            // 진짜의 돌진 한 번만 아프다. 가짜 둘은 가루만 터뜨린다.
+            check(villager.getHealth() >= 193 - 0.1, "가짜는 안 아픔 " + villager.getHealth());
+            check(!clouds(villager).isEmpty(), "가루가 터짐");
+            check(clouds(villager).stream().noneMatch(cloud -> cloud.powder() == Powder.SLEEP), "수면가루는 안 나옴");
+            fakes.forEach(LivingEntity::discard);
+            clear(chloris, villager);
+            helper.succeed();
+        });
+    }
+
+    private static List<PollenCloud> clouds(LivingEntity near) {
+        return near.level.getEntitiesOfClass(PollenCloud.class, near.getBoundingBox().inflate(12), cloud -> cloud.powder() != Powder.MIRAGE);
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_bud", timeoutTicks = 140)
+    public static void witheredBudPricksFists(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, 0);
+        Mob villager = villager(helper, middle, 0, 2);
+        after(helper, 2, () -> {
+            chloris.start(Action.GUARD);
+            chloris.hurt(DamageSource.mobAttack(villager), 1);
+            near(villager.getHealth(), 198, "때리면 2를 되돌려 받음");
+            villager.invulnerableTime = 0;
+            Arrow arrow = new Arrow(helper.getLevel(), villager);
+            chloris.hurt(DamageSource.arrow(arrow, villager), 1);
+            near(villager.getHealth(), 198, "화살은 튕기기만 함");
+            clear(chloris, villager);
+            helper.succeed();
+        });
+    }
+
+    /** 체력에 따라 고르는 스킬이 다르고, 큰 스킬 사이에는 쉰다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_withered_choose", timeoutTicks = 1340)
+    public static void choosesSkillsByHealth(GameTestHelper helper) {
+        BlockPos middle = field(helper, Blocks.GRASS_BLOCK);
+        HardChloris chloris = withered(helper, middle, 0, -4);
+        Mob villager = villager(helper, middle, 0, 0);
+        Set<Action> strong = EnumSet.noneOf(Action.class), weak = EnumSet.noneOf(Action.class);
+        Action[] last = {Action.NONE};
+        int[] ended = {-1000};
+        Set<Action> big = EnumSet.of(Action.DRAIN, Action.CIRCLE, Action.CHARGE, Action.CAGE, Action.GLOOM, Action.GUST, Action.BURN, Action.DANCE);
+        after(helper, 2, chloris::readyAll);
+        helper.onEachTick(() -> {
+            if (chloris.isRemoved()) return;
+            chloris.setTarget(villager);
+            villager.setHealth(200);
+            villager.setPos(Vec3.atBottomCenterOf(middle));
+            if (chloris.action() == Action.NONE && chloris.distanceTo(villager) > 7) chloris.setPos(Vec3.atBottomCenterOf(middle.offset(0, 0, -4)));
+            boolean half = chloris.tickCount > 630;
+            chloris.setHealth(chloris.getMaxHealth() * (half ? 0.4F : 0.95F));
+            Action now = chloris.action();
+            if (now != last[0]) {
+                if (big.contains(last[0])) ended[0] = chloris.tickCount;
+                if (big.contains(now)) check(chloris.tickCount - ended[0] >= 40, "큰 스킬 사이에 쉼 " + last[0] + " " + now);
+                check(now != Action.RAISE && now != Action.TAKEOFF, "만개와 꽃 숲의 비행은 안 씀");
+                last[0] = now;
+                if (chloris.tickCount < 620) strong.add(now);
+                else if (chloris.tickCount > 632) weak.add(now);
+            }
+        });
+        after(helper, 1250, () -> {
+            check(!strong.contains(Action.GUST) && !strong.contains(Action.BURN) && !strong.contains(Action.DANCE), "절반까지 " + strong);
+            check(strong.contains(Action.CAGE) || strong.contains(Action.GLOOM), "뿌리 감옥이나 검은 하늘 꽃 " + strong);
+            check(!weak.contains(Action.CAGE) && !weak.contains(Action.GLOOM), "절반부터 " + weak);
+            check(weak.contains(Action.GUST) || weak.contains(Action.BURN), "포자 돌풍이나 불타는 돌진 " + weak);
+            clear(chloris, villager);
             helper.succeed();
         });
     }

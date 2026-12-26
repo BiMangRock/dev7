@@ -116,6 +116,8 @@ public class ChlorisSeed extends Mob implements Enemy {
     /** 두 색이 섞인 씨앗 */
     private static final EntityDataAccessor<Boolean> MIXED = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.BOOLEAN);
 
+    /** 시든 클로리스와 뿌리로 이어져 생명력을 빼앗기고 있는가 */
+    private static final EntityDataAccessor<Boolean> LINKED = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ChlorisSeed.class, EntityDataSerializers.INT);
 
     public static final int GROW_TICKS = 40;
@@ -231,6 +233,7 @@ public class ChlorisSeed extends Mob implements Enemy {
         entityData.define(ROAMS, false);
         entityData.define(MIXED, false);
         entityData.define(MOOD, 0);
+        entityData.define(LINKED, false);
     }
 
     public void plant(Chloris chloris, Plant plant, float health) {
@@ -260,6 +263,15 @@ public class ChlorisSeed extends Mob implements Enemy {
     /** 뿌리를 뽑고 걷는 중인가. 무언가를 붙잡고 있으면 멈춘다. */
     public boolean isRoaming() {
         return canRoam() && stage() == Stage.GROWN && tickCount - stageStart > UPROOT_TICKS && mood() == Mood.IDLE && !isHolding();
+    }
+
+    public boolean isLinked() {
+        return entityData.get(LINKED);
+    }
+
+    void setLinked(boolean linked) {
+        entityData.set(LINKED, linked);
+        getNavigation().stop();
     }
 
     private double roamSpeed() {
@@ -444,6 +456,11 @@ public class ChlorisSeed extends Mob implements Enemy {
         if (chloris == null && tickCount % 20 == 0) {
             wither();
             return;
+        }
+        if (isLinked()) {
+            // 이어진 동안에는 꼼짝하지 않는다.
+            if (chloris != null && chloris.action() == Chloris.Action.DRAIN) return;
+            setLinked(false);
         }
         int age = tickCount - stageStart;
         if (tossed) {
@@ -960,7 +977,8 @@ public class ChlorisSeed extends Mob implements Enemy {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(1.5);
+        // 이어진 뿌리는 클로리스까지 뻗는다.
+        return super.getBoundingBoxForCulling().inflate(isLinked() ? 24 : 1.5);
     }
 
     @Override

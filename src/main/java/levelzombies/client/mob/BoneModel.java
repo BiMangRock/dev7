@@ -28,6 +28,8 @@ public final class BoneModel {
     private static final int SHELL_TEXTURE = 32;
     /** 두께가 없는 판의 앞뒤 그림이 겹쳐서 번쩍이지 않게 벌리는 거리 */
     private static final float SHEET = 0.06F;
+    /** 두께가 없는 판에 이 값이 적혀 있으면 거의 붙인다. 크게 그려도 옆면이 선으로 보이지 않는다. */
+    private static final float FLAT = -1;
 
     // ---- 파일 모양 ----
 
@@ -215,7 +217,8 @@ public final class BoneModel {
     }
 
     private static float thicken(float size, float grow) {
-        return size == 0 ? Math.max(grow, SHEET) : grow;
+        if (size != 0) return grow;
+        return grow == FLAT ? 0.004F : Math.max(grow, SHEET);
     }
 
     public Bone bone(String name) {

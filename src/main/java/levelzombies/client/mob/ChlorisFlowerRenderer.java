@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Random;
 
-/** 날아가는 꽃과 꽃잎, 꽃길의 꽃, 하늘 꽃과 거기서 쏟아지는 빛 */
+/** 날아가는 꽃과 꽃잎, 꽃길의 꽃, 하늘 꽃과 거기서 쏟아지는 빛, 독 방울 */
 class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
     private static final ResourceLocation BLOOM = MobModels.texture("chloris_bloom");
     private static final RenderType BLOOM_GLOW = RenderType.eyes(MobModels.texture("chloris_bloom_glow"));
@@ -52,6 +52,14 @@ class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
             case SHOT -> bloom(bloom, age * 0.4F, 1.2F, pose, buffers, light);
             case PATH -> bloom(bloom, age * 0.05F, Math.min(1, age / 5) * (1.1F + 0.3F * Mth.clamp((age - ChlorisFlower.PATH_FUSE + 7) / 7, 0, 1)), pose, buffers, light);
             case PETAL -> petal(flower, partial, pose, buffers);
+            case VENOM -> {
+                Models.get("chloris_venom").reset();
+                Models.get("chloris_venom").play("idle", age / 20, true, 1);
+                pose.pushPose();
+                pose.scale(0.7F, 0.7F, 0.7F);
+                Models.render("chloris_venom", pose, buffers, LightTexture.FULL_BRIGHT);
+                pose.popPose();
+            }
             case SKY -> {
                 float open = Mth.clamp(age / 10, 0, 1) * Mth.clamp((ChlorisFlower.SKY_LIFE - age) / 14, 0, 1);
                 pose.pushPose();

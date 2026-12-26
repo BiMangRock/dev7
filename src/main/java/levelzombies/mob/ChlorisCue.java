@@ -44,7 +44,24 @@ public enum ChlorisCue {
     /** 홀린 상대를 도는 하트 */
     CHARMED,
     /** 뿌리 기둥이 솟을 자리. places의 순서대로 한 틱씩 늦게 솟는다. */
-    PILLARS;
+    PILLARS,
+    /** 시든 클로리스: 달려들 줄. places는 줄을 따라 있는 땅 */
+    LINE,
+    /** 작은 가시가 떨어져 솟고, 조금 뒤 그 자리가 다시 갈라지며 큰 가시가 자란다. */
+    PRICKLE,
+    /** 뿌리 감옥이 솟을 자리 */
+    CAGE,
+    /** 검은 하늘 꽃에서 떨어지는 독 방울과 가시 */
+    VENOM,
+    SPIKE,
+    /** 식물에서 흘러드는 생명력 */
+    LEECH,
+    /** 세 가지 가루의 소용돌이. places는 환각, 불씨, 간질의 가운데 */
+    GUST,
+    /** 뿌리로 땅을 긁는 불꽃과 불타며 달리는 몸 */
+    SCRATCH,
+    /** 불타는 길의 한 자리 */
+    BLAZE;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -63,6 +80,28 @@ public enum ChlorisCue {
     public static final int TWIRL_TICKS = 34;
     /** 땅이 갈라지고 첫 기둥이 솟기까지 */
     public static final int PILLAR_AT = 6;
+
+    /** 가시 비행에서 도는 동안 (틱) */
+    public static final int CIRCLE_FROM = 18;
+    public static final int CIRCLE_TO = CIRCLE_FROM + 120;
+    /** 연속 돌진의 횟수, 한 번에 걸리는 틱, 그중 겨누는 틱 */
+    public static final int CHARGES = 3;
+    public static final int CHARGE_LEG = 29;
+    public static final int CHARGE_AIM = 14;
+    static final int DANCE_GAP = 11;
+    static final int GLOOM_AT = 12;
+    static final int LEECH_AT = 14;
+    /** 불타는 돌진에서 달리기 시작하는 때 */
+    public static final int BURN_AT = 18;
+    /** 포자 돌풍이 퍼지기 시작하는 때와 다 퍼지기까지, 그 범위 (블록) */
+    public static final int GUST_AT = 14;
+    public static final int GUST_TICKS = 60;
+    public static final double GUST_RANGE = 7;
+
+    /** 퍼지기 시작한 뒤 가루가 닿은 거리 (블록) */
+    public static double gustReach(double seconds) {
+        return 0.8 + (GUST_RANGE - 0.8) * Mth.clamp(seconds * 20 / GUST_TICKS, 0, 1);
+    }
 
     /** 씨앗 순간이동의 때 (틱): 던지고, 몸이 흩어지고, 씨앗이 떨어지고, 줄기가 다 자라고, 꽃이 열리고, 땅에 내려선다. */
     public static final int THROWN = 16;

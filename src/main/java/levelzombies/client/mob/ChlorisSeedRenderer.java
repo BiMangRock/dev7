@@ -2,7 +2,11 @@ package levelzombies.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Vector3f;
+import levelzombies.mob.Chloris;
+import levelzombies.mob.ChlorisCue;
 import levelzombies.mob.ChlorisSeed;
+import levelzombies.mob.HardChloris;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,6 +19,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +30,9 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
     /** 이보다 멀면 작은 잎과 빛을 빼고 간단히 그린다. */
     private static final double FAR = 24;
     private static final float COARSE = 5;
+    private static final double CORD_RANGE = 26;
+    /** 뿌리 토막 모델의 길이 (픽셀) */
+    private static final float LINK_LENGTH = 16.6F;
 
     ChlorisSeedRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(context.getResourceManager()), 0.3F);
@@ -40,6 +48,40 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         model.coarse = isWalker(seed) && isFar(seed) ? COARSE : 0;
         shadowRadius = isWalker(seed) ? 0.5F : 0.3F;
         super.render(seed, yaw, partial, pose, buffers, light);
+        if (seed.isLinked()) cords(seed, partial, pose, buffers, light);
+    }
+
+    /** 클로리스의 등으로 이어진 두 가닥 뿌리. 서로 꼬이고, 빨아들인 것이 굵은 마디로 흘러간다. */
+    private static void cords(ChlorisSeed seed, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        HardChloris chloris = seed.level.getEntitiesOfClass(HardChloris.class, seed.getBoundingBox().inflate(CORD_RANGE), other -> other.action() == Chloris.Action.DRAIN)
+                .stream().min(Comparator.comparingDouble(seed::distanceToSqr)).orElse(null);
+        if (chloris == null) return;
+        Vec3 gap = chloris.getPosition(partial).add(0, 1.5, 0).subtract(seed.getPosition(partial));
+        float time = (seed.tickCount + partial) / 20, grown = (float) ChlorisCue.ease(0, 0.7, (chloris.tickCount - chloris.actionStart() + partial) / 20);
+        int count = Mth.clamp((int) (gap.length() * 1.6), 8, 26);
+        BoneModel link = Models.get("chloris_root_link");
+        link.reset();
+        for (int strand = 0; strand < 2; strand++) {
+            Vec3 from = cord(gap, 0, strand, time);
+            for (int i = 0; i < count * grown; i++) {
+                Vec3 to = cord(gap, (i + 1) / (double) count, strand, time), way = to.subtract(from);
+                float pulse = (float) Math.pow(Math.max(0, Math.sin(i / (double) count * 9 - time * 7 + strand * 2)), 4);
+                float wide = (strand == 0 ? 0.42F : 0.3F) * (1 + 0.5F * pulse);
+                pose.pushPose();
+                pose.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+                pose.mulPose(Vector3f.YP.rotation((float) Math.atan2(way.x, way.z)));
+                pose.mulPose(Vector3f.XP.rotation((float) -Math.asin(way.y / way.length())));
+                pose.scale(wide, wide, (float) way.length() * 16 / LINK_LENGTH);
+                Models.render("chloris_root_link", pose, buffers, light);
+                pose.popPose();
+                from = to;
+            }
+        }
+    }
+
+    private static Vec3 cord(Vec3 gap, double part, int strand, float time) {
+        double bow = Math.sin(part * Math.PI), wave = part * 9 + strand * Math.PI - time * 1.6;
+        return new Vec3(gap.x * part + 0.17 * bow * Math.cos(wave), 0.25 + (gap.y - 0.25) * part + 0.8 * bow + 0.17 * bow * Math.sin(wave), gap.z * part);
     }
 
     @Override

@@ -230,5 +230,21 @@
   "bloom_venom0": [48, 48, 10],
   "bloom_venom1": [48, 48, 10],
   "bloom_venom2": [48, 48, 10],
-  "bloom_beam": [32, 8, 1]
+  "bloom_beam": [32, 8, 1],
+  "bloom_tickle0": [48, 48, 10],
+  "bloom_tickle1": [48, 48, 10],
+  "bloom_tickle2": [48, 48, 10],
+  "bloom_ember0": [48, 48, 10],
+  "bloom_ember1": [48, 48, 10],
+  "bloom_ember2": [48, 48, 10],
+  "bloom_mirage0": [48, 48, 10],
+  "bloom_mirage1": [48, 48, 10],
+  "bloom_mirage2": [48, 48, 10],
+  "bloom_smoke0": [48, 48, 10],
+  "bloom_smoke1": [48, 48, 10],
+  "bloom_smoke2": [48, 48, 10],
+  "bloom_flame": [24, 40, 8],
+  "bloom_scorch": [96, 96, 1],
+  "bloom_splash": [64, 48, 7],
+  "bloom_puddle": [96, 96, 6]
 }

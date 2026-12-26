@@ -35,7 +35,8 @@ import java.util.UUID;
 /** 주머니가 터져 생긴 꽃가루 구름. 6초 동안 바람을 따라 흐르고, 벽은 지나가지 못한다. 물에서는 수면에 떠 있다. */
 public class PollenCloud extends Entity {
     private static final EntityDataAccessor<Integer> POWDER = SynchedEntityData.defineId(PollenCloud.class, EntityDataSerializers.INT);
-    public static final int LIFE_TICKS = 120;
+    private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(PollenCloud.class, EntityDataSerializers.INT);
+    private static final int LIFE_TICKS = 120;
     private static final int RAIN_LIFE_TICKS = 20;
     public static final float RADIUS = 1.6F;
     private static final double HEIGHT = 1.8;
@@ -61,11 +62,16 @@ public class PollenCloud extends Entity {
     }
 
     public static void release(Level level, Vec3 place, Powder powder, @Nullable Entity owner) {
+        release(level, place, powder, owner, LIFE_TICKS);
+    }
+
+    static void release(Level level, Vec3 place, Powder powder, @Nullable Entity owner, int life) {
         PollenCloud cloud = ModMobs.POLLEN_CLOUD.get().create(level);
         if (cloud == null) return;
         cloud.setPos(place.x, Math.max(place.y, waterSurface(level, place)), place.z);
         cloud.owner = owner == null ? null : owner.getUUID();
         cloud.entityData.set(POWDER, powder.ordinal());
+        cloud.entityData.set(LIFE, life);
         level.addFreshEntity(cloud);
     }
 
@@ -83,6 +89,10 @@ public class PollenCloud extends Entity {
         return Powder.values()[entityData.get(POWDER)];
     }
 
+    public int life() {
+        return entityData.get(LIFE);
+    }
+
     /** 그때의 바람. 같은 월드에서는 어디서나 같은 쪽으로 분다. */
     static Vec3 wind(Level level) {
         float angle = level.getGameTime() % WIND_TURN * Mth.TWO_PI / WIND_TURN;
@@ -93,7 +103,7 @@ public class PollenCloud extends Entity {
     public void tick() {
         super.tick();
         if (level.isClientSide) return;
-        if (tickCount > (level.isRainingAt(blockPosition()) ? RAIN_LIFE_TICKS : LIFE_TICKS)) {
+        if (tickCount > (level.isRainingAt(blockPosition()) ? RAIN_LIFE_TICKS : life())) {
             discard();
             return;
         }
@@ -177,6 +187,7 @@ public class PollenCloud extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(POWDER, 0);
+        entityData.define(LIFE, LIFE_TICKS);
     }
 
     @Override

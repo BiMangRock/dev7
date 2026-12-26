@@ -53,8 +53,7 @@ final class ChlorisHardScenes {
             case CHARMED -> charmed();
             case SUNLIGHT -> sunlight();
             case PILLARS -> pillars();
-            default -> {
-            }
+            default -> new ChlorisWitheredScenes(scene).fill(cue);
         }
     }
 

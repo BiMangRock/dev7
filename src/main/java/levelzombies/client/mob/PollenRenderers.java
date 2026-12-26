@@ -70,7 +70,7 @@ final class PollenRenderers {
         public void render(PollenCloud cloud, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             float age = cloud.tickCount + partial;
             float open = Mth.clamp(0.15F + age / 14, 0, 1);
-            float fade = Mth.clamp((PollenCloud.LIFE_TICKS - age) / 20, 0, 1);
+            float fade = Mth.clamp((cloud.life() - age) / 20, 0, 1);
             VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(cloud)));
             // 같은 구름은 늘 같은 자리에 알갱이가 있어야 한다.
             Random random = new Random(cloud.getId());
