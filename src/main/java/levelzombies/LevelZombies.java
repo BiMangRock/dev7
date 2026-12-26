@@ -6,6 +6,7 @@ import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnItems;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.mob.ModMobs;
+import levelzombies.mob.StoneBlocks;
 import levelzombies.myth.MythConfig;
 import levelzombies.myth.MythItems;
 import levelzombies.net.Network;
@@ -38,6 +39,7 @@ public class LevelZombies {
         bus.addListener((RegisterCapabilitiesEvent event) -> event.register(ZombieData.class));
         GhostHorse.register(bus);
         ModMobs.register(bus);
+        StoneBlocks.register(bus);
         MythItems.register(bus);
         RelicItems.register(bus);
         DawnItems.register(bus);

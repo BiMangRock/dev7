@@ -2,9 +2,11 @@ package levelzombies.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.client.PetrifyView;
+import levelzombies.client.StoneView;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -21,10 +24,12 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     @Shadow
     protected M model;
 
+    @SuppressWarnings("unchecked")
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isSpectator()Z"))
     private void levelzombies$stone(T entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo info) {
         RenderType stone = entity.isInvisible() ? null : PetrifyView.overlay(entity);
+        if (!entity.isInvisible()) StoneView.cover(entity, model, ((EntityRenderer<T>) (Object) this).getTextureLocation(entity), pose, buffers, light);
         if (stone != null) model.renderToBuffer(pose, buffers.getBuffer(stone), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
     }
 
@@ -32,6 +37,13 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     @Redirect(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isSpectator()Z"))
     private boolean levelzombies$bare(LivingEntity entity) {
-        return entity.isSpectator() || PetrifyView.isStatue(entity);
+        return entity.isSpectator() || PetrifyView.isStatue(entity) || StoneView.isCovered(entity);
+    }
+
+    /** 굳은 몹은 틱 사이에서도 흔들리지 않는다. */
+    @ModifyVariable(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private float levelzombies$still(float partial, T entity) {
+        return StoneView.isStill(entity) ? 1 : partial;
     }
 }

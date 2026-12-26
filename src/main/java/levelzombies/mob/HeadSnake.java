@@ -21,7 +21,6 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -74,7 +73,7 @@ public class HeadSnake extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1, true));
         goalSelector.addGoal(3, new RandomStrollGoal(this, 0.7));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this, Enemy.class));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, Medusa.class, SmallSnake.class, HeadSnake.class, StoneSoldier.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
@@ -144,6 +143,13 @@ public class HeadSnake extends Monster {
         if (action() != Action.NONE) return false;
         start(Action.BITE);
         return true;
+    }
+
+    /** 쓰러지면 가까이 있는 뱀들의 동료애가 깨어난다. */
+    @Override
+    public void die(DamageSource source) {
+        if (!level.isClientSide && !dead) SmallSnake.mourn(this);
+        super.die(source);
     }
 
     @Override

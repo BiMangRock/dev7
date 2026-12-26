@@ -203,5 +203,13 @@
   "poison_stack": [45, 9, 5],
   "bite": [12, 10, 4],
   "spark_cyan": [9, 9, 5],
-  "shield_heart": [64, 64, 8]
+  "shield_heart": [64, 64, 8],
+  "mark_stone_rim": [48, 48, 1],
+  "mark_stone_fill": [48, 48, 1],
+  "mark_shade_rim": [48, 48, 1],
+  "mark_shade_fill": [48, 48, 1],
+  "mark_venom_rim": [48, 48, 1],
+  "mark_venom_fill": [48, 48, 1],
+  "hole": [32, 32, 1],
+  "poison_pool": [24, 24, 1]
 }

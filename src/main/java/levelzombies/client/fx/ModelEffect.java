@@ -88,6 +88,7 @@ final class ModelEffect extends Effect {
         pose.mulPose(Vector3f.XP.rotationDegrees((float) angle.x));
         pose.scale(size, size, size);
         int light = at.y < 0 ? LightTexture.pack(8, 8) : painter.lightAt(at);
+        Painter.solid();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
         else Models.render(model, skin, pose, buffers, light);

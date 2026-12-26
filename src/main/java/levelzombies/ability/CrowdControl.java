@@ -56,9 +56,14 @@ public final class CrowdControl {
 
     /** 한 번 걸리면 8초 동안 다시 안 걸리고, 끌려가는 중에는 걸리지 않는다. */
     public static boolean stun(LivingEntity victim, int ticks) {
+        return stun(victim, ticks, STUN_IMMUNE_TICKS);
+    }
+
+    /** 자주 맞는 약한 공격은 면역 시간을 따로 정한다. */
+    public static boolean stun(LivingEntity victim, int ticks, int immune) {
         long now = victim.level.getGameTime();
         if (now < get(victim, "StunImmuneUntil") || isPulled(victim)) return false;
-        set(victim, "StunImmuneUntil", now + STUN_IMMUNE_TICKS);
+        set(victim, "StunImmuneUntil", now + immune);
         hold(victim, ticks);
         victim.stopUsingItem();
         Stage.show(Scene.STUNNED, victim, ticks / 20.0, 0);

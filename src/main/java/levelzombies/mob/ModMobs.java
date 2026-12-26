@@ -45,6 +45,9 @@ public final class ModMobs {
             () -> EntityType.Builder.of(SmallSnake::new, MobCategory.MONSTER).sized(0.8F, 0.4F).clientTrackingRange(8).build("small_snake"));
     public static final RegistryObject<EntityType<Statue>> STATUE = TYPES.register("statue",
             () -> EntityType.Builder.of(Statue::new, MobCategory.MISC).sized(0.6F, 1.95F).noSave().noSummon().fireImmune().clientTrackingRange(8).build("statue"));
+    /** 풀리지 않는 석상. 캐서 옮길 수 있다. */
+    public static final RegistryObject<EntityType<OldStatue>> OLD_STATUE = TYPES.register("old_statue",
+            () -> EntityType.Builder.of(OldStatue::new, MobCategory.MISC).sized(0.6F, 1.95F).noSummon().fireImmune().clientTrackingRange(8).build("old_statue"));
     public static final RegistryObject<EntityType<Chloris>> CHLORIS = TYPES.register("chloris",
             () -> EntityType.Builder.of(Chloris::new, MobCategory.MONSTER).sized(1, 2.4F).clientTrackingRange(10).build("chloris"));
     public static final RegistryObject<EntityType<HardChloris>> HARD_CHLORIS = TYPES.register("chloris_hard",
@@ -130,6 +133,9 @@ public final class ModMobs {
     public static final RegistryObject<Item> MEDUSA_TEAR = ITEMS.register("medusa_tear",
             () -> new MedusaTear(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
+    public static final RegistryObject<Item> OLD_STATUE_ITEM = ITEMS.register("old_statue",
+            () -> new OldStatueItem(new Item.Properties().tab(TAB).stacksTo(16)));
+
     public static final RegistryObject<Item> JACK_EGG = ITEMS.register("jack_spawn_egg",
             () -> new ForgeSpawnEggItem(JACK, 0xFFFFFF, 0xFFFFFF, new Item.Properties().tab(TAB)));
     public static final RegistryObject<Item> HARD_JACK_EGG = ITEMS.register("jack_hard_spawn_egg",
@@ -174,6 +180,7 @@ public final class ModMobs {
             event.put(CHLORIS_MIRAGE.get(), HardChloris.attributes().build());
             event.put(CHLORIS_SEED.get(), ChlorisSeed.attributes().build());
             event.put(STATUE.get(), Statue.attributes().build());
+            event.put(OLD_STATUE.get(), Statue.attributes().build());
             event.put(HARD_MEDUSA.get(), HardMedusa.attributes().build());
             event.put(HEAD_SNAKE.get(), HeadSnake.attributes().build());
             event.put(STONE_SOLDIER.get(), StoneSoldier.attributes().build());

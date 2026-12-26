@@ -8,6 +8,7 @@ import levelzombies.client.ChlorisView;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.JackView;
 import levelzombies.client.PetrifyView;
+import levelzombies.client.StoneView;
 import levelzombies.client.SleepView;
 import levelzombies.client.StunView;
 import levelzombies.client.dawn.DawnView;
@@ -15,6 +16,7 @@ import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
 import levelzombies.mob.Petrify;
+import levelzombies.mob.StonePose;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "14";
+    private static final String VERSION = "15";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -61,6 +63,10 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> Petrify.struggle(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(14, Stoned.class, Stoned::write, Stoned::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StoneView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(10, Charmed.class, Charmed::write, Charmed::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ChlorisView.charm(message)));
             context.get().setPacketHandled(true);
@@ -139,6 +145,10 @@ public final class Network {
 
     public static void petrify(LivingEntity entity, int percent) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), new Petrified(entity.getId(), percent));
+    }
+
+    public static void stoned(LivingEntity entity, int age, StonePose pose) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity), new Stoned(entity.getId(), age, pose));
     }
 
     public static void struggle() {

@@ -74,6 +74,12 @@ final class Painter {
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
+    /** 모델은 앞뒤가 겹쳐 보이지 않게 깊이까지 그린다. 다 그린 뒤에는 setUp을 다시 부른다. */
+    static void solid() {
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+    }
+
     static void cleanUp() {
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);

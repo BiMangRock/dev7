@@ -51,6 +51,8 @@ public enum Scene {
 
     // 메두사
     SERPENTS, VENOM_BITE, REFLECT, MOLT, COILED, PETRIFIED, SHATTER,
+    /** 자라는 뱀. number가 어떤 장면인지 정한다. */
+    SERPENT,
 
     /** 유물과 좀비 영혼. number가 어떤 장면인지 정한다. */
     RELIC,

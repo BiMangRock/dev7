@@ -5,8 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import levelzombies.LevelZombies;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
-import levelzombies.mob.SmallSnake;
+import levelzombies.mob.StoneBlocks;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,6 +22,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** 메두사와 작은 뱀이 상태에 따라 취하는 자세 */
 public final class MobModels {
@@ -83,29 +85,6 @@ public final class MobModels {
         }
     }
 
-    static final class SnakeModel extends Animated<SmallSnake> {
-        SnakeModel(ResourceManager resources) {
-            super(resources, "snake");
-        }
-
-        @Override
-        protected void animate(SmallSnake snake, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
-            bones.play("idle", age / 20, true, 1);
-            if (snake.isCoiled()) {
-                float time = (snake.tickCount - snake.coilStart + partial) / 20;
-                float wrap = bones.length("coil") / 3;
-                if (time < wrap) bones.play("coil", time, false, 1);
-                else bones.play("coil_hold", time - wrap, true, 1);
-                // 고리의 가운데가 상대의 발에 오게 한다.
-                bones.bone("root").position[0] += 6.6F;
-                return;
-            }
-            bones.play("walk", walk * 0.12F, true, walkAmount);
-            float bite = (snake.tickCount - snake.biteStart + partial) / 20;
-            if (bite < bones.length("bite")) bones.play("bite", bite, false, Mth.clamp(bite * 8, 0, 1));
-        }
-    }
-
     /** 어두운 곳에서도 빛나는 눈과 보석 */
     public static final class Glow<T extends LivingEntity, M extends Animated<T>> extends RenderLayer<T, M> {
         private final RenderType type;
@@ -133,6 +112,15 @@ public final class MobModels {
         private Registration() {
         }
 
+        /** 돌이 된 잎과 풀에는 뚫린 곳이 있다. */
+        @SubscribeEvent
+        public static void onSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(() -> {
+                ItemBlockRenderTypes.setRenderLayer(StoneBlocks.LEAVES.get(), RenderType.cutoutMipped());
+                ItemBlockRenderTypes.setRenderLayer(StoneBlocks.PLANT.get(), RenderType.cutout());
+            });
+        }
+
         @SubscribeEvent
         public static void onRegister(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ModMobs.MEDUSA.get(), MedusaRenderer::new);
@@ -150,6 +138,7 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.HARD_MEDUSA.get(), HardMedusaRenderer::new);
             event.registerEntityRenderer(ModMobs.HEAD_SNAKE.get(), HeadSnakeRenderer::new);
             event.registerEntityRenderer(ModMobs.STONE_SOLDIER.get(), StoneSoldierRenderer::new);
+            event.registerEntityRenderer(ModMobs.OLD_STATUE.get(), OldStatueRenderer::new);
             event.registerEntityRenderer(ModMobs.GARDEN_STATUE.get(), GardenStatueRenderer::new);
             event.registerEntityRenderer(ModMobs.JACK.get(), JackRenderer::new);
             event.registerEntityRenderer(ModMobs.HARD_JACK.get(), JackRenderer::new);
