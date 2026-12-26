@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,9 +17,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -64,6 +67,19 @@ final class SnakeAttacks {
     private static final double DEEP = 1.94;
     private static final double BURST_RADIUS = 1.9;
 
+    /** 상대가 이만큼 숨어 있으면 벽을 들이받는다. */
+    private static final int RAM_UNSEEN = 40;
+    private static final int RAM_REST = 60;
+    /** 달려들기 시작하는 틱 */
+    static final int RAM_RUSH = 23;
+    /** 벽을 만난 데서부터 부수는 깊이, 가운데에서 옆으로 부수는 너비, 높이 */
+    private static final double RAM_DEEP = 2.5;
+    private static final double RAM_SIDE = 1.3;
+    private static final int RAM_HIGH = 3;
+    private static final double RAM_REACH = 5;
+    /** 이보다 단단한 블록(흑요석 등)은 부수지 못한다. */
+    private static final float RAM_HARDEST = 5;
+
     private static final int[] DRIP_TICKS = {32, 20, 14, 10};
     private static final double DRIP_RADIUS = 1.1;
     private static final double DRIP_HEIGHT = 10;
@@ -89,6 +105,7 @@ final class SnakeAttacks {
     private int sweepRest;
     private int throwRest = 40;
     private int digRest = 100;
+    private int ramRest;
     private int dripRest = 40;
     private int drips;
     private int unseen;
@@ -98,6 +115,8 @@ final class SnakeAttacks {
     /** 땅속으로 지나온 자리 가운데 마지막으로 몸이 나올 수 있던 땅 */
     private Vec3 safe = Vec3.ZERO;
     private List<Vec3> spots = List.of();
+    /** 들이받아 부술 블록 */
+    private List<BlockPos> wall = List.of();
     /** 상대가 가고 있는 빠르기. 앞질러 노릴 때 쓴다. */
     @Nullable
     private LivingEntity followed;
@@ -204,6 +223,7 @@ final class SnakeAttacks {
                 } else chooseBite(target, gap, seen && level, 2);
             }
             case GIANT -> {
+                if (ramRest <= 0 && (unseen > RAM_UNSEEN || seen) && isBlocked() && startRam(target)) return;
                 if (seen && sweepRest <= 0 && distance < 7 && level) {
                     sweepRest = 110;
                     begin(SnakeMove.SWEEP, target);
@@ -213,7 +233,7 @@ final class SnakeAttacks {
                     throwRest = 150;
                     begin(SnakeMove.THROW, target);
                 } else if (digRest <= 0 && distance > 3 && distance < 22 && target.isOnGround()) {
-                    // 집 안이나 낮은 굴에는 솟구칠 자리가 없다. 벽과 지붕을 뚫지 않고 밖에서 기다린다.
+                    // 집 안이나 낮은 굴에는 솟구칠 자리가 없다.
                     Leap leap = findLeap(target.position(), Stage.yawTo(snake.position(), target.position()));
                     digRest = leap == null ? 20 : 220;
                     if (leap != null) startDig(target);
@@ -236,6 +256,7 @@ final class SnakeAttacks {
     }
 
     private void end() {
+        clearCracks();
         snake.start(SnakeMove.NONE);
         rest = Math.max(8, 18 + 4 * snake.stage().ordinal() - 6 * snake.rage());
     }
@@ -267,6 +288,13 @@ final class SnakeAttacks {
                 if (way.length() > 0.8) way = way.normalize().scale(0.8);
                 snake.setDeltaMovement(way.x, snake.getDeltaMovement().y, way.z);
             }
+            case RAM -> {
+                if (age > SnakeMove.RAM.ready) return;
+                // 긴 목이 벽에 묻히지 않게 물러났다가 달려든다.
+                double pace = age < 15 ? -0.28 : age < RAM_RUSH ? 0 : 0.9;
+                Vec3 rush = Vec3.directionFromRotation(0, snake.moveYaw()).scale(pace);
+                snake.setDeltaMovement(rush.x, snake.getDeltaMovement().y, rush.z);
+            }
             case BURST -> {
                 double along = Math.min(SnakeCue.WHOLE, (age - SnakeMove.BURST.ready) * SnakeCue.RUSH - SnakeCue.FRONT);
                 Vec3 place = SnakeCue.leap(leapFrom, snake.moveYaw(), Math.max(-SnakeCue.FRONT, along))
@@ -294,6 +322,7 @@ final class SnakeAttacks {
         sweepRest--;
         throwRest--;
         digRest--;
+        ramRest--;
         LivingEntity target = snake.getTarget();
         if (target != null && (!target.isAlive() || target.isRemoved())) target = null;
         watch(target);
@@ -318,6 +347,7 @@ final class SnakeAttacks {
             case THROW -> hurl(target, age);
             case DIG -> dig(target, age);
             case BURST -> burst(age);
+            case RAM -> ram(age);
             default -> {
             }
         }
@@ -534,6 +564,91 @@ final class SnakeAttacks {
             Stage.show(Scene.SERPENT, snake, target, SnakeCue.ROCK_LAND, SnakeCue.ROCKS.ordinal(), spots);
         }
         if (age == ROCK_MARK + (int) (SnakeCue.ROCK_OUT * 20)) snake.playSound(ModSounds.WARN_THROW, 2, 0.8F);
+    }
+
+    // ---- 벽 부수기 ----
+
+    /** 상대에게 갈 길이 없고, 갈 수 있는 데까지는 다 갔는가 */
+    private boolean isBlocked() {
+        Path path = snake.getNavigation().getPath();
+        if (path == null || path.getEndNode() == null) return true;
+        return !path.canReach() && Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).subtract(snake.position()).horizontalDistance() < 2;
+    }
+
+    private boolean startRam(LivingEntity target) {
+        if (!ForgeEventFactory.getMobGriefingEvent(snake.level, snake)) return false;
+        Vec3 way = target.position().subtract(snake.position());
+        double far = way.horizontalDistance();
+        if (far < 0.5 || Math.abs(way.y) > far + 3) return false;
+        Vec3 forward = way.multiply(1, 0, 1).normalize();
+        // 벽까지의 거리. 허리와 무릎 높이로 재서 창문 아래의 벽도 찾는다.
+        double near = Double.MAX_VALUE;
+        for (double high : new double[]{0.6, 1.6}) {
+            Vec3 from = snake.position().add(0, high, 0);
+            HitResult hit = snake.level.clip(new ClipContext(from, from.add(way.normalize().scale(Math.min(RAM_REACH, way.length()))), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, snake));
+            if (hit.getType() == HitResult.Type.BLOCK) near = Math.min(near, hit.getLocation().subtract(from).horizontalDistance());
+        }
+        if (near > RAM_REACH) return false;
+        double slope = Mth.clamp(way.y / far, -1, 1);
+        double deep = near + RAM_DEEP;
+        List<BlockPos> found = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(snake.position().add(-deep - 1, -deep, -deep - 1)), new BlockPos(snake.position().add(deep + 1, deep + RAM_HIGH, deep + 1)))) {
+            Vec3 gap = Vec3.atBottomCenterOf(pos).subtract(snake.position()).multiply(1, 0, 1);
+            double along = gap.dot(forward);
+            if (along < 0 || along > deep || gap.subtract(forward.scale(along)).length() > RAM_SIDE) continue;
+            int floor = Mth.floor(snake.getY() + 0.01 + slope * along);
+            if (pos.getY() < floor || pos.getY() >= floor + RAM_HIGH || !isBreakable(pos)) continue;
+            found.add(pos.immutable());
+        }
+        if (found.isEmpty()) return false;
+        ramRest = RAM_REST;
+        begin(SnakeMove.RAM, target);
+        wall = found;
+        snake.setYRot(snake.moveYaw());
+        snake.playSound(ModSounds.WARN_SLASH, 2, 0.5F);
+        crack(1);
+        return true;
+    }
+
+    /** 상자나 화로처럼 물건이 든 블록과 아주 단단한 블록은 부수지 않는다. */
+    private boolean isBreakable(BlockPos pos) {
+        BlockState block = snake.level.getBlockState(pos);
+        if (block.isAir() || block.hasBlockEntity() || block.is(BlockTags.WITHER_IMMUNE) || block.getCollisionShape(snake.level, pos).isEmpty()) return false;
+        float hard = block.getDestroySpeed(snake.level, pos);
+        return hard >= 0 && hard <= RAM_HARDEST;
+    }
+
+    /** 부서질 자리에 금이 가서 미리 알려 준다. */
+    private void crack(int much) {
+        for (int i = 0; i < wall.size(); i++) snake.level.destroyBlockProgress(-1 - snake.getId() * 256 - i, wall.get(i), much);
+    }
+
+    void clearCracks() {
+        crack(-1);
+        wall = List.of();
+    }
+
+    private void ram(int age) {
+        if (age < SnakeMove.RAM.ready) {
+            if (age % 5 == 0) crack(1 + age * 8 / SnakeMove.RAM.ready);
+            return;
+        }
+        if (age > SnakeMove.RAM.ready) return;
+        crack(-1);
+        snake.playSound(ModSounds.LORD_SLAM, 2, 0.8F);
+        double far = 0;
+        for (BlockPos pos : wall) {
+            far = Math.max(far, Vec3.atCenterOf(pos).subtract(snake.position()).horizontalDistance());
+            // 준비하는 동안 바뀌었을 수 있다.
+            if (isBreakable(pos) && ForgeEventFactory.onEntityDestroyBlock(snake, pos, snake.level.getBlockState(pos))) snake.level.destroyBlock(pos, true, snake);
+        }
+        Vec3 forward = Vec3.directionFromRotation(0, snake.moveYaw());
+        for (LivingEntity victim : victims(snake.getBoundingBox().inflate(far + 1, 1, far + 1))) {
+            Vec3 way = victim.position().subtract(snake.position()).multiply(1, 0, 1);
+            double along = way.dot(forward);
+            if (along < 0 || along > far + 0.8 || way.subtract(forward.scale(along)).length() > RAM_SIDE + 0.3) continue;
+            if (strike(victim, damage(), 0)) fling(victim, forward.scale(0.6).add(0, 0.35, 0));
+        }
     }
 
     // ---- 땅속 추격과 솟구치기 ----

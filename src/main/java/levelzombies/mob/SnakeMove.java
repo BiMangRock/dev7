@@ -20,7 +20,9 @@ public enum SnakeMove {
     /** 거대 뱀: 땅속으로 들어가 쫓아간다. */
     DIG(70, 14, true),
     /** 거대 뱀: 발밑에서 바로 튀어나온다. */
-    BURST(58, 14, true);
+    BURST(58, 14, true),
+    /** 거대 뱀: 뒤로 물러났다가, 숨은 상대를 막은 벽을 머리로 들이받아 부순다. */
+    RAM(52, 27, true);
 
     public final int ticks;
     /** 준비가 끝나는 때 */

@@ -175,6 +175,39 @@ public class SnakeTests {
         });
     }
 
+    /** 가둔 주민과 밖의 거대 뱀. 왼쪽 아래 칸은 상자다. */
+    private static LivingEntity hide(GameTestHelper helper, Block block) {
+        clean(helper);
+        LivingEntity villager = dummy(helper, EntityType.VILLAGER, new BlockPos(3, 2, 5));
+        for (BlockPos pos : BlockPos.betweenClosed(1, 2, 3, 5, 5, 6)) {
+            if (pos.getX() == 1 || pos.getX() == 5 || pos.getZ() == 3 || pos.getZ() == 6 || pos.getY() == 5) helper.setBlock(pos, block);
+        }
+        helper.setBlock(new BlockPos(2, 2, 3), Blocks.CHEST);
+        SmallSnake snake = snake(helper, new BlockPos(3, 2, 1), SnakeStage.GIANT);
+        snake.setTarget(villager);
+        return villager;
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_snake_ram", timeoutTicks = 300)
+    public static void giantBreaksIntoHouse(GameTestHelper helper) {
+        LivingEntity villager = hide(helper, Blocks.OAK_PLANKS);
+        helper.runAfterDelay(20, () -> check(helper.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.OAK_PLANKS), "바로 부수지는 않음"));
+        helper.succeedWhen(() -> {
+            check(BlockPos.betweenClosedStream(1, 2, 3, 5, 4, 6).anyMatch(pos -> helper.getBlockState(pos).isAir() && (pos.getX() == 1 || pos.getX() == 5 || pos.getZ() == 3 || pos.getZ() == 6)), "벽이 뚫림");
+            check(helper.getBlockState(new BlockPos(2, 2, 3)).is(Blocks.CHEST), "상자는 그대로");
+            check(villager.getHealth() < 1000, "안에 있던 상대가 맞음");
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_snake_obsidian", timeoutTicks = 200)
+    public static void giantCannotBreakObsidian(GameTestHelper helper) {
+        hide(helper, Blocks.OBSIDIAN);
+        helper.runAfterDelay(160, () -> {
+            check(helper.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.OBSIDIAN) && helper.getBlockState(new BlockPos(1, 3, 4)).is(Blocks.OBSIDIAN), "흑요석은 못 부숨");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "levelzombies_snake_burrow")
     public static void growsOnlyWhereItFits(GameTestHelper helper) {
         clean(helper);

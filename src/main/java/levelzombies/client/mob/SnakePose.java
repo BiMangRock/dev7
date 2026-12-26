@@ -117,6 +117,7 @@ final class SnakePose {
             }
             case SWEEP -> sweep(SnakeCue.SWEEP_FROM + age / 20, calm, snake);
             case THROW -> hurl(0.1 + age / 20, calm);
+            case RAM -> ram(age / 20, calm, snake);
             case BURST -> jaw = value((age - SnakeMove.BURST.ready) / 20 + 1, 0, 4, 0.9, 56, 1.35, 60, 1.7, 6, 3.2, 4);
             default -> {
             }
@@ -208,6 +209,17 @@ final class SnakePose {
         headPitch = value(c, 0.1, -9, 0.85, -34, 1.4, -6, 2, 34, 2.45, -14, 3.8, -9);
         jaw = value(c, 0.1, 4, 0.6, 54, 0.82, 56, 0.91, 34, 2.31, 34, 2.43, 60, 3, 26, 3.8, 4);
         hold = ramp(0.1, 0.4, c) * (1 - ramp(0.95, 1.4, c)) + bump(c, 1.75, 2.05, 2.7, 3.1);
+    }
+
+    /** 고개를 젖혔다가 앞으로 내리꽂는다. */
+    private void ram(double c, Curve calm, SmallSnake snake) {
+        base = 180 - snake.moveYaw();
+        Curve cock = of(0, 6, 0.14, 50, 0.34, 110, 0.56, 126, 0.78, 112, 1, 70);
+        Curve slam = of(0, 4, 0.18, 40, 0.42, 34, 0.7, 6, 1, -10);
+        lift = timed(c, key(0, calm), key(0.7, cock), key(1.17, cock), key(1.35, slam), key(1.75, slam), key(2.6, calm));
+        headPitch = value(c, 0, -9, 0.7, 26, 1.17, 28, 1.35, -26, 1.75, -22, 2.6, -9);
+        jaw = value(c, 0, 4, 0.7, 14, 1.3, 0, 1.75, 0, 2.6, 4);
+        hold = bump(c, 0.5, 0.8, 1.9, 2.5);
     }
 
     /** 힘이 풀려 고개가 땅에 떨어진다. */

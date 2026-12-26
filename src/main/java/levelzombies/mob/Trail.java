@@ -35,6 +35,13 @@ public final class Trail {
         while (points.size() > 2 && last.way - points.get(1).way > LENGTH) points.remove(0);
     }
 
+    /** 뒤로 물러난다. 지나온 길을 되감아서 꼬리가 앞으로 접히지 않게 한다. */
+    void retreat(Vec3 place) {
+        while (points.size() > 2 && points.get(points.size() - 1).place.distanceToSqr(points.get(points.size() - 2).place) > place.distanceToSqr(points.get(points.size() - 2).place)) {
+            points.remove(points.size() - 1);
+        }
+    }
+
     /** 지금 front에 있는 머리에서 길을 따라 back블록 뒤의 자리와, 그 자리까지 기어온 거리 */
     public Vec3 behind(Vec3 front, double back, double[] way) {
         Vec3 near = front;

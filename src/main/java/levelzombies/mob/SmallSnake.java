@@ -377,6 +377,7 @@ public class SmallSnake extends Monster {
             follow();
             glow();
         } else if (isAlive()) live();
+        if (move() == SnakeMove.RAM && moveAge() < SnakeAttacks.RAM_RUSH) trail.retreat(position());
         trail.add(position(), Vec3.directionFromRotation(0, level.isClientSide ? heading : getYRot()));
         placeParts();
         if (move() == SnakeMove.COIL) {
@@ -477,6 +478,7 @@ public class SmallSnake extends Monster {
         if (!level.isClientSide && !dead) {
             attacks.letGo();
             attacks.surface();
+            attacks.clearCracks();
             start(SnakeMove.NONE);
             mourn(this);
         }
