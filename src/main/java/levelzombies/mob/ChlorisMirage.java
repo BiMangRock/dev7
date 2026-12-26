@@ -77,7 +77,7 @@ public class ChlorisMirage extends HardChloris {
     private void puff() {
         if (tickCount < puffed) return;
         puffed = tickCount + PUFF_EVERY;
-        PollenCloud.release(level, position(), powder(), ((ServerLevel) level).getEntity(owner), PUFF_TICKS);
+        PollenCloud.release(level, position(), powder(), ((ServerLevel) level).getEntity(owner), PUFF_TICKS, PollenCloud.SMALL);
     }
 
     /** 시든 뒤에는 수면가루를 쓰지 않는다. */
