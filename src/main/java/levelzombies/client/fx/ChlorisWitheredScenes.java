@@ -24,7 +24,6 @@ final class ChlorisWitheredScenes {
     /** 포자 돌풍의 가루와 색. places와 같은 순서다. */
     private static final String[] POWDERS = {"bloom_mirage", "bloom_ember", "bloom_tickle"};
     private static final int[] POWDER_COLORS = {0xB868FF, 0xFF8838, 0xFFDC60};
-    private static final double LINE_WIDE = 9;
 
     private final ChlorisScenes scene;
     private final SceneView view;
@@ -57,28 +56,13 @@ final class ChlorisWitheredScenes {
 
     // ---- 돌진 ----
 
-    /** 달려들 줄이 앞에서부터 붉게 차오르고, 지나가면 사라진다. */
+    /** 가시덩굴 두 줄이 달려들 길의 양옆으로 기어 나가고, 길을 조이는 순간 달려든다. */
     private void line() {
-        double aim = ChlorisCue.CHARGE_AIM / 20.0;
-        int count = places.size() - 1;
-        Vec3[] left = new Vec3[count + 1], right = new Vec3[count + 1];
-        for (int i = 0; i <= count; i++) {
-            Vec3 way = places.get(Math.min(count, i + 1)).subtract(places.get(Math.max(0, i - 1))).multiply(1, 0, 1).normalize();
-            left[i] = places.get(i).add(-way.z * LINE_WIDE, 0.7, way.x * LINE_WIDE);
-            right[i] = places.get(i).add(way.z * LINE_WIDE, 0.7, -way.x * LINE_WIDE);
-        }
-        scene.strokes(aim + 0.6, (strokes, time) -> {
-            double shown = ramp(0, 0.12, time) * (1 - ramp(aim + 0.1, aim + 0.55, time)), filled = ramp(0, aim * 0.75, time) * count;
-            for (int i = 0; i < filled; i++) {
-                double part = Math.min(1, filled - i);
-                Vec3[] near = {left[i], right[i]}, far = {Bits.mix(left[i], left[i + 1], part), Bits.mix(right[i], right[i + 1], part)};
-                strokes.band("bloom_beam", near, far, WARNING, (0.8 + 0.2 * Math.sin(time * 22)) * shown);
-            }
-            for (int i = 0; i <= count; i += 2) {
-                if (i > filled) break;
-                strokes.groundLight("bloom_glow", 0, places.get(i), 26).tint(WARNING).alpha(0.5 * shown);
-            }
-        });
+        int aim = isIn(Chloris.Action.BURN) ? ChlorisCue.BURN_AT - 1 : ChlorisCue.CHARGE_AIM;
+        VineLane lane = new VineLane(places, aim / 20.0, () -> !isIn(Chloris.Action.CHARGE) && !isIn(Chloris.Action.DANCE) && !isIn(Chloris.Action.BURN) ? null : view.local(scene.chloris.getPosition(Minecraft.getInstance().getFrameTime())));
+        scene.strokes(lane.to, lane::shade);
+        view.add(lane);
+        scene.strokes(lane.to, lane::sweep);
     }
 
     // ---- 가시 ----

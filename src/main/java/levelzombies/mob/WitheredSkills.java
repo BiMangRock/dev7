@@ -253,7 +253,7 @@ final class WitheredSkills {
         else if (rush(RUSH_DAMAGE)) leaveThorn(CHARGE_GAP);
     }
 
-    /** 달려들 줄을 정하고 바닥에 붉게 보여 준다. 벽이 있으면 그 앞까지만 간다. */
+    /** 달려들 줄을 정하고 바닥에 보여 준다. 벽이 있으면 그 앞까지만 간다. */
     private void aim(float pitch) {
         LivingEntity target = chloris.getTarget();
         Vec3 from = chloris.position(), gap = (target == null ? Vec3.directionFromRotation(0, chloris.getYRot()) : target.position().subtract(from)).multiply(1, 0, 1);
