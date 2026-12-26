@@ -80,8 +80,41 @@ public class Follower extends Monster {
     private static final double AROUND = 8;
     private static final double PUSH = 0.62;
 
+    /** 싸우기 전에 도는 길. 가운데에서 잰 자리와 머무는 시간(틱) */
+    private static final double[][][] ROUTES = {
+            {{-4.4, 4.75, 64}, {-1.5, 2.5, 0}, {4.1, 4.75, 50}, {1.9, 1.9, 0}},
+            {{3.9, 0.4, 50}, {4.4, -4.4, 60}, {1.5, -6, 0}, {2.1, -1.9, 0}},
+            {{-2.1, 3.25, 0}, {-2.25, -6.5, 20}, {2.25, -6.5, 0}, {2.4, 3.1, 20}},
+            {{5.25, 2.5, 60}, {2.9, -3.25, 0}, {5.25, -3.6, 50}},
+            {{-7, 4.4, 60}, {-4.5, 1.6, 0}, {-4.75, -3.5, 40}, {-4.4, 1.9, 0}},
+            {{0.75, 1.75, 84}, {-1.4, -2.25, 0}, {0.6, -4.6, 70}, {2.9, 0.9, 0}}};
+    private static final int HINTS = 3;
+    private static final int TALK_TICKS = 80;
+    /** 싸움이 시작되면 하늘을 올려다보다가 제자리로 달린다. */
+    private static final int LOOK_UP = 22;
+    private static final int ENTER_TICKS = 14;
+    /** 집결해서 다가오는 걸음. 초당 1.7블록쯤 된다. */
+    private static final double MARCH = 0.655;
+
     @Nullable
     private DawnPriest priest;
+    private int step;
+    private int strollAt;
+    private int hint;
+    @Nullable
+    private Player listener;
+    /** 고해소로 들어가는 길 */
+    @Nullable
+    private Vec3 shelter;
+    private int entering;
+    /** 집결하는 동안 갈 자리. 이때는 다치지도 밀리지도 않는다. */
+    @Nullable
+    private Vec3 march;
+    private boolean marching;
+    @Nullable
+    private Vec3 pushedWay;
+    @Nullable
+    private LivingEntity pushedBy;
     private boolean chasing;
     private int actStart;
     private int restUntil;
@@ -142,7 +175,75 @@ public class Follower extends Monster {
         if (ACT.equals(key) && level.isClientSide) actStart = tickCount;
     }
 
+    // ---- 싸우기 전 ----
+
+    /** 처음 서 있을 자리 */
+    Vec3 route(DawnPriest priest, Kind kind) {
+        double[] at = ROUTES[kind.ordinal()][0];
+        return priest.on(at[0], at[1]);
+    }
+
+    /** 성당 안을 정해진 길로 돌아다닌다. */
+    private void stroll() {
+        if (listener != null) {
+            getNavigation().stop();
+            getLookControl().setLookAt(listener, 30, 30);
+            if (tickCount > strollAt || listener.distanceToSqr(this) > 64) listener = null;
+            return;
+        }
+        double[][] route = ROUTES[kind().ordinal()];
+        double[] at = route[step % route.length];
+        Vec3 place = priest.on(at[0], at[1]);
+        if (place.subtract(position()).horizontalDistance() > 0.9) {
+            if (doing() == Act.PRAY) start(Act.IDLE);
+            if (tickCount % 10 == getId() % 10) getNavigation().moveTo(place.x, place.y, place.z, 0.62);
+            strollAt = tickCount + (int) at[2];
+            return;
+        }
+        if (kind() == Kind.MARTYR && at[2] > 0) start(Act.PRAY);
+        else if (at[2] > 0 && strollAt - tickCount == (int) at[2] / 2) act();
+        if (tickCount >= strollAt) step++;
+    }
+
+    /** 말을 걸면 저마다 힌트를 한마디씩 넌지시 건넨다. */
+    private void talk(Player player) {
+        if (listener == player && strollAt - tickCount > TALK_TICKS - 12) return;
+        listener = player;
+        strollAt = tickCount + TALK_TICKS;
+        if (doing() == Act.PRAY) start(Act.IDLE);
+        player.sendMessage(new TranslatableComponent("levelzombies.dawn.hint", getDisplayName(), new TranslatableComponent("levelzombies.dawn.hint." + kind().id() + "." + hint++ % HINTS)), net.minecraft.Util.NIL_UUID);
+        playSound(ModSounds.DAWN_CANDLE, 0.8F, 0.9F + random.nextFloat() * 0.2F);
+    }
+
     // ---- 교주가 시키는 일 ----
+
+    /** 고해소 안으로 걸어 들어간다. */
+    void enter(Vec3 inside) {
+        shelter = inside;
+        entering = 0;
+        noPhysics = true;
+        held = null;
+        getNavigation().stop();
+    }
+
+    /** 집결. null이면 흩어진다. */
+    void march(@Nullable Vec3 place) {
+        if (!marching && doing() != Act.IDLE) start(Act.IDLE);
+        marching = place != null;
+        march = place;
+        held = null;
+    }
+
+    /** 지쳐서 한동안 아무도 돕지 못한다. */
+    void tire(int ticks) {
+        nextWork = Math.max(nextWork, tickCount + ticks);
+        restUntil = Math.max(restUntil, tickCount + ticks);
+    }
+
+    /** 누구에게 무슨 힘을 보내는지 보여 준다. number는 0 치유, 1 보호막, 2 빨라지기, 3 효과 지우기 */
+    private void share(int number, List<? extends LivingEntity> friends) {
+        if (!friends.isEmpty()) priest.send(new Vision(Vision.Kind.BUFF, priest.getId(), getId(), position(), number, friends.stream().map(friend -> new Vec3(friend.getId(), 0, 0)).toList()));
+    }
 
     void chase(boolean chasing) {
         this.chasing = chasing;
@@ -187,10 +288,19 @@ public class Follower extends Monster {
             vanish();
             return;
         }
+        if (shelter != null) {
+            setDeltaMovement(Vec3.ZERO);
+            Vec3 at = position().add(shelter.subtract(position()).scale(0.25));
+            setPos(at.x, at.y, at.z);
+            if (++entering > ENTER_TICKS) discard();
+            return;
+        }
+        if (priest.phase() == DawnPriest.Phase.VIGIL || priest.phase() == DawnPriest.Phase.OFFER) return;
+        if (doing() == Act.PUSHED && pushedWay != null && tickCount - actStart < 12 && priest.shelter(this, pushedWay, pushedBy)) return;
         int age = tickCount - actStart;
         if (doing() == Act.ACT && age > ACT_TICKS || doing() == Act.PUSHED && age > PUSHED_TICKS) start(Act.IDLE);
         if (doing() == Act.EMBRACE) embrace(age);
-        else if (tickCount >= nextWork && doing() != Act.PUSHED && !priest.praying() && !isWardPraying()) work();
+        else if (tickCount >= nextWork && doing() != Act.PUSHED && !marching && !priest.praying() && !isWardPraying()) work();
     }
 
     private List<Follower> friends() {
@@ -212,19 +322,31 @@ public class Follower extends Monster {
                     follower.glint(ParticleTypes.HEART, 2);
                 });
                 if (near) priest.heal(4);
+                List<LivingEntity> healed = new java.util.ArrayList<>(hurt);
+                if (near) healed.add(priest);
+                share(0, healed);
             }
             case CHOIR -> {
                 nextWork = tickCount + 180;
                 act();
                 playSound(ModSounds.DAWN_CHOIR, 1.2F, 1);
+                List<LivingEntity> guarded = new java.util.ArrayList<>(friends());
                 friends().forEach(follower -> follower.shield(6));
-                if (distanceTo(priest) < AROUND + 2) priest.setAbsorptionAmount(Math.min(24, priest.getAbsorptionAmount() + 8));
+                if (distanceTo(priest) < AROUND + 2) {
+                    priest.setAbsorptionAmount(Math.min(24, priest.getAbsorptionAmount() + 8));
+                    guarded.add(priest);
+                }
+                guarded.remove(this);
+                share(1, guarded);
             }
             case BELL -> {
                 nextWork = tickCount + 140;
                 act();
                 playSound(ModSounds.DAWN_HANDBELL, 1.2F, 1);
-                friends().forEach(follower -> follower.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1)));
+                List<Follower> quick = friends();
+                quick.forEach(follower -> follower.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1)));
+                quick.remove(this);
+                share(2, quick);
             }
             case CONFESSOR -> {
                 for (LivingEntity foe : priest.foesAt(position(), 6)) {
@@ -232,6 +354,7 @@ public class Follower extends Monster {
                     if (good == null) continue;
                     act();
                     foe.removeEffect(good.getEffect());
+                    share(3, List.of(foe));
                     playSound(ModSounds.DAWN_CONFESS, 1.2F, 1);
                     ((ServerLevel) level).sendParticles(ParticleTypes.END_ROD, foe.getX(), foe.getY(0.6), foe.getZ(), 16, 0.4, 0.6, 0.4, 0.05);
                     return;
@@ -275,7 +398,7 @@ public class Follower extends Monster {
 
     /** 밀쳐내면 물러설 뿐 죄가 되지 않는다. */
     void push(LivingEntity by) {
-        if (doing() == Act.PUSHED || !isAlive()) return;
+        if (doing() == Act.PUSHED || !isAlive() || marching || shelter != null || priest != null && !priest.canPushFlock()) return;
         held = null;
         start(Act.PUSHED);
         restUntil = tickCount + PUSHED_TICKS + GIVE_WAY;
@@ -283,6 +406,9 @@ public class Follower extends Monster {
         Vec3 way = position().subtract(by.position()).multiply(1, 0, 1);
         way = way.lengthSqr() < 0.01 ? by.getLookAngle().multiply(1, 0, 1) : way;
         way = way.normalize().scale(PUSH);
+        pushedWay = way;
+        pushedBy = by;
+        if (priest != null && priest.shelter(this, way, by)) return;
         setDeltaMovement(way.x, 0.22, way.z);
         hasImpulse = true;
         playSound(ModSounds.DAWN_FOLLOWER_PUSH, 1, 0.95F + random.nextFloat() * 0.1F);
@@ -294,11 +420,20 @@ public class Follower extends Monster {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !isAlive()) return InteractionResult.PASS;
-        if (!level.isClientSide) push(player);
+        if (!level.isClientSide) {
+            if (priest != null && priest.phase() == DawnPriest.Phase.VIGIL) talk(player);
+            else push(player);
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     // ---- 베이면 ----
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!source.isBypassInvul() && (marching || shelter != null || priest != null && priest.phase() == DawnPriest.Phase.OFFER)) return false;
+        return super.hurt(source, amount);
+    }
 
     @Override
     public void die(DamageSource source) {
@@ -386,7 +521,22 @@ public class Follower extends Monster {
         @Override
         public void tick() {
             LivingEntity target = priest.getTarget();
-            if (doing() == Act.PUSHED) return;
+            if (doing() == Act.PUSHED || shelter != null) return;
+            if (priest.phase() == DawnPriest.Phase.VIGIL) {
+                stroll();
+                return;
+            }
+            if (march != null) {
+                getMoveControl().setWantedPosition(march.x, march.y, march.z, MARCH);
+                if (target != null) getLookControl().setLookAt(target, 30, 30);
+                return;
+            }
+            if (priest.phase() == DawnPriest.Phase.OPENING && priest.phaseAge() < LOOK_UP) {
+                getNavigation().stop();
+                if (doing() == Act.PRAY) Follower.this.start(Act.IDLE);
+                getLookControl().setLookAt(priest, 30, 60);
+                return;
+            }
             if (doing() == Act.EMBRACE) {
                 if (held != null) getLookControl().setLookAt(held, 30, 30);
                 return;
@@ -398,10 +548,15 @@ public class Follower extends Monster {
                 else if (tickCount % 5 == 0) getNavigation().moveTo(target, 1.05);
                 return;
             }
+            // 밀려난 자리에서 잠시 어쩔 줄 모른다. 그사이에 한 번 더 밀 수 있다.
+            if (tickCount < restUntil && priest.phase() != DawnPriest.Phase.OFFER) {
+                getNavigation().stop();
+                return;
+            }
             Vec3 post = priest.postOf(kind());
             double off = post.subtract(position()).horizontalDistance();
             if (off > (kind() == Kind.KNIGHT ? 0.7 : 1.5)) {
-                if (tickCount % 5 == 0) getNavigation().moveTo(post.x, post.y, post.z, kind() == Kind.KNIGHT ? 1.3 : 0.9);
+                if (tickCount % 5 == 0) getNavigation().moveTo(post.x, post.y, post.z, kind() == Kind.KNIGHT || priest.phase() == DawnPriest.Phase.OPENING || priest.phase() == DawnPriest.Phase.OFFER ? 1.3 : 0.9);
                 if (doing() == Act.PRAY) Follower.this.start(Act.IDLE);
                 return;
             }

@@ -48,6 +48,44 @@ public record Vision(Kind kind, int boss, int subject, Vec3 origin, float number
         /** 하던 스킬이 끊긴다. */
         STOP,
 
+        // ---- 새 싸움 ----
+        /** 유물이 깨진다. */
+        RELIC,
+        /** 신도를 구했다. number는 지금까지 구한 수, places는 고해소가 바라보는 쪽 */
+        SAVED,
+        /** 신도가 힘을 보낸다. subject는 거는 신도, number는 힘의 종류, places의 x는 받는 이의 번호 */
+        BUFF,
+        /** 신도들이 모여 다가온다. */
+        GATHER,
+        /** 신성함이 묻었다. number는 남은 시간(초) */
+        HOLY,
+        /** 맡긴 방어구. number는 0부터 투구, 갑옷, 바지, 신발 */
+        LAID,
+        /** 실명 동안 바닥에 비치는 신의 몸짓. number는 1 날개를 접음, 2 창을 듦 */
+        SHADE,
+        /** 종이 울린다. 돌아서서 벨 때다. */
+        BELL,
+        /** 날갯짓으로 밀쳐낸다. */
+        GUST,
+        /** 거울에서 뻗는 빛. origin은 거울, places의 첫째는 끝, 둘째의 x는 예고 시간(초), y는 거울의 번호 */
+        RAY,
+        /** 머리 위의 거울에서 내리꽂히는 빛. places의 첫째는 바닥의 자리 */
+        DROP,
+        /** 거울 밖이나 유리 밖으로 나갔다. number는 남은 시간(초) */
+        STRAY,
+        /** 거울 밖으로 나간 벌로 신이 광폭해진다. */
+        RAGE,
+        /** 울타리 밖에 떨어지는 칼날. number는 반지름, places의 x는 예고 시간(초) */
+        BLADE,
+        /** 출혈. number는 쌓인 수 */
+        BLEED,
+        /** 마지막 제물. number는 구한 수 */
+        OFFER,
+        /** 신도 하나가 빛으로 터진다. number는 신도의 종류 */
+        OFFERED,
+        /** 하늘에서 떨어지는 프리즘. number는 크기, places의 x는 예고 시간(초) */
+        PRISMFALL,
+
         // ---- 몸의 상태. number는 남은 시간(틱) ----
         /** 몸이 무겁다. places의 x가 걸음의 빠르기다. */
         WEIGHED, BOUND,

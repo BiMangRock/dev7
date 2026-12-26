@@ -3,9 +3,12 @@ package levelzombies.dawn;
 import levelzombies.ModSounds;
 import levelzombies.net.Vision;
 import levelzombies.net.Vision.Kind;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -17,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-/** 1페이즈의 계율 여섯. 시간은 초로 적는다. */
+/** 1페이즈의 계율. 시간은 초로 적는다. */
 final class LawRites {
     /** 두 자리의 옆 거리 */
     static double flat(Vec3 a, Vec3 b) {
@@ -27,21 +30,51 @@ final class LawRites {
     private LawRites() {
     }
 
-    /** 오만의 무게: 장비가 좋을수록 무거워진다. 달리지 못하는 동안 빛의 길 셋을 걸어서 비킨다. */
+    /**
+     * 오만의 무게: 받침대 넷 가운데 무엇을 내려놓을지 고른다. 내려놓은 만큼 가벼워져 빛의 길 아홉을 비키기 쉽지만, 맞으면 더 아프다.
+     */
     static final class Hubris extends Rite {
-        private static final double[] AT = {2.3, 4.1, 5.9};
-        private static final double[] ANGLES = {0.35, -0.6, 1.15};
-        private static final double SHOWN = 0.9;
-        private static final double HALF_WIDTH = 0.9;
-        private static final float DAMAGE = 9;
+        /** 투구, 갑옷, 바지, 신발의 받침대 */
+        static final double[][] PADS = {{-1.6, -5.25}, {-4.5, -3.6}, {1.6, -5.25}, {4.5, -3.6}};
+        private static final double PAD = 0.85;
+        private static final int STAND = 4;
+        private static final double CHOOSE = 2;
+        private static final double CHOSEN = 11.6;
 
-        private final Vec3[] places = new Vec3[3];
-        private final double[] angles = new double[3];
+        private static final double[] AT = {13.6, 15.1, 16.5, 17.8, 19, 20.1, 21.1, 22.05, 23.5};
+        private static final double[] WARN = {1.3, 1.3, 1.2, 1.2, 1.1, 1.05, 1, 0.95, 1.35};
+        private static final double[][] ANGLES = {{0.35}, {-0.6, 1}, {1.15}, {0.2, -1.1}, {-0.35}, {0.8, -0.8}, {1.4}, {0.1}, {0, 1.05, -1.05}};
+        static final double HALF_WIDTH = 2.06;
+        private static final int MOST = 3;
+        /** 걷는 빠르기(초당 블록): 다 입었을 때와, 벗은 부위마다 더하는 수 */
+        private static final double SLOW = 1.4;
+        private static final double[] LIGHTER = {0.75, 1.75, 1.25, 0.9};
+        private static final double WALK = 4.317;
+        private static final float SHARE = 0.075F;
+        private static final float BARE = 0.25F;
+
+        private record Lane(Vec3 place, double angle, int at) {
+        }
+
+        private final List<Lane> lanes = new ArrayList<>();
+        private final Map<LivingEntity, Integer> standing = new HashMap<>();
         private final double turn;
 
         Hubris(DawnPriest boss) {
-            super(boss, 8.6);
+            super(boss, 25.6);
             turn = boss.getRandom().nextDouble() * Math.PI;
+        }
+
+        private static int bare(LivingEntity foe) {
+            int bare = 0;
+            if (foe instanceof Player) for (EquipmentSlot slot : Vestments.SLOTS) if (foe.getItemBySlot(slot).isEmpty()) bare++;
+            return bare;
+        }
+
+        private static double pace(LivingEntity foe) {
+            double pace = SLOW;
+            for (int i = 0; i < LIGHTER.length; i++) if (foe.getItemBySlot(Vestments.SLOTS[i]).isEmpty()) pace += LIGHTER[i];
+            return pace / WALK;
         }
 
         @Override
@@ -49,28 +82,150 @@ final class LawRites {
             if (age == 0) {
                 boss.start(Gesture.PRESS);
                 boss.say(Line.HUBRIS);
-                boss.hover(0, 0, 4);
+                List<Vec3> pads = new ArrayList<>();
+                for (double[] pad : PADS) pads.add(boss.on(pad[0], pad[1]));
+                boss.send(new Vision(Kind.HUBRIS, boss.getId(), -1, boss.stage(), 0, pads));
                 boss.playSound(ModSounds.DAWN_SCALES, 3, 1);
-                for (LivingEntity foe : boss.foes()) boss.show(Kind.HUBRIS, foe);
+                boss.foes().forEach(foe -> DawnPriest.tell(foe, "hubris"));
             }
-            if (at(age, 7.4)) boss.keep(Gesture.IDLE);
-            if (between(age, 1.3, 7.8) && age % 5 == 0) for (LivingEntity foe : boss.foes()) Burden.weigh(foe, Burden.pace(foe), 8);
-            for (int i = 0; i < 3; i++) {
-                if (at(age, AT[i] - SHOWN)) {
-                    LivingEntity foe = boss.anyFoe();
-                    if (foe == null) continue;
-                    angles[i] = turn + ANGLES[i] + (boss.getRandom().nextDouble() - 0.5) * 0.3;
-                    places[i] = boss.ground(foe.position());
-                    boss.show(Kind.LANE, places[i], (float) angles[i]);
+            boss.hover(0, DawnPriest.FLY, 4.1);
+            if (between(age, CHOOSE, CHOSEN)) choose();
+            if (at(age, CHOSEN)) boss.playSound(ModSounds.DAWN_SCALES, 4, 0.7F);
+            if (between(age, 12, 24.3) && age % 5 == 0) for (LivingEntity foe : boss.foes()) if (pace(foe) < 1) Burden.weigh(foe, pace(foe), 8);
+            for (int i = 0; i < AT.length; i++) {
+                if (at(age, AT[i] - WARN[i])) aim(i);
+                if (!at(age, AT[i])) continue;
+                fall(age);
+                for (LivingEntity foe : boss.foes()) if (foe instanceof Player player) player.displayClientMessage(new TextComponent(i + 1 + " / " + AT.length), true);
+            }
+            if (at(age, 24.6)) boss.keep(Gesture.IDLE);
+        }
+
+        /** 받침대에 올라서면 그 부위를 내려놓는다. */
+        private void choose() {
+            for (LivingEntity foe : boss.foes()) {
+                if (!(foe instanceof ServerPlayer player)) continue;
+                for (int i = 0; i < PADS.length; i++) {
+                    if (flat(foe.position(), boss.on(PADS[i][0], PADS[i][1])) > PAD || foe.getItemBySlot(Vestments.SLOTS[i]).isEmpty()) continue;
+                    if (standing.merge(foe, 1, Integer::sum) < STAND) return;
+                    standing.remove(foe);
+                    boss.keepVestments();
+                    boss.send(new Vision(Kind.LAID, boss.getId(), foe.getId(), boss.on(PADS[i][0], PADS[i][1]), i, List.of()));
+                    if (!Vestments.take(boss, player, Vestments.SLOTS[i])) return;
+                    ModSounds.playAt(boss.level, foe.position(), ModSounds.DAWN_ALTAR, 1.5F, 1.3F);
+                    DawnPriest.tell(foe, "laid");
+                    return;
                 }
-                if (places[i] == null || !at(age, AT[i] + 1)) continue;
-                ModSounds.playAt(boss.level, places[i], ModSounds.DAWN_LANE, 3, 1);
+                standing.remove(foe);
+            }
+        }
+
+        private void aim(int index) {
+            List<LivingEntity> foes = boss.foes();
+            for (LivingEntity foe : foes.subList(0, Math.min(MOST, foes.size()))) {
+                Vec3 place = boss.ground(foe.position());
+                for (double angle : ANGLES[index]) {
+                    lanes.add(new Lane(place, turn + angle, ticks(AT[index])));
+                    boss.send(new Vision(Kind.LANE, boss.getId(), -1, place, (float) (turn + angle), List.of(new Vec3(HALF_WIDTH, WARN[index], 0))));
+                }
+            }
+        }
+
+        private void fall(int age) {
+            List<Lane> now = lanes.stream().filter(lane -> lane.at == age).toList();
+            if (!now.isEmpty()) ModSounds.playAt(boss.level, now.get(0).place, ModSounds.DAWN_LANE, 3, 1);
+            for (LivingEntity foe : boss.foes()) {
+                if (now.stream().anyMatch(lane -> isIn(foe, lane.place, lane.angle, HALF_WIDTH))) boss.scorch(foe, SHARE * (1 + BARE * bare(foe)), null);
+            }
+        }
+
+        @Override
+        boolean guards(DamageSource source) {
+            return boss.riteAge() < ticks(24.3);
+        }
+    }
+
+    /** 길 위에 서 있는가 */
+    static boolean isIn(LivingEntity foe, Vec3 place, double angle, double half) {
+        Vec3 gap = foe.position().subtract(place);
+        return Math.abs(gap.x * Math.cos(angle) - gap.z * Math.sin(angle)) < half && Math.abs(gap.y) < 6;
+    }
+
+    /** 집결: 신도들이 모여 천천히 다가온다. 그동안은 다치지도 밀리지도 않고, 닿으면 신성함이 몸을 태운다. */
+    static final class Gather extends Rite {
+        private static final double GATHERED = 2.6;
+        private static final double DONE = 10.8;
+        private static final double APART = 3.2;
+        private static final double TOUCH = 1.1;
+        private static final int HOLY = 80;
+        private static final float BURN = 2;
+        private static final int TIRED = 108;
+
+        private final Map<LivingEntity, Integer> holy = new HashMap<>();
+
+        Gather(DawnPriest boss) {
+            super(boss, 11.6);
+        }
+
+        @Override
+        void tick(int age) {
+            List<Follower> flock = boss.flock().all();
+            if (age == 0) {
+                boss.start(Gesture.BLESS);
+                boss.say(Line.GATHER);
+                boss.hover(0, 0.6, 4);
+                boss.show(Kind.GATHER, boss.stage(), 0);
+                boss.playSound(ModSounds.DAWN_CHOIR, 4, 0.8F);
+                boss.foes().forEach(foe -> DawnPriest.tell(foe, "gather"));
+            }
+            if (at(age, 1.1)) boss.keep(Gesture.BLESSING);
+            if (age < ticks(GATHERED)) {
+                for (int i = 0; i < flock.size(); i++) {
+                    double angle = (i - (flock.size() - 1) / 2.0) * 0.5;
+                    flock.get(i).march(boss.on(Math.sin(angle) * 6, 3.5 - Math.cos(angle) * 4.5));
+                }
+            } else if (age < ticks(DONE)) flock.forEach(one -> advance(one, flock));
+            if (at(age, DONE)) {
+                scatter(flock);
+                boss.keep(Gesture.IDLE);
+            }
+            burn(age, flock);
+        }
+
+        /** 가까운 상대에게 다가가되 서로 벌어져서 걷는다. */
+        private void advance(Follower one, List<Follower> flock) {
+            LivingEntity prey = boss.foes().stream().min(Comparator.comparingDouble(foe -> flat(foe.position(), one.position()))).orElse(null);
+            if (prey == null) return;
+            Vec3 way = prey.position().subtract(one.position()).multiply(1, 0, 1).normalize();
+            for (Follower other : flock) {
+                Vec3 gap = one.position().subtract(other.position()).multiply(1, 0, 1);
+                if (other != one && gap.length() < APART && gap.lengthSqr() > 1e-4) way = way.add(gap.normalize().scale((APART - gap.length()) / APART * 1.4));
+            }
+            one.march(one.position().add(way.normalize().scale(1.5)));
+        }
+
+        private void burn(int age, List<Follower> flock) {
+            if (age < ticks(DONE)) {
                 for (LivingEntity foe : boss.foes()) {
-                    Vec3 gap = foe.position().subtract(places[i]);
-                    double off = Math.abs(gap.x * Math.cos(angles[i]) - gap.z * Math.sin(angles[i]));
-                    if (off < HALF_WIDTH + foe.getBbWidth() / 3 && gap.y < 6) boss.strike(foe, DAMAGE, null);
+                    if (flock.stream().noneMatch(one -> flat(one.position(), foe.position()) < TOUCH && Math.abs(one.getY() - foe.getY()) < 1.8)) continue;
+                    if (holy.put(foe, age + HOLY) == null) ModSounds.playAt(boss.level, foe.position(), ModSounds.DAWN_BRAND, 1.2F, 1.4F);
+                    if (age % 10 == 0) boss.send(new Vision(Kind.HOLY, boss.getId(), foe.getId(), foe.position(), HOLY / 20F, List.of()));
                 }
             }
+            holy.entrySet().removeIf(entry -> age > entry.getValue());
+            if (age % 10 == 0) holy.keySet().forEach(foe -> boss.drain(foe, BURN / 2));
+        }
+
+        private void scatter(List<Follower> flock) {
+            flock.forEach(one -> {
+                one.march(null);
+                one.tire(TIRED);
+            });
+        }
+
+        @Override
+        void end() {
+            boss.flock().all().forEach(one -> one.march(null));
         }
     }
 

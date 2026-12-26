@@ -1,5 +1,6 @@
 package levelzombies.dawn;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -29,6 +30,9 @@ public final class DawnCommand {
                 .then(Commands.literal("remove").executes(context -> remove(context.getSource())))
                 .then(Commands.literal("unmask").executes(context -> unmask(context.getSource())))
                 .then(Commands.literal("pilgrim").executes(context -> pilgrim(context.getSource())))
+                .then(Commands.literal("start").executes(context -> start(context.getSource())))
+                .then(Commands.literal("last").executes(context -> last(context.getSource())))
+                .then(Commands.literal("saved").then(Commands.argument("count", IntegerArgumentType.integer(0, Congregation.BOOTHS)).executes(context -> saved(context.getSource(), IntegerArgumentType.getInteger(context, "count")))))
                 .then(Commands.literal("cast").then(Commands.argument("skill", StringArgumentType.word())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(DawnPriest.Skill.values()).map(skill -> skill.name().toLowerCase(Locale.ROOT)), builder))
                         .executes(context -> cast(context.getSource(), StringArgumentType.getString(context, "skill")))));
@@ -66,6 +70,28 @@ public final class DawnCommand {
         DawnPriest priest = nearest(source);
         if (priest.phase() != DawnPriest.Phase.LAW) throw CANNOT_CAST.create();
         priest.setHealth(1);
+        return done(source);
+    }
+
+    /** 유물을 깬 것처럼 바로 싸움을 시작한다. */
+    private static int start(CommandSourceStack source) throws CommandSyntaxException {
+        DawnPriest priest = nearest(source);
+        if (priest.phase() != DawnPriest.Phase.VIGIL) throw CANNOT_CAST.create();
+        priest.wake(Line.DARE);
+        return done(source);
+    }
+
+    /** 마지막 제물부터 이어지는 최종 단계로 건너뛴다. */
+    private static int last(CommandSourceStack source) throws CommandSyntaxException {
+        DawnPriest priest = nearest(source);
+        if (priest.phase() == DawnPriest.Phase.ENDING) throw CANNOT_CAST.create();
+        priest.skipToLast();
+        return done(source);
+    }
+
+    /** 구한 신도의 수를 정한다. */
+    private static int saved(CommandSourceStack source, int count) throws CommandSyntaxException {
+        nearest(source).setSaved(count);
         return done(source);
     }
 

@@ -2,6 +2,7 @@ package levelzombies.dawn;
 
 import levelzombies.ModSounds;
 import levelzombies.mob.ModMobs;
+import levelzombies.net.Vision;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -28,7 +29,11 @@ public class DawnProp extends Entity {
         /** 낙인을 따라오는 빛 */
         ORB(EntityDimensions.fixed(0.5F, 0.5F)),
         /** 때리면 45도씩 도는 기둥 */
-        PRISM(EntityDimensions.fixed(1.5F, 3.3F));
+        PRISM(EntityDimensions.fixed(1.5F, 3.3F)),
+        /** 신도가 숨는 고해소 */
+        BOOTH(EntityDimensions.fixed(2.5F, 5.4F)),
+        /** 신의 심장이 든 유물. 깨면 싸움이 시작된다. */
+        RELIC(EntityDimensions.fixed(1.5F, 3.5F));
 
         private final EntityDimensions size;
 
@@ -43,6 +48,12 @@ public class DawnProp extends Entity {
     /** 프리즘이 맞았을 때 바라보는 방향 */
     private static final EntityDataAccessor<Float> AIM = SynchedEntityData.defineId(DawnProp.class, EntityDataSerializers.FLOAT);
 
+    /** 고해소의 문: 쇠사슬로 잠겼다, 비어 있다, 누가 들어가 닫혔다 */
+    public static final int LOCKED = 0;
+    public static final int OPEN = 1;
+    public static final int SHUT = 2;
+    /** 유물이 깨지기까지 때려야 하는 횟수 */
+    public static final int RELIC_HITS = 3;
     public static final int ORB_LIFE = 72;
     private static final double ORB_TURN = 0.125;
     private static final float ORB_DAMAGE = 5;
@@ -61,6 +72,7 @@ public class DawnProp extends Entity {
     /** 화면에서 부드럽게 따라 도는 방향 */
     private float shown = Float.NaN;
     private float shownBefore;
+    private int changedAt = -100;
 
     public DawnProp(EntityType<? extends DawnProp> type, Level level) {
         super(type, level);
@@ -92,6 +104,20 @@ public class DawnProp extends Entity {
         return prism;
     }
 
+    static DawnProp booth(DawnPriest owner, Vec3 place, float turn) {
+        DawnProp booth = place(owner, Type.BOOTH, place);
+        booth.entityData.set(AIM, turn);
+        owner.level.addFreshEntity(booth);
+        return booth;
+    }
+
+    static DawnProp relic(DawnPriest owner, Vec3 place) {
+        DawnProp relic = place(owner, Type.RELIC, place);
+        relic.entityData.set(LEFT, RELIC_HITS);
+        owner.level.addFreshEntity(relic);
+        return relic;
+    }
+
     // ---- 상태 ----
 
     public Type type() {
@@ -100,6 +126,20 @@ public class DawnProp extends Entity {
 
     public int left() {
         return entityData.get(LEFT);
+    }
+
+    void setLeft(int left) {
+        entityData.set(LEFT, left);
+    }
+
+    /** 고해소가 놓인 방향(도) */
+    public float aim() {
+        return entityData.get(AIM);
+    }
+
+    /** 상태가 바뀐 지 몇 틱인가. 화면 쪽에서 센다. */
+    public int changedFor() {
+        return tickCount - changedAt;
     }
 
     /** 지금 바라보는 방향(도). 위에서 보아 -Z가 0이고 때릴 때마다 45씩 는다. */
@@ -123,6 +163,7 @@ public class DawnProp extends Entity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (TYPE.equals(key)) refreshDimensions();
+        if (LEFT.equals(key) && tickCount > 2) changedAt = tickCount;
     }
 
     @Override
@@ -172,21 +213,36 @@ public class DawnProp extends Entity {
 
     @Override
     public boolean isPickable() {
-        return type() == Type.PRISM && !isRemoved();
+        return type() != Type.ORB && !isRemoved();
     }
 
     @Override
     public boolean canBeCollidedWith() {
-        return type() == Type.PRISM && !isRemoved();
+        return type() != Type.ORB && !isRemoved();
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (type() == Type.RELIC) return crack(source);
         if (level.isClientSide || isRemoved() || type() != Type.PRISM || source.getEntity() == null || source.getEntity() instanceof Enemy) return false;
         if (left() <= 0 || tickCount - turnedAt < TURN_TICKS) return false;
         turnedAt = tickCount;
         entityData.set(LEFT, left() - 1);
         playSound(ModSounds.DAWN_PRISM_TURN, 2, left() == 0 ? 1.25F : 1);
+        if (owner != null && source.getEntity() instanceof LivingEntity by) owner.prismTurned(by);
+        return true;
+    }
+
+    private boolean crack(DamageSource source) {
+        if (level.isClientSide || isRemoved() || owner == null || !(source.getEntity() instanceof LivingEntity by) || by instanceof Enemy || tickCount - turnedAt < TURN_TICKS) return false;
+        turnedAt = tickCount;
+        entityData.set(LEFT, left() - 1);
+        playSound(ModSounds.DAWN_MASK_CRACK, 1.5F, 1.5F - 0.2F * left());
+        if (left() > 0) return true;
+        owner.show(Vision.Kind.RELIC, position(), 0);
+        playSound(ModSounds.DAWN_MIRROR_BREAK, 3, 0.8F);
+        discard();
+        owner.wake(Line.DARE);
         return true;
     }
 
@@ -202,7 +258,7 @@ public class DawnProp extends Entity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(2);
+        return getBoundingBox().inflate(type() == Type.BOOTH ? 3 : 2);
     }
 
     @Override

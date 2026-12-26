@@ -14,7 +14,11 @@ public enum Gesture {
     TIRED(true),
     HURT(false), FALLEN(true), UNMASK(false), COCOON(true),
     /** 여섯 날개로 크게 한 번 친다. */
-    BEAT(false);
+    BEAT(false),
+    /** 여섯 날개를 뒤로 젖혔다가 앞으로 크게 모아 친다. 0.8초에 맞는다. */
+    GUST(false),
+    /** 오므렸던 날개를 한 번에 활짝 편다. */
+    DAWN(false);
 
     public final String clip = name().toLowerCase(java.util.Locale.ROOT);
     public final boolean loops;
@@ -31,7 +35,8 @@ public enum Gesture {
             case PRESS -> PRESSING;
             case POINT -> POINTING;
             case BLESS -> BLESSING;
-            case UNMASK, BEAT -> GENESIS;
+            case UNMASK, BEAT, DAWN -> GENESIS;
+            case GUST -> IDLE;
             case HURT -> TIRED;
             default -> this;
         };

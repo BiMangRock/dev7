@@ -41,6 +41,15 @@ abstract class Rite {
         return false;
     }
 
+    /** 막지 못하고 맞았다. */
+    void struck(DamageSource source) {
+    }
+
+    /** 신도가 사라진 자리의 빛기둥이 함께 솟아도 되는가 */
+    boolean letsGeysers() {
+        return true;
+    }
+
     /** 받는 피해에 곱하는 수 */
     float weakness() {
         return 1;

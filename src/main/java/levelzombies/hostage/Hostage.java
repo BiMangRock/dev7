@@ -391,7 +391,7 @@ public class Hostage extends PathfinderMob {
     }
 
     private static boolean canPrayTo(DawnPriest priest) {
-        return (priest.phase() == DawnPriest.Phase.LAW || priest.phase() == DawnPriest.Phase.PURGE) && priest.skill() != DawnPriest.Skill.GENESIS;
+        return (priest.phase() == DawnPriest.Phase.LAW || priest.phase() == DawnPriest.Phase.PURGE) && (priest.skill() == null || !priest.skill().isGenesis());
     }
 
     /** 한 번에 한 사람씩 위험해진다. */
