@@ -12,9 +12,12 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Random;
@@ -56,6 +59,8 @@ final class PollenRenderers {
     /** 그림 네 칸: 큰 뭉치, 작은 뭉치, 무늬, 티끌 */
     static final class Cloud extends EntityRenderer<PollenCloud> {
         private static final int GRAINS = 84;
+        /** 넓은 구름이 오르내리는 땅의 높이 차이 */
+        private static final int SLOPE = 2;
 
         Cloud(EntityRendererProvider.Context context) {
             super(context);
@@ -74,21 +79,62 @@ final class PollenRenderers {
             VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(cloud)));
             // 같은 구름은 늘 같은 자리에 알갱이가 있어야 한다.
             Random random = new Random(cloud.getId());
-            for (int i = 0; i < GRAINS; i++) {
+            // 넓은 구름은 알갱이가 더 많고 조금 더 크다.
+            float wide = cloud.radius() / PollenCloud.SMALL, scale = (float) Math.pow(wide, 0.35);
+            int grains = Math.round(GRAINS * (float) Math.pow(wide, 1.5));
+            float[][] ground = wide > 1 ? ground(cloud) : null;
+            for (int i = 0; i < grains; i++) {
                 double angle = random.nextDouble() * Mth.TWO_PI + age * 0.006;
-                double distance = Math.sqrt(random.nextDouble()) * PollenCloud.RADIUS * 0.9 * open;
+                double distance = Math.sqrt(random.nextDouble()) * cloud.radius() * 0.9 * open;
                 float height = random.nextFloat() * 1.1F * (0.3F + 0.7F * open);
                 float phase = random.nextFloat() * Mth.TWO_PI;
                 int frame = i % 7 == 0 ? 2 : i % 5 == 0 ? 3 : i % 2;
                 float size = frame == 0 ? 0.75F : frame == 1 ? 0.5F : 0.32F;
+                if (frame < 2) size *= scale;
                 if (frame < 2) size *= 0.5F + 0.5F * open;
                 pose.pushPose();
-                pose.translate(Math.sin(angle) * distance, 0.2 + height + Mth.sin(age * 0.07F + phase) * 0.08, Math.cos(angle) * distance);
+                double x = Math.sin(angle) * distance, z = Math.cos(angle) * distance;
+                pose.translate(x, 0.2 + rise(ground, cloud.getX(partial), cloud.getZ(partial), x, z) + height + Mth.sin(age * 0.07F + phase) * 0.08, z);
                 pose.mulPose(entityRenderDispatcher.cameraOrientation());
                 pose.mulPose(Vector3f.YP.rotationDegrees(180));
                 quad(pose, buffer, size / 2, frame, frame < 2 ? fade * 0.62F : fade, light);
                 pose.popPose();
             }
+        }
+
+        /** 구름 둘레 칸마다의 땅 높이를 구름에서 잰 것. 턱과 비탈을 따라 가루가 깔리게 한다. */
+        private static float[][] ground(PollenCloud cloud) {
+            int reach = Mth.ceil(cloud.radius()) + 1, x = Mth.floor(cloud.getX()), y = Mth.floor(cloud.getY() + 0.1), z = Mth.floor(cloud.getZ());
+            float[][] ground = new float[2 * reach + 1][2 * reach + 1];
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int i = -reach; i <= reach; i++) {
+                for (int j = -reach; j <= reach; j++) {
+                    int rise = 0;
+                    if (isOpen(cloud.level, pos.set(x + i, y, z + j))) {
+                        while (rise > -SLOPE && isOpen(cloud.level, pos.set(x + i, y + rise - 1, z + j))) rise--;
+                        // 낭떠러지 너머의 가루는 그대로 떠 있다.
+                        if (rise == -SLOPE && isOpen(cloud.level, pos.set(x + i, y + rise - 1, z + j))) rise = 0;
+                    } else {
+                        while (rise < SLOPE && !isOpen(cloud.level, pos.set(x + i, y + rise, z + j))) rise++;
+                        if (rise == SLOPE && !isOpen(cloud.level, pos.set(x + i, y + rise, z + j))) rise = 0;
+                    }
+                    ground[i + reach][j + reach] = rise;
+                }
+            }
+            return ground;
+        }
+
+        private static boolean isOpen(Level level, BlockPos pos) {
+            return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() && level.getFluidState(pos).isEmpty();
+        }
+
+        /** 이웃한 네 칸의 높이를 이어서, 알갱이가 흘러가며 툭툭 튀지 않게 한다. */
+        private static double rise(@Nullable float[][] ground, double cloudX, double cloudZ, double x, double z) {
+            if (ground == null) return 0;
+            int reach = ground.length / 2;
+            double gridX = cloudX + x - Mth.floor(cloudX) - 0.5 + reach, gridZ = cloudZ + z - Mth.floor(cloudZ) - 0.5 + reach;
+            int i = Mth.clamp(Mth.floor(gridX), 0, 2 * reach - 1), j = Mth.clamp(Mth.floor(gridZ), 0, 2 * reach - 1);
+            return Mth.lerp2(Mth.clamp(gridX - i, 0, 1), Mth.clamp(gridZ - j, 0, 1), ground[i][j], ground[i + 1][j], ground[i][j + 1], ground[i + 1][j + 1]);
         }
 
         private static void quad(PoseStack pose, VertexConsumer buffer, float half, int frame, float alpha, int light) {

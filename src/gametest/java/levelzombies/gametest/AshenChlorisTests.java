@@ -1,14 +1,19 @@
 package levelzombies.gametest;
 
 import levelzombies.LevelZombies;
+import levelzombies.mob.Chloris;
 import levelzombies.mob.Chloris.Action;
 import levelzombies.mob.ChlorisAsh;
 import levelzombies.mob.ChlorisPillar;
 import levelzombies.mob.ChlorisSeed;
 import levelzombies.mob.ChlorisSeed.Plant;
 import levelzombies.mob.DeadBloom;
+import levelzombies.mob.Drowsiness;
 import levelzombies.mob.EmberMark;
 import levelzombies.mob.HardChloris;
+import levelzombies.mob.ModMobs;
+import levelzombies.mob.PollenCloud;
+import levelzombies.mob.Powder;
 import levelzombies.mob.WiltMark;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +25,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -328,6 +334,45 @@ public class AshenChlorisTests {
             check(!old.contains(chloris.action()), "시든 때의 스킬 " + chloris.action());
             if (used.containsAll(EnumSet.of(Action.WRAP, Action.SCOURGE, Action.QUILLS, Action.DROUGHT, Action.FLOCK, Action.EMBERS, Action.FULL_BLOOM))) stage.done();
         });
+    }
+
+    /** 가루 구름은 이지 3칸, 하드 5칸, 각성 9칸이고, 넓은 구름은 한 칸 턱을 넘어도 높은 벽은 못 지난다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_ashen_powder", timeoutTicks = 300)
+    public static void powderSpreadsWiderWhenAwakened(GameTestHelper helper) {
+        Stage stage = Stage.of(helper, 3).still();
+        Mob far = HardChlorisTests.villager(helper, stage.middle, 4, 0), beyond = HardChlorisTests.villager(helper, stage.middle, 6, 0);
+        Mob hidden = HardChlorisTests.villager(helper, stage.middle, -4, 0), over = HardChlorisTests.villager(helper, stage.middle, 0, 4);
+        HardChloris hard = ModMobs.HARD_CHLORIS.get().create(helper.getLevel());
+        Chloris easy = ModMobs.CHLORIS.get().create(helper.getLevel());
+        after(helper, 0, () -> {
+            for (int side = -2; side <= 2; side++) {
+                for (int high = 0; high < 3; high++) helper.getLevel().setBlock(stage.middle.offset(-2, high, side), Blocks.STONE.defaultBlockState(), 2);
+                helper.getLevel().setBlock(stage.middle.offset(side, 0, 2), Blocks.STONE.defaultBlockState(), 2);
+            }
+            near(width(stage, easy), 1.6, "이지");
+            near(width(stage, hard), 2.5, "하드");
+            near(width(stage, stage.chloris), 4.5, "각성");
+            PollenCloud.release(helper.getLevel(), stage.at(0, 0), Powder.SLEEP, stage.chloris);
+        });
+        after(helper, 14, () -> {
+            check(Drowsiness.amount(far) > 0, "네 칸 떨어져도 닿음");
+            near(Drowsiness.amount(beyond), 0, "여섯 칸 밖은 괜찮음");
+            check(Drowsiness.amount(over) > 0, "한 칸 턱은 넘음");
+            near(Drowsiness.amount(hidden), 0, "높은 벽 뒤는 괜찮음");
+            for (int side = -2; side <= 2; side++) {
+                for (int high = 0; high < 3; high++) helper.getLevel().setBlock(stage.middle.offset(-2, high, side), Blocks.AIR.defaultBlockState(), 2);
+                helper.getLevel().setBlock(stage.middle.offset(side, 0, 2), Blocks.AIR.defaultBlockState(), 2);
+            }
+            List.of(far, beyond, hidden, over).forEach(LivingEntity::discard);
+            stage.done();
+        });
+    }
+
+    private static double width(Stage stage, Chloris owner) {
+        PollenCloud.release(stage.helper.getLevel(), stage.at(0, 0), Powder.TICKLE, owner);
+        PollenCloud cloud = stage.helper.getLevel().getEntitiesOfClass(PollenCloud.class, new AABB(stage.middle).inflate(2)).get(0);
+        cloud.discard();
+        return cloud.radius();
     }
 
     // ---- 각성한 식물 ----
