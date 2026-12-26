@@ -364,6 +364,39 @@ public class ChlorisTests {
         });
     }
 
+    @GameTest(template = FLOOR, batch = "levelzombies_chloris_water", timeoutTicks = 200)
+    public static void pouchBurstsOnWater(GameTestHelper helper) {
+        Chloris chloris = chloris(helper);
+        // 깊이 두 칸짜리 우물
+        for (int x = 2; x <= 4; x++) {
+            for (int z = 3; z <= 5; z++) {
+                for (int y = 2; y <= 3; y++) helper.setBlock(new BlockPos(x, y, z), x == 3 && z == 4 ? Blocks.WATER : Blocks.STONE);
+            }
+        }
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(3, 4, 5));
+        LivingEntity chicken = dummy(helper, EntityType.CHICKEN, new BlockPos(3, 2, 4));
+        chloris.setTarget(chicken);
+        chloris.start(Chloris.Action.POWDER);
+        helper.runAfterDelay(20, () -> {
+            check(!helper.getLevel().getEntitiesOfClass(PollenPouch.class, area(helper).inflate(8)).isEmpty(), "주머니를 던짐");
+            // 주머니가 닭이 아니라 물에 닿게 한다.
+            chicken.discard();
+        });
+        double surface = helper.absolutePos(new BlockPos(3, 3, 4)).getY() + 0.8;
+        helper.runAfterDelay(75, () -> {
+            List<PollenCloud> clouds = helper.getLevel().getEntitiesOfClass(PollenCloud.class, area(helper).inflate(4));
+            near(clouds.size(), 1, "물 위의 구름");
+            check(clouds.get(0).getY() > surface, "수면에 떠 있음");
+            check(Drowsiness.amount(golem) > 0, "물가에 있으면 졸음이 쌓임");
+            // 물을 부으면 씻긴다.
+            helper.setBlock(new BlockPos(3, 4, 4), Blocks.WATER);
+        });
+        helper.runAfterDelay(80, () -> {
+            check(helper.getLevel().getEntitiesOfClass(PollenCloud.class, area(helper).inflate(4)).isEmpty(), "물을 부으면 없어짐");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "levelzombies_chloris_pouch", timeoutTicks = 200)
     public static void shotPouchBurstsOverItsOwner(GameTestHelper helper) {
         Chloris chloris = chloris(helper);

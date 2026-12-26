@@ -5,6 +5,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -16,7 +17,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 
-/** 클로리스가 느린 포물선으로 던지는 꽃가루 주머니. 떨어지거나, 날아오는 동안 맞으면 터져서 구름이 된다. */
+/** 클로리스가 느린 포물선으로 던지는 꽃가루 주머니. 떨어지거나 물에 닿거나, 날아오는 동안 맞으면 터져서 구름이 된다. */
 public class PollenPouch extends ThrowableProjectile {
     private static final EntityDataAccessor<Integer> POWDER = SynchedEntityData.defineId(PollenPouch.class, EntityDataSerializers.INT);
     private static final int FLY_TICKS = 30;
@@ -50,6 +51,13 @@ public class PollenPouch extends ThrowableProjectile {
     @Override
     protected float getGravity() {
         return GRAVITY;
+    }
+
+    /** 물속으로 가라앉지 않고 수면에서 터진다. 물속에서 던진 것은 올라가는 동안 터지지 않는다. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level.isClientSide && isAlive() && getDeltaMovement().y < 0 && level.getFluidState(blockPosition()).is(FluidTags.WATER)) burst();
     }
 
     @Override
