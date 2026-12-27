@@ -65,9 +65,12 @@ final class CommonScenes {
                     parts("poison", 26).path((index, age) -> around(index * 2.4 + age * 5, 15, 3 + age * 34)).size(14).life(0.9).time(0, 1.9));
             case DRAIN -> add(beam("blood_drop", scenes.targetPlace(0.6), time -> new Vec3(0, middle, 0), 9).time(0, 0.6).wave(2),
                     parts("plus_heal", 3).at(0, middle, 0).spread(8, 6, 8).speed(0, 22, 0).time(0.3, 1.2));
-            case FROST -> onBody(decal("frost_floor").size(42).time(0, 2.5).grow(0.1), decal("ring_blue").size(52).time(0, 0.4).grow(0),
-                    parts("ice_shard", 8).path((index, age) -> around(index * CIRCLE / 8, 11 + index % 3, 6 + index % 2 * 3)).size(8).life(1.1).burst(0),
-                    parts("snow", 14).at(0, middle, 0).jitter(26, 20, 26).size(7).life(1).burst(0));
+            case FROST -> {
+                // 얼음은 맞은 자리에 남는다.
+                EffectScreen.add(new SceneView(new Spot(scenes.show.origin(), scenes.show.yaw(), 1), scenes.show.origin(), id, false, 0)
+                        .add(SkillSculptures.frost(id, EffectScreen.now(), 26)));
+                onBody(parts("snow", 14).at(0, middle, 0).jitter(26, 20, 26).size(7).life(1).burst(0));
+            }
             case CURSE -> onBody(sheet("hex_skull").at(time -> new Vec3(0, tall + 6 + time * 10, 0)).size(13).time(0, 1).loop(5),
                     parts("spark_purple", 10).path((index, age) -> around(index * 2.4 - age * 4, 14 * (1 - age * 0.6), 4 + age * tall)).size(8).life(0.8).time(0, 1.2),
                     parts("smoke_dark", 8).at(0, middle, 0).spread(8, tall * 0.3, 8).speed(0, 12, 0).size(10).time(0, 1.3));
