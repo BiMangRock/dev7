@@ -69,5 +69,8 @@ public enum Scene {
     RELIC,
 
     /** 망자의 군주의 스킬과 순간들. number가 어떤 장면인지 정한다. */
-    LORD
+    LORD,
+
+    /** 보스 주문서와 특별한 꽃. number가 어떤 장면인지 정한다. */
+    SCROLL
 }

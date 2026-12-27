@@ -9,6 +9,9 @@ import levelzombies.reward.DawnRelic;
 import levelzombies.reward.DawnWings;
 import levelzombies.reward.Powers;
 import levelzombies.reward.Rewards;
+import levelzombies.scroll.Engraving;
+import levelzombies.scroll.ScrollCue;
+import levelzombies.scroll.ScrollItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -37,6 +40,8 @@ import javax.annotation.Nullable;
 /** 모루가 하고 있는 일. 끝나면 결과를 시킨 사람에게 준다. */
 public final class GodsAnvilEntity extends BlockEntity {
     private static final double REACH = 8;
+    /** 주문서 한 장과 바꾸는 재 */
+    public static final int ASHES = 10;
 
     /** 망치질의 종류. hits는 내려치는 틱, end는 끝나는 틱 */
     public enum Work {
@@ -45,7 +50,8 @@ public final class GodsAnvilEntity extends BlockEntity {
         STAR(84, 20, 36, 56),
         CUBE(76),
         REPAIR(75, 44),
-        DAWN(75, 44);
+        DAWN(75, 44),
+        SCROLL(75, 44);
 
         private final int end;
         private final int[] hits;
@@ -142,6 +148,14 @@ public final class GodsAnvilEntity extends BlockEntity {
         begin(Work.DAWN, player, slot, made);
         ending = ModSounds.ANVIL_STAR_SUCCESS;
         Network.vision((Entity) player, new Vision(Vision.Kind.FORGE, player.getId(), -1, top(), shards ? cost : 0, List.of(new Vec3(kind, DawnWings.saved(relic), before))));
+    }
+
+    /** 주문서의 재 열 장을 그 보스의 60% 주문서로 바꾼다. 늘 성공한다. */
+    public void trade(Player player, Engraving kind) {
+        if (work != Work.NONE || !isNear(player) || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(ScrollItems.ASH.get()), ASHES)) return;
+        start(Work.SCROLL, player, new ItemStack(ScrollItems.scroll(kind, 60)));
+        ending = ModSounds.ANVIL_STAR_SUCCESS;
+        ScrollCue.TRADE.showAt(player, top(), kind.ordinal());
     }
 
     /** 일할 수 있을 때 그 칸의 것. 아직 가져가지는 않는다. */

@@ -1,0 +1,19 @@
+{
+  "parent": "forge:item/default",
+  "loader": "forge:separate-perspective",
+  "gui_light": "front",
+  "base": {
+    "parent": "levelzombies:item/held_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "levelzombies:item/flower_blood_icon"
+    },
+    "ground": {
+      "parent": "levelzombies:item/flower_blood_icon"
+    },
+    "fixed": {
+      "parent": "levelzombies:item/flower_blood_icon"
+    }
+  }
+}

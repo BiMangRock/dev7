@@ -17,6 +17,8 @@ import levelzombies.reward.CrackedSword;
 import levelzombies.reward.DawnRelic;
 import levelzombies.reward.Powers;
 import levelzombies.reward.Rewards;
+import levelzombies.scroll.Engraving;
+import levelzombies.scroll.ScrollItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,7 +40,7 @@ import javax.annotation.Nullable;
 /** [신들의 모루]의 창. 재료는 가방에서 바로 가져간다. */
 public final class AnvilScreen extends Screen {
     private enum Tab {
-        CRAFT, STAR, POTENTIAL, REPAIR, DAWN;
+        CRAFT, STAR, POTENTIAL, REPAIR, DAWN, SCROLL;
 
         private final ResourceLocation texture = LevelZombies.id("textures/gui/gods_anvil_" + id() + ".png");
 
@@ -55,6 +57,7 @@ public final class AnvilScreen extends Screen {
     private static final int HEIGHT = 186;
     private static final int TAB_HEIGHT = 26;
     private static final Area CRAFT_BUTTON = new Area(148, 150, 70, 22);
+    private static final Area SCROLL_BUTTON = new Area(148, 150, 70, 22);
     private static final Area STAR_BUTTON = new Area(150, 148, 80, 22);
     private static final Area CUBE_BUTTON = new Area(140, 150, 90, 22);
     private static final Area REPAIR_BUTTON = new Area(150, 150, 80, 22);
@@ -76,6 +79,7 @@ public final class AnvilScreen extends Screen {
     private final BlockPos pos;
     private Tab tab;
     private AnvilRecipe chosen = AnvilRecipe.ZEUS_SWORD;
+    private Engraving wanted = Engraving.HOLY;
     /** 별을 붙이거나 잠재능력을 뽑을 것이 있는 가방의 칸. 없으면 -1 */
     private int slot;
     private int left;
@@ -129,7 +133,7 @@ public final class AnvilScreen extends Screen {
     // ---- 가방에서 고르기 ----
 
     private boolean fits(ItemStack stack) {
-        return tab == Tab.DAWN ? stack.getItem() instanceof DawnRelic : tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.isForged(stack);
+        return tab != Tab.SCROLL && (tab == Tab.DAWN ? stack.getItem() instanceof DawnRelic : tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.isForged(stack));
     }
 
     private ItemStack gear() {
@@ -139,7 +143,7 @@ public final class AnvilScreen extends Screen {
 
     /** 지금 고른 것이 맞지 않거나 next이면 그다음 것을 찾는다. */
     private void pick(boolean next) {
-        if (tab == Tab.CRAFT || !next && !gear().isEmpty()) return;
+        if (tab == Tab.CRAFT || tab == Tab.SCROLL || !next && !gear().isEmpty()) return;
         int size = bag().getContainerSize(), start = Math.max(slot, 0);
         for (int i = next ? 1 : 0; i <= size; i++) {
             int found = (start + i) % size;
@@ -157,6 +161,7 @@ public final class AnvilScreen extends Screen {
         ItemStack gear = gear();
         return switch (tab) {
             case CRAFT -> chosen.canMake(bag());
+            case SCROLL -> free || ashes() >= GodsAnvilEntity.ASHES;
             case STAR -> !gear.isEmpty() && StarForce.stars(gear) < StarForce.MAX && (free || AnvilRecipe.essenceIn(bag()) >= StarForce.cost(gear));
             case POTENTIAL -> !gear.isEmpty() && (free || AnvilRecipe.cubesIn(bag()) > 0);
             case DAWN -> !gear.isEmpty();
@@ -188,6 +193,7 @@ public final class AnvilScreen extends Screen {
             case POTENTIAL -> drawPotential(pose);
             case REPAIR -> drawRepair(pose);
             case DAWN -> drawDawn(pose);
+            case SCROLL -> drawScroll(pose);
         }
         super.render(pose, mouseX, mouseY, partial);
         tooltips(pose, mouseX, mouseY);
@@ -205,6 +211,36 @@ public final class AnvilScreen extends Screen {
             Area area = choice(recipe);
             if (recipe == chosen) outline(pose, area, 0xFF000000 | TITLE);
             item(pose, recipe.result(), area.x + 2, area.y + 2, 1);
+        }
+    }
+
+    // ---- 주문서의 재 ----
+
+    private int ashes() {
+        return AnvilRecipe.count(bag(), stack -> stack.is(ScrollItems.ASH.get()));
+    }
+
+    /** 재로 만드는 것은 언제나 60%짜리다. */
+    private static ItemStack scroll(Engraving kind) {
+        return new ItemStack(ScrollItems.scroll(kind, 60));
+    }
+
+    private static Area choice(Engraving kind) {
+        int index = Engraving.TRADED.indexOf(kind);
+        return new Area(18 + index % 3 * 22, 116 + index / 3 * 22, 20, 20);
+    }
+
+    private void drawScroll(PoseStack pose) {
+        item(pose, new ItemStack(ScrollItems.ASH.get()), 21, 49, 2);
+        item(pose, scroll(wanted), 151, 57, 4);
+        count(pose, ashes(), GodsAnvilEntity.ASHES, 62, 60);
+        fitted(pose, new TranslatableComponent("levelzombies.anvil.scroll_pick"), 18, 102, 110, PLAIN);
+        middle(pose, wanted.title(), 183, 132, wanted.color);
+        button(pose, SCROLL_BUTTON, "levelzombies.anvil.do_scroll");
+        for (Engraving kind : Engraving.TRADED) {
+            Area area = choice(kind);
+            if (kind == wanted) outline(pose, area, 0xFF000000 | TITLE);
+            item(pose, scroll(kind), area.x + 2, area.y + 2, 1);
         }
     }
 
@@ -325,6 +361,11 @@ public final class AnvilScreen extends Screen {
     private void tooltips(PoseStack pose, int mouseX, int mouseY) {
         ItemStack gear = gear();
         switch (tab) {
+            case SCROLL -> {
+                for (Engraving kind : Engraving.TRADED) if (isOver(mouseX, mouseY, choice(kind))) renderTooltip(pose, scroll(kind), mouseX, mouseY);
+                if (isOver(mouseX, mouseY, new Area(148, 54, 70, 70))) renderTooltip(pose, scroll(wanted), mouseX, mouseY);
+                if (isOver(mouseX, mouseY, new Area(18, 46, 38, 38))) renderTooltip(pose, new ItemStack(ScrollItems.ASH.get()), mouseX, mouseY);
+            }
             case CRAFT -> {
                 for (AnvilRecipe recipe : AnvilRecipe.values()) if (isOver(mouseX, mouseY, choice(recipe))) renderTooltip(pose, recipe.result(), mouseX, mouseY);
                 if (isOver(mouseX, mouseY, new Area(148, 54, 70, 70))) renderTooltip(pose, chosen.result(), mouseX, mouseY);
@@ -467,6 +508,7 @@ public final class AnvilScreen extends Screen {
         }
         Area start = switch (tab) {
             case CRAFT -> CRAFT_BUTTON;
+            case SCROLL -> SCROLL_BUTTON;
             case STAR -> STAR_BUTTON;
             case POTENTIAL -> CUBE_BUTTON;
             case REPAIR -> REPAIR_BUTTON;
@@ -481,6 +523,13 @@ public final class AnvilScreen extends Screen {
             for (AnvilRecipe recipe : AnvilRecipe.values()) {
                 if (!isOver(mouseX, mouseY, choice(recipe))) continue;
                 chosen = recipe;
+                click();
+                return true;
+            }
+        } else if (tab == Tab.SCROLL) {
+            for (Engraving kind : Engraving.TRADED) {
+                if (!isOver(mouseX, mouseY, choice(kind))) continue;
+                wanted = kind;
                 click();
                 return true;
             }
@@ -500,8 +549,9 @@ public final class AnvilScreen extends Screen {
             case POTENTIAL -> MythAction.Kind.CUBE;
             case REPAIR -> MythAction.Kind.REPAIR;
             case DAWN -> MythAction.Kind.DAWN_SHARDS;
+            case SCROLL -> MythAction.Kind.SCROLL;
         };
-        Network.act(new MythAction(kind, pos, tab == Tab.CRAFT ? chosen.ordinal() : slot));
+        Network.act(new MythAction(kind, pos, tab == Tab.CRAFT ? chosen.ordinal() : tab == Tab.SCROLL ? Engraving.TRADED.indexOf(wanted) : slot));
         onClose();
         // 별과 잠재능력은 이어서 여러 번 하므로 끝나면 다시 연다.
         if (tab == Tab.STAR || tab == Tab.POTENTIAL) MythView.waitFor(pos, tab.ordinal(), slot);

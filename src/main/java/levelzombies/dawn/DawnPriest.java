@@ -9,6 +9,7 @@ import levelzombies.net.Network;
 import levelzombies.net.Vision;
 import levelzombies.net.Vision.Kind;
 import levelzombies.reward.Spoils;
+import levelzombies.scroll.ScrollDrops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -1220,6 +1221,7 @@ public class DawnPriest extends Monster {
         shard.setDeltaMovement(Vec3.ZERO);
         level.addFreshEntity(shard);
         Spoils.drop((ServerLevel) level, place, saved(), fighters);
+        ScrollDrops.dawn(level, place, saved());
         ModSounds.playAt(level, place, ModSounds.DAWN_SHARD, 2, 1);
         if (inChapel) Chapel.of((ServerLevel) level).finish();
         remove(RemovalReason.KILLED);

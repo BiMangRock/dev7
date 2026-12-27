@@ -13,6 +13,7 @@ import levelzombies.dawn.Vestments;
 import levelzombies.gametest.MedusaTests.Tester;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.MythItems;
+import levelzombies.scroll.ScrollItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -192,7 +193,9 @@ public class DawnTests {
             near(around(helper, Follower.class).size(), 0, "남은 신도");
             List<ItemEntity> left = around(helper, ItemEntity.class);
             check(left.stream().filter(item -> item.getItem().is(DawnItems.SHARD.get())).count() == 1, "결백의 파편이 남음 " + left);
-            check(left.stream().allMatch(item -> item.getItem().is(DawnItems.SHARD.get()) || item.getItem().is(Items.EMERALD)), "그 밖에는 풀려난 상인의 선물뿐 " + left);
+            check(left.stream().filter(item -> item.getItem().getItem() instanceof ScrollItem).count() == 1, "보스 주문서 한 장이 남음 " + left);
+            check(left.stream().allMatch(item -> item.getItem().is(DawnItems.SHARD.get()) || item.getItem().is(Items.EMERALD) || item.getItem().getItem() instanceof ScrollItem),
+                    "그 밖에는 풀려난 상인의 선물뿐 " + left);
             left.forEach(Entity::discard);
             finish(helper);
         });

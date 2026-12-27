@@ -22,7 +22,8 @@ final class AnvilRenderer implements BlockEntityRenderer<GodsAnvilEntity> {
         BoneModel model = Models.get(MODEL);
         model.reset();
         double age = (anvil.getLevel().getGameTime() - anvil.startedAt() + partial) / 20;
-        boolean once = anvil.work() == GodsAnvilEntity.Work.CRAFT || anvil.work() == GodsAnvilEntity.Work.REPAIR || anvil.work() == GodsAnvilEntity.Work.DAWN;
+        boolean once = anvil.work() == GodsAnvilEntity.Work.CRAFT || anvil.work() == GodsAnvilEntity.Work.REPAIR || anvil.work() == GodsAnvilEntity.Work.DAWN
+                || anvil.work() == GodsAnvilEntity.Work.SCROLL;
         if (once && age >= CRAFT_DELAY) model.play("once", (float) (age - CRAFT_DELAY), false, 1);
         else if (anvil.work() == GodsAnvilEntity.Work.STAR) model.play("strike", (float) age, false, 1);
         else model.play("idle", (float) (EffectScreen.now() % 3600), true, 1);
