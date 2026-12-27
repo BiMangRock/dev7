@@ -36,13 +36,11 @@ final class SkillFloors {
         plan("circle_pull", 4.5, SkillFloors::pull);
         plan("circle_blast", 0, SkillFloors::fuse);
         plan("scorch", 0, SkillFloors::scorch);
-        plan("frost_floor", 2.7, (g, s) -> frost(g, s, new int[]{0x7CC0EE, 0x9FD4FA, 0x5CA8E2, 0xB8E4FF}, new int[]{0x4AA8E8, 0x8AD8FF, 0xF2FCFF}));
         plan("circle_necro", 0, (g, s) -> dais(g, s, 0x3B5A66, 0x4D6A70, CYAN, true));
         plan("circle_soul", 0, (g, s) -> dais(g, s, 0x2C4450, 0x3B5A66, CYAN, false));
         plan("grave", 1.15, SkillFloors::grave);
         plan("circle_overlord", 0, (g, s) -> dais(g, s, 0x3C2C5C, 0x4C3A74, PURPLE, true));
         plan("circle_summon", 0, (g, s) -> dais(g, s, 0x40305C, 0x54407A, PURPLE, false));
-        plan("circle_feast", 6.2, SkillFloors::feast);
         plan("circle_blood", 0, (g, s) -> basin(g, s, 0x7A4046, 0x5E2C34, new int[]{0x8A1022, 0x7C0C1E}, 0xB41C30));
         plan("blood_pool", 0, (g, s) -> puddle(g, s, new int[]{0x8A1022, 0x6C0A1A, 0xA8182C}));
         plan("puddle", 0, (g, s) -> puddle(g, s, new int[]{0x4CD4C8, 0x2CB0B4, 0xA8F4EA}));
@@ -124,34 +122,6 @@ final class SkillFloors {
         if (open) g.rim(k, far, Math.max(7, count(far + 0.5, 1)), 0.6, far < 1.1 ? 0.1 : 0.26, x, z);
     }
 
-    /** 두꺼운 얼음판과 바깥으로 자란 얼음 기둥 */
-    static void frost(Solid g, Span s, int[] plates, int[] spikes) {
-        double b = s.age(), end = s.gone(0.7);
-        g.glow(spikes[1], 4, 0.45 * end);
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
-                double m = Math.hypot(x, z) + (dice(x * 5 + z * 3) - 0.5) * 1.2, q = lin(0, 1, b * 14 - m) * end;
-                if (m > 2.8) continue;
-                double high = (0.16 + 0.22 * dice(x * 2 + z)) * q;
-                g.box(Kind.STONE, x, high * 0.4, z, 0.98, high, 0.98, plates[(int) (dice(x * 3 + z) * 4)], (dice(x * 2 + z) - 0.5) * 0.22 * q, 0, (dice(x - z * 4) - 0.5) * 0.22 * q);
-            }
-        }
-        for (int ring = 0; ring < 2; ring++) {
-            int n = 6 + ring * 5;
-            for (int i = 0; i < n; i++) {
-                double a = i * TAU / n + ring * 0.3 + dice(i) * 0.25, far = 1 + ring * 1.1, q = spring(lin(ring * 0.1 + dice(i) * 0.08, ring * 0.1 + 0.3, b)) * end;
-                double high = (1.7 - ring * 0.35) * (0.7 + 0.6 * dice(i + ring * 9)) * q;
-                g.anchor(Math.sin(a) * far, Math.cos(a) * far);
-                for (int j = 0; j < 3; j++) {
-                    double h = high * (0.18 + j * 0.32), w = (0.5 - j * 0.15) * Math.min(1, q);
-                    g.box(j == 0 ? Kind.WATER : Kind.GLOW, Math.sin(a) * (far + h * 0.55), h * 0.85, Math.cos(a) * (far + h * 0.55), w, high * 0.36, w, spikes[j], 0.57, a, 0);
-                }
-            }
-        }
-        g.free();
-        g.burst(Kind.GLOW, b, 0, 0.6, 0, 30, spikes, 3.2, 4.4, 0.16, 1.2, 0);
-    }
-
     /** 돌을 둥글게 깐 제단. bones면 굽은 뼈가 둘레에 선다. */
     private static void dais(Solid g, Span s, int dark, int bright, int[] lights, boolean bones) {
         double far = g.radius, k = s.show(0, 0.6), t = s.age();
@@ -205,39 +175,6 @@ final class SkillFloors {
         g.free();
         debris(g, t - 0.3, 0, 0, 16, 2, 4.6, 0.22, 1, 3);
         g.rise(t, 8, 0.5, CYAN, 3, 0.2, k, 0, 0, 0);
-    }
-
-    /** 피가 출렁이는 커다란 수반과 굽은 송곳니 울타리 */
-    private static void feast(Solid g, Span s) {
-        double t = s.age(), k = s.show(0, 1);
-        g.glow(0xFF3040, 8.5, 0.35 * k);
-        for (int i = 0; i < 32; i++) {
-            double a = i * TAU / 32, q = s.show(i % 8 * 0.06, 0.5);
-            g.box(Kind.STONE, Math.sin(a) * 5.5, 0.22 * q, Math.cos(a) * 5.5, 1.1, 0.6 * q, 1, i % 2 == 0 ? 0x5E2C34 : 0x7A4046, 0, a, 0);
-            if (i % 4 == 0) g.box(Kind.GLOW, Math.sin(a) * 5.5, 0.56 * q, Math.cos(a) * 5.5, 0.5, 0.14 * q, 0.5, 0xE2263A, 0, a + 0.78, 0);
-        }
-        for (int x = -5; x <= 5; x++) {
-            for (int z = -5; z <= 5; z++) {
-                double r = Math.hypot(x, z), wave = Math.sin(r * 1.7 - t * 4);
-                if (r > 5.2) continue;
-                double y = (0.28 + 0.09 * wave + 0.04 * Math.sin(x * 2 + t * 3)) * smooth(0.4, 1.4, t) * k;
-                g.box(Kind.WATER, x * 0.98, y / 2, z * 0.98, 0.99, y, 0.99, wave > 0.6 ? 0xB41C30 : r < 1.6 ? 0x5C0818 : (x + z & 1) == 0 ? 0x7C0C1E : 0x8A1022);
-            }
-        }
-        int[] shades = {0x3A1018, 0x54141F, 0x7A1A28, 0xC8A890, 0xE8D8C0, 0xFFF8EA};
-        for (int i = 0; i < 16; i++) {
-            double a = i * TAU / 16, q = s.show(0.5 + dice(i) * 0.3, 0.6), tall = i % 2 == 0 ? 0.75 : 1.15, x = Math.sin(a), z = Math.cos(a);
-            g.anchor(x * 6.35, z * 6.35);
-            for (int j = 0; j < 6; j++) {
-                double w = (0.7 - j * 0.11) * tall, from = 6.35 - (j - 0.06) * (j - 0.06) * 0.085 * tall, to = 6.35 - (j + 1.06) * (j + 1.06) * 0.085 * tall;
-                g.bar(Kind.SMOOTH, x * from, ((j - 0.06) * 0.5 * tall - 0.1) * q, z * from, x * to, ((j + 1.06) * 0.5 * tall - 0.1) * q, z * to, w, w, shades[j]);
-            }
-        }
-        g.free();
-        for (int i = 0; i < 26; i++) {
-            double p = (t * 0.35 + dice(i)) % 1, a = dice(i + 20) * TAU, far = 4.6 * Math.sqrt(dice(i + 50)), size = 0.2 * k * Math.sin(p * Math.PI);
-            g.box(Kind.GLOW, Math.sin(a) * far, 0.4 + p * 2.4, Math.cos(a) * far, size, size * 1.6, size, colors("red")[i % 3]);
-        }
     }
 
     /** 돌 테두리 안에 차오른 물 */

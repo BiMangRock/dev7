@@ -1,6 +1,7 @@
 package levelzombies.client.fx;
 
 import levelzombies.ability.BodySize;
+import levelzombies.client.Lift;
 import levelzombies.client.look.Acts;
 import levelzombies.lord.Skill;
 import levelzombies.mob.SnakeCue;
@@ -161,12 +162,11 @@ final class Scenes {
             }
             case FEAST_READY -> {
                 Acts.ready(id, "offering", end);
-                add(decal("circle_feast").size(200).time(0, end + 15).spin(14).grow(1.2));
-                for (int i = 0; i < 3; i++) add(decal("ring_red").size(260).time(0.2 + i * 0.5, 1.1 + i * 0.5).grow(0));
+                add(SkillSculptures.feast(end + 15));
             }
             case FEAST -> {
                 Acts.play(id, "offering", 0.9);
-                add(decal("ring_red").size(260).time(0, 0.9).grow(0), pillar("red", Vec3.ZERO, 40, 130).time(0, 1.2));
+                add(pillar("red", Vec3.ZERO, 40, 130).time(0, 1.2));
             }
             case FEAST_KILL -> add(blood(new Vec3(0, 18, 0), 0), decal("blood_pool").size(40).time(0.2, MARK).grow(0.3));
 
@@ -247,17 +247,14 @@ final class Scenes {
                     parts("spark_yellow", 6).at(0, 18, 0).jitter(40, 30, 40).size(7).life(0.4).burst(0));
             case ZEUS_READY -> {
                 Acts.pose(id, "call", end);
-                add(decal("circle_zeus").size(blocks(show.number() * 2)).time(0, end + 0.3).spin(90));
-                target("yellow", Vec3.ZERO, end, 26);
+                add(MythSculptures.zeusFeathers(blocks(show.number()), end));
             }
-            case ZEUS -> {
-                bolt(42, 60);
-                add(sheet("impact").at(0, 10, 0).size(52).time(0, 0.25), decal("ring_yellow").size(96).time(0, 0.5).grow(0),
-                        parts("spark_yellow", 22).at(0, 8, 0).jitter(90, 60, 90).size(11).life(0.6).burst(0));
-            }
+            case ZEUS -> add(MythSculptures.zeusStrike(blocks(show.number())));
             case HADES_DOWN -> hadesDown();
-            case HADES_UP -> add(pillar("cyan", Vec3.ZERO, 42, 130).time(0, 1.1), decal("ring_cyan").size(120).time(0, 0.7).grow(0),
-                    decal("circle_hades").size(72).time(0, 1.4).grow(0).spin(45));
+            case HADES_UP -> {
+                add(MythSculptures.hadesUp(2));
+                if (source instanceof LivingEntity body) MythSculptures.leap(body, view);
+            }
             case WAVE -> wave();
             case MIDAS -> {
                 view.follow(id);
@@ -287,9 +284,7 @@ final class Scenes {
             case AION -> aion();
             case CHARM_READY -> {
                 Acts.pose(id, "call", end);
-                double size = blocks(show.number() * 2);
-                add(decal("circle_charm").size(size).time(0, end + 0.9).spin(16),
-                        decal("circle_charm").size(size).time(0, end + 0.1).spin(-40).alpha(0.7).scale(new double[]{0.1, 0.05}, new double[]{end, 1}));
+                add(MythSculptures.shell(blocks(show.number()), end));
             }
             case CHARM -> charm();
 
@@ -499,9 +494,8 @@ final class Scenes {
     // ---- 신화 ----
 
     private void hadesDown() {
-        add(decal("circle_hades").size(72).time(0, end + 0.2).spin(45),
-                parts("black_flame", 60).at(0, 3, 0).spread(17, 2, 17).speed(0, 26, 0).size(14).life(0.7).time(0, end + 0.5),
-                parts("soul", 10).path(gather(40, 4, 14, 4)).size(10).life(1).animate(8).time(0.2, end + 0.2));
+        add(MythSculptures.hadesDown(end));
+        if (source instanceof LivingEntity body) MythSculptures.ride(body, view, end);
     }
 
     /** 맞은 자리에서 사방으로 퍼지는 물결. 여섯 갈래의 파도가 밖으로 나간다. */
@@ -519,10 +513,7 @@ final class Scenes {
 
     private void clock() {
         view.follow(show.source());
-        double size = blocks(show.number() * 2);
-        add(decal("circle_clock").size(size).time(0, end).grow(0.7), decal("clock_hour").size(size).time(0.3, end).turn(60).spin(-12),
-                decal("clock_minute").size(size).time(0.3, end).spin(-75),
-                parts("spark_purple", 20).at(0, 2, 0).spread(size * 0.4, 0, size * 0.4).speed(0, 12, 0).size(7).life(1.6).time(0, end));
+        add(MythSculptures.clock(blocks(show.number()), end));
     }
 
     private Effect.Place eye() {
@@ -558,13 +549,11 @@ final class Scenes {
 
     private void aion() {
         view.follow(show.source());
-        add(decal("circle_clock").size(80).time(0, 2.2).grow(0.4).spin(-20), decal("clock_minute").size(80).time(0, 2.2).grow(0.4).spin(-150));
+        add(MythSculptures.rewind());
     }
 
     private void charm() {
-        double size = blocks(show.number() * 2);
-        add(decal("ring_pink").size(size * 1.25).time(0, 0.7).grow(0), pillar("pink", Vec3.ZERO, size * 0.75, 90).time(0, 0.9),
-                parts("heart", 26).at(0, 8, 0).spread(size * 0.3, 4, size * 0.3).jitter(30, 20, 30).speed(0, 34, 0).size(11).life(1).burst(0));
+        add(MythSculptures.charm(blocks(show.number())));
         if (source == null) return;
         for (Vec3 place : places) add(beam("heart", view.on(source, 0.8), time -> place.add(0, 14, 0), 12).time(0, 1.1));
     }
@@ -583,8 +572,12 @@ final class Scenes {
         view.follow(show.source());
         boolean top = grade == 5;
         String color = top ? "purple" : "gold";
-        double peak = 0.9;
-        add(decal("circle_promote").size(96).time(0, peak + 2.5).spin(30).grow(0.5));
+        double peak = 0.9, last = peak + 2.8;
+        add(SkillSculptures.stars(peak, last, top, 0.72));
+        if (source instanceof LivingEntity body) {
+            add(SkillSculptures.wings(body, peak, last));
+            Lift.put(body.getId(), last, time -> new Lift.Move(new Vec3(0, SkillSculptures.lift(peak, last, time) / 16 * BodySize.scale(body), 0), 0));
+        }
         for (int i = 0; i < 5; i++) {
             double turn = i * CIRCLE / 5;
             add(sheet("star_" + grade).at(time -> {
@@ -593,17 +586,16 @@ final class Scenes {
             }).size(9).time(0, peak).frame(0));
         }
         add(parts("spark_gold", 30).at(0, 2, 0).spread(34, 0, 34).speed(0, 34, 0).life(0.7).time(0, peak + 0.2),
-                pillar(color, Vec3.ZERO, 54, 240).time(peak - 0.15, peak + 1.5), sheet("impact").at(0, 18, 0).size(74).time(peak - 0.05, peak + 0.25),
+                sheet("impact").at(0, 18, 0).size(74).time(peak - 0.05, peak + 0.25),
                 parts("spark_" + color, 30).at(0, 22, 0).jitter(80, 60, 80).size(11).life(1).burst(peak),
                 sheet("tx_promote").at(0, 74, 0).size(22).time(peak + 0.1, 2.8).frame(0).scale(new double[]{peak + 0.1, 1.5}, new double[]{peak + 0.3, 1}).throughWalls());
-        for (int i = 0; i < 3; i++) add(decal("ring_" + color).size(170).time(peak + i * 0.28, peak + i * 0.28 + 0.9).grow(0));
     }
 
     /** 다섯 개의 불꽃이 머리 위에 모이고 보랏빛 고치가 깨진다. */
     private void evolve() {
         view.follow(show.source());
         double peak = 1.4;
-        add(decal("circle_evolve").size(84).time(0, peak + 2.2).spin(40).grow(0.5));
+        add(SkillSculptures.stars(peak, peak + 2.4, true, 0.6));
         for (int i = 0; i < 5; i++) {
             int index = i;
             add(sheet("ic_blaze").at(time -> {
@@ -615,8 +607,6 @@ final class Scenes {
                 sheet("shield_purple").at(0, 18, 0).size(52).time(0.6, peak + 0.45)
                         .frames(new double[]{0.6, 0}, new double[]{peak - 0.1, 3.9}, new double[]{peak, 4}, new double[]{peak + 0.1, 5}, new double[]{peak + 0.45, 7.9})
                         .scale(new double[]{0.6, 0.2}, new double[]{0.9, 1.05}, new double[]{peak, 0.92}, new double[]{peak + 0.45, 1.3}),
-                pillar("purple", Vec3.ZERO, 50, 170).time(peak, peak + 1.2),
-                decal("ring_purple").size(130).time(peak, peak + 0.7).grow(0), decal("ring_purple").size(130).time(peak + 0.2, peak + 0.9).grow(0),
                 parts("spark_purple", 26).at(0, 20, 0).jitter(70, 50, 70).size(11).life(0.9).burst(peak),
                 sheet("ic_blaze2").at(time -> new Vec3(0, 62 + Math.sin(time * 3), 0)).size(19).time(peak, peak + 2.4).frame(0)
                         .scale(new double[]{peak, 0.3}, new double[]{peak + 0.2, 1.5}, new double[]{peak + 0.4, 1}),

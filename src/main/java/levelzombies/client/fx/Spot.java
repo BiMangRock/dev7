@@ -17,6 +17,18 @@ final class Spot {
         turnTo(yaw);
     }
 
+    private Spot(Spot other, double zoom) {
+        origin = other.origin;
+        forwardX = other.forwardX;
+        forwardZ = other.forwardZ;
+        scale = other.scale * zoom;
+    }
+
+    /** 자리와 방향은 같고 길이만 zoom배인 자리 */
+    Spot zoomed(double zoom) {
+        return new Spot(this, zoom);
+    }
+
     void turnTo(float yaw) {
         double radians = Math.toRadians(yaw);
         forwardX = -Math.sin(radians);

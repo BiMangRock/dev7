@@ -17,6 +17,7 @@ public final class BodyScale {
     // 다른 모드가 그리기를 취소한 뒤에는 불리지 않도록 가장 마지막에 키운다.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void before(RenderLivingEvent.Pre<?, ?> event) {
+        Lift.before(event.getEntity(), event.getPoseStack());
         float scale = BodySize.scale(event.getEntity());
         if (scale != 1) event.getPoseStack().scale(scale, scale, scale);
     }
@@ -25,5 +26,6 @@ public final class BodyScale {
     public static void after(RenderLivingEvent.Post<?, ?> event) {
         float scale = BodySize.scale(event.getEntity());
         if (scale != 1) event.getPoseStack().scale(1 / scale, 1 / scale, 1 / scale);
+        Lift.after(event.getPoseStack());
     }
 }

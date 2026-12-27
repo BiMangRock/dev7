@@ -488,7 +488,7 @@ final class MythScenes {
         lay(0, 3.8);
         double[][] spin = new double[25][];
         for (int i = 0; i < spin.length; i++) spin[i] = new double[]{open * Math.sqrt(i / 24.0), i % 4};
-        add(decal("circle_evolve").size(96).time(0, open).spin(90), decal("circle_forge").size(96).time(open, 5).spin(40),
+        add(SkillSculptures.stars(open, open + 1.2, true, 0.6), decal("circle_forge").size(96).time(open, 5).spin(40),
                 sheet("cube_" + tiers[tier]).size(20).time(0, open).frames(spin).scale(new double[]{0, 0.3}, new double[]{0.3, 1}, new double[]{2.2, 1.1}, new double[]{open, 1.7})
                         .at(time -> new Vec3(Math.sin(time * time * 9) * clamp(time - 1) * 1.6, 46 + Math.sin(time * 4) * 2, 0)),
                 parts("spark_purple", 70).path((index, age) -> around(index * 0.8 + age * 5, 32 * (1 - age), 46 + Math.cos(index * 1.7) * 14 * (1 - age))).size(7).life(0.7).time(0.2, open),

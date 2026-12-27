@@ -212,6 +212,29 @@ public class LordTests {
         });
     }
 
+    /** 말을 탄 좀비도 빠짐없이 합쳐진다. 상대가 있어도 하던 돌진을 멈추고 끌려온다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_gather_riders", timeoutTicks = 700)
+    public static void ridersJoinToo(GameTestHelper helper) {
+        List<String> left = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            Rise rise = Rise.values()[i % 3];
+            helper.runAfterDelay(1 + i * 100L, () -> {
+                EvolvedTests.clean(helper);
+                Lords.call(helper.getLevel(), Vec3.atBottomCenterOf(helper.absolutePos(MIDDLE)), 0, 9, List.of(Kind.HORSEMAN, Kind.COMMANDER, Kind.TRIDENT), Mutant.NONE, rise);
+                LivingEntity villager = sturdy(helper, FAR);
+                loose(helper).forEach(zombie -> zombie.setTarget(villager));
+            });
+            helper.runAfterDelay(66 + i * 100L, () -> {
+                for (Zombie zombie : loose(helper)) left.add(rise + " " + ZombieData.get(zombie).kind());
+            });
+        }
+        helper.runAfterDelay(600, () -> {
+            check(left.isEmpty(), "남은 좀비: " + left);
+            EvolvedTests.clean(helper);
+            helper.succeed();
+        });
+    }
+
     /** 모이다가 둘만 남으면 합쳐지지 않고, 남은 좀비는 그대로 살아 있다. */
     @GameTest(template = FLOOR, batch = "levelzombies_lord_gather_fail", timeoutTicks = 200)
     public static void tooFewLeftStayZombies(GameTestHelper helper) {

@@ -162,7 +162,7 @@ public final class Minions {
         return place == null ? owner.position() : place;
     }
 
-    /** 합쳐지려고 끌려가는 동안에는 하던 스킬을 멈추고 새로 쓰지도 않는다. */
+    /** 합쳐지려고 끌려가는 동안에는 하던 스킬을 멈추고 새로 쓰지도, 다른 좀비를 부르지도 않는다. */
     public static void hush(Zombie zombie, int ticks) {
         ZombieData data = ZombieData.get(zombie);
         data.gatheredUntil = zombie.level.getGameTime() + ticks;

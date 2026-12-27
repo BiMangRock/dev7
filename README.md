@@ -44,6 +44,8 @@
   뼈 거인, 12마리는 네크로맨서가 왕좌에 앉는 망자의 왕이다. 섞인 좀비가 부품과 스킬을 정한다(종류 스킬 18개, 조합
   스킬 6개, 왕의 스킬 4개). 체력이 깎일 때마다 좀비가 떨어져 나오고, 셋이 떨어지면 한 단계 작아진다. 열에 한 번은
   돌연변이(거울, 뒤집힌, 폭주, 투명, 뒤섞인)가 나온다.
+  합쳐지는 장면은 셋(시체 더미, 무덤에서 끌려가기, 뼈와 살의 폭풍)이고 그중 하나가 무작위로 나온다. 상대를 노려보고
+  발을 짚으며 걷고, 작아질 때는 큰 몸이 무너진 조각에서 작은 몸이 일어선다.
 - 신화 몹 메두사: 밤에 늪지대에서 아주 드물게 한 마리씩 나타난다. 바라보면 돌이 되는 시선(방패로 반사),
   쌓이는 뱀독, 풀어놓는 뱀, 허물벗기. 체력이 줄수록 머리의 뱀이 더 깨어난다.
 - 자라는 뱀: 메두사가 풀어놓은 뱀은 살아 있는 동안 새끼 뱀, 독사(10초), 코브라(25초), 거대 뱀(45초)으로 자란다. 상대를 노려보며
@@ -134,7 +136,7 @@
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.29.0)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.32.0)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
@@ -150,6 +152,7 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies myth level 레벨` | 손에 든 신화 무기나 도구의 레벨 정하기 (1~25) |
 | `/levelzombies myth gauge` | 손에 든 신화 무기의 게이지와 영혼 채우기 |
 | `/levelzombies lord summon 수 [종류+종류+종류] [돌연변이]` | 3~12마리가 뭉친 망자의 군주 소환. 앞에 쓴 종류가 많이 섞인다. 돌연변이는 mirror, flipped, rampage, ghost, jumbled |
+| `/levelzombies lord gather 수 장면 [돌연변이]` | 망자의 군주가 합쳐지는 장면을 처음부터 보기. 장면은 heap(시체 더미), grave(무덤), storm(뼈와 살의 폭풍)이고, 다른 말을 쓰면 무작위 |
 | `/levelzombies lord cast 스킬` | 가까이에서 싸우고 있는 망자의 군주가 그 스킬을 쓴다. 스킬 이름은 자동 완성으로 나온다 |
 | `/levelzombies circus build`, `circus remove` | 보는 쪽 앞에 서커스 천막을 세우고 치운다. 낮이면 바로 사라지니 밤에 쓴다 |
 | `/levelzombies jack cast 스킬` | 가까이에 있는 잭이 다음에 그 스킬을 쓴다. 스킬 이름은 자동 완성으로 나온다 |
@@ -183,4 +186,4 @@ JDK 17로 실행한다.
 - `art/mobs/serpents` 폴더에서 `python3 export_serpents.py 폴더` : 자라는 뱀 넷, 종유석, 독니와 바위 표시를 다시 만들기
 - `python3 art/mobs/gorgon.py 폴더`, `statues.py 폴더`, `export.py 폴더` : 하드 메두사, 머리 뱀, 석상, 돌 병사를 다시 만들어 모드에 넣기
 - `art/mobs`에서 `python3 chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `sky.py 폴더`, `withered.py 폴더`, `easy_plants.py 폴더`, `fxtree.py 폴더`, `fxflower.py 폴더`, `sprout.py 폴더 husk`, `sprout.py 폴더 stalk`, `fxmodels.py 폴더`, `gown.py 폴더`, `vine2.py 폴더`, `charm.py 폴더`, `spirit.py 폴더`, `walkers.py 폴더 poison melon sun trap`, `export_chloris.py 폴더` 차례로 : 클로리스, 식물, 꽃가루, 줄기를 다시 만들어 모드에 넣기
-- `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기
+- `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `lords_alive.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기

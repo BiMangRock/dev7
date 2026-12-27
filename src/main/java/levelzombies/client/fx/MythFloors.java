@@ -28,14 +28,9 @@ final class MythFloors {
     }
 
     static void register() {
-        plan("circle_zeus", 3.1, (g, s) -> zeus(g, s, 6, 3.1));
         plan("target_yellow", 1.7, (g, s) -> zeus(g, s, 3, 1.6));
         plan("target_teal", 1.7, MythFloors::tridents);
         plan("circle_hades", 3.1, MythFloors::hades);
-        plan("circle_clock", 5.6, MythFloors::clock);
-        plan("clock_hour", 5.6, (g, s) -> hand(g, s, 2.6, 0.42, 0.85, 0xA99CFF, 0xD8D2FF));
-        plan("clock_minute", 5.6, (g, s) -> hand(g, s, 3.6, 0.28, 1.2, 0xF4F2FF, 0xFFFFFF));
-        plan("circle_charm", 6, MythFloors::charm);
         plan("circle_judge", 0, MythFloors::judge);
         plan("circle_gate", 0, MythFloors::threshold);
         plan("rift", 4.7, MythFloors::rift);
@@ -52,8 +47,6 @@ final class MythFloors {
         plan("meadow", 8, MythFloors::meadow);
         plan("circle_harvest", 2.6, MythFloors::harvest);
         plan("circle_wine", 4.4, MythFloors::barrel);
-        plan("circle_promote", 3.4, (g, s) -> star(g, s, new int[][]{{0xD89018, 0xE8A428}, {0xFFC83C, 0xFFB01C}, {0xFFE896, 0xFFF0B8}}, GOLD));
-        plan("circle_evolve", 3.4, (g, s) -> star(g, s, new int[][]{{0x5A22B8, 0x6C34C8}, {0x9A62F4, 0x7A3FE0}, {0xE2CCFF, 0xC8A8FF}}, colors("purple")));
         plan("circle_forge", 4.1, MythFloors::gear);
         road("lane_sun", MythFloors::sunRoad);
     }
@@ -137,74 +130,6 @@ final class MythFloors {
             if (i % 2 == 0) continue;
             double size = (0.18 + 0.2 * dice(i + 7)) * k, out = 0.7 + 0.5 * dice(i + 3);
             g.box(Kind.GLOW, sin * (far + out), v * (0.55 + 0.5 * dice(i)), cos * (far + out), size, size, size, 0xF0FFFC, i, a, 0);
-        }
-    }
-
-    /** 돌로 짠 시계판과 숫자 자리의 기둥 열둘 */
-    private static void clock(Solid g, Span s) {
-        double t = s.age(), k = s.show(0, 0.7);
-        int now = (int) (t * 75 / 30) % 12;
-        g.glow(0x9A8CFF, 7, 0.35 * k);
-        double[][] rows = {{1, 8, 1.1}, {2.1, 14, 1.05}, {3.2, 20, 1.05}, {4.35, 26, 1.15}};
-        for (int row = 0; row < 4; row++) {
-            double far = rows[row][0];
-            int n = (int) rows[row][1];
-            for (int i = 0; i < n; i++) {
-                double a = i * TAU / n, q = s.show(far * 0.1 + dice(i) * 0.2, 0.4);
-                g.box(Kind.STONE, Math.sin(a) * far, 0.1 * q, Math.cos(a) * far, TAU * (far + 0.5) / n * 0.97, 0.2 * q, rows[row][2], row % 2 == 0 ? i % 2 == 0 ? 0x6A68A8 : 0x8886C4 : i % 2 == 0 ? 0x5C5A94 : 0x7674B0, 0, a, 0);
-            }
-        }
-        for (int i = 0; i < 24; i++) {
-            double a = i * TAU / 24 + t * 0.12;
-            g.box(Kind.SMOOTH, Math.sin(a) * 5.45, 0.2 * k, Math.cos(a) * 5.45, i % 2 == 0 ? 1.3 : 1.1, 0.42 * k, i % 2 == 0 ? 1.1 : 0.6, i % 2 == 0 ? 0xB8B4E0 : 0x8C88C0, 0, a, 0);
-        }
-        for (int i = 0; i < 12; i++) {
-            boolean big = i % 3 == 0, on = now == i;
-            double a = -i * TAU / 12 + Math.PI, q = s.show(0.3 + i * 0.04, 0.5), high = (big ? 1.8 : 1.1) * q, x = Math.sin(a) * 4.4, z = Math.cos(a) * 4.4;
-            g.anchor(x, z);
-            g.box(Kind.STONE, x, 0.15 + high / 2, z, big ? 0.85 : 0.6, high, big ? 0.7 : 0.5, 0xA8A4D4, 0, a, 0);
-            g.box(Kind.GLOW, x, 0.2 + high, z, big ? 0.95 : 0.68, 0.24 * q, big ? 0.8 : 0.58, on ? 0xFFFFFF : 0x8A78F0, 0, a, 0);
-            if (on) g.box(Kind.BEAM, x, 2.4, z, 0.7, 4, 0.6, 0x8A78F0, 0, a, 0);
-        }
-        g.free();
-        for (int i = 0; i < 30; i++) {
-            double a = dice(i) * TAU, far = 1 + 4 * dice(i + 4), size = 0.17 * k * (0.6 + dice(i + 2));
-            g.box(Kind.GLOW, Math.sin(a) * far, (1 + 2.2 * dice(i + 8)) * k + 0.05 * Math.sin(t + i), Math.cos(a) * far, size, size * 1.5, size, i % 3 == 0 ? 0xFFE8A0 : 0xD8D2FF, 0, i + t * 0.1, 0);
-        }
-    }
-
-    /** 떠서 도는 시곗바늘. 앞을 가리킨다. */
-    private static void hand(Solid g, Span s, double length, double wide, double y, int color, int tip) {
-        double a = s.spin() + Math.PI, k = s.show(0.2, 0.5), sin = Math.sin(a), cos = Math.cos(a);
-        g.anchor(0, 0);
-        g.box(Kind.GLOW, sin * length * 0.42, y, cos * length * 0.42, wide * k, 0.28 * k, length * k, color, 0, a, 0);
-        for (int j = 0; j < 4; j++) g.box(Kind.GLOW, sin * (length * 0.95 + j * 0.22), y, cos * (length * 0.95 + j * 0.22), (2.6 - j * 0.7) * wide * k, 0.28 * k, 0.24 * k, tip, 0, a, 0);
-        g.box(Kind.GLOW, -sin * length * 0.16, y, -cos * length * 0.16, wide * 1.9 * k, 0.3 * k, 0.5 * k, tip, 0, a, 0);
-        g.free();
-    }
-
-    private static boolean outsideHeart(double x, double z) {
-        double a = x / 5.1, b = -(z - 0.6) / 4.9 + 0.1, v = a * a + b * b - 0.62;
-        return v * v * v - a * a * b * b * b * 1.1 > 0;
-    }
-
-    /** 두근거리는 하트 무대 */
-    private static void charm(Solid g, Span s) {
-        double t = s.age(), k = s.gone(0.7), beat = 1 + 0.16 * Math.max(0, Math.sin(t * 7)), cell = 0.6;
-        g.glow(0xFF7CB8, 7, 0.4 * k);
-        for (int i = -9; i <= 9; i++) {
-            for (int j = -9; j <= 9; j++) {
-                double x = i * cell, z = j * cell;
-                if (outsideHeart(x, z)) continue;
-                boolean edge = outsideHeart(x + cell, z) || outsideHeart(x - cell, z) || outsideHeart(x, z + cell) || outsideHeart(x, z - cell);
-                double q = s.up(Math.hypot(x, z) * 0.09, 0.45) * k, high = (edge ? 0.6 : 0.26) * q * beat;
-                g.box(edge ? Kind.GLOW : Kind.SMOOTH, x, high / 2, z, cell, high, cell, edge ? PINK[i + j + 60 & 1] : (i + j & 1) == 0 ? 0xEA84AC : 0xF49CC0);
-                if (edge && (i + j) % 2 == 0) g.box(Kind.GLOW, x, high + 0.2 * q, z, 0.5 * q, 0.5 * q, 0.13, i % 2 == 0 ? 0xFFC4E2 : 0xFFF0F8, 0.4 + 0.15 * Math.sin(t * 3 + x), Math.atan2(x, z), 0);
-            }
-        }
-        for (int i = 0; i < 30; i++) {
-            double p = (t * 0.3 + dice(i)) % 1, a = dice(i + 3) * TAU + p * 3, far = 1 + 5 * dice(i + 7), size = 0.26 * k * Math.sin(p * Math.PI);
-            g.box(Kind.GLOW, Math.sin(a) * far, 0.7 + 2.6 * p, Math.cos(a) * far, size, size * 0.3, size * 1.4, PINK[i % 4], p * 8, i, p * 5);
         }
     }
 
@@ -401,32 +326,6 @@ final class MythFloors {
             g.box(Kind.SMOOTH, x, 0.92, z, 0.4 * full, 0.12 * full, 0.4 * full, 0x5CB03C, 0.3, i, 0);
         }
         g.rise(t, 24, 3.4, new int[]{0xD060E8, 0xF0A8FF, 0x8A3CC8}, 2.4, 0.19, full, 0, 0.5, 0);
-    }
-
-    /** 다섯 갈래 별 모양의 낮은 단 세 겹 */
-    private static void star(Solid g, Span s, int[][] steps, int[] lights) {
-        double t = s.age(), all = s.show(0, 0.5);
-        g.glow(lights[1], 5, 0.45 * all);
-        g.orbit(Kind.GLOW, 3.3, 22, 0.13 * all, new int[]{lights[1], lights[2]}, -t * 0.2, 0.34 * all, 0.36, 0.9, 0);
-        for (int i = 0; i < 3; i++) {
-            double q = s.show(0.2 + i * 0.3, 0.5), size = 1.25 - i * 0.3, high = 0.16 * q, y = i * 0.15 * Math.min(1, q);
-            for (int arm = 0; arm < 5; arm++) {
-                double a = arm * TAU / 5 + s.spin() * 0.5;
-                for (int j = 0; j < 5; j++) {
-                    double far = (0.35 + j * 0.52) * size, wide = (1.5 - j * 0.28) * size;
-                    g.box(i % 2 == 0 ? Kind.SMOOTH : Kind.WATER, Math.sin(a) * far, y + high / 2, Math.cos(a) * far, wide, high, 0.54 * size, j == 4 ? lights[2] : steps[i][j % 2], 0, a, 0);
-                }
-            }
-        }
-        for (int i = 0; i < 5; i++) {
-            double a = i * TAU / 5 + t * 1.2, y = 1.2 + 0.25 * Math.sin(t * 2 + i), size = 0.42 * all, x = Math.sin(a) * 2.7, z = Math.cos(a) * 2.7;
-            for (int j = 0; j < 5; j++) {
-                double c = j * TAU / 5 + t * 2, side = Math.sin(c) * size * 0.55;
-                g.box(Kind.GLOW, x + Math.cos(a) * side, y + Math.cos(c) * size * 0.55, z - Math.sin(a) * side, size * 0.6, size * 0.6, 0.2 * all, lights[0], 0, a, -c);
-            }
-            g.box(Kind.GLOW, x, y, z, size * 0.8, size * 0.8, 0.26 * all, lights[2], 0, a, 0);
-        }
-        g.rise(t, 20, 3, lights, 3, 0.2, all, 0, 0, 0);
     }
 
     /** 쇳물 위에서 도는 톱니바퀴 */

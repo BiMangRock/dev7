@@ -1,6 +1,7 @@
 package levelzombies.client.fx;
 
 import levelzombies.LevelZombies;
+import levelzombies.client.Lift;
 import levelzombies.client.Quality;
 import levelzombies.client.Sight;
 import levelzombies.client.look.Acts;
@@ -88,6 +89,7 @@ public final class EffectScreen {
         Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);
         double now = now();
         List<SceneView> near = SCENES.stream().filter(scene -> scene.isNear(event.getCamera().getPosition(), RANGE)).toList();
+        Sculptor.startFrame();
         Painter.setUp();
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), true);
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), false);
@@ -114,5 +116,6 @@ public final class EffectScreen {
         MythView.clear();
         Acts.clear();
         MergeScene.clear();
+        Lift.clear();
     }
 }

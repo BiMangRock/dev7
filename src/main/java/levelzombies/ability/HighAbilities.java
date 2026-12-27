@@ -43,7 +43,7 @@ public final class HighAbilities {
         public void onGain(Zombie zombie, ZombieData data, int lv) {
             TickEndQueue.add(() -> {
                 // 그 사이에 능력을 지웠으면 만들지 않는다.
-                if (zombie.isAlive() && zombie.isAddedToWorld() && data.twin() == null && data.ownLevel(this) > 0) Minions.addTwin(zombie, data);
+                if (zombie.isAlive() && zombie.isAddedToWorld() && !Minions.isGathered(zombie, data) && data.twin() == null && data.ownLevel(this) > 0) Minions.addTwin(zombie, data);
             });
         }
 
@@ -66,13 +66,13 @@ public final class HighAbilities {
 
         @Override
         public void onSecond(Zombie zombie, ZombieData data, int lv) {
-            if (zombie.getTarget() == null || Minions.countOf(zombie) >= lv || Minions.isCrowded(zombie)) return;
+            if (zombie.getTarget() == null || Minions.isGathered(zombie, data) || Minions.countOf(zombie) >= lv || Minions.isCrowded(zombie)) return;
             Vec3 place = Motion.randomFloor(zombie, 1.5, 4);
             if (place == null || !data.useCooldown(this, zombie.level.getGameTime(), 200)) return;
             Stage.show(Scene.SUMMON_READY, zombie, null, READY_TICKS / 20.0, 0, List.of(place));
             ModSounds.playAt(zombie.level, place, ModSounds.WARN_SUMMON, 0.8F, 1);
             TickEndQueue.add(READY_TICKS, () -> {
-                if (zombie.isAlive()) Minions.summon(zombie, place);
+                if (zombie.isAlive() && !Minions.isGathered(zombie, data)) Minions.summon(zombie, place);
             });
         }
     });
