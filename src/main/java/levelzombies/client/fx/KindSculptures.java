@@ -335,16 +335,6 @@ final class KindSculptures {
         });
     }
 
-    /** 둘레를 돌며 떠오르는 넋 */
-    static Effect haunt(double to) {
-        return new Sculptor(0.2, to, (stage, t) -> stage.air(solid -> {
-            for (int i = 0; i < 7; i++) {
-                double part = wrap(t * 0.5 + i / 7.0, 1), angle = i * 2.4 + part * 3;
-                soul(solid, new Vec3(Math.sin(angle) * 14, 3 + 44 * part, Math.cos(angle) * 14), new Vec3(Math.cos(angle), 0.8, -Math.sin(angle)), 1.1 * Math.sin(part * Math.PI) * (1 - ramp(to - 0.3, to, t)));
-            }
-        }));
-    }
-
     // ---- 힐러 ----
 
     /** 손에서 십자들이 다친 좀비에게 날아간다. */

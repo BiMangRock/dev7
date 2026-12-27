@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.mob.LordRenderer;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Form;
 import levelzombies.lord.LordCue;
@@ -127,27 +128,27 @@ final class LordScenes {
         double height = lord == null ? 40 : new double[]{44, 26, 74, 78}[lord.form().ordinal()];
         switch (cue) {
             case BORN, BORN_WRONG -> {
-                Bits.Colors colors = cue == LordCue.BORN ? SOUL : PURPLE;
-                add(decal("circle_overlord").size(120).time(0, 1).grow(0.1).spin(60), decal(cue == LordCue.BORN ? "ring_cyan" : "ring_purple").size(190).time(0.05, 0.8).grow(0));
-                bits(0, 1, (b, u) -> b.burst(at(0, height * 0.7, 0), u, 80, colors, 90, 0.95, 5, 30));
+                bits(0, 1, (b, u) -> b.burst(at(0, height * 0.7, 0), u, 60, cue == LordCue.BORN ? FLESH : PURPLE, 90, 0.95, 5, 30));
                 if (cue == LordCue.BORN_WRONG) add(Effect.pillar("purple", Vec3.ZERO, 90, 190).time(0, 1.3));
             }
             case SHED -> bits(0, 0.7, (b, u) -> b.burst(at(0, height * 0.7, -8), u, 26, FLESH, 60, 0.65, 3.6));
-            case SHRINK -> {
-                add(decal("ring_cyan").size(150).time(0, 0.7).grow(0));
-                bits(0, 1, (b, u) -> {
-                    b.burst(at(0, height, 0), u, 60, FLESH, 80, 0.95, 5);
-                    b.burst(at(0, height, 0), u, 30, SOUL, 60, 0.8, 4, 20);
-                });
-            }
+            // 옛 몸이 무너지고 새 몸이 부푸는 모습은 LordRenderer가 그린다.
+            case SHRINK -> bits(0, 1.6, (b, u) -> {
+                b.burst(at(0, height, 0), u, 34, FLESH, 56, 0.9, 4);
+                b.burst(at(0, 4, 0), u - 0.42, 34, DUST, 70, 1, 4.5, 30);
+            });
             case REJOIN -> bits(0, 0.8, (b, u) -> {
                 b.stream(place(0).add(0, 16, 0), body(0, height * 0.7, 0), u / 0.7, 26, GREEN, 3.6);
                 b.burst(place(0).add(0, 12, 0), u, 16, GREEN, 30, 0.6, 3);
             });
-            case END -> bits(0, 1.2, (b, u) -> {
-                b.burst(at(0, 24, 0), u, 90, FLESH, 90, 1.1, 5);
-                b.burst(at(0, 24, 0), u, 40, SOUL, 70, 1.1, 4, 0);
-            });
+            case END -> {
+                if (lord != null) add(new Remains(lord));
+                bits(0, 2.4, (b, u) -> {
+                    b.burst(at(0, height, 0), u, 34, FLESH, 56, 0.9, 4);
+                    b.burst(at(0, 4, 0), u - 0.42, 34, DUST, 70, 1, 4.5, 30);
+                    b.burst(at(0, 6, 0), u - 1.3, 30, SOUL, 36, 1.1, 2.4, -30);
+                });
+            }
             case BURST -> {
                 crack(Vec3.ZERO, 170, 0);
                 add(decal("ring_red").size(190).time(0, 0.6).grow(0));
@@ -166,6 +167,25 @@ final class LordScenes {
                     b.burst(to.add(0, 3, 0), u - fly, 28, GREEN, 52, 0.7, 4);
                 });
             }
+        }
+    }
+
+    /** 모두 흩어진 뒤 그 자리에 무너지는 몸 */
+    private static final class Remains extends Effect {
+        private final DeadLord lord;
+
+        private Remains(DeadLord lord) {
+            this.lord = lord;
+            to = LordRenderer.lastsAfterEnd();
+        }
+
+        @Override
+        void draw(Painter painter, double time) {
+            Painter.solid();
+            var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            LordRenderer.renderEnded(lord, time, painter.poseAt(Vec3.ZERO), buffers, painter.lightAt(Vec3.ZERO));
+            buffers.endBatch();
+            Painter.setUp();
         }
     }
 
