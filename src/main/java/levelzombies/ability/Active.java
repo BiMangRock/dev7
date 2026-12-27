@@ -40,7 +40,7 @@ abstract class Active extends Ability {
     abstract void finish(Zombie zombie, ZombieData data, @Nullable LivingEntity target, int lv);
 
     boolean canCast(Zombie zombie, ZombieData data) {
-        return data.casting == null && !data.isOnCooldown(this, zombie.level.getGameTime()) && !zombie.isNoAi();
+        return data.casting == null && !Minions.isGathered(zombie, data) && !data.isOnCooldown(this, zombie.level.getGameTime()) && !zombie.isNoAi();
     }
 
     /** 재사용 시간은 시전을 시작할 때부터 흐른다. 끊겨도 돌려받지 않는다. */

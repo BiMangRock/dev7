@@ -42,6 +42,7 @@ public final class EffectScreen {
         if (Minecraft.getInstance().level == null) return;
         if (show.scene() == Scene.STOP) {
             Acts.stop(show.source());
+            MergeScene.stop(show.source());
             SCENES.removeIf(scene -> scene.cancelable && scene.source == show.source());
             return;
         }
@@ -112,5 +113,6 @@ public final class EffectScreen {
         TreeSteps.clear();
         MythView.clear();
         Acts.clear();
+        MergeScene.clear();
     }
 }

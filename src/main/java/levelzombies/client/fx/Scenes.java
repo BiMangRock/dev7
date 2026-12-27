@@ -59,7 +59,8 @@ final class Scenes {
         if (scene == Scene.RELIC) return RelicCue.of(show.number()) == RelicCue.GAZE;
         if (scene == Scene.SERPENT) return show.number() == SnakeCue.ROCK.ordinal() || show.number() == SnakeCue.COIL.ordinal();
         return switch (scene) {
-            case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
+            // 모이던 것이 끊기면 장면이 스스로 무너지며 끝난다.
+            case ZEUS_READY, CHARM_READY, EXPLODE_READY, OVERLORD_READY -> false;
             case GAZE, PULL, TOTEM, COILED -> true;
             default -> scene.name().endsWith("_READY");
         };
@@ -67,7 +68,7 @@ final class Scenes {
 
     /** 땅의 한 자리가 아니라 몹에게서 벌어지는 장면만 몸 크기를 따른다. */
     private boolean isOnBody(Show show) {
-        return source.position().distanceToSqr(show.origin()) < 1;
+        return show.scene() != Scene.OVERLORD_READY && source.position().distanceToSqr(show.origin()) < 1;
     }
 
     static SceneView create(Show show) {
@@ -115,13 +116,10 @@ final class Scenes {
             case SACRIFICE -> sacrifice();
             case HARVEST -> harvest();
             case OVERLORD_READY -> {
-                Acts.ready(id, "summon", end);
-                overlordReady();
+                if (target != null) Acts.ready(target.getId(), "summon", end);
+                add(new MergeScene(view, show));
             }
-            case OVERLORD -> {
-                Acts.play(id, "summon", 0.7);
-                overlord();
-            }
+            case OVERLORD -> Acts.play(id, "summon", 0.7);
 
             case HEAL_READY -> {
                 Acts.ready(id, "heal", end);
@@ -381,30 +379,6 @@ final class Scenes {
             return new Vec3(goal.x * age * age, lerp(5, goal.y, age) + Math.sin(age * Math.PI) * 12, goal.z * age * age)
                     .add(around(index * 2.1 + age * 5, wave, 0));
         }).size(10).life(1).animate(8).time(0, 1.7), parts("plus_heal", 8).at(targetPlace(0.4)).spread(10, 8, 8).speed(0, 20, 0).time(0.9, 2.2));
-    }
-
-    private void overlordReady() {
-        Vec3 center = middle();
-        add(decal("circle_overlord").at(center).size(128).time(0, end + 1.6).spin(40).grow(0.6), decal("circle_necro").size(60).time(0, end + 0.8).spin(-30));
-        for (Vec3 place : places) {
-            add(beam("chain", time -> new Vec3(0, 26, -6), time -> place.add(0, 24, 0), 8).time(Math.min(end / 2, 0.8), end + 0.2).wave(1),
-                    beam("soul", time -> place.add(0, 20, 0), time -> center.add(0, 30, 0), 10).time(end * 0.6, end + 0.2).wave(2));
-        }
-        Effect.Path path = gather(62, 4, 34, 4);
-        add(parts("soul", 26).path((index, age) -> center.add(path.at(index, age))).size(10).life(0.9).animate(8).time(0.4, end + 0.9));
-    }
-
-    private Vec3 middle() {
-        Vec3 sum = places.stream().reduce(Vec3.ZERO, Vec3::add);
-        return places.isEmpty() ? sum : sum.scale(1.0 / places.size());
-    }
-
-    /** 거대한 좀비가 일어선 자리 */
-    private void overlord() {
-        Vec3 center = place(0);
-        add(pillar("purple", center, 76, 170).time(0, 1.1), decal("ring_cyan").at(center).size(180).time(0.2, 0.9).grow(0),
-                decal("crack").at(center).size(100).time(0.3, MARK).grow(0.15),
-                parts("dust", 20).at(center.add(0, 3, 0)).spread(16, 0, 16).jitter(80, 16, 80).size(18).life(0.9).burst(0.25));
     }
 
     // ---- 힐러 ----

@@ -61,7 +61,7 @@ public final class KindGoals {
 
         @Override
         public boolean canUse() {
-            return zombie.getTarget() != null && zombie.getTarget().isAlive() && data.fallenUntil() == 0;
+            return zombie.getTarget() != null && zombie.getTarget().isAlive() && data.fallenUntil() == 0 && !Minions.isGathered(zombie, data);
         }
 
         @Override
@@ -81,7 +81,7 @@ public final class KindGoals {
         }
 
         boolean isHeld() {
-            return CrowdControl.isStunned(zombie);
+            return CrowdControl.isStunned(zombie) || Minions.isGathered(zombie, data);
         }
     }
 

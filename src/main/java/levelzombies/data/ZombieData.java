@@ -6,6 +6,7 @@ import levelzombies.ability.Ability;
 import levelzombies.ability.Boost;
 import levelzombies.ability.Corpses;
 import levelzombies.ability.SpecialAbilities;
+import levelzombies.lord.Gathering;
 import levelzombies.net.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -150,9 +151,12 @@ public class ZombieData {
     /** [사랑의 방패]로 앞을 막고 있는 동물 */
     @Nullable
     public Mob guard;
-    /** [망자의 군주]가 소환수를 기다린 시간과 모으는 자리 */
+    /** [망자의 군주]가 소환수를 기다린 시간과 지금 모으고 있는 소환수들 */
     public int lordWait;
-    public Vec3 lordPlace = Vec3.ZERO;
+    @Nullable
+    public Gathering lordGathering;
+    /** 이 시각까지는 [망자의 군주]로 모이는 중이라 스킬을 쓰지 않는다. */
+    public long gatheredUntil;
     /** 부른 좀비를 따라 쓰러지는 중인가 */
     public boolean collapsed;
 
