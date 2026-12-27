@@ -7,7 +7,6 @@ import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.jack.Jack;
 import levelzombies.mob.Chloris;
-import levelzombies.lord.DeadLord;
 import levelzombies.mob.HardChloris;
 import levelzombies.mob.HardMedusa;
 import levelzombies.mob.HeadSnake;
@@ -306,7 +305,8 @@ public class MedusaTests {
             else if (id.equals("head_snake")) near(helper.getLevel().getEntitiesOfClass(HeadSnake.class, area(helper)).size(), 1, id);
             else if (id.equals("stone_soldier")) check(helper.getLevel().getEntitiesOfClass(StoneSoldier.class, area(helper)).stream().anyMatch(StoneSoldier::isAwake), id);
             else if (id.equals("small_snake")) near(helper.getLevel().getEntitiesOfClass(SmallSnake.class, area(helper)).size(), 1, id);
-            else if (LORDS.contains(id)) check(!helper.getLevel().getEntitiesOfClass(DeadLord.class, area(helper)).isEmpty(), id);
+            // 망자의 군주는 둘레에 부른 좀비들이 모인 뒤에 나온다.
+            else if (LORDS.contains(id)) check(helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper).inflate(8), Zombie::isAlive).size() >= 3, id);
             else {
                 check(!zombies.isEmpty(), id);
                 ZombieData data = ZombieData.get(zombies.get(0));

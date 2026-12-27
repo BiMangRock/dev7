@@ -4,7 +4,9 @@ import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
+import levelzombies.lord.Gathering;
 import levelzombies.lord.Lords;
+import levelzombies.lord.Rise;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,14 +23,13 @@ import static levelzombies.ability.Abilities.add;
 /** 상위 스킬. 기본 스킬을 충분히 키우면 얻고, 한 마리는 하나만 가진다. 모두 쓰기 전에 신호가 있다. */
 public final class EvolvedAbilities {
     /** 네크로맨서: 소환수를 셋부터 열둘까지 한곳으로 끌어모아 괴물 하나로 합친다. */
-    public static final Ability DEAD_LORD = add(new Evolved("dead_lord", Scene.OVERLORD_READY) {
-        private static final int PULL_TICKS = 60;
+    public static final Ability DEAD_LORD = add(new Evolved("dead_lord", null) {
         /** 다 모이기를 기다려 주는 시간 */
         private static final int PATIENCE = 400;
 
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
-            if (data.casting == this) Minions.pull(zombie, data);
+            if (data.casting == this && data.lordGathering != null) data.lordGathering.pull();
             if (zombie.tickCount % 10 != 0 || zombie.getTarget() == null || !canCast(zombie, data)) return;
             List<Zombie> minions = Minions.mergeable(zombie);
             if (minions.size() < Lords.LEAST) {
@@ -40,8 +41,8 @@ public final class EvolvedAbilities {
             boolean full = minions.size() >= Math.min(Lords.MOST, SpecialAbilities.raiseLimit(data, data.level(SpecialAbilities.RAISE_DEAD)));
             if (!full && data.lordWait < PATIENCE && zombie.getHealth() > zombie.getMaxHealth() * 0.6F) return;
             data.lordWait = 0;
-            data.lordPlace = Minions.gatheringPlace(zombie);
-            cast(zombie, data, null, minions.stream().map(Zombie::position).toList(), PULL_TICKS, 800);
+            cast(zombie, data, null, Rise.GATHER_TICKS, 800);
+            data.lordGathering = Gathering.start(zombie, minions, Minions.gatheringPlace(zombie));
             zombie.playSound(ModSounds.WARN_NECRO, 2, 0.8F);
         }
 

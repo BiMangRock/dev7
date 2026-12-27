@@ -8,6 +8,7 @@ import levelzombies.lord.Form;
 import levelzombies.lord.LordProp;
 import levelzombies.lord.Lords;
 import levelzombies.lord.Mutant;
+import levelzombies.lord.Rise;
 import levelzombies.lord.Skill;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -183,6 +184,98 @@ public class LordTests {
     @GameTest(template = FLOOR, batch = "levelzombies_lord_king", timeoutTicks = 800)
     public static void kingSkills(GameTestHelper helper) {
         everySkill(helper, Form.KING);
+    }
+
+    /** 세 장면 모두 3초 동안 모였다가 합쳐지고, 일어서는 동안에는 싸우지 않는다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_gather", timeoutTicks = 500)
+    public static void everySceneEndsInLord(GameTestHelper helper) {
+        for (int i = 0; i < Rise.values().length; i++) {
+            Rise rise = Rise.values()[i];
+            helper.runAfterDelay(1 + i * 150L, () -> {
+                EvolvedTests.clean(helper);
+                call(helper, 6, rise);
+                check(loose(helper).size() == 6, rise + " 모이는 수: " + loose(helper).size());
+            });
+            helper.runAfterDelay(50 + i * 150L, () -> check(lords(helper).isEmpty(), rise + " 너무 일찍 합쳐짐"));
+            helper.runAfterDelay(70 + i * 150L, () -> {
+                check(loose(helper).isEmpty(), rise + " 합쳐지지 않은 좀비: " + loose(helper).size());
+                check(lords(helper).size() == 1, rise + " 망자의 군주: " + lords(helper).size());
+                DeadLord lord = lords(helper).get(0);
+                near(lord.mix().total(), 6, rise + " 뭉친 수");
+                sturdy(helper, FAR);
+            });
+            helper.runAfterDelay(88 + i * 150L, () -> check(lords(helper).get(0).skill() == null, rise + " 일어서면서 스킬을 씀"));
+        }
+        helper.runAfterDelay(100 + 2 * 150L, () -> {
+            EvolvedTests.clean(helper);
+            helper.succeed();
+        });
+    }
+
+    /** 말을 탄 좀비도 빠짐없이 합쳐진다. 상대가 있어도 하던 돌진을 멈추고 끌려온다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_gather_riders", timeoutTicks = 700)
+    public static void ridersJoinToo(GameTestHelper helper) {
+        List<String> left = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            Rise rise = Rise.values()[i % 3];
+            helper.runAfterDelay(1 + i * 100L, () -> {
+                EvolvedTests.clean(helper);
+                Lords.call(helper.getLevel(), Vec3.atBottomCenterOf(helper.absolutePos(MIDDLE)), 0, 9, List.of(Kind.HORSEMAN, Kind.COMMANDER, Kind.TRIDENT), Mutant.NONE, rise);
+                LivingEntity villager = sturdy(helper, FAR);
+                loose(helper).forEach(zombie -> zombie.setTarget(villager));
+            });
+            helper.runAfterDelay(66 + i * 100L, () -> {
+                for (Zombie zombie : loose(helper)) left.add(rise + " " + ZombieData.get(zombie).kind());
+            });
+        }
+        helper.runAfterDelay(600, () -> {
+            check(left.isEmpty(), "남은 좀비: " + left);
+            EvolvedTests.clean(helper);
+            helper.succeed();
+        });
+    }
+
+    /** 모이다가 둘만 남으면 합쳐지지 않고, 남은 좀비는 그대로 살아 있다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_gather_fail", timeoutTicks = 200)
+    public static void tooFewLeftStayZombies(GameTestHelper helper) {
+        EvolvedTests.clean(helper);
+        call(helper, 3, Rise.GRAVE);
+        helper.runAfterDelay(30, () -> loose(helper).get(0).discard());
+        helper.runAfterDelay(80, () -> {
+            check(lords(helper).isEmpty(), "둘이서 합쳐짐");
+            check(loose(helper).size() == 2, "남은 좀비: " + loose(helper).size());
+            EvolvedTests.clean(helper);
+            helper.succeed();
+        });
+    }
+
+    /** 왕은 다 일어선 뒤에 왕좌에 앉는다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_gather_king", timeoutTicks = 200)
+    public static void kingSitsAfterRising(GameTestHelper helper) {
+        EvolvedTests.clean(helper);
+        call(helper, 12, Rise.HEAP);
+        helper.runAfterDelay(75, () -> check(lords(helper).get(0).getFirstPassenger() == null, "일어서기 전에 앉음"));
+        helper.runAfterDelay(100, () -> {
+            check(lords(helper).get(0).getFirstPassenger() instanceof Zombie, "왕좌가 비어 있음");
+            EvolvedTests.clean(helper);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_lord_pick")
+    public static void sceneIsRandom(GameTestHelper helper) {
+        Set<Rise> seen = EnumSet.noneOf(Rise.class);
+        for (int i = 0; i < 200; i++) seen.add(Rise.pick(helper.getLevel().random));
+        check(seen.size() == Rise.values().length, "나온 장면: " + seen);
+        helper.succeed();
+    }
+
+    private static void call(GameTestHelper helper, int count, Rise rise) {
+        Lords.call(helper.getLevel(), Vec3.atBottomCenterOf(helper.absolutePos(MIDDLE)), 0, count, KINDS, Mutant.NONE, rise);
+    }
+
+    private static List<DeadLord> lords(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(DeadLord.class, area(helper).inflate(24), DeadLord::isAlive);
     }
 
     private static LivingEntity sturdy(GameTestHelper helper, BlockPos pos) {

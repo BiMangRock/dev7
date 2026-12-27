@@ -83,6 +83,11 @@ public class DeadLord extends Monster {
     private static final EntityDataAccessor<Boolean> HANGING = SynchedEntityData.defineId(DeadLord.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(DeadLord.class, EntityDataSerializers.BOOLEAN);
 
+    /** 어떤 장면으로 일어섰는가. Rise의 번호 + 1이고, 태어난 직후에만 0이 아니다. */
+    private static final EntityDataAccessor<Integer> RISE = SynchedEntityData.defineId(DeadLord.class, EntityDataSerializers.INT);
+    /** 노려보는 상대의 번호. 없으면 -1 */
+    private static final EntityDataAccessor<Integer> AIM = SynchedEntityData.defineId(DeadLord.class, EntityDataSerializers.INT);
+
     /** [폭주]가 터지는 횟수 */
     static final int BURST_RAGE = 5;
     private static final double MEMBER_HEALTH_MIN = 18;
@@ -123,6 +128,22 @@ public class DeadLord extends Monster {
     private int skillStart;
     private Mix mix = new Mix(List.of(), 0, 0);
     private Form form = Form.THREE;
+    /** 이 틱까지는 일어서느라 움직이지 않는다. */
+    private int standUntil;
+
+    // 화면에서만 쓰는 것
+    @Nullable
+    private Rise rise;
+    @Nullable
+    private Mix shedMix;
+    private int shedAt = -1000;
+    @Nullable
+    private Form shrunkFrom;
+    private Mix shrunkMix = mix;
+    private int shrunkAt = -1000;
+    @Nullable
+    private Vec3 seatedFrom;
+    private int seatedAt;
 
     public DeadLord(EntityType<? extends DeadLord> type, Level level) {
         super(type, level);
@@ -145,6 +166,8 @@ public class DeadLord extends Monster {
         entityData.define(RAGE, 0);
         entityData.define(HANGING, false);
         entityData.define(CLIMBING, false);
+        entityData.define(RISE, 0);
+        entityData.define(AIM, -1);
     }
 
     @Override
@@ -162,6 +185,16 @@ public class DeadLord extends Monster {
     }
 
     // ---- 태어나기 ----
+
+    /** 이 장면으로 일어선다. 월드에 넣기 전에 부른다. */
+    void riseUp(Rise rise) {
+        entityData.set(RISE, rise.ordinal() + 1);
+        standUntil = Rise.STAND_TICKS;
+    }
+
+    private boolean isRising() {
+        return tickCount < standUntil;
+    }
 
     /** 월드에 넣기 전에 부른다. total은 갈라지기 전에 모인 수 */
     void assemble(List<Member> crew, int total, Mutant mutant, @Nullable UUID owner, double health, double power) {
@@ -193,10 +226,23 @@ public class DeadLord extends Monster {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (CREW.equals(key) || MUTANT.equals(key)) {
+            Mix before = mix;
             mix = Mix.read(entityData.get(CREW), each());
+            if (level.isClientSide && tickCount > 1 && mix.total() < before.total()) {
+                shedMix = before;
+                shedAt = tickCount;
+            }
         } else if (FORM.equals(key)) {
+            Form before = form;
             form = Form.values()[entityData.get(FORM)];
             refreshDimensions();
+            if (level.isClientSide && tickCount > 1 && form.ordinal() < before.ordinal()) {
+                shrunkFrom = before;
+                shrunkMix = shedMix == null ? mix : shedMix;
+                shrunkAt = tickCount;
+            }
+        } else if (RISE.equals(key)) {
+            if (level.isClientSide && entityData.get(RISE) > 0) rise = Rise.values()[entityData.get(RISE) - 1];
         } else if (SKILL.equals(key)) {
             skillStart = tickCount;
         }
@@ -314,6 +360,58 @@ public class DeadLord extends Monster {
         return false;
     }
 
+    // ---- 화면에서 보는 것 ----
+
+    /** 일어서는 장면. 장면 없이 나타났으면 null */
+    @Nullable
+    public Rise rise() {
+        return rise;
+    }
+
+    /** 노려보는 상대. 없거나 보이지 않으면 null */
+    @Nullable
+    public Entity aim() {
+        return entityData.get(AIM) < 0 ? null : level.getEntity(entityData.get(AIM));
+    }
+
+    /** 좀비가 떨어져 나간 뒤의 틱 */
+    public float sinceShed(float partial) {
+        return tickCount + partial - shedAt;
+    }
+
+    /** 한 단계 작아진 뒤의 틱 */
+    public float sinceShrunk(float partial) {
+        return tickCount + partial - shrunkAt;
+    }
+
+    /** 작아지기 전의 모습과 섞여 있던 좀비 */
+    @Nullable
+    public Form shrunkFrom() {
+        return shrunkFrom;
+    }
+
+    public Mix shrunkMix() {
+        return shrunkMix;
+    }
+
+    /** 왕좌로 뛰어오르기 시작한 자리와 그 뒤의 틱 */
+    @Nullable
+    public Vec3 seatedFrom() {
+        return seatedFrom;
+    }
+
+    public float sinceSeated(float partial) {
+        return tickCount + partial - seatedAt;
+    }
+
+    @Override
+    protected void addPassenger(Entity rider) {
+        super.addPassenger(rider);
+        if (!level.isClientSide || rise == null || tickCount < 2) return;
+        seatedFrom = rider.position();
+        seatedAt = tickCount;
+    }
+
     // ---- 왕좌 ----
 
     @Override
@@ -381,6 +479,16 @@ public class DeadLord extends Monster {
         super.customServerAiStep();
         bossBar.setProgress(getHealth() / getMaxHealth());
         if (!checkOwner()) return;
+        LivingEntity foe = getTarget();
+        entityData.set(AIM, foe == null || !foe.isAlive() ? -1 : foe.getId());
+        if (tickCount == 5) entityData.set(RISE, 0);
+        if (isRising()) {
+            if (foe != null) turnTo(Stage.yawTo(position(), foe.position()));
+            breather--;
+            // 다 일어서면 싸우기 전에 왕부터 앉힌다.
+            if (tickCount == standUntil - 1) seat();
+            return;
+        }
         if (dizzy > 0) dizzy--;
         Skill skill = skill();
         if (skill != null) {
@@ -813,7 +921,7 @@ public class DeadLord extends Monster {
         @Override
         public boolean canUse() {
             Skill skill = skill();
-            return dizzy > 0 || isHanging() || skill != null && !skill.walks();
+            return isRising() || dizzy > 0 || isHanging() || skill != null && !skill.walks();
         }
 
         @Override

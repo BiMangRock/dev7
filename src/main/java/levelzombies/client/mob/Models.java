@@ -70,4 +70,35 @@ public final class Models {
         model.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(skin + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         pose.popPose();
     }
+
+    /** 말라 굳어 가는 모델. hard(0~1)만큼 _dry 그림을 덮고, cut(0~1)만큼 상자가 흩어져 사라졌다. */
+    static void renderAging(String name, float hard, float cut, PoseStack pose, MultiBufferSource buffers, int light) {
+        BoneModel model = get(name);
+        float gone = Math.max(0.001F, cut);
+        pose.pushPose();
+        pose.scale(-1, -1, 1);
+        pose.translate(0, -1.5, 0);
+        if (hard < 1) {
+            model.renderFading(gone, false, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            float glow = 1 - hard;
+            model.renderFading(gone, false, pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, glow, glow, glow, 1);
+        }
+        if (hard > 0) {
+            RenderType dry = hard < 1 ? RenderType.entityTranslucent(MobModels.texture(name + "_dry")) : RenderType.entityCutoutNoCull(MobModels.texture(name + "_dry"));
+            model.renderFading(gone, false, pose, buffers.getBuffer(dry), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, hard);
+        }
+        pose.popPose();
+    }
+
+    /** 위에서부터 bare(0~1)만큼 살이 벗겨져 뼈가 드러난 모델. cut이 커지면 뼈까지 사라진다. */
+    static void renderBaring(String name, float bare, float cut, PoseStack pose, MultiBufferSource buffers, int light) {
+        BoneModel model = get(name);
+        pose.pushPose();
+        pose.scale(-1, -1, 1);
+        pose.translate(0, -1.5, 0);
+        float gone = Math.max(0.001F, Math.max(bare, cut));
+        model.renderFading(gone, true, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        if (cut < 0.5F) model.renderBones(bare, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name + "_bone"))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        pose.popPose();
+    }
 }
