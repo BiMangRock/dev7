@@ -1,6 +1,7 @@
 package levelzombies.client.mob;
 
 import com.google.gson.Gson;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix4f;
@@ -8,6 +9,7 @@ import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
 import levelzombies.LevelZombies;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
@@ -96,9 +98,10 @@ public final class BoneModel {
         private final float[] rest;
         private final float[] offset;
         private final List<Bone> children = new ArrayList<>();
-        private ModelPart part;
         /** 부풀린 상자. 무늬가 흐르는 빛을 이 위에 그린다. */
-        private ModelPart shell;
+        private List<ModelPart.Cube> shells = List.of();
+        /** 빛을 입힌 상자마다 cubes에서의 번호 */
+        private int[] shellOf = {};
         private float tall;
         public final float[] rotation = new float[3];
         public final float[] position = new float[3];
@@ -111,7 +114,13 @@ public final class BoneModel {
         /** 상자마다 모델 전체에서 몇 번째로 남길 것인가. 멀리서는 앞의 것만 그린다. */
         private int[] order;
         private final List<float[]> boxes = new ArrayList<>();
-        private final Map<Integer, ModelPart> simple = new HashMap<>();
+        /** 상자마다 그림에서 차지하는 자리: 왼쪽, 위, 너비, 높이 */
+        private final List<int[]> skins = new ArrayList<>();
+        /** 빛나는 무늬가 있는 상자. null이면 살펴보지 않았다. */
+        private boolean[] lit;
+        private final Map<Integer, Drawn> drawn = new HashMap<>();
+        private final Map<Integer, Drawn> drawnLit = new HashMap<>();
+        private final Map<Integer, Drawn> drawnShell = new HashMap<>();
         /** 달린 뼈는 그리고 이 뼈의 상자만 그리지 않는다. */
         boolean bare;
 
@@ -160,38 +169,63 @@ public final class BoneModel {
             return scale[0] < 0.05F || scale[1] < 0.05F || scale[2] < 0.05F;
         }
 
-        /** 앞의 count개에 드는 상자만 모은 것 */
-        private ModelPart kept(int count) {
-            List<ModelPart.Cube> left = new ArrayList<>();
-            for (int i = 0; i < cubes.size(); i++) if (order[i] < count) left.add(cubes.get(i));
-            return new ModelPart(left, Map.of());
+        /** 지금 그릴 상자만 모은 것 */
+        private Drawn drawn() {
+            return (onlyLit ? drawnLit : drawn).computeIfAbsent(most, count -> {
+                List<ModelPart.Cube> left = new ArrayList<>();
+                for (int i = 0; i < cubes.size(); i++) if (isKept(i) && (!onlyLit || lit == null || lit[i])) left.add(cubes.get(i));
+                return new Drawn(new ModelPart(left, Map.of()), left.isEmpty(), children.stream().allMatch(child -> child.drawn().isNothing()));
+            });
+        }
+
+        private Drawn drawnShell() {
+            return drawnShell.computeIfAbsent(most, count -> {
+                List<ModelPart.Cube> left = new ArrayList<>();
+                for (int i = 0; i < shells.size(); i++) if (isKept(shellOf[i])) left.add(shells.get(i));
+                return new Drawn(new ModelPart(left, Map.of()), left.isEmpty(), children.stream().allMatch(child -> child.drawnShell().isNothing()));
+            });
+        }
+
+        private boolean isKept(int index) {
+            return most == EVERY || order[index] < most;
         }
 
         private void renderShell(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue) {
-            if (isGone()) return;
+            Drawn now = drawnShell();
+            if (isGone() || now.isNothing()) return;
             pose.pushPose();
             move(pose);
-            shell.render(pose, buffer, light, overlay, red, green, blue, 1);
-            for (Bone child : children) child.renderShell(pose, buffer, light, overlay, red, green, blue);
+            if (!now.empty) now.part.render(pose, buffer, light, overlay, red, green, blue, 1);
+            if (!now.bareBelow) for (Bone child : children) child.renderShell(pose, buffer, light, overlay, red, green, blue);
             pose.popPose();
         }
 
         private void render(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-            if (isGone()) return;
+            Drawn now = drawn();
+            if (isGone() || now.isNothing()) return;
             pose.pushPose();
             move(pose);
-            if (!bare) {
-                if (gone <= 0) (most < EVERY ? simple.computeIfAbsent(most, this::kept) : part).render(pose, buffer, light, overlay, red, green, blue, alpha);
-                else for (int i = 0; i < single.length; i++) if ((most == EVERY || order[i] < most) && (fromTop ? byHeight[i] : byChance[i]) > gone) single[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
+            if (!bare && !now.empty) {
+                if (gone <= 0) now.part.render(pose, buffer, light, overlay, red, green, blue, alpha);
+                else for (int i = 0; i < single.length; i++) if (isKept(i) && (fromTop ? byHeight[i] : byChance[i]) > gone) single[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
             }
-            for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            if (!now.bareBelow) for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
             pose.popPose();
         }
     }
 
-    static final int EVERY = Integer.MAX_VALUE;
+    /** 한 뼈에서 그릴 상자들. empty면 상자가 없고, bareBelow면 달린 뼈에도 없다. */
+    private record Drawn(ModelPart part, boolean empty, boolean bareBelow) {
+        private boolean isNothing() {
+            return empty && bareBelow;
+        }
+    }
+
+    public static final int EVERY = Integer.MAX_VALUE;
     /** 지금 그리는 모델에서 윤곽을 이루는 상자부터 이만큼만 그린다. */
     private static int most = EVERY;
+    /** 빛나는 무늬가 있는 상자만 그린다. */
+    private static boolean onlyLit;
     /** 지금 그리는 모델에서 이만큼(0~1)의 상자가 사라졌다. fromTop이면 위에서부터 사라진다. */
     private static float gone;
     private static boolean fromTop;
@@ -202,6 +236,8 @@ public final class BoneModel {
     /** 상자마다의 가운데 자리 */
     private final List<Vec3> middles = new ArrayList<>();
     private float reach;
+    /** 모델이 쓰는 그림의 너비 */
+    private final int width;
     private boolean ranked;
 
     public BoneModel(ResourceManager resources, String name) {
@@ -218,6 +254,7 @@ public final class BoneModel {
             throw new UncheckedIOException(e);
         }
         clips = data.anim;
+        width = data.tw;
         if (data.smooth) {
             for (Clip clip : clips.values()) {
                 for (Track track : clip.tracks.values()) {
@@ -237,6 +274,7 @@ public final class BoneModel {
             bones.put(group.name, bone);
             List<ModelPart.Cube> cubes = new ArrayList<>();
             List<ModelPart.Cube> shells = new ArrayList<>();
+            List<Integer> shellOf = new ArrayList<>();
             List<Float> heights = new ArrayList<>(), chances = new ArrayList<>();
             for (BoxData box : data.cubes) {
                 if (!box.group.equals(group.name) || !boxes.test(box.name)) continue;
@@ -245,22 +283,57 @@ public final class BoneModel {
                 bone.boxes.add(new float[]{left, above, front, left + box.size[0], above + box.size[1], front + box.size[2]});
                 for (int axis = 0; axis < 3; axis++) reach = Math.max(reach, Math.max(Math.abs(box.org[axis]), Math.abs(box.org[axis] + box.size[axis])));
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
+                bone.skins.add(new int[]{box.uv[0], box.uv[1], (int) Math.ceil(2 * (box.size[0] + box.size[2])), (int) Math.ceil(box.size[1] + box.size[2])});
                 Vec3 middle = new Vec3(box.org[0] + box.size[0] / 2, box.org[1] + box.size[1] / 2, box.org[2] + box.size[2] / 2);
                 middles.add(middle);
                 float chance = chance(middles.size());
                 chances.add(chance);
                 heights.add(0.82F * (1 - (float) middle.y / top) + 0.18F * chance);
-                if (!box.bare) shells.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
+                if (box.bare) continue;
+                shells.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
+                shellOf.add(cubes.size() - 1);
             }
-            bone.part = new ModelPart(cubes, Map.of());
             bone.single = cubes.stream().map(one -> new ModelPart(List.of(one), Map.of())).toArray(ModelPart[]::new);
             bone.cubes = cubes;
             bone.byHeight = floats(heights);
             bone.byChance = floats(chances);
-            bone.shell = new ModelPart(shells, Map.of());
+            bone.shells = shells;
+            bone.shellOf = shellOf.stream().mapToInt(Integer::intValue).toArray();
             if (group.parent == null) roots.add(bone);
             else bones.get(group.parent).children.add(bone);
         }
+    }
+
+    /** 빛나는 그림을 살펴서, 빛을 덧그릴 때 무늬가 있는 상자만 그리게 한다. */
+    public void light(ResourceManager resources, ResourceLocation glow) {
+        try (Resource file = resources.getResource(glow); NativeImage image = NativeImage.read(file.getInputStream())) {
+            double scale = image.getWidth() / (double) width;
+            for (Bone bone : every()) {
+                bone.lit = new boolean[bone.skins.size()];
+                for (int i = 0; i < bone.lit.length; i++) bone.lit[i] = isLit(image, bone.skins.get(i), scale);
+                bone.drawnLit.clear();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static boolean isLit(NativeImage image, int[] skin, double scale) {
+        int right = (int) Math.min(image.getWidth(), Math.ceil((skin[0] + skin[2]) * scale)), low = (int) Math.min(image.getHeight(), Math.ceil((skin[1] + skin[3]) * scale));
+        for (int y = (int) (skin[1] * scale); y < low; y++) {
+            for (int x = (int) (skin[0] * scale); x < right; x++) {
+                int color = image.getPixelRGBA(x, y);
+                if (color >>> 24 != 0 && (color & 0xFFFFFF) != 0) return true;
+            }
+        }
+        return false;
+    }
+
+    /** 이름이 같은 뼈가 있으면 bones에는 하나만 있으므로 뼈대를 따라가며 모두 모은다. */
+    private List<Bone> every() {
+        List<Bone> all = new ArrayList<>(roots);
+        for (int i = 0; i < all.size(); i++) all.addAll(all.get(i).children);
+        return all;
     }
 
     /** 겉모습을 재는 칸의 크기 (픽셀) */
@@ -278,10 +351,7 @@ public final class BoneModel {
         }
         Map<Pick, Set<Long>> cells = new HashMap<>();
         PriorityQueue<Pick> queue = new PriorityQueue<>(Comparator.comparingInt(pick -> -pick.gain));
-        // 이름이 같은 뼈가 있으면 bones에는 하나만 있으므로 뼈대를 따라가며 모두 센다.
-        List<Bone> all = new ArrayList<>(roots);
-        for (int i = 0; i < all.size(); i++) all.addAll(all.get(i).children);
-        for (Bone bone : all) {
+        for (Bone bone : every()) {
             bone.order = new int[bone.single.length];
             Arrays.fill(bone.order, EVERY - 1);
             if (bone.single.length == 0 || bone.isHidden()) continue;
@@ -369,7 +439,6 @@ public final class BoneModel {
         base.bones.forEach((name, bone) -> {
             if (bones.containsKey(name)) return;
             Bone parent = bone.parent == null ? null : bones.get(names.get(bone.parent)), empty = new Bone(parent, bone.pivot, bone.rest, bone.offset);
-            empty.part = empty.shell = new ModelPart(List.of(), Map.of());
             empty.single = new ModelPart[0];
             empty.order = new int[0];
             empty.bare = true;
@@ -406,6 +475,11 @@ public final class BoneModel {
         bones.forEach((name, bone) -> {
             if (names.test(name)) bone.scale[0] = 0;
         });
+    }
+
+    /** save가 자세를 적는 차례 */
+    public Iterable<String> names() {
+        return bones.keySet();
     }
 
     Map<String, Bone> bones() {
@@ -548,13 +622,23 @@ public final class BoneModel {
         pose.popPose();
     }
 
+    /** 이다음에 그리는 모델은 빛나는 무늬가 있는 상자만 그린다. 다 그린 뒤에는 거짓으로 되돌린다. */
+    static void onlyLit(boolean only) {
+        onlyLit = only;
+    }
+
+    /** 지금 그리는 상자의 수 */
+    public static int simplified() {
+        return most;
+    }
+
     /** 이다음에 그리는 모델은 윤곽을 이루는 상자부터 count개만 그린다. 다 그린 뒤에는 EVERY로 되돌린다. */
-    static void simplify(int count) {
+    public static void simplify(int count) {
         most = count;
     }
 
     /** 상자가 part(0~1)만큼 흩어져 사라진 몸을 그린다. */
-    void renderFading(float part, boolean top, PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+    public void renderFading(float part, boolean top, PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
         if (part >= 1) return;
         gone = part;
         fromTop = top;
@@ -578,6 +662,7 @@ public final class BoneModel {
     }
 
     public void renderShell(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue) {
+        if (most < EVERY && !ranked) rank();
         pose.pushPose();
         pose.translate(0, 1.5, 0);
         for (Bone root : roots) root.renderShell(pose, buffer, light, overlay, red, green, blue);
@@ -586,10 +671,15 @@ public final class BoneModel {
 
     /** 지금 자세에서 그 뼈가 도는 자리. Y가 위이고 앞이 -Z인 모델 좌표다. */
     public Vec3 place(String bone) {
-        Bone found = bones.get(bone);
+        float[] pivot = bones.get(bone).pivot;
+        return place(bone, new Vec3(pivot[0], pivot[1], pivot[2]));
+    }
+
+    /** 가만히 있을 때 rest에 있던 점이 그 뼈를 따라 옮겨 간 자리 */
+    public Vec3 place(String bone, Vec3 rest) {
         PoseStack pose = new PoseStack();
         follow(bone, pose);
-        Vector4f place = new Vector4f(-found.pivot[0] / 16, 1.5F - found.pivot[1] / 16, found.pivot[2] / 16, 1);
+        Vector4f place = new Vector4f((float) -rest.x / 16, (float) (1.5 - rest.y / 16), (float) rest.z / 16, 1);
         place.transform(pose.last().pose());
         return new Vec3(-place.x() * 16, (1.5 - place.y()) * 16, place.z() * 16);
     }

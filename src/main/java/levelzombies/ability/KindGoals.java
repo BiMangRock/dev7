@@ -4,7 +4,10 @@ import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
@@ -34,6 +37,7 @@ public final class KindGoals {
             case HORSEMAN -> new RiderGoal(zombie, data);
             case KILLER -> {
                 zombie.goalSelector.addGoal(1, new SlashGoal(zombie, data));
+                zombie.goalSelector.addGoal(1, new HookGoal(zombie, data));
                 yield null;
             }
             default -> null;
@@ -103,7 +107,7 @@ public final class KindGoals {
 
         @Override
         public boolean canUse() {
-            return super.canUse() && zombie.level.getGameTime() >= next && canSwing() && zombie.isOnGround()
+            return super.canUse() && (data.slashNow || zombie.level.getGameTime() >= next) && canSwing() && zombie.isOnGround()
                     && zombie.distanceToSqr(zombie.getTarget()) < START_RANGE * START_RANGE && zombie.getSensing().hasLineOfSight(zombie.getTarget());
         }
 
@@ -120,6 +124,7 @@ public final class KindGoals {
         public void start() {
             super.start();
             age = 0;
+            data.slashNow = false;
             next = zombie.level.getGameTime() + INTERVAL;
             zombie.getNavigation().stop();
             direction = Mount.flat(zombie.getTarget().position().subtract(zombie.position()));
@@ -148,6 +153,97 @@ public final class KindGoals {
             }
             Stage.show(Scene.SLASH, zombie, shown, 0, 0, List.of(zombie.position().add(direction)));
             zombie.playSound(ModSounds.SLASH, 1, 1);
+        }
+    }
+
+    /** 달아나는 자기 제물에게 던지는 갈고리. 맞으면 발밑까지 끌어와 베고, 빗나가면 직접 뛰어간다. */
+    private static class HookGoal extends FightGoal {
+        private static final int INTERVAL = 100;
+        /** 갈고리가 손을 떠나고, 닿고, 당기기 시작하고, 다 끌려오는 때(틱) */
+        private static final int THROW = 20;
+        private static final int LAND = 23;
+        private static final int PULL = 27;
+        private static final int ARRIVE = 37;
+        private static final int LENGTH = 40;
+        /** 끌려온 제물이 베일 때까지 엎어져 있는 시간 */
+        private static final int DOWN = 20;
+        private static final double NEAR = 2.8;
+        private static final double FAR = 9.5;
+        /** 멀수록 빗나가기 쉽다. */
+        private static final double CHANCE = 0.9;
+        private static final double CHANCE_PER_BLOCK = 0.04;
+        private static final double FEET = 1.4;
+
+        private long next;
+        private int age;
+        private boolean hit;
+        private LivingEntity prey;
+
+        HookGoal(Zombie zombie, ZombieData data) {
+            super(zombie, data);
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = zombie.getTarget();
+            return super.canUse() && zombie.level.getGameTime() >= next && isFree() && zombie.isOnGround() && Offerings.isOf(target, zombie)
+                    && target.tickCount > 12 && isBetween(zombie.distanceTo(target)) && zombie.getSensing().hasLineOfSight(target);
+        }
+
+        private boolean isFree() {
+            return data.casting == null && data.fallenUntil() == 0 && !isHeld();
+        }
+
+        private static boolean isBetween(double distance) {
+            return distance > NEAR && distance < FAR;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return age < (hit || age < THROW ? LENGTH : LAND + 8) && isFree() && prey.isAlive();
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            age = 0;
+            hit = false;
+            prey = zombie.getTarget();
+            next = zombie.level.getGameTime() + INTERVAL;
+            zombie.getNavigation().stop();
+            Stage.show(Scene.HOOK_READY, zombie, prey, THROW / 20.0, 0, List.of());
+            zombie.playSound(SoundEvents.CHAIN_HIT, 1, 0.7F);
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            if (age < THROW) Stage.show(Scene.STOP, zombie);
+            else if (hit && age >= ARRIVE) data.slashNow = true;
+        }
+
+        @Override
+        public void tick() {
+            zombie.getLookControl().setLookAt(prey, 60, 60);
+            Vec3 way = Mount.flat(prey.position().subtract(zombie.position()));
+            zombie.yBodyRot = Stage.yawTo(Vec3.ZERO, way);
+            age++;
+            if (age == THROW) {
+                double distance = zombie.distanceTo(prey);
+                hit = distance < FAR + 2 && zombie.hasLineOfSight(prey) && zombie.getRandom().nextFloat() < CHANCE - CHANCE_PER_BLOCK * distance;
+                Vec3 spot = hit ? prey.position() : prey.position().add(way.yRot(Mth.HALF_PI * (zombie.getRandom().nextBoolean() ? 1 : -1)).scale(0.9));
+                Stage.show(Scene.HOOK, zombie, prey, 0, hit ? 1 : 0, List.of(spot));
+                zombie.playSound(SoundEvents.CHAIN_PLACE, 1.5F, 0.6F);
+            }
+            if (!hit) return;
+            if (age == LAND) {
+                Offerings.knockDown(prey, LENGTH - LAND + DOWN);
+                prey.playSound(SoundEvents.CHAIN_FALL, 1.5F, 0.8F);
+            }
+            if (age < PULL || age >= ARRIVE) return;
+            if (age == PULL) prey.playSound(SoundEvents.CHAIN_BREAK, 1.5F, 0.6F);
+            Vec3 left = zombie.position().add(way.scale(FEET)).subtract(prey.position());
+            prey.move(MoverType.SELF, left.multiply(1, 0, 1).scale(1.0 / (ARRIVE - age)));
         }
     }
 
@@ -205,6 +301,7 @@ public final class KindGoals {
     private static class RiderGoal extends FightGoal {
         private static final int SHOOT_INTERVAL = 60;
         private static final int DRAW_TICKS = 12;
+        private static final int RISE_TICKS = 30;
         private static final int CHARGE_INTERVAL = 160;
         private static final int WARNING_TICKS = 20;
         private static final int MAX_CHARGE_TICKS = 30;
@@ -224,6 +321,8 @@ public final class KindGoals {
         private Vec3 lastTarget;
         private Vec3 targetSpeed = Vec3.ZERO;
         private boolean wasRiding = true;
+        /** 말에서 떨어져 일어나는 데 남은 시간 */
+        private int rising;
 
         RiderGoal(Zombie zombie, ZombieData data) {
             super(zombie, data);
@@ -249,8 +348,9 @@ public final class KindGoals {
             SkeletonHorse horse = Mount.horseOf(zombie);
             if (horse != null && !isHeld()) Mount.trample(zombie, data, horse);
             if (horse == null && wasRiding) {
-                // 말이 죽으면 크게 울부짖고 1초 뒤부터 쏜다.
-                shootWait = 20;
+                // 말이 죽으면 땅에 떨어졌다가 일어나 크게 울부짖고, 그 뒤부터 쏜다.
+                rising = RISE_TICKS;
+                shootWait = RISE_TICKS;
                 charging = 0;
                 drawing = false;
             }
@@ -266,6 +366,11 @@ public final class KindGoals {
             }
             if (charging > 0 && horse != null) {
                 charge(horse);
+                return;
+            }
+            if (rising > 0) {
+                rising--;
+                zombie.getNavigation().stop();
                 return;
             }
             circle(target);

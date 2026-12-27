@@ -107,6 +107,7 @@ class Sculptor extends Strokes {
     private float[] blocks = {};
     private int pond, pondFrame;
     private final List<Consumer<Solid>> soils = new ArrayList<>();
+    private final List<Consumer<Solid>> airs = new ArrayList<>();
     private double zoom = 1;
     private LivingEntity rider;
     private Vec3 axisX, axisY, axisZ;
@@ -279,6 +280,11 @@ class Sculptor extends Strokes {
         soils.add(drawing);
     }
 
+    /** 땅의 높낮이를 따르지 않는 상자들을 놓는다. 몸에 붙거나 떠 있는 것에 쓴다. */
+    void air(Consumer<Solid> drawing) {
+        airs.add(drawing);
+    }
+
     /** 땅 블록 하나. size는 블록으로 잰 크기 */
     static void block(Solid ground, Vec3 at, double tilt, double turn, double lean, double size, int tint) {
         ground.box(Solid.Kind.TURF, at.x / 16, at.y / 16, at.z / 16, size, size, size, tint, tilt, turn, lean);
@@ -449,7 +455,7 @@ class Sculptor extends Strokes {
 
     @Override
     void draw(Painter painter, double time) {
-        if (shader == null) return;
+        if (shader == null || rider != null && rider.isRemoved()) return;
         Spot before = painter.spot(), own = before;
         if (rider != null) {
             float part = Minecraft.getInstance().getFrameTime();
@@ -467,14 +473,16 @@ class Sculptor extends Strokes {
 
     @Override
     void drawPlaced(Painter painter) {
-        if (!soils.isEmpty()) {
+        for (List<Consumer<Solid>> drawings : List.of(soils, airs)) {
+            if (drawings.isEmpty()) continue;
             Solid solid = painter.solids();
             if (solid.begin(O, 0, 32, 1)) {
+                if (drawings == airs) solid.level(painter.world(O).y);
                 solid.dye = IntUnaryOperator.identity();
-                soils.forEach(soil -> soil.accept(solid));
+                drawings.forEach(drawing -> drawing.accept(solid));
                 solid.end();
             }
-            soils.clear();
+            drawings.clear();
         }
         RenderSystem.setShader(() -> shader);
         Painter.solid();

@@ -34,6 +34,13 @@ public final class Poses {
                 turn(model.rightArm, -1.5F + pull, -0.45F, 0, weight);
                 turn(model.leftArm, -1.5F + pull, 0.45F, 0, weight);
             }
+            // 고개를 숙이고 두 팔을 내뻗은 채 달려든다
+            case "rush_ready" -> {
+                float swing = 0.24F * Mth.sin((float) age * 10.5F);
+                turn(model.rightArm, -1.95F + swing, 0, 0.14F, weight);
+                turn(model.leftArm, -1.95F - swing, 0, -0.14F, weight);
+                turn(model.head, model.head.xRot + 0.2F * weight, model.head.yRot, swing * 0.3F, weight);
+            }
             // 한 팔로 겨눈다
             case "aim_ready" -> {
                 turn(model.rightArm, model.head.xRot - Mth.HALF_PI + shake, model.head.yRot, 0, weight);

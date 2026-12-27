@@ -49,6 +49,17 @@ public final class Models {
         render(name, name, pose, buffers, light);
     }
 
+    /** 위에서부터 part(0~1)만큼 조각나 사라진 모습 */
+    public static void renderFading(String name, float part, PoseStack pose, MultiBufferSource buffers, int light) {
+        BoneModel model = get(name);
+        pose.pushPose();
+        pose.scale(-1, -1, 1);
+        pose.translate(0, -1.5, 0);
+        model.renderFading(part, true, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        model.renderFading(part, true, pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        pose.popPose();
+    }
+
     /** 색만 다른 그림이 여럿인 모델. skin은 입힐 그림의 이름 */
     public static void render(String name, String skin, PoseStack pose, MultiBufferSource buffers, int light) {
         BoneModel model = get(name);

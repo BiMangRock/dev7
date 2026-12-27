@@ -40,6 +40,9 @@ final class ModelEffect extends Effect {
     private String ending;
     private double ended = -1;
 
+    /** 이때부터 이때까지 위에서부터 조각나 사라진다. */
+    private double crumbleFrom = Double.POSITIVE_INFINITY, crumbleTo = Double.POSITIVE_INFINITY;
+
     ModelEffect(String model) {
         this.model = model;
     }
@@ -73,6 +76,12 @@ final class ModelEffect extends Effect {
     ModelEffect time(double from, double to) {
         this.from = from;
         this.to = to;
+        return this;
+    }
+
+    ModelEffect crumble(double from, double to) {
+        crumbleFrom = from;
+        crumbleTo = to;
         return this;
     }
 
@@ -111,7 +120,8 @@ final class ModelEffect extends Effect {
         int light = at.y < 0 ? LightTexture.pack(8, 8) : painter.lightAt(at);
         Painter.solid();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
+        if (time > crumbleFrom) Models.renderFading(model, (float) clamp((time - crumbleFrom) / (crumbleTo - crumbleFrom)), pose, buffers, light);
+        else if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
         else Models.render(model, skin, pose, buffers, light);
         buffers.endBatch();
         // 모델을 그리면 이펙트용 그리기 상태가 풀린다.

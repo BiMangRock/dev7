@@ -74,6 +74,7 @@ public final class SpecialAbilities {
 
     public static final Ability OFFERING = add(new Active("offering", Tier.CROSS, Scene.OFFERING_READY) {
         private static final double PLAYER_RANGE = 32;
+        private static final double HUNT_SPEED = 0.25;
 
         @Override
         public boolean canDraw(Zombie zombie, ZombieData data) {
@@ -82,7 +83,14 @@ public final class SpecialAbilities {
 
         @Override
         public void onTick(Zombie zombie, ZombieData data, int lv) {
-            if (zombie.tickCount % 10 != 0 || data.isMinion() || data.feastUntil > 0) return;
+            if (zombie.tickCount % 10 != 0 || data.isMinion()) return;
+            boolean hunts = Offerings.isOf(zombie.getTarget(), zombie);
+            if (hunts != data.huntsOffering) {
+                data.huntsOffering = hunts;
+                data.dirty = true;
+                ZombieStats.refresh(zombie, data);
+            }
+            if (data.feastUntil > 0) return;
             Offerings.hunt(zombie);
             if (!canCast(zombie, data) || !zombie.level.hasNearbyAlivePlayer(zombie.getX(), zombie.getY(), zombie.getZ(), PLAYER_RANGE)) return;
             List<Vec3> places = new ArrayList<>();
@@ -98,6 +106,12 @@ public final class SpecialAbilities {
             zombie.playSound(ModSounds.OFFERING, 1.5F, 1);
             Offerings.hunt(zombie);
         }
+
+        /** 달아나는 제물에게는 뛰어간다. */
+        @Override
+        public void addStats(Stats stats, ZombieData data, int lv) {
+            if (data.huntsOffering) stats.speedPercent += HUNT_SPEED;
+        }
     });
 
     /** 필요한 경험치는 ZombieData.experienceToNext에서 줄인다. */
@@ -111,6 +125,7 @@ public final class SpecialAbilities {
             boolean smells = target != null && target.isAlive() && target.getHealth() <= target.getMaxHealth() * 0.5F;
             if (smells == data.smellsBlood) return;
             data.smellsBlood = smells;
+            data.dirty = true;
             if (smells) {
                 Stage.show(Scene.SCENT, zombie, target, 0, 0, List.of());
                 ModSounds.playRarely(zombie, ModSounds.SCENT, 200, 0.8F, 1);

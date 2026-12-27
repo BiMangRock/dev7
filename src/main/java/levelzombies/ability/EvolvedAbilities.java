@@ -158,6 +158,7 @@ public final class EvolvedAbilities {
                 if (other == zombie || otherData.kind().isPassive()) return;
                 other.setTarget(target);
                 if (otherData.boost(Boost.RUSH, lv, until, zombie.getUUID())) ZombieStats.refresh(other, otherData);
+                Stage.show(Scene.RALLIED, other, 0, 1);
             });
         }
     });

@@ -153,8 +153,7 @@ final class CommonScenes {
             }
             case SHIMMER -> onBody(parts("spark_white", 16).at(0, middle, 0).spread(9, tall * 0.45, 9).size(8).life(0.5).time(0, 0.9),
                     parts("mist", 6).at(0, middle, 0).spread(8, tall * 0.3, 8).size(14).life(0.6).burst(0));
-            case SCENT -> add(beam("blood_drop", scenes.targetPlace(0.5), time -> new Vec3(0, tall * 0.85, -4), 10).time(0, 1).wave(2), scenes.warning("anger", icon).time(0, 0.9),
-                    decal("ring_red").size(56).time(0, 0.5).grow(0));
+            case SCENT -> scenes.scent();
             case PURIFIED -> onBody(parts("spark_white", 16).path((index, age) -> around(index * 2.4 + age * 5, 13, age * (tall + 8))).size(8).life(0.8).time(0, 1.4),
                     decal("ring_white").size(54).time(0, 0.5).grow(0));
             case TAUNT -> {
