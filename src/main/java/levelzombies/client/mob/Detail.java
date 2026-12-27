@@ -2,8 +2,10 @@ package levelzombies.client.mob;
 
 import levelzombies.LevelZombies;
 import levelzombies.client.Quality;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -28,6 +30,26 @@ public final class Detail {
         while (step < away.length && distance > away[step] * reach - (step < before ? BACK : 0)) step++;
         if (step != before) STEPS.put(entity.getId(), step);
         return step;
+    }
+
+    /** 한 화면에 이만큼까지는 정한 거리대로 그린다. 더 많으면 많을수록 가까이서부터 간단해진다. */
+    private static final double CROWD = 14;
+    private static final double CROWDED = 0.45;
+    private static int seen;
+    private static double crowd = 1;
+
+    /** 한 화면에 많이 모이는 몹에 쓰는 step */
+    public static int crowdStep(Entity entity, double distance, double... away) {
+        seen++;
+        return step(entity, distance / crowd, away);
+    }
+
+    @SubscribeEvent
+    public static void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        // 수가 갑자기 바뀌어도 모습이 한꺼번에 바뀌지 않게 천천히 따라간다.
+        crowd += (Mth.clamp(CROWD / Math.max(1, seen), CROWDED, 1) - crowd) * 0.1;
+        seen = 0;
     }
 
     @SubscribeEvent

@@ -83,7 +83,7 @@ public final class Corpses {
         zombie.setTarget(healer.getTarget());
         KeptZombies.get(healer.getServer()).update(zombie, data);
         zombie.playSound(ModSounds.RESURRECT, 1.5F, 1);
-        Stage.show(Scene.REVIVE, healer, null, 0, 0, List.of(corpse.place));
+        Stage.show(Scene.REVIVE, healer, zombie, 0, 0, List.of(corpse.place));
     }
 
     @SubscribeEvent

@@ -4,7 +4,7 @@ effects.py를 `<결과 폴더>/fx`로 실행해 두었으면 스킬 이펙트 �
 import glob,json,os,re,shutil,sys
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
 ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/levelzombies')
-NAMES=('lord3 lord6 lord9 lord12 zom0 zom1 zom2 zom3 mound_s mound_l bonehand lord_skull soul_bell cocoon bone_rod bone_trident war_banner necromancer healer killer commander trident storm_trident horseman skeleton_horse trident_projectile storm_trident_projectile raider_arrow healing_totem '
+NAMES=('lord3 lord6 lord9 lord12 lord_arm zom0 zom1 zom2 zom3 mound_s mound_l bonehand lord_skull grave_hand soul_bell cocoon bone_rod bone_trident war_banner raider_arrow healing_totem '
        +' '.join('armor_grade%d'%i for i in range(1,6))+' '+' '.join('myth_'+n for n in 'aion aphrodite apollo chronos hades midas nyx poseidon titan zeus'.split())
        +' medusa_hard head_snake statue_hunter statue_bride statue_groom statue_veteran relic stone_soldier stone_golem stone_boar medusa_tear').split()
 # 몸을 감싸는 빛을 입히지 않는, 떠 있거나 얇은 것

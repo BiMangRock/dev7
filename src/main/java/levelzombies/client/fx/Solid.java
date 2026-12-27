@@ -175,6 +175,12 @@ final class Solid {
         anchored = false;
     }
 
+    /** 땅의 높낮이와 상관없이 세계의 이 높이를 y=0으로 삼는다. 몸이나 공중에 떠 있는 것에 쓴다. */
+    void level(double high) {
+        anchor = high - center.y;
+        anchored = true;
+    }
+
     /** 가운데보다 그 칸의 땅이 얼마나 높은가 (세계의 칸) */
     private double rise(double x, double z) {
         if (pit != null) return 0;

@@ -9,6 +9,7 @@ import levelzombies.mob.ModMobs;
 import levelzombies.mob.StoneBlocks;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -93,14 +94,16 @@ public final class MobModels {
         public Glow(RenderLayerParent<T, M> parent, String texture) {
             super(parent);
             type = RenderType.eyes(texture(texture));
+            parent.getModel().bones.light(Minecraft.getInstance().getResourceManager(), texture(texture));
         }
 
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float walk, float walkAmount, float partial,
                            float age, float headYaw, float headPitch) {
-            if (!entity.isInvisible()) {
-                getParentModel().renderToBuffer(pose, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-            }
+            if (entity.isInvisible()) return;
+            BoneModel.onlyLit(true);
+            getParentModel().renderToBuffer(pose, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            BoneModel.onlyLit(false);
         }
     }
 
