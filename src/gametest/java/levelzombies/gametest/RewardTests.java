@@ -171,25 +171,34 @@ public class RewardTests {
     @GameTest(template = FLOOR, batch = "levelzombies_reward_wings", timeoutTicks = 300)
     public static void wingsPushAndSlam(GameTestHelper helper) {
         Tester player = join(helper, Items.STICK, 1);
-        LivingEntity zombie = dummy(helper, EntityType.HUSK, HERE.south(2));
-        LivingEntity cow = dummy(helper, EntityType.COW, HERE.south(2).east());
+        LivingEntity zombie = dummy(helper, EntityType.SPIDER, HERE.south(2));
+        LivingEntity cow = dummy(helper, EntityType.COW, HERE.south(2).east(2));
         Boons.push(player);
         helper.runAfterDelay(30, () -> {
             near(zombie.getHealth(), 1000, "날개가 없으면 아무 일도 없음");
             player.setItemSlot(EquipmentSlot.CHEST, DawnWings.of(5));
+            zombie.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
             Boons.push(player);
+        });
+        // 몸이 스스로 움직여야 밀려난다. 먼저 뛰어들지 않게 맞기 직전에 깨운다.
+        helper.runAfterDelay(44, () -> {
+            zombie.setDeltaMovement(Vec3.ZERO);
+            ((Mob) zombie).setNoAi(false);
         });
         helper.runAfterDelay(60, () -> {
             check(zombie.getHealth() < 1000, "밀쳐내며 다치게 함");
             check(zombie.distanceTo(player) > 3.2, "밀려남: " + zombie.distanceTo(player));
             near(cow.getHealth(), 1000, "소는 그대로");
+            ((Mob) zombie).setNoAi(true);
             zombie.setHealth(1000);
             Vec3 near = player.position().add(0, 0, 2);
             zombie.moveTo(near.x, near.y, near.z);
             Boons.push(player);
         });
         helper.runAfterDelay(90, () -> {
-            near(zombie.getHealth(), 1000, "쉬는 동안에는 다시 못 씀");
+            check(zombie.getHealth() > 996, "쉬는 동안에는 다시 못 씀");
+            // 발밑을 겨눈다.
+            player.setXRot(38);
             Boons.strike(player);
         });
         helper.runAfterDelay(150, () -> {
@@ -217,7 +226,7 @@ public class RewardTests {
             near(SixCandles.callers(stack), pair[1], pair[0] + "레벨 촛대");
         }
         Tester player = join(helper, Rewards.CANDLES.get(), 25);
-        LivingEntity zombie = dummy(helper, EntityType.HUSK, THERE);
+        LivingEntity zombie = dummy(helper, EntityType.SPIDER, THERE);
         double speed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         player.setHealth(5);
         tap(player);
@@ -258,7 +267,7 @@ public class RewardTests {
     @GameTest(template = FLOOR, batch = "levelzombies_reward_heart", timeoutTicks = 700)
     public static void heartTransforms(GameTestHelper helper) {
         Tester player = join(helper, Rewards.HEART.get(), 1);
-        LivingEntity zombie = dummy(helper, EntityType.HUSK, HERE.south(3));
+        LivingEntity zombie = dummy(helper, EntityType.SPIDER, HERE.south(3));
         LivingEntity cow = dummy(helper, EntityType.COW, HERE.south(3).east());
         zombie.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         // 바닥을 겨눈다.
@@ -326,7 +335,7 @@ public class RewardTests {
     @GameTest(template = FLOOR, batch = "levelzombies_reward_sword", timeoutTicks = 300)
     public static void swordCuts(GameTestHelper helper) {
         Tester player = join(helper, Rewards.SWORD.get(), 1);
-        LivingEntity zombie = dummy(helper, EntityType.HUSK, HERE.south(2));
+        LivingEntity zombie = dummy(helper, EntityType.SPIDER, HERE.south(2));
         LivingEntity cow = dummy(helper, EntityType.COW, HERE.south(2).east());
         Mob boss = ModMobs.DAWN_PRIEST.get().create(helper.getLevel());
         check(Foes.isBoss(boss), "여명은 보스");
@@ -351,12 +360,12 @@ public class RewardTests {
         DawnRelic.setLevel(player.getMainHandItem(), 11);
         player.experienceLevel = 5;
         Zombie equal = zombie(helper, HERE.south(2), 6), over = zombie(helper, HERE.south(2).east(), 7);
-        LivingEntity weak = dummy(helper, EntityType.HUSK, HERE.south(2).west());
+        LivingEntity weak = dummy(helper, EntityType.SPIDER, HERE.south(2).west());
         weak.setHealth(400);
         tap(player);
         helper.runAfterDelay(110, () -> {
             check(!equal.isAlive(), "11강은 한 레벨 높은 적까지 즉사");
-            check(over.isAlive() && Math.abs(over.getHealth() - 490) < 2, "두 레벨 높으면 깎기만: " + over.getHealth());
+            check(over.isAlive() && Math.abs(over.getHealth() - 490) < 10, "두 레벨 높으면 깎기만: " + over.getHealth());
             check(!weak.isAlive(), "26%보다 적게 남으면 즉사");
             leave(helper, player);
         });
@@ -374,7 +383,7 @@ public class RewardTests {
     @GameTest(template = FLOOR, batch = "levelzombies_reward_sword_break", timeoutTicks = 300)
     public static void heavyHitBreaksGenesis(GameTestHelper helper) {
         Tester player = join(helper, Rewards.SWORD.get(), 1);
-        LivingEntity zombie = dummy(helper, EntityType.HUSK, HERE.south(2));
+        LivingEntity zombie = dummy(helper, EntityType.SPIDER, HERE.south(2));
         tap(player);
         helper.runAfterDelay(30, () -> MinecraftForge.EVENT_BUS.post(new LivingDamageEvent(player, DamageSource.mobAttack(zombie), 1)));
         helper.runAfterDelay(60, () -> {

@@ -430,6 +430,12 @@ public class Follower extends Monster {
 
     // ---- 베이면 ----
 
+    /** 교주가 거두기 전에는 사라지지 않는다. 구한 수와 어긋나지 않게 한다. */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!source.isBypassInvul() && (marching || shelter != null || priest != null && priest.phase() == DawnPriest.Phase.OFFER)) return false;

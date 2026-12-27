@@ -415,6 +415,8 @@ public class DawnTests {
     public static void slayingAFollowerStartsTheFight(GameTestHelper helper) {
         DawnPriest priest = vigil(helper);
         Tester player = join(helper, priest, false);
+        Vec3 stage = stage(helper);
+        player.moveTo(stage.x, stage.y, stage.z - 3, 0, 0);
         helper.runAfterDelay(60, () -> {
             one(helper, Follower.Kind.BELL).hurt(DamageSource.playerAttack(player), 500);
             check(priest.phase() == Phase.OPENING, "신도를 베면 내려옴 " + priest.phase());
@@ -495,7 +497,8 @@ public class DawnTests {
         CompoundTag saved = player.saveWithoutId(new CompoundTag());
         Tester again = join(helper, priest, false);
         again.load(saved);
-        MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(again));
+        // 접속한 곳이 없어서 포지의 다른 일은 못 하므로 이것만 부른다.
+        Vestments.onLogin(new PlayerEvent.PlayerLoggedInEvent(again));
         checkDressed(again, "서버가 꺼짐");
         leave(again);
 
