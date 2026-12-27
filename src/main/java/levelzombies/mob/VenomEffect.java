@@ -31,6 +31,13 @@ public class VenomEffect extends MobEffect {
         ModSounds.playRarely(victim, ModSounds.VENOM, 20, 0.7F, 0.9F);
     }
 
+    /** 독 웅덩이에 닿았다. 웅덩이만으로는 most겹까지만 쌓인다. */
+    static void soak(LivingEntity victim, int most) {
+        int now = stacks(victim);
+        if (now < most) bite(victim, 1);
+        else if (now == most) bite(victim, 0);
+    }
+
     /** 게임의 독처럼 이것만으로는 죽지 않는다. */
     @Override
     public void applyEffectTick(LivingEntity entity, int amplifier) {

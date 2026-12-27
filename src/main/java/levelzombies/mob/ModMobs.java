@@ -82,6 +82,15 @@ public final class ModMobs {
             () -> EntityType.Builder.<LordProp>of(LordProp::new, MobCategory.MISC).sized(0.6F, 0.6F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(1).build("lord_prop"));
     public static final RegistryObject<EntityType<HardMedusa>> HARD_MEDUSA = TYPES.register("medusa_hard",
             () -> EntityType.Builder.of(HardMedusa::new, MobCategory.MONSTER).sized(1.2F, 2.7F).clientTrackingRange(10).build("medusa_hard"));
+    /** 흑요석 메두사의 그림자 분신 */
+    public static final RegistryObject<EntityType<ShadeMedusa>> SHADE_MEDUSA = TYPES.register("medusa_shade",
+            () -> EntityType.Builder.of(ShadeMedusa::new, MobCategory.MONSTER).sized(1.2F, 2.7F).noSave().noSummon().clientTrackingRange(10).build("medusa_shade"));
+    public static final RegistryObject<EntityType<SnakeEgg>> LAID_EGG = TYPES.register("snake_egg",
+            () -> EntityType.Builder.<SnakeEgg>of(SnakeEgg::new, MobCategory.MISC).sized(0.8F, 0.9F).noSave().noSummon().fireImmune().clientTrackingRange(8).build("snake_egg"));
+    public static final RegistryObject<EntityType<StonePillar>> STONE_PILLAR = TYPES.register("stone_pillar",
+            () -> EntityType.Builder.<StonePillar>of(StonePillar::new, MobCategory.MISC).sized(1, 3.8F).noSummon().fireImmune().clientTrackingRange(8).build("stone_pillar"));
+    public static final RegistryObject<EntityType<StoneSpear>> STONE_SPEAR = TYPES.register("stone_spear",
+            () -> EntityType.Builder.<StoneSpear>of(StoneSpear::new, MobCategory.MISC).sized(0.3F, 0.3F).noSave().noSummon().fireImmune().clientTrackingRange(6).updateInterval(2).build("stone_spear"));
     public static final RegistryObject<EntityType<HeadSnake>> HEAD_SNAKE = TYPES.register("head_snake",
             () -> EntityType.Builder.of(HeadSnake::new, MobCategory.MONSTER).sized(1, 0.9F).clientTrackingRange(8).build("head_snake"));
     public static final RegistryObject<EntityType<StoneSoldier>> STONE_SOLDIER = TYPES.register("stone_soldier",
@@ -200,6 +209,7 @@ public final class ModMobs {
             event.put(STATUE.get(), Statue.attributes().build());
             event.put(OLD_STATUE.get(), Statue.attributes().build());
             event.put(HARD_MEDUSA.get(), HardMedusa.attributes().build());
+            event.put(SHADE_MEDUSA.get(), HardMedusa.attributes().build());
             event.put(HEAD_SNAKE.get(), HeadSnake.attributes().build());
             event.put(STONE_SOLDIER.get(), StoneSoldier.attributes().build());
             event.put(GARDEN_STATUE.get(), Statue.attributes().build());

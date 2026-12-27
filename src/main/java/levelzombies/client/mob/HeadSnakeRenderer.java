@@ -1,5 +1,6 @@
 package levelzombies.client.mob;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.mob.HeadSnake;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.util.Mth;
@@ -19,12 +20,12 @@ class HeadSnakeRenderer extends FineRenderer<HeadSnake> {
 
     @Override
     String texture(HeadSnake snake) {
-        return "head_snake";
+        return "head_snake_" + snake.look().key;
     }
 
     @Override
     String glow(HeadSnake snake) {
-        return "head_snake_glow";
+        return texture(snake) + "_glow";
     }
 
     @Override
@@ -41,6 +42,17 @@ class HeadSnakeRenderer extends FineRenderer<HeadSnake> {
             case BITE -> bones.play("bite", time, false, Mth.clamp(time * 8, 0, 1));
             default -> {
             }
+        }
+    }
+
+    /** 알이나 독 웅덩이에서 나온 새끼는 작다. */
+    @Override
+    protected void scale(HeadSnake snake, PoseStack pose, float partial) {
+        super.scale(snake, pose, partial);
+        shadowRadius = snake.isSmall() ? 0.3F : 0.5F;
+        if (snake.isSmall()) {
+            float size = HeadSnake.SMALL_SIZE * Mth.clamp((snake.tickCount + partial) / 10, 0.3F, 1);
+            pose.scale(size, size, size);
         }
     }
 }

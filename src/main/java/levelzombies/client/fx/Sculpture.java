@@ -9,6 +9,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -97,6 +98,22 @@ final class Sculpture {
         /** 축은 0이 앞뒤, 1이 세로, 2가 옆 */
         void turn(String bone, int axis, double degrees) {
             turn[model.names.get(bone) * 3 + axis] += degrees;
+        }
+
+        /** 뼈를 이 자리에 놓고 이만큼 돌린다. */
+        void place(String bone, Vec3 at, double tilt, double turn) {
+            int index = model.names.get(bone) * 3;
+            move[index] = (float) at.x;
+            move[index + 1] = (float) at.y;
+            move[index + 2] = (float) at.z;
+            this.turn[index] = (float) Math.toDegrees(tilt);
+            this.turn[index + 1] = (float) Math.toDegrees(turn);
+        }
+
+        /** 길이는 그대로 두고 굵기만 바꾼다. */
+        void thin(String bone, double wide) {
+            int index = model.names.get(bone) * 3;
+            size[index] = size[index + 1] = (float) wide;
         }
 
         void scale(String bone, double scale) {
