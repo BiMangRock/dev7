@@ -59,19 +59,22 @@ final class CommonScenes {
                     parts("poison", 6).at(0, middle, 0).spread(8, tall * 0.3, 8).speed(0, 10, 0).size(12).life(0.8).time(0, 1.4));
             case BLAZE -> onBody(decal("ring_fire").size(46).time(0, 0.4).grow(0),
                     parts("sun_flame", 12).at(0, middle * 0.7, 0).spread(8, tall * 0.25, 8).speed(0, 30, 0).size(13).life(0.5).time(0, 0.9));
-            case SLAM -> onBody(decal("ring_dust").size(66).time(0, 0.45).grow(0), decal("crack").size(38).time(0, MARK).grow(0.05), Scenes.impact(middle, 30, 0),
+            case SLAM -> onBody(decal("ring_dust").size(66).time(0, 0.45).grow(0), decal("crack").solid("slam").size(48).time(0, MARK).grow(0.05), Scenes.impact(middle, 30, 0),
                     parts("dust", 10).at(0, 3, 0).spread(6, 0, 6).jitter(50, 8, 50).size(14).life(0.6).burst(0));
-            case INFECT -> onBody(pillar("green", Vec3.ZERO, 34, 100).time(0, 1.1), decal("circle_summon").size(48).time(0, 1.8).spin(-70),
+            case INFECT -> onBody(pillar("green", Vec3.ZERO, 34, 100).time(0, 1.1), decal("circle_summon").solid("cage").size(48).time(0, 1.8).spin(-70),
                     parts("poison", 26).path((index, age) -> around(index * 2.4 + age * 5, 15, 3 + age * 34)).size(14).life(0.9).time(0, 1.9));
             case DRAIN -> add(beam("blood_drop", scenes.targetPlace(0.6), time -> new Vec3(0, middle, 0), 9).time(0, 0.6).wave(2),
                     parts("plus_heal", 3).at(0, middle, 0).spread(8, 6, 8).speed(0, 22, 0).time(0.3, 1.2));
-            case FROST -> onBody(decal("frost_floor").size(42).time(0, 2.5).grow(0.1), decal("ring_blue").size(52).time(0, 0.4).grow(0),
-                    parts("ice_shard", 8).path((index, age) -> around(index * CIRCLE / 8, 11 + index % 3, 6 + index % 2 * 3)).size(8).life(1.1).burst(0),
-                    parts("snow", 14).at(0, middle, 0).jitter(26, 20, 26).size(7).life(1).burst(0));
+            case FROST -> {
+                // 얼음은 맞은 자리에 남는다.
+                EffectScreen.add(new SceneView(new Spot(scenes.show.origin(), scenes.show.yaw(), 1), scenes.show.origin(), id, false, 0)
+                        .add(SkillSculptures.frost(id, EffectScreen.now(), 26)));
+                onBody(parts("snow", 14).at(0, middle, 0).jitter(26, 20, 26).size(7).life(1).burst(0));
+            }
             case CURSE -> onBody(sheet("hex_skull").at(time -> new Vec3(0, tall + 6 + time * 10, 0)).size(13).time(0, 1).loop(5),
                     parts("spark_purple", 10).path((index, age) -> around(index * 2.4 - age * 4, 14 * (1 - age * 0.6), 4 + age * tall)).size(8).life(0.8).time(0, 1.2),
                     parts("smoke_dark", 8).at(0, middle, 0).spread(8, tall * 0.3, 8).speed(0, 12, 0).size(10).time(0, 1.3));
-            case WRECK -> onBody(Scenes.impact(middle, 44, 0), decal("crack").size(50).time(0, MARK).grow(0.05),
+            case WRECK -> onBody(Scenes.impact(middle, 44, 0), decal("crack").solid("slam").size(60).time(0, MARK).grow(0.05),
                     parts("stone_chip", 14).at(0, middle, 0).jitter(60, 36, 60).speed(0, 30, 0).gravity(150).size(8).life(0.8).burst(0));
             case ABSORB -> absorb();
             case COWER -> onBody(parts("arrow_down", 8).at(0, tall, 0).spread(11, 5, 11).speed(0, -26, 0).size(10).life(0.9).time(0, 1.8),
@@ -111,7 +114,7 @@ final class CommonScenes {
                 // 표시는 던진 곳이 아니라 떨어질 자리에 그대로 있어야 한다.
                 if (!scenes.places.isEmpty()) {
                     SceneView mark = EffectScreen.add(new SceneView(new Spot(scenes.show.places().get(0), 0, 1), scenes.show.places().get(0), id, false, EffectScreen.now()));
-                    mark.add(decal("target_red").size(28).time(0, end + 0.2), decal("bracket_red").size(32).time(0, end + 0.2).scale(new double[]{0, 2.2}, new double[]{Math.max(0.05, end), 1}));
+                    mark.add(decal("target_red").size(28).time(0, end + 0.12));
                 }
             }
             case POTION -> potion();
@@ -131,7 +134,7 @@ final class CommonScenes {
             // ---- 움직임과 둘레 ----
             case LEAP -> add(decal("ring_white").size(60).time(0, 0.45).grow(0), parts("dust", 9).at(0, 2, 0).spread(7, 0, 7).jitter(34, 6, 34).size(12).life(0.6).burst(0),
                     parts("gust", 7).at(0, 5, 0).spread(9, 3, 9).speed(0, 50, 0).size(20).life(0.5).burst(0));
-            case LANDED -> add(decal("ring_dust").size(70).time(0, 0.45).grow(0), decal("crack").size(30).time(0, 2).grow(0.05),
+            case LANDED -> add(decal("ring_dust").size(70).time(0, 0.45).grow(0), decal("crack").solid("slam").size(44).time(0, 2).grow(0.05),
                     parts("dust", 12).at(0, 2, 0).spread(6, 0, 6).jitter(56, 6, 56).size(14).life(0.6).burst(0));
             case DIG -> add(parts("stone_chip", 6).jitter(30, 24, 30).speed(0, 20, 0).gravity(150).size(6).life(0.6).burst(0),
                     parts("dust", 3).at(0, 1, 0).jitter(14, 10, 14).size(12).life(0.6).burst(0));
@@ -178,19 +181,19 @@ final class CommonScenes {
             // ---- 나타나고 사라지기 ----
             case EXPLODE_READY -> {
                 double size = number * 32;
-                add(decal("circle_blast").size(size).time(0, end + 0.1).grow(0.12).spin(120), decal("bracket_red").size(size).time(0, end).scale(new double[]{0, 1.5}, new double[]{end, 1}),
+                add(decal("circle_blast").size(size).time(0, end + 0.1).grow(0.12).spin(120),
                         parts("sun_flame", 16).path((index, age) -> around(index * 2.4, size / 2 * (1 - age), 4 + 12 * age)).size(11).life(0.3).time(0, end),
                         parts("smoke_dark", 10).at(0, 8, 0).spread(8, 8, 8).speed(0, 20, 0).size(12).time(0, end + 0.4));
             }
             case EXPLODE -> {
                 double reach = number * 16;
-                add(Scenes.impact(8, reach * 1.5, 0), decal("ring_fire").size(reach * 2.4).time(0, 0.5).grow(0), decal("scorch").size(reach * 1.1).time(0, MARK).grow(0.05),
+                add(Scenes.impact(8, reach * 1.5, 0), decal("ring_fire").size(reach * 2.4).time(0, 0.5).grow(0), decal("scorch").size(reach * 1.1).time(0, MARK).grow(0.05), SkillFigures.exploded(reach),
                         parts("sun_flame", 26).at(0, 8, 0).jitter(reach * 2, reach, reach * 2).size(16).life(0.6).burst(0),
                         parts("smoke_dark", 14).at(0, 8, 0).jitter(reach, reach * 0.8, reach).speed(0, 16, 0).size(18).life(1.2).burst(0.1));
             }
             case SUMMON_READY -> {
                 Acts.pose(id, "call", end);
-                add(decal("circle_summon").at(scenes.place(0)).size(38).time(0, end + 0.4).spin(-60), decal("circle_summon").size(40).time(0, end).spin(50).alpha(0.7),
+                add(decal("circle_summon").at(scenes.place(0)).size(38).time(0, end + 0.4).spin(-60), decal("circle_summon").solid("cage").size(40).time(0, end).spin(50).alpha(0.7),
                         parts("poison", 8).at(scenes.place(0)).spread(10, 0, 10).speed(0, 14, 0).size(11).life(0.8).time(0.2, end + 0.4),
                         parts("dust", 7).at(scenes.place(0)).spread(9, 0, 9).jitter(12, 8, 12).size(10).life(0.5).time(end * 0.5, end + 0.3));
             }
@@ -254,8 +257,7 @@ final class CommonScenes {
                         parts("spark_purple", 16).jitter(size, size * 0.8, size).size(9).life(0.5).burst(0));
             }
             case TOTEM -> {
-                double size = number * 32;
-                add(decal("circle_totem").size(size).time(0, end + 0.2).grow(0).alpha(0.75), decal("ring_gold").size(size * 1.1).time(0, 0.8).grow(0),
+                add(SkillFigures.totem(scenes.source == null ? 0 : scenes.source.tickCount / 20.0, end + 0.1),
                         parts("plus_gold", 7).at(0, 12, 0).spread(8, 6, 8).speed(0, 20, 0).size(9).time(0, end + 0.4));
             }
             case TOTEM_BREAK -> add(Scenes.impact(10, 34, 0), decal("ring_gold").size(60).time(0, 0.5).grow(0),

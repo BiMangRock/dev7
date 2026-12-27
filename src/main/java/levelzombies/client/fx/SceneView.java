@@ -68,6 +68,17 @@ final class SceneView {
         return endless ? Weight.NEEDED : weight;
     }
 
+    /** 장면 안의 방향과 거리를 세계의 것으로 바꾼다. */
+    Vec3 wayOf(Vec3 local) {
+        return spot.turn(local);
+    }
+
+    /** 장면 안에서 앞이 향한 각도를 세계의 것으로 바꾼다 (라디안). */
+    double turnOf(double turn) {
+        Vec3 front = spot.turn(new Vec3(-Math.sin(turn), 0, -Math.cos(turn)));
+        return Math.atan2(-front.x, -front.z);
+    }
+
     Vec3 local(Vec3 world) {
         return spot.toLocal(world);
     }

@@ -109,6 +109,10 @@ final class Painter {
         this.spot = spot;
     }
 
+    Spot spot() {
+        return spot;
+    }
+
     static void setUp() {
         RenderSystem.enableBlend();
         RenderSystem.depthMask(false);

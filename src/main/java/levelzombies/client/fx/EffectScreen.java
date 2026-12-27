@@ -1,6 +1,7 @@
 package levelzombies.client.fx;
 
 import levelzombies.LevelZombies;
+import levelzombies.client.Lift;
 import levelzombies.client.Quality;
 import levelzombies.client.Sight;
 import levelzombies.client.look.Acts;
@@ -42,6 +43,7 @@ public final class EffectScreen {
         if (Minecraft.getInstance().level == null) return;
         if (show.scene() == Scene.STOP) {
             Acts.stop(show.source());
+            MergeScene.stop(show.source());
             SCENES.removeIf(scene -> scene.cancelable && scene.source == show.source());
             return;
         }
@@ -81,7 +83,10 @@ public final class EffectScreen {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         Minecraft game = Minecraft.getInstance();
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) Flora.frame();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            Flora.frame();
+            Sculptor.startFrame();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() || game.level == null) return;
         Map<BlockPos, Double> floors = Painter.newFloors();
         Sight.look(event.getPoseStack().last().pose());
@@ -114,5 +119,7 @@ public final class EffectScreen {
         TreeSteps.clear();
         MythView.clear();
         Acts.clear();
+        MergeScene.clear();
+        Lift.clear();
     }
 }

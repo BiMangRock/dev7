@@ -32,7 +32,7 @@ public class LordEgg extends Item {
         Vec3 place = Vec3.atBottomCenterOf(open ? clicked : clicked.relative(context.getClickedFace()));
         Form shape = form != null ? form : Form.values()[level.random.nextInt(Form.values().length)];
         Mutant kind = mutant ? Mutant.values()[1 + level.random.nextInt(Mutant.values().length - 1)] : Mutant.NONE;
-        if (Lords.summon(level, place, context.getRotation() + 180, (shape.ordinal() + 1) * Form.STEP, List.of(), kind) == null) return InteractionResult.FAIL;
+        Lords.call(level, place, context.getRotation() + 180, (shape.ordinal() + 1) * Form.STEP, List.of(), kind, null);
         context.getItemInHand().shrink(1);
         level.gameEvent(context.getPlayer(), GameEvent.ENTITY_PLACE, clicked);
         return InteractionResult.CONSUME;

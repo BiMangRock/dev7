@@ -1,5 +1,6 @@
 package levelzombies.client.dawn;
 
+import levelzombies.client.fx.FloorArt;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.net.Vision;
@@ -97,9 +98,10 @@ final class Sights {
     /** 바닥의 문양이 커지다가 하늘에서 빛기둥이 꽂힌다. w는 떨어지는 순간부터 잰 시간 */
     static void pillar(Brush b, double x, double y, double z, double radius, double w, double seed, double warn, double strength) {
         double k = ramp(-warn, -warn * 0.55, w);
-        boolean isSolid = b.solid(radius > 40 ? "sun" : "little_sun", new Vec3(x, y, z), radius, w + warn, 1.5 - w);
+        boolean isSolid = b.solid(radius > 40 ? "sun" : "little_sun", new Vec3(x, y, z), radius, w + warn, FloorArt.BURIED - w);
         if (w < 1.5 && !isSolid) b.sigil(x, z, radius * k * (1 + 0.12 * ramp(0, 0.3, w)), GOLD, w < 0 ? 1.1 + 0.5 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w) : 1.5 * (1 - lin(0, 1.4, w)), b.clock * 1.2, y + 0.5);
-        if (w < 0) b.beam(x, z, radius * 0.1 + radius * 0.9 * (1 - k), SKY, CREAM, 0.3 * k, y, b.clock);
+        // 해가 떨어지는 동안에는 그림자만 진다.
+        if (w < 0 && !isSolid) b.beam(x, z, radius * 0.1 + radius * 0.9 * (1 - k), SKY, CREAM, 0.3 * k, y, b.clock);
         if (w > -0.08 && w < 1) {
             double fall = lin(-0.08, 0.02, w), e = strength * Math.pow(1 - lin(0.12, strength < 1 ? 0.7 : 1, w), 1.6), low = y + SKY * (1 - fall);
             b.beam(x, z, radius * (0.9 + 0.15 * w), SKY, GOLD, 1.1 * e, low, b.clock);
@@ -431,7 +433,7 @@ final class Sights {
         private static final double WARN = 1.1;
 
         Pillar(Vision vision) {
-            super(vision, WARN + 3, false);
+            super(vision, WARN + FloorArt.BURIED, false);
         }
 
         @Override
@@ -843,15 +845,15 @@ final class Sights {
 
         private void shot(Brush b, double u, Shot shot, int around) {
             double w = (u - shot.at) / pace, warn = shot.vision.places().get(1).x;
-            if (w > 1.4) return;
             boolean upper = shot.mirror >= around;
+            if (w > (upper && !shot.isBlue() ? FloorArt.BURIED : 1.4)) return;
             Vec3 from = b.local(shot.vision.origin()).add(0, upper ? 0 : GLASS_UP, 0), end = b.local(shot.vision.places().get(0));
             double k = ramp(-warn, -warn * 0.6, w) * (0.7 + 0.3 * Math.sin(b.clock * 14) * ramp(-0.5, 0, w)), hot = 1 - lin(0.12, 0.7, w), reach = lin(0, 0.1, w);
             if (shot.isBlue()) {
                 blue(b, shot, from, w, k, hot, reach);
             } else if (upper) {
                 double radius = shot.vision.number() * 16;
-                boolean isSolid = b.solid("little_sun", end, radius, w + warn, 1.4 - w);
+                boolean isSolid = b.solid("little_sun", end, radius, w + warn, FloorArt.BURIED - w);
                 if (w < 0) {
                     if (!isSolid) b.sigil(end.x, end.z, radius * ramp(-warn, -warn * 0.5, w), GOLD, 1.2 * k, b.clock * 1.5, end.y + 0.7);
                     b.ray(from, end, 1.4, GOLD, 0.7 * k);

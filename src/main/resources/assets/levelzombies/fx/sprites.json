@@ -1,4 +1,6 @@
 {
+  "sculpt_drip": [12, 48, 1],
+  "sculpt_slash": [64, 20, 1],
   "soft": [32, 32, 1],
   "circle_necro": [64, 64, 1],
   "circle_soul": [36, 36, 1],

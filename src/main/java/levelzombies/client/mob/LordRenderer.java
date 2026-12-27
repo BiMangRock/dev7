@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Form;
+import levelzombies.lord.Mix;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -22,6 +23,12 @@ public final class LordRenderer extends MobRenderer<DeadLord, LordModel> {
     private static final double SEAT = 18.5 / 16;
     private static final double SEAT_BACK = 1 / 16.0;
     private static final float GHOST_ALPHA = 0.13F;
+    /** 이보다 멀면(블록) 윤곽을 이루는 상자만 이만큼 그린다. */
+    private static final double FAR = 32;
+    private static final int FAR_BOXES = 200;
+    /** 무너진 몸이 흩어져 사라지기 시작하는 때와 다 사라지는 때 (초). 더 작은 몸이 나올 때와 아주 끝날 때 */
+    private static final float[] CRUMBLE = {0.5F, 1.25F};
+    private static final float[] CRUMBLE_LAST = {1.1F, 2.3F};
 
     private static LordRenderer current;
 
@@ -31,7 +38,9 @@ public final class LordRenderer extends MobRenderer<DeadLord, LordModel> {
         super(context, new LordModel(context.getResourceManager(), Form.THREE), 0.9F);
         models[0] = model;
         for (int i = 1; i < models.length; i++) models[i] = new LordModel(context.getResourceManager(), Form.values()[i]);
+        addLayer(new Bones(this));
         addLayer(new Eyes(this));
+        addLayer(new Old(this));
         current = this;
     }
 
@@ -44,7 +53,9 @@ public final class LordRenderer extends MobRenderer<DeadLord, LordModel> {
     public void render(DeadLord lord, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         if (lord.isScattered()) return;
         model = models[lord.form().ordinal()];
+        BoneModel.simplify(Detail.step(lord, Math.sqrt(entityRenderDispatcher.distanceToSqr(lord)), FAR) > 0 ? FAR_BOXES : BoneModel.EVERY);
         super.render(lord, yaw, partial, pose, buffers, light);
+        BoneModel.simplify(BoneModel.EVERY);
     }
 
     @Override
@@ -88,6 +99,59 @@ public final class LordRenderer extends MobRenderer<DeadLord, LordModel> {
         pose.translate(0, -1.5, 0);
         model.bones.follow("seat", pose);
         pose.translate(0, 1.5 - SEAT, SEAT_BACK);
+    }
+
+    /** 아주 무너져 끝난 몸이 흩어지는 데 걸리는 시간 (초) */
+    public static double lastsAfterEnd() {
+        return CRUMBLE_LAST[1];
+    }
+
+    /** 끝난 뒤 k초가 지난 몸을 그린다. pose는 발밑이고 Y가 위, 앞이 -Z다. */
+    public static void renderEnded(DeadLord lord, double k, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        turn(lord, pose, 1);
+        float size = lord.size();
+        pose.scale(-size, -size, size);
+        pose.translate(0, -1.5, 0);
+        crumble(lord, lord.form(), lord.mix(), 1, k, CRUMBLE_LAST, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private static void crumble(DeadLord lord, Form form, Mix mix, float partial, double k, float[] times, PoseStack pose, MultiBufferSource buffers, int light) {
+        float part = (float) Wobble.ramp(times[0], times[1], k);
+        if (part >= 1) return;
+        LordModel model = current.models[form.ordinal()];
+        model.collapse(lord, mix, partial, k);
+        model.renderCrumbling(part, false, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(form.model))), light, OverlayTexture.NO_OVERLAY);
+        model.renderCrumbling(part, true, pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(form.model + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+    }
+
+    /** 폭풍 속에서 다시 붙는 동안 드러난 뼈 */
+    private static final class Bones extends RenderLayer<DeadLord, LordModel> {
+        private Bones(RenderLayerParent<DeadLord, LordModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, DeadLord lord, float walk, float walkAmount, float partial,
+                           float age, float headYaw, float headPitch) {
+            if (getParentModel().bareness() <= 0) return;
+            getParentModel().renderBones(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(lord.form().model + "_bone"))), light, OverlayTexture.NO_OVERLAY);
+        }
+    }
+
+    /** 한 단계 작아질 때 무너져 내리는 옛 몸 */
+    private static final class Old extends RenderLayer<DeadLord, LordModel> {
+        private Old(RenderLayerParent<DeadLord, LordModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, DeadLord lord, float walk, float walkAmount, float partial,
+                           float age, float headYaw, float headPitch) {
+            if (lord.shrunkFrom() == null || lord.shrunkFrom() == lord.form()) return;
+            crumble(lord, lord.shrunkFrom(), lord.shrunkMix(), partial, lord.sinceShrunk(partial) / 20, CRUMBLE, pose, buffers, light);
+        }
     }
 
     /** 빛나는 눈과 영혼 실, 그리고 [투명]의 희미한 몸 */

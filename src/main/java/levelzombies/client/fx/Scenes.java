@@ -1,6 +1,7 @@
 package levelzombies.client.fx;
 
 import levelzombies.ability.BodySize;
+import levelzombies.client.Lift;
 import levelzombies.client.look.Acts;
 import levelzombies.lord.Skill;
 import levelzombies.mob.SnakeCue;
@@ -59,7 +60,8 @@ final class Scenes {
         if (scene == Scene.RELIC) return RelicCue.of(show.number()) == RelicCue.GAZE;
         if (scene == Scene.SERPENT) return show.number() == SnakeCue.ROCK.ordinal() || show.number() == SnakeCue.COIL.ordinal();
         return switch (scene) {
-            case ZEUS_READY, CHARM_READY, EXPLODE_READY -> false;
+            // 모이던 것이 끊기면 장면이 스스로 무너지며 끝난다.
+            case ZEUS_READY, CHARM_READY, EXPLODE_READY, OVERLORD_READY -> false;
             case GAZE, PULL, TOTEM, COILED -> true;
             default -> scene.name().endsWith("_READY");
         };
@@ -67,7 +69,7 @@ final class Scenes {
 
     /** 땅의 한 자리가 아니라 몹에게서 벌어지는 장면만 몸 크기를 따른다. */
     private boolean isOnBody(Show show) {
-        return source.position().distanceToSqr(show.origin()) < 1;
+        return show.scene() != Scene.OVERLORD_READY && source.position().distanceToSqr(show.origin()) < 1;
     }
 
     static SceneView create(Show show) {
@@ -116,13 +118,10 @@ final class Scenes {
             case SACRIFICE -> sacrifice();
             case HARVEST -> harvest();
             case OVERLORD_READY -> {
-                Acts.ready(id, "summon", end);
-                overlordReady();
+                if (target != null) Acts.ready(target.getId(), "summon", end);
+                add(new MergeScene(view, show));
             }
-            case OVERLORD -> {
-                Acts.play(id, "summon", 0.7);
-                overlord();
-            }
+            case OVERLORD -> Acts.play(id, "summon", 0.7);
 
             case HEAL_READY -> {
                 Acts.ready(id, "heal", end);
@@ -154,7 +153,7 @@ final class Scenes {
             case OFFERING_READY -> {
                 Acts.ready(id, "offering", end);
                 for (Vec3 place : places) {
-                    add(decal("circle_blood").at(place).size(60).time(0.1, end + 1).spin(-45),
+                    add(decal("circle_blood").at(place).size(60).time(0.1, end + 0.05).spin(-45),
                             parts("blood_drop", 14).at(place.add(0, 2, 0)).spread(22, 0, 22).speed(0, 40, 0).gravity(90).size(6).life(0.6).time(0.2, end + 0.4));
                 }
             }
@@ -164,12 +163,11 @@ final class Scenes {
             }
             case FEAST_READY -> {
                 Acts.ready(id, "offering", end);
-                add(decal("circle_feast").size(200).time(0, end + 15).spin(14).grow(1.2));
-                for (int i = 0; i < 3; i++) add(decal("ring_red").size(260).time(0.2 + i * 0.5, 1.1 + i * 0.5).grow(0));
+                add(SkillSculptures.feast(end + 15));
             }
             case FEAST -> {
                 Acts.play(id, "offering", 0.9);
-                add(decal("ring_red").size(260).time(0, 0.9).grow(0), pillar("red", Vec3.ZERO, 40, 130).time(0, 1.2));
+                add(pillar("red", Vec3.ZERO, 40, 130).time(0, 1.2));
             }
             case FEAST_KILL -> add(blood(new Vec3(0, 18, 0), 0), decal("blood_pool").size(40).time(0.2, MARK).grow(0.3));
 
@@ -216,8 +214,7 @@ final class Scenes {
 
             case VOLLEY_READY -> {
                 Acts.ready(id, "volley", end);
-                add(decal("target_red").at(targetPlace(0)).size(30).time(0, end + 1).pulse(0.03),
-                        decal("bracket_red").at(targetPlace(0)).size(34).time(0, end + 0.12).scale(new double[]{0, 2.6}, new double[]{end, 1}));
+                add(decal("target_red").at(targetPlace(0)).size(30).time(0, end + 0.12));
                 if (!places.isEmpty()) add(lane("aim_red", place(0).normalize().scale(14), place(0), 3).time(0, end + 0.3).speed(1.4));
             }
             case VOLLEY -> Acts.play(id, "volley", 0.4);
@@ -250,17 +247,14 @@ final class Scenes {
                     parts("spark_yellow", 6).at(0, 18, 0).jitter(40, 30, 40).size(7).life(0.4).burst(0));
             case ZEUS_READY -> {
                 Acts.pose(id, "call", end);
-                add(decal("circle_zeus").size(blocks(show.number() * 2)).time(0, end + 0.3).spin(90));
-                target("yellow", Vec3.ZERO, end, 26);
+                add(MythSculptures.zeusFeathers(blocks(show.number()), end));
             }
-            case ZEUS -> {
-                bolt(42, 60);
-                add(sheet("impact").at(0, 10, 0).size(52).time(0, 0.25), decal("ring_yellow").size(96).time(0, 0.5).grow(0),
-                        parts("spark_yellow", 22).at(0, 8, 0).jitter(90, 60, 90).size(11).life(0.6).burst(0));
-            }
+            case ZEUS -> add(MythSculptures.zeusStrike(blocks(show.number())));
             case HADES_DOWN -> hadesDown();
-            case HADES_UP -> add(pillar("cyan", Vec3.ZERO, 42, 130).time(0, 1.1), decal("ring_cyan").size(120).time(0, 0.7).grow(0),
-                    decal("circle_hades").size(72).time(0, 1.4).grow(0).spin(45));
+            case HADES_UP -> {
+                add(MythSculptures.hadesUp(2));
+                if (source instanceof LivingEntity body) MythSculptures.leap(body, view);
+            }
             case WAVE -> wave();
             case MIDAS -> {
                 view.follow(id);
@@ -290,9 +284,7 @@ final class Scenes {
             case AION -> aion();
             case CHARM_READY -> {
                 Acts.pose(id, "call", end);
-                double size = blocks(show.number() * 2);
-                add(decal("circle_charm").size(size).time(0, end + 0.9).spin(16),
-                        decal("circle_charm").size(size).time(0, end + 0.1).spin(-40).alpha(0.7).scale(new double[]{0.1, 0.05}, new double[]{end, 1}));
+                add(MythSculptures.shell(blocks(show.number()), end));
             }
             case CHARM -> charm();
 
@@ -321,8 +313,9 @@ final class Scenes {
 
     /** 바깥 괄호가 줄어들다가 hit초에 안쪽 표적과 겹친다. */
     void target(String color, Vec3 place, double hit, double size) {
-        add(decal("target_" + color).at(place).size(size).time(0, hit + 0.12).pulse(0.03),
-                decal("bracket_" + color).at(place).size(size * 1.12).time(0, hit + 0.12).scale(new double[]{0, 2.6}, new double[]{hit, 1}));
+        add(decal("target_" + color).at(place).size(size).time(0, hit + 0.12).pulse(0.03));
+        // 붉은 조준틀과 물의 소용돌이는 스스로 조여 온다.
+        if (color.equals("yellow")) add(decal("bracket_" + color).at(place).size(size * 1.12).time(0, hit + 0.12).scale(new double[]{0, 2.6}, new double[]{hit, 1}));
     }
 
     private void bolt(double size, double scorch) {
@@ -384,30 +377,6 @@ final class Scenes {
         }).size(10).life(1).animate(8).time(0, 1.7), parts("plus_heal", 8).at(targetPlace(0.4)).spread(10, 8, 8).speed(0, 20, 0).time(0.9, 2.2));
     }
 
-    private void overlordReady() {
-        Vec3 center = middle();
-        add(decal("circle_overlord").at(center).size(128).time(0, end + 1.6).spin(40).grow(0.6), decal("circle_necro").size(60).time(0, end + 0.8).spin(-30));
-        for (Vec3 place : places) {
-            add(beam("chain", time -> new Vec3(0, 26, -6), time -> place.add(0, 24, 0), 8).time(Math.min(end / 2, 0.8), end + 0.2).wave(1),
-                    beam("soul", time -> place.add(0, 20, 0), time -> center.add(0, 30, 0), 10).time(end * 0.6, end + 0.2).wave(2));
-        }
-        Effect.Path path = gather(62, 4, 34, 4);
-        add(parts("soul", 26).path((index, age) -> center.add(path.at(index, age))).size(10).life(0.9).animate(8).time(0.4, end + 0.9));
-    }
-
-    private Vec3 middle() {
-        Vec3 sum = places.stream().reduce(Vec3.ZERO, Vec3::add);
-        return places.isEmpty() ? sum : sum.scale(1.0 / places.size());
-    }
-
-    /** 거대한 좀비가 일어선 자리 */
-    private void overlord() {
-        Vec3 center = place(0);
-        add(pillar("purple", center, 76, 170).time(0, 1.1), decal("ring_cyan").at(center).size(180).time(0.2, 0.9).grow(0),
-                decal("crack").at(center).size(100).time(0.3, MARK).grow(0.15),
-                parts("dust", 20).at(center.add(0, 3, 0)).spread(16, 0, 16).jitter(80, 16, 80).size(18).life(0.9).burst(0.25));
-    }
-
     // ---- 힐러 ----
 
     private void healReady() {
@@ -450,7 +419,7 @@ final class Scenes {
     // ---- 살인자 ----
 
     private void slash() {
-        add(sheet("slash_red").at(4, 20, -22).size(58).facing(90).time(0, 0.3), decal("crack").at(new Vec3(0, 0, -34)).size(38).time(0.12, MARK).grow(0.06));
+        add(SkillFigures.slashed(56));
         if (target != null) add(sheet("impact").at(targetPlace(0.6)).size(26).time(0.05, 0.3),
                 parts("blood_drop", 16).at(targetPlace(0.6)).jitter(34, 24, 26).speed(0, 24, -20).gravity(150).size(7).life(0.7).burst(0.05));
     }
@@ -463,8 +432,7 @@ final class Scenes {
     // ---- 지휘관 ----
 
     private void assaultReady() {
-        add(decal("circle_assault").at(targetPlace(0)).size(60).time(0, end + 1).spin(60),
-                decal("bracket_red").at(targetPlace(0)).size(68).time(0, end + 0.7).scale(new double[]{0, 2.4}, new double[]{end + 0.7, 1}),
+        add(decal("circle_assault").at(targetPlace(0)).size(60).time(0, end + 0.7),
                 sheet("warn_red").at(targetPlace(1.3)).size(14).time(0, end).loop(8));
         Vec3 goal = targetPlace(0).at(0);
         for (int i = 0; i < places.size(); i++) {
@@ -502,7 +470,7 @@ final class Scenes {
                     parts("spark_yellow", 9).at(0, 5, 0).jitter(46, 34, 46).size(9).life(0.45).burst(0));
             return;
         }
-        add(decal("ring_teal").size(60).time(0, 0.5).grow(0), decal("puddle").size(34).time(0, MARK).grow(0.15),
+        add(SkillFigures.trident(), decal("puddle").size(34).time(0.4, MARK).grow(0.15),
                 parts("water_drop", 18).at(0, 5, 0).jitter(36, 26, 36).speed(0, 46, 0).gravity(150).size(8).life(0.7).burst(0),
                 parts("mist", 7).at(0, 6, 0).jitter(20, 14, 20).size(14).life(0.6).burst(0));
     }
@@ -526,9 +494,8 @@ final class Scenes {
     // ---- 신화 ----
 
     private void hadesDown() {
-        add(decal("circle_hades").size(72).time(0, end + 0.2).spin(45),
-                parts("black_flame", 60).at(0, 3, 0).spread(17, 2, 17).speed(0, 26, 0).size(14).life(0.7).time(0, end + 0.5),
-                parts("soul", 10).path(gather(40, 4, 14, 4)).size(10).life(1).animate(8).time(0.2, end + 0.2));
+        add(MythSculptures.hadesDown(end));
+        if (source instanceof LivingEntity body) MythSculptures.ride(body, view, end);
     }
 
     /** 맞은 자리에서 사방으로 퍼지는 물결. 여섯 갈래의 파도가 밖으로 나간다. */
@@ -546,10 +513,7 @@ final class Scenes {
 
     private void clock() {
         view.follow(show.source());
-        double size = blocks(show.number() * 2);
-        add(decal("circle_clock").size(size).time(0, end).grow(0.7), decal("clock_hour").size(size).time(0.3, end).turn(60).spin(-12),
-                decal("clock_minute").size(size).time(0.3, end).spin(-75),
-                parts("spark_purple", 20).at(0, 2, 0).spread(size * 0.4, 0, size * 0.4).speed(0, 12, 0).size(7).life(1.6).time(0, end));
+        add(MythSculptures.clock(blocks(show.number()), end));
     }
 
     private Effect.Place eye() {
@@ -585,13 +549,11 @@ final class Scenes {
 
     private void aion() {
         view.follow(show.source());
-        add(decal("circle_clock").size(80).time(0, 2.2).grow(0.4).spin(-20), decal("clock_minute").size(80).time(0, 2.2).grow(0.4).spin(-150));
+        add(MythSculptures.rewind());
     }
 
     private void charm() {
-        double size = blocks(show.number() * 2);
-        add(decal("ring_pink").size(size * 1.25).time(0, 0.7).grow(0), pillar("pink", Vec3.ZERO, size * 0.75, 90).time(0, 0.9),
-                parts("heart", 26).at(0, 8, 0).spread(size * 0.3, 4, size * 0.3).jitter(30, 20, 30).speed(0, 34, 0).size(11).life(1).burst(0));
+        add(MythSculptures.charm(blocks(show.number())));
         if (source == null) return;
         for (Vec3 place : places) add(beam("heart", view.on(source, 0.8), time -> place.add(0, 14, 0), 12).time(0, 1.1));
     }
@@ -610,8 +572,12 @@ final class Scenes {
         view.follow(show.source());
         boolean top = grade == 5;
         String color = top ? "purple" : "gold";
-        double peak = 0.9;
-        add(decal("circle_promote").size(96).time(0, peak + 2.5).spin(30).grow(0.5));
+        double peak = 0.9, last = peak + 2.8;
+        add(SkillSculptures.stars(peak, last, top, 0.72));
+        if (source instanceof LivingEntity body) {
+            add(SkillSculptures.wings(body, peak, last));
+            Lift.put(body.getId(), last, time -> new Lift.Move(new Vec3(0, SkillSculptures.lift(peak, last, time) / 16 * BodySize.scale(body), 0), 0));
+        }
         for (int i = 0; i < 5; i++) {
             double turn = i * CIRCLE / 5;
             add(sheet("star_" + grade).at(time -> {
@@ -620,17 +586,16 @@ final class Scenes {
             }).size(9).time(0, peak).frame(0));
         }
         add(parts("spark_gold", 30).at(0, 2, 0).spread(34, 0, 34).speed(0, 34, 0).life(0.7).time(0, peak + 0.2),
-                pillar(color, Vec3.ZERO, 54, 240).time(peak - 0.15, peak + 1.5), sheet("impact").at(0, 18, 0).size(74).time(peak - 0.05, peak + 0.25),
+                sheet("impact").at(0, 18, 0).size(74).time(peak - 0.05, peak + 0.25),
                 parts("spark_" + color, 30).at(0, 22, 0).jitter(80, 60, 80).size(11).life(1).burst(peak),
                 sheet("tx_promote").at(0, 74, 0).size(22).time(peak + 0.1, 2.8).frame(0).scale(new double[]{peak + 0.1, 1.5}, new double[]{peak + 0.3, 1}).throughWalls());
-        for (int i = 0; i < 3; i++) add(decal("ring_" + color).size(170).time(peak + i * 0.28, peak + i * 0.28 + 0.9).grow(0));
     }
 
     /** 다섯 개의 불꽃이 머리 위에 모이고 보랏빛 고치가 깨진다. */
     private void evolve() {
         view.follow(show.source());
         double peak = 1.4;
-        add(decal("circle_evolve").size(84).time(0, peak + 2.2).spin(40).grow(0.5));
+        add(SkillSculptures.stars(peak, peak + 2.4, true, 0.6));
         for (int i = 0; i < 5; i++) {
             int index = i;
             add(sheet("ic_blaze").at(time -> {
@@ -642,8 +607,6 @@ final class Scenes {
                 sheet("shield_purple").at(0, 18, 0).size(52).time(0.6, peak + 0.45)
                         .frames(new double[]{0.6, 0}, new double[]{peak - 0.1, 3.9}, new double[]{peak, 4}, new double[]{peak + 0.1, 5}, new double[]{peak + 0.45, 7.9})
                         .scale(new double[]{0.6, 0.2}, new double[]{0.9, 1.05}, new double[]{peak, 0.92}, new double[]{peak + 0.45, 1.3}),
-                pillar("purple", Vec3.ZERO, 50, 170).time(peak, peak + 1.2),
-                decal("ring_purple").size(130).time(peak, peak + 0.7).grow(0), decal("ring_purple").size(130).time(peak + 0.2, peak + 0.9).grow(0),
                 parts("spark_purple", 26).at(0, 20, 0).jitter(70, 50, 70).size(11).life(0.9).burst(peak),
                 sheet("ic_blaze2").at(time -> new Vec3(0, 62 + Math.sin(time * 3), 0)).size(19).time(peak, peak + 2.4).frame(0)
                         .scale(new double[]{peak, 0.3}, new double[]{peak + 0.2, 1.5}, new double[]{peak + 0.4, 1}),

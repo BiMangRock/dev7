@@ -239,13 +239,9 @@ final class MythScenes {
         SkyView.darken(3.5, 0.34F, 0x061018);
         double back = 88, open = 2.75, close = end;
         Vec3 foot = new Vec3(0, 0, back);
-        add(decal("circle_gate").size(130).time(0.9, close + 0.8).spin(-14).grow(0.8), decal("rift").at(new Vec3(0, 0, back - 8)).size(150).time(0.9, close + 1).grow(0.5),
-                decal("crack").size(50).time(0.9, 6).grow(0.06), ring("ring_cyan", 0.9, 120, 0.6),
+        add(MythFigures.gate(back, open, close), decal("crack").size(50).time(0.9, 6).grow(0.06), ring("ring_cyan", 0.9, 120, 0.6),
                 parts("dust", 50).at(0, 2, back - 6).spread(36, 0, 8).jitter(10, 14, 14).speed(0, 22, 0).size(17).life(0.8).time(1, 2.9),
                 parts("stone_chip", 36).at(0, 2, back - 8).spread(36, 0, 6).jitter(20, 20, 20).speed(0, 60, 0).gravity(150).size(6).life(0.9).time(1, 2.8));
-        add(new ModelEffect("hades_gate").at(path(new double[]{1, 0, -76, back}, new double[]{2.4, 0, -0.5, back},
-                        new double[]{close + 0.3, 0, -0.5, back}, new double[]{close + 1.2, 0, -76, back}))
-                .time(1, close + 1.2).play(0, "idle", true).play(open, "open", false).play(open + 1, "opened", true).play(close - 0.3, "close", false));
         double glow = close - open;
         add(parts("mist", (int) (glow * 6)).at(0, 5, back - 10).spread(16, 3, 2).jitter(18, 4, 4).speed(0, 2, -24).size(18).life(1.6).time(open, close),
                 parts("soul_flame", (int) (glow * 9)).at(foot.add(0, 6, -8)).spread(30, 2, 2).speed(0, 24, 0).size(13).life(0.8).time(open - 0.3, close));
@@ -339,7 +335,6 @@ final class MythScenes {
                 pillar("pink", Vec3.ZERO, 34, 90).time(plant, plant + 1.4), burst("petal", plant, new Vec3(6, 34, -12), 30, 70, 7, 20, 1.2),
                 parts("petal", 90).path((index, age) -> around(index * 0.7 + age * 4, 10 + age * reach, 6 + Math.sin(age * 3.1) * 22)).size(6).life(1.4).animate(7).time(plant, plant + 2.6),
                 parts("spark_pink", 40).path(gather(30, 34)).size(7).life(0.6).time(0.1, plant));
-        for (int i = 0; i < 3; i++) add(ring("ring_pink", plant + i * 0.35, reach * 2.1, Math.max(0.8, slow)));
         fall("petal", (int) (end * 7), plant + 1.2, end, reach, 70, 4, 5.5);
     }
 
@@ -354,11 +349,11 @@ final class MythScenes {
     private void ripen() {
         double reach = show.number() * BLOCK, plant = 1.05;
         Poses.play(id, Act.PLANT, 0, plant + 0.8);
-        add(decal("circle_harvest").size(84).time(0.2, 3).spin(40).grow(0.8), ring("ring_wheat", plant, reach * 2.2, 1.4), ring("ring_wheat", plant + 0.4, reach * 2.2, 1.4),
-                pillar("wheat", Vec3.ZERO, 34, 90).time(plant, plant + 1.4), parts("gold_mote", 40).path(gather(28, 34)).size(5).life(0.6).time(0.1, plant));
-        fall("gold_mote", 90, plant + 0.4, plant + 4.5, reach, 60, 2.6, 3.6);
         boolean reaped = end > 0;
         double cut = plant + 2.25;
+        add(MythFigures.harvest(reach, plant, reaped ? cut : -1),
+                pillar("wheat", Vec3.ZERO, 34, 90).time(plant, plant + 1.4), parts("gold_mote", 40).path(gather(28, 34)).size(5).life(0.6).time(0.1, plant));
+        fall("gold_mote", 90, plant + 0.4, plant + 4.5, reach, 60, 2.6, 3.6);
         for (int i = 0; i < places.size(); i++) {
             Vec3 place = places.get(i);
             double grown = plant + Math.sqrt(place.x * place.x + place.z * place.z) / BLOCK / 0.2 / 20, leave = cut + i * 0.02;
@@ -376,17 +371,15 @@ final class MythScenes {
                 return mix(place.add(0, 8, 0), home.at(time), k * k).add(0, Math.sin(k * Math.PI) * 34, 0);
             }));
         }
-        if (reaped) add(ring("ring_wheat", cut, reach * 2.2, 0.9));
     }
 
     private void wine() {
         view.follow(id);
         double reach = show.number() * BLOCK;
-        add(decal("circle_wine").size(90).time(0, end + 0.4).spin(50).grow(0.5), parts("grape", 60).at(0, 3, 0).spread(reach * 0.6, 0, reach * 0.6).jitter(6, 5, 6).speed(0, 26, 0).size(8).life(1.5).time(0, end + 0.6),
+        add(MythFigures.wine(reach, end).fixed(show.origin(), source == null ? 0 : source.getYRot(), 1), parts("grape", 60).at(0, 3, 0).spread(reach * 0.6, 0, reach * 0.6).jitter(6, 5, 6).speed(0, 26, 0).size(8).life(1.5).time(0, end + 0.6),
                 parts("note", 34).path((index, age) -> around(index * 1.9 + age * 1.4, 24 + index % 4 * 14, 16 + age * 36 + Math.sin(age * 9 + index) * 3)).size(10).life(1.4).time(0, end + 0.4),
                 parts("note_gold", 16).path((index, age) -> around(index * 2.7 - age * 1.6, 18, 24 + age * 30)).size(9).life(1.3).time(0, end),
                 pillar("wine", Vec3.ZERO, 30, 80).time(0, 1.2), burst("spark_wine", 0, new Vec3(0, 30, 0), 24, 50, 7, 10, 0.8));
-        for (int i = 0; i < 3; i++) add(ring("ring_wine", i * 1.4, reach * 2, 1));
     }
 
     // ---- 신들의 모루 ----
@@ -404,7 +397,7 @@ final class MythScenes {
                 return around(index * CIRCLE / recipe.fragments() + time * 1.6 + k * k * 5, 38 * (1 - k * k), lerp(44 + Math.sin(time * 3 + index) * 3, 27, k * k));
             }));
         }
-        add(sheet("hammer_spark").at(top).size(46).time(hit, hit + 0.25), parts("spark_gold", 40).at(top).jitter(80, 40, 80).speed(0, 34, 0).gravity(110).size(8).life(0.9).burst(hit),
+        add(MythFigures.hammer(hit, true), sheet("hammer_spark").at(top).size(46).time(hit, hit + 0.25), parts("spark_gold", 40).at(top).jitter(80, 40, 80).speed(0, 34, 0).gravity(110).size(8).life(0.9).burst(hit),
                 ring("ring_gold", top, hit, 110, 0.4), pillar("gold", Vec3.ZERO, 40, 110).time(hit, hit + 1.5));
         String model = path(recipe.result());
         add(new ModelEffect(model).play(0, "loop", true).time(hit + 0.05, 3.75)
@@ -428,7 +421,7 @@ final class MythScenes {
     }
 
     private void hammer(double at, boolean big) {
-        add(sheet("hammer_spark").at(4, 26, -5).size(big ? 46 : 28).time(at, at + 0.25),
+        add(MythFigures.hammer(at, big), sheet("hammer_spark").at(4, 26, -5).size(big ? 46 : 28).time(at, at + 0.25),
                 parts("spark_gold", big ? 26 : 12).at(4, 25, 0).jitter(big ? 70 : 46, 24, 40).speed(0, 34, 0).gravity(130).size(7).life(0.6).burst(at),
                 ring("ring_gold", at, big ? 110 : 66, 0.4));
     }
@@ -488,7 +481,7 @@ final class MythScenes {
         lay(0, 3.8);
         double[][] spin = new double[25][];
         for (int i = 0; i < spin.length; i++) spin[i] = new double[]{open * Math.sqrt(i / 24.0), i % 4};
-        add(decal("circle_evolve").size(96).time(0, open).spin(90), decal("circle_forge").size(96).time(open, 5).spin(40),
+        add(SkillSculptures.stars(open, open + 1.2, true, 0.6), decal("circle_forge").size(96).time(open, 5).spin(40),
                 sheet("cube_" + tiers[tier]).size(20).time(0, open).frames(spin).scale(new double[]{0, 0.3}, new double[]{0.3, 1}, new double[]{2.2, 1.1}, new double[]{open, 1.7})
                         .at(time -> new Vec3(Math.sin(time * time * 9) * clamp(time - 1) * 1.6, 46 + Math.sin(time * 4) * 2, 0)),
                 parts("spark_purple", 70).path((index, age) -> around(index * 0.8 + age * 5, 32 * (1 - age), 46 + Math.cos(index * 1.7) * 14 * (1 - age))).size(7).life(0.7).time(0.2, open),
