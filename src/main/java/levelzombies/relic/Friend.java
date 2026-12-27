@@ -26,8 +26,6 @@ import java.util.UUID;
 /** 플레이어 편으로 싸우는 것: 왕관의 부하와 가면의 분신. 저장하지 않고, 주인이 없으면 사라진다. */
 public abstract class Friend extends PathfinderMob {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(Friend.class, EntityDataSerializers.OPTIONAL_UUID);
-    /** 주인에게서 이만큼 떨어진 적까지 쫓는다. */
-    private static final double GUARD_RANGE = 18;
     private static final double FOLLOW_RANGE = 5;
     private static final double LOST_RANGE = 26;
     private static final int ANGER_TICKS = 100;
@@ -63,11 +61,16 @@ public abstract class Friend extends PathfinderMob {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 5, true, false, this::isPrey));
     }
 
+    /** 주인에게서 이만큼 떨어진 적까지 쫓는다. */
+    protected double guardRange() {
+        return 18;
+    }
+
     /** 다른 플레이어, 길들인 동물, 가만히 있는 엔더맨은 건드리지 않는다. */
     public boolean isPrey(LivingEntity entity) {
         Player player = owner();
         if (player == null || entity == player || entity instanceof Player || entity instanceof Friend || entity instanceof Revenant || !entity.isAlive()) return false;
-        if (entity instanceof TamableAnimal pet && pet.isTame() || entity.distanceToSqr(player) > GUARD_RANGE * GUARD_RANGE) return false;
+        if (entity instanceof TamableAnimal pet && pet.isTame() || entity.distanceToSqr(player) > guardRange() * guardRange()) return false;
         if (entity == player.getLastHurtMob() && player.tickCount - player.getLastHurtMobTimestamp() < ANGER_TICKS) return true;
         if (entity instanceof NeutralMob neutral && !(neutral.getTarget() instanceof Player) && !(neutral.getTarget() instanceof Friend)) return false;
         return Foes.isFoe(player, entity);
@@ -103,13 +106,18 @@ public abstract class Friend extends PathfinderMob {
         double far = distanceToSqr(player);
         if (far > LOST_RANGE * LOST_RANGE) comeBack(player);
         else if (getTarget() != null) fight(getTarget());
-        else if (far > FOLLOW_RANGE * FOLLOW_RANGE && tickCount % 10 == 0) getNavigation().moveTo(player, 1.25);
-        else if (far <= 9) getNavigation().stop();
+        else follow(player, far);
         if (getTarget() == null) getLookControl().setLookAt(player, 10, 20);
     }
 
+    /** 싸우지 않을 때의 걸음. far는 주인까지 거리의 제곱 */
+    protected void follow(Player player, double far) {
+        if (far > FOLLOW_RANGE * FOLLOW_RANGE && tickCount % 10 == 0) getNavigation().moveTo(player, 1.25);
+        else if (far <= 9) getNavigation().stop();
+    }
+
     /** 뒤처지면 주인 곁으로 온다. 주인이 날고 있으면 내려올 때까지 기다린다. */
-    private void comeBack(Player player) {
+    protected void comeBack(Player player) {
         setTarget(null);
         if (tickCount % 10 != 0 || !player.isOnGround()) return;
         for (int i = 0; i < 8; i++) {
@@ -124,11 +132,11 @@ public abstract class Friend extends PathfinderMob {
     }
 
     /** 잡으면 주인이 잡은 것으로 친다. */
-    boolean strike(LivingEntity victim, float damage) {
+    protected boolean strike(LivingEntity victim, float damage) {
         return strike(victim, damage, DamageSource.mobAttack(this));
     }
 
-    boolean strike(LivingEntity victim, float damage, DamageSource source) {
+    protected boolean strike(LivingEntity victim, float damage, DamageSource source) {
         if (!victim.isAlive()) return false;
         if (owner() != null) victim.setLastHurtByPlayer(owner());
         // 여럿이 함께 때려도 모두 들어가게 한다.

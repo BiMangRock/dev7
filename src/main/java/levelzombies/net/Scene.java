@@ -74,5 +74,8 @@ public enum Scene {
     LORD,
 
     /** 보스 주문서와 특별한 꽃. number가 어떤 장면인지 정한다. */
-    SCROLL
+    SCROLL,
+
+    /** 숲의 신수와 클로리스 무기. number가 어떤 장면인지 정한다. */
+    GROVE
 }

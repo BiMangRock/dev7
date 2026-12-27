@@ -1,5 +1,6 @@
 package levelzombies.client.dawn;
 
+import levelzombies.client.mob.Baked;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.net.Vision;
 import levelzombies.reward.DawnRelic;
@@ -482,10 +483,12 @@ final class RewardSights {
             double w = u - HIT, k = ramp(0, 0.3, u) * (1 - ramp(3.3, 3.7, u)), swell = 1 + 0.25 * Math.sin(Math.PI * lin(0, 0.6, w));
             int kind = (int) what.x, look = Powers.look((int) what.z + (w > 0 ? 1 : 0)), count = (int) vision.number();
             String name = kind == 0 ? "dawn_wings_" + (int) what.y : kind == 1 ? "six_candles" : (kind == 2 ? "red_heart_" : "cracked_sword_") + look;
+            if (kind >= 4) name = kind == 4 ? "grove/staff_spring" : kind == 5 ? "grove/staff_wilt" : "grove/hammer";
             BoneModel model = Brush.still(name);
+            if (kind == 6) Baked.showStage(model, (int) what.z + (w > 0 ? 2 : 1));
             model.play(kind == 0 ? "spread" : "idle", (float) b.clock, true, 1);
-            double up = kind == 0 ? 18 : kind == 1 ? 34 : kind == 2 ? 32 : 30;
-            b.model(name, new Vec3(0, up + Math.sin(b.clock * 2), 0), b.clock * 40, 0, (kind == 0 ? 0.3 : kind == 3 ? 0.32 : 0.4) * k * swell);
+            double up = kind == 0 ? 18 : kind == 1 ? 34 : kind == 2 ? 32 : kind == 3 ? 30 : 36;
+            b.model(name, new Vec3(0, up + Math.sin(b.clock * 2), 0), b.clock * 40, 0, (kind == 0 ? 0.3 : kind == 3 ? 0.32 : kind >= 4 ? 0.13 : 0.4) * k * swell);
             Vec3 middle = new Vec3(0, 38, 0);
             b.glow(middle, 50 + 80 * (w > 0 ? 1 - lin(0, 0.7, w) : 0), 0xFF5030, 0.7 * k);
             b.sigil(0, 0, 24 * k, 0xFF7050, 0.9, b.clock * 0.4, 17);

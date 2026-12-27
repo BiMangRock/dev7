@@ -162,6 +162,7 @@ final class Scenes {
             case MEDUSA -> new MedusaScenes(view, show, source).fill();
             case CHLORIS -> new ChlorisScenes(view, show, source).fill();
             case RELIC -> new RelicScenes(view, show, source, target).fill();
+            case GROVE -> new GroveScenes(view, show, source, target).fill();
             case SCROLL -> new ScrollScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
