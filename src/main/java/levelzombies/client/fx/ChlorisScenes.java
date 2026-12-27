@@ -58,6 +58,10 @@ final class ChlorisScenes {
         crack = ashen ? "bloom_dry_crack" : "bloom_crack";
     }
 
+    void garden(double to, Garden.Planting planting) {
+        view.add(new Garden(0, to, planting));
+    }
+
     void strokes(double to, Strokes.Drawing drawing) {
         view.add(new Strokes(0, to, drawing));
     }

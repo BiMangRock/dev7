@@ -8,9 +8,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleUnaryOperator;
 
 /** 색을 입힌 그림 여러 장으로 그리는 이펙트. 매 순간 시각만 보고 모두 새로 놓고, 같은 그림끼리 모아 한 번에 그린다. */
-final class Strokes extends Effect {
+class Strokes extends Effect {
     static final double CIRCLE = Math.PI * 2;
     private static final double KEEP = 0.6;
     /** 부드럽게 번지는 빛. 투명도 대신 밝기로 옅어지는 그림이다. */
@@ -70,12 +71,40 @@ final class Strokes extends Effect {
 
     private enum Kind {GROUND, GROUND_LIGHT, PLAIN, LIGHT}
 
+    /** 두 가장자리를 잇는 띠. 다른 그림과 함께 모아 두었다가 바닥 그림 다음에 그린다. */
+    static final class Band {
+        private final Vec3[] outer;
+        private final Vec3[] inner;
+        private final int tint;
+        private final double alpha;
+        private double repeats;
+        private double flow;
+
+        private Band(Vec3[] outer, Vec3[] inner, int tint, double alpha) {
+            this.outer = outer;
+            this.inner = inner;
+            this.tint = tint;
+            this.alpha = clamp(alpha);
+        }
+
+        /** 그림을 마디마다 되풀이하고 flow만큼 밀어 흐르게 한다. */
+        Band repeat(double times, double flow) {
+            repeats = times;
+            this.flow = flow;
+            return this;
+        }
+    }
+
+    private record Ribbon(String sprite, boolean glows) {
+    }
+
     private record Batch(Kind kind, Sprite sprite) {
     }
 
     private final Drawing drawing;
     private final Map<Batch, List<Stroke>> batches = new LinkedHashMap<>();
-    private Painter painter;
+    private final Map<Ribbon, List<Band>> bands = new LinkedHashMap<>();
+    Painter painter;
 
     Strokes(double from, double to, Drawing drawing) {
         this.from = from;
@@ -133,6 +162,26 @@ final class Strokes extends Effect {
         painter.tint(0xFFFFFF, 1);
     }
 
+    Band band(String name, Vec3[] outer, Vec3[] inner, int rgb, double alpha, boolean glows) {
+        Band band = new Band(outer, inner, rgb, alpha);
+        if (band.alpha > 0.01 && outer.length > 1) bands.computeIfAbsent(new Ribbon(name, glows), key -> new ArrayList<>()).add(band);
+        return band;
+    }
+
+    /** 점을 잇는 띠. 카메라를 보고, wide가 처음(0)부터 끝(1)까지의 굵기를 정한다. */
+    Band ribbon(String name, List<Vec3> points, DoubleUnaryOperator wide, int rgb, double alpha, boolean glows) {
+        int last = points.size() - 1;
+        Vec3[] outer = new Vec3[last + 1], inner = new Vec3[last + 1];
+        Vec3 eye = painter.cameraAt();
+        for (int i = 0; i <= last; i++) {
+            Vec3 way = points.get(Math.min(last, i + 1)).subtract(points.get(Math.max(0, i - 1)));
+            Vec3 side = way.cross(points.get(i).subtract(eye)).normalize().scale(wide.applyAsDouble(last == 0 ? 0 : i / (double) last) / 2);
+            outer[i] = points.get(i).add(side);
+            inner[i] = points.get(i).subtract(side);
+        }
+        return band(name, outer, inner, rgb, alpha, glows);
+    }
+
     // ---- 자주 쓰는 모양 ----
 
     /** 꽃잎이 소용돌이치며 터진다. age는 터진 뒤의 초 */
@@ -186,14 +235,46 @@ final class Strokes extends Effect {
     void draw(Painter painter, double time) {
         this.painter = painter;
         batches.clear();
+        bands.clear();
         drawing.draw(this, time);
+        drawPlaced(painter);
         Vec3 eye = painter.cameraAt();
         for (Kind kind : Kind.values()) {
+            if (kind == Kind.PLAIN) bands.forEach(this::draw);
             batches.forEach((batch, strokes) -> {
                 if (batch.kind == kind) draw(batch, strokes, eye);
             });
         }
         painter.tint(0xFFFFFF, 1);
+    }
+
+    /** 그림보다 먼저 그려야 하는 것을 그린다. */
+    void drawPlaced(Painter painter) {
+    }
+
+    private void draw(Ribbon ribbon, List<Band> list) {
+        Sprite sprite = Sprite.of(ribbon.sprite);
+        if (ribbon.glows) draw(sprite, list, false, 0.35);
+        draw(sprite, list, ribbon.glows, 1);
+        painter.tint(0xFFFFFF, 1);
+    }
+
+    private void draw(Sprite sprite, List<Band> list, boolean glows, double fade) {
+        painter.begin(sprite, glows, false, VertexFormat.Mode.QUADS);
+        for (Band band : list) {
+            painter.tint(fade < 1 ? 0 : band.tint, 1);
+            int count = band.outer.length - 1;
+            for (int i = 0; i < count; i++) {
+                double near = i / (double) count, step = 1.0 / count;
+                if (band.repeats > 0) {
+                    step *= band.repeats;
+                    near = (near * band.repeats + band.flow) % 1;
+                    if (near < 0) near++;
+                }
+                painter.strip(band.outer[i], band.outer[i + 1], band.inner[i + 1], band.inner[i], near, Math.min(1, near + step), band.alpha * fade);
+            }
+        }
+        painter.end();
     }
 
     /** 보는 사람에게 오른쪽인 수평 방향 */

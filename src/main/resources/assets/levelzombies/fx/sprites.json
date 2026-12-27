@@ -250,5 +250,17 @@
   "bloom_puddle": [96, 96, 6],
   "bloom_dry_leaf": [13, 13, 6],
   "bloom_dry_petal": [13, 13, 6],
-  "bloom_dry_crack": [96, 96, 5]
+  "bloom_dry_crack": [96, 96, 5],
+  "w_burst": [96, 96, 7],
+  "w_drip": [12, 48, 1],
+  "w_icon": [19, 19, 3],
+  "w_moth": [21, 17, 4],
+  "w_petal": [19, 19, 6],
+  "w_slash": [64, 20, 1],
+  "w_star": [64, 64, 1],
+  "w_vine": [64, 16, 1],
+  "w_rose": [19, 19, 6],
+  "w_shard": [14, 14, 3],
+  "w_wilt": [25, 21, 4],
+  "w_gift": [16, 16, 3]
 }
