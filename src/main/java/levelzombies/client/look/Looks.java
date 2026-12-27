@@ -9,6 +9,9 @@ import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.net.ZombieSync;
+import levelzombies.client.mob.OfferingRenderer;
+import levelzombies.ability.Offerings;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -32,8 +35,10 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /** 좀비의 종류, 등급, 능력에 맞는 모습을 고른다. */
@@ -52,10 +57,14 @@ public final class Looks {
     private static ShotRenderer stormTrident;
     private static ShotRenderer arrow;
     private static TotemRenderer totem;
+    private static OfferingRenderer offering;
 
     /** 주인이 죽어도 말과 날아가던 화살의 모습은 바뀌지 않는다. */
     private static final Map<Entity, EntityRenderer<?>> CHOSEN = new WeakHashMap<>();
     private static final Map<Integer, Grade> GRADES = new HashMap<>();
+
+    /** 죽는 모습을 장면이 대신 그리는 몸 */
+    private static final Set<Integer> GONE = new HashSet<>();
 
     /** 지금 등급과, 그 전 등급의 모습으로 보이는 시각 */
     private record Grade(int now, int before, double until) {
@@ -77,6 +86,7 @@ public final class Looks {
         stormTrident = new ShotRenderer(context, "storm_trident_projectile");
         arrow = new ShotRenderer(context, "raider_arrow");
         totem = new TotemRenderer(context);
+        offering = new OfferingRenderer(context);
         Abilities.all().stream().filter(ability -> ability.tier == Tier.MYTHIC)
                 .forEach(ability -> MYTHICS.put(ability.id, new Decoration(resources, "myth_" + ability.id, box -> true)));
         ARMORS.clear();
@@ -117,6 +127,7 @@ public final class Looks {
             ZombieSync info = ZombieData.isTarget(entity) ? ClientZombies.get(entity) : null;
             return info == null ? null : BODIES.get(info.kind());
         }
+        if (entity instanceof Villager villager) return Offerings.looksLikeOffering(villager) ? offering : null;
         if (entity instanceof ArmorStand stand) return HealingTotem.looksLikeTotem(stand) ? totem : null;
         if (entity.getClass() != SkeletonHorse.class && !(entity instanceof AbstractArrow)) return null;
         EntityRenderer<?> chosen = CHOSEN.get(entity);
@@ -153,6 +164,15 @@ public final class Looks {
         return now < shown.until ? shown.before : shown.now;
     }
 
+    /** 이제부터 이 몸은 그리지 않는다. 장면이 마지막 모습을 이어서 그릴 때 부른다. */
+    public static void hide(int entity) {
+        GONE.add(entity);
+    }
+
+    static boolean isGone(int entity) {
+        return GONE.contains(entity);
+    }
+
     @Nullable
     static Decoration armor(int grade, EquipmentSlot slot) {
         return grade < 1 ? null : ARMORS.get(Math.min(grade, MAX_GRADE) - 1).get(slot);
@@ -165,12 +185,16 @@ public final class Looks {
 
     public static void forget(int entity) {
         GRADES.remove(entity);
-        Acts.stop(entity);
+        Acts.forget(entity);
+        Grips.forget(entity);
+        GONE.remove(entity);
     }
 
     public static void clear() {
         CHOSEN.clear();
         GRADES.clear();
         Acts.clear();
+        Grips.clear();
+        GONE.clear();
     }
 }
