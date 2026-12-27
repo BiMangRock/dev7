@@ -10,6 +10,9 @@ import java.util.function.IntUnaryOperator;
 
 /** 장면을 쓰지 않는 곳에서 바닥에 블록 도안을 세우는 창구. 자리와 길이는 세계의 것이고, 그리지 못했으면 거짓을 돌려준다. */
 public final class FloorArt {
+    /** 떨어진 해가 땅에 박혀 있는 초 */
+    public static final double BURIED = BossFigures.BURIED;
+
     private final Painter painter;
 
     public FloorArt(Matrix4f matrix, Camera camera) {
