@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import levelzombies.client.mob.BoneModel;
@@ -14,6 +15,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleUnaryOperator;
 
 /** 장면에 나오는 모델: 저승문, 뱀, 모루 위의 무기 */
 final class ModelEffect extends Effect {
@@ -39,6 +41,11 @@ final class ModelEffect extends Effect {
     private BooleanSupplier lasting;
     private String ending;
     private double ended = -1;
+    /** open 동작을 시간이 아니라 이 값(0~1)으로 움직이고, 다른 동작은 그 위에 더한다. */
+    @Nullable
+    private DoubleUnaryOperator open;
+    /** 하늘 멀리 있는 것. 안개에 묻히거나 어두워지지 않는다. */
+    private boolean aloft;
 
     ModelEffect(String model) {
         this.model = model;
@@ -67,6 +74,17 @@ final class ModelEffect extends Effect {
 
     ModelEffect scale(double[]... keys) {
         scale = keys;
+        return this;
+    }
+
+    /** 봉오리에서 꽃, 말린 것에서 펼친 것까지. 시각마다 얼마나 열렸는지 정한다. */
+    ModelEffect open(DoubleUnaryOperator open) {
+        this.open = open;
+        return this;
+    }
+
+    ModelEffect aloft() {
+        aloft = true;
         return this;
     }
 
@@ -100,7 +118,11 @@ final class ModelEffect extends Effect {
             if (time - ended > bones.length(ending)) return;
             now = new Clip(ended, ending, false);
         }
-        if (now != null && bones.has(now.name)) bones.play(now.name, (float) (time - now.at), now.loop, 1);
+        if (open != null) bones.play("open", (float) clamp(open.applyAsDouble(time)), false, 1);
+        if (now != null && bones.has(now.name)) {
+            if (open != null) bones.add(now.name, (float) (time - now.at), now.loop, 1);
+            else bones.play(now.name, (float) (time - now.at), now.loop, 1);
+        }
         Vec3 at = place.at(time), angle = turn.at(time);
         float size = (float) track(scale, time);
         PoseStack pose = painter.poseAt(at);
@@ -108,12 +130,15 @@ final class ModelEffect extends Effect {
         pose.mulPose(Vector3f.YP.rotationDegrees((float) angle.y));
         pose.mulPose(Vector3f.XP.rotationDegrees((float) angle.x));
         pose.scale(size, size, size);
-        int light = at.y < 0 ? LightTexture.pack(8, 8) : painter.lightAt(at);
+        int light = aloft ? LightTexture.FULL_BRIGHT : at.y < 0 ? LightTexture.pack(8, 8) : painter.lightAt(at);
         Painter.solid();
+        float fog = RenderSystem.getShaderFogStart();
+        if (aloft) RenderSystem.setShaderFogStart(Float.MAX_VALUE);
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
         else Models.render(model, skin, pose, buffers, light);
         buffers.endBatch();
+        RenderSystem.setShaderFogStart(fog);
         // 모델을 그리면 이펙트용 그리기 상태가 풀린다.
         Painter.setUp();
     }

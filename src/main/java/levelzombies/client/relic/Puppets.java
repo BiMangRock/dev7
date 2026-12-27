@@ -105,7 +105,7 @@ public final class Puppets {
         return puppet;
     }
 
-    private static void copy(LivingEntity from, LivingEntity to) {
+    static void copy(LivingEntity from, LivingEntity to) {
         to.setPosRaw(from.getX(), from.getY(), from.getZ());
         to.xo = from.xo;
         to.yo = from.yo;

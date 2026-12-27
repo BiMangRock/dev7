@@ -48,6 +48,11 @@ public final class Stage {
         send(Scene.OVERLORD_READY, source, owner, place, 180, seconds, rise, crew.stream().map(one -> new Vec3(one.getId(), 0, 0)).toList());
     }
 
+    /** 자리와 상관없이 온 서버의 모두에게 보이는 장면 */
+    public static void showAll(Scene scene, Entity source, double seconds, double number) {
+        if (!source.level.isClientSide) Network.showAll(new Show(scene, source.getId(), -1, source.position(), 0, (float) seconds, (float) number, List.of()));
+    }
+
     private static void send(Scene scene, Entity source, @Nullable Entity target, Vec3 origin, float yaw, double seconds, double number, List<Vec3> places) {
         if (source.level.isClientSide) return;
         Network.show(source, new Show(scene, source.getId(), target == null ? -1 : target.getId(), origin, yaw, (float) seconds, (float) number, places));

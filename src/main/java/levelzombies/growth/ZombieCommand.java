@@ -2,6 +2,7 @@ package levelzombies.growth;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -17,6 +18,10 @@ import levelzombies.jack.JackCommand;
 import levelzombies.lord.LordCommand;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.MythWeapon;
+import levelzombies.scroll.Carving;
+import levelzombies.scroll.Engraving;
+import levelzombies.scroll.Rune;
+import levelzombies.scroll.ScrollCue;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -41,6 +46,7 @@ import java.util.Arrays;
  * /levelzombies ability 대상 능력 레벨
  * /levelzombies clear 대상
  * /levelzombies myth level 레벨, /levelzombies myth gauge: 손에 든 신화 아이템
+ * /levelzombies scroll carve 보스 확률 [강화], /levelzombies scroll sign 보스: 보스 주문서
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ZombieCommand {
@@ -49,6 +55,9 @@ public final class ZombieCommand {
             id -> new TranslatableComponent("levelzombies.command.unknown_ability", id));
 
     private static final SimpleCommandExceptionType NO_MYTH = new SimpleCommandExceptionType(new TranslatableComponent("levelzombies.command.no_myth"));
+
+    private static final DynamicCommandExceptionType UNKNOWN_SCROLL = new DynamicCommandExceptionType(id -> new TranslatableComponent("levelzombies.command.unknown_scroll", id));
+    private static final SimpleCommandExceptionType NO_WEAPON = new SimpleCommandExceptionType(new TranslatableComponent("levelzombies.command.no_weapon"));
 
     private ZombieCommand() {
     }
@@ -79,6 +88,12 @@ public final class ZombieCommand {
                                 .then(Commands.argument("level", IntegerArgumentType.integer(1, MythGear.MAX_LEVEL))
                                         .executes(context -> myth(context, IntegerArgumentType.getInteger(context, "level")))))
                         .then(Commands.literal("gauge").executes(context -> myth(context, 0))))
+                .then(Commands.literal("scroll")
+                        .then(Commands.literal("carve").then(engraving().then(Commands.argument("chance", IntegerArgumentType.integer(1, 100))
+                                .executes(context -> carve(context, 0))
+                                .then(Commands.argument("level", IntegerArgumentType.integer(0))
+                                        .executes(context -> carve(context, IntegerArgumentType.getInteger(context, "level")))))))
+                        .then(Commands.literal("sign").then(engraving().executes(ZombieCommand::sign))))
                 .then(Commands.literal("ability")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("ability", StringArgumentType.word())
@@ -145,6 +160,34 @@ public final class ZombieCommand {
         if (level > 0) MythGear.setLevel(stack, level);
         else MythWeapon.fill(stack);
         context.getSource().sendSuccess(new TranslatableComponent("levelzombies.command.myth", stack.getHoverName(), MythGear.level(stack)), true);
+        return 1;
+    }
+
+    // ---- 보스 주문서 ----
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> engraving() {
+        return Commands.argument("boss", StringArgumentType.word()).suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Engraving.values()).map(Engraving::id), builder));
+    }
+
+    private static Engraving engraving(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        String id = StringArgumentType.getString(context, "boss");
+        Engraving kind = Engraving.byId(id);
+        if (kind == null) throw UNKNOWN_SCROLL.create(id);
+        return kind;
+    }
+
+    private static int carve(CommandContext<CommandSourceStack> context, int level) throws CommandSyntaxException {
+        ItemStack weapon = context.getSource().getPlayerOrException().getMainHandItem();
+        Engraving kind = engraving(context);
+        if (!Carving.fits(weapon)) throw NO_WEAPON.create();
+        Rune rune = new Rune(kind, IntegerArgumentType.getInteger(context, "chance"), level);
+        rune.put(weapon);
+        context.getSource().sendSuccess(rune.title(), true);
+        return 1;
+    }
+
+    private static int sign(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ScrollCue.SIGN.showAll(context.getSource().getPlayerOrException(), engraving(context).ordinal());
         return 1;
     }
 

@@ -84,6 +84,8 @@ final class Rage {
     private boolean due;
     private final List<Planted> planted = new ArrayList<>();
     private float haste;
+    /** 꽃을 심어 잠재운 뒤로 다시 광폭화하지 않았다. */
+    private boolean calmed;
 
     private int airUntil;
     private int restUntil;
@@ -99,6 +101,10 @@ final class Rage {
 
     private int now() {
         return chloris.tickCount;
+    }
+
+    boolean isCalmed() {
+        return calmed;
     }
 
     int kills() {
@@ -178,6 +184,7 @@ final class Rage {
 
     /** 모두 쓰러지거나 떠나면 화가 풀린다. */
     void reset() {
+        calmed = false;
         kills = 0;
         due = false;
         planted.clear();
@@ -192,6 +199,7 @@ final class Rage {
     void murder(int age) {
         chloris.setDeltaMovement(0, chloris.getDeltaMovement().y, 0);
         if (age != ChlorisCue.ROAR_AT) return;
+        calmed = false;
         chloris.setTemper(Temper.RAGING);
         chloris.say(Chloris.Line.MURDERER);
         chloris.playSound(ModSounds.CHLORIS_SCREAM, 4, 1);
@@ -365,6 +373,7 @@ final class Rage {
         ChlorisCue.CALMED.showAt(chloris, chloris.position(), places);
         planted.clear();
         kills = 0;
+        calmed = true;
         chloris.setTemper(Temper.CALM);
         chloris.land();
         if (chloris.action() == Action.DIVE) chloris.start(Action.NONE);
@@ -387,11 +396,13 @@ final class Rage {
 
     void save(CompoundTag tag) {
         tag.putInt("Kills", kills);
+        tag.putBoolean("Calmed", calmed);
         tag.putBoolean("Raging", chloris.isRaging() || due);
     }
 
     void load(CompoundTag tag) {
         kills = tag.getInt("Kills");
+        calmed = tag.getBoolean("Calmed");
         if (tag.getBoolean("Raging")) {
             chloris.setTemper(Temper.RAGING);
             airUntil = AIR_TICKS;

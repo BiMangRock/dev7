@@ -3,6 +3,8 @@ package levelzombies.client.fx;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import levelzombies.relic.RelicItems;
 import levelzombies.relic.SoulItem;
+import levelzombies.scroll.ScrollItem;
+import levelzombies.scroll.ScrollItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -18,7 +20,7 @@ import java.util.Set;
 import static levelzombies.client.fx.Effect.decal;
 import static levelzombies.client.fx.Effect.parts;
 
-/** 떨어진 유물에서 솟는 무지개 빛기둥과, 영혼과 증표에서 솟는 금색 빛기둥 */
+/** 떨어진 유물에서 솟는 무지개 빛기둥과, 영혼과 증표, 주문서와 꽃에서 솟는 금색 빛기둥 */
 final class RelicLight {
     private static final double RANGE = 64;
     private static final Map<Integer, SceneView> SHOWN = new HashMap<>();
@@ -38,7 +40,7 @@ final class RelicLight {
         for (ItemEntity item : game.level.getEntitiesOfClass(ItemEntity.class, new AABB(viewer.position(), viewer.position()).inflate(RANGE))) {
             ItemStack stack = item.getItem();
             boolean relic = RelicItems.relics().contains(stack.getItem());
-            if (!relic && !(stack.getItem() instanceof SoulItem) && !stack.is(RelicItems.TOKEN.get())) continue;
+            if (!relic && !(stack.getItem() instanceof SoulItem) && !(stack.getItem() instanceof ScrollItem) && !stack.is(ScrollItems.BLOOD_FLOWER.get()) && !stack.is(ScrollItems.MERCY_FLOWER.get()) && !stack.is(RelicItems.TOKEN.get())) continue;
             wanted.add(item.getId());
             if (!SHOWN.containsKey(item.getId())) SHOWN.put(item.getId(), EffectScreen.add(create(item, relic)));
         }
