@@ -20,8 +20,8 @@ import net.minecraftforge.fml.common.Mod;
 public enum Quality {
     HIGH(160, 45_000, 1, 1, 1), NORMAL(100, 20_000, 0.6, 0.5, 0.75), LOW(50, 9_000, 0.25, 0.15, 0.5);
 
-    /** 황금비. 번호가 이어진 것 가운데 고르게 골라 남긴다. */
-    private static final double SPREAD = 0.6180339887;
+    /** 번호가 이어진 것 가운데 고르게 골라 남긴다. 둘레에 뿌리는 조각은 황금각으로 돌아 놓이므로, 황금비를 쓰면 한쪽만 비어 보인다. */
+    private static final double SPREAD = 0.7548776662;
     private static final int WIDE = 104;
 
     /** 한꺼번에 재생하는 장면의 수 */

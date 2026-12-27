@@ -98,6 +98,11 @@ final class MedusaScenes {
         if (source instanceof LivingEntity body) view.add(new Sculptor(0, to, scene).on(body));
     }
 
+    /** 메두사가 지금 보는 쪽으로 이만큼 앞의 땅 */
+    private Vec3 ahead(double far) {
+        return source instanceof LivingEntity body ? view.local(new Spot(body.position(), body.yBodyRot, 1).toWorld(new Vec3(0, 0, -far))) : new Vec3(0, 0, -far);
+    }
+
     private boolean does(Action... actions) {
         if (!(source instanceof Medusa medusa) || !medusa.isAlive()) return false;
         for (Action action : actions) if (medusa.action() == action) return true;
@@ -149,7 +154,7 @@ final class MedusaScenes {
             if (time > 0.2 && !does(Action.GAZE)) live = 0;
             if (live < 0.01) return;
             Vec3[] eyes = eyes();
-            for (Vec3 eye : eyes) stage.light(Sculptor.GLOW, 0, eye, 30 * live).tint(hue.eye).alpha(0.85);
+            for (Vec3 eye : eyes) stage.light(Sculptor.GLOW, 0, eye, 21 * live).tint(hue.eye).alpha(0.85);
             double shown = live;
             stage.air(air -> {
                 for (int i = 0; i < 18; i++) {
@@ -461,7 +466,7 @@ final class MedusaScenes {
 
     /** 흙이 들썩이며 상대 쪽으로 다가오고, 솟을 자리의 땅이 부풀고 금이 간다. */
     private void tunnel() {
-        Vec3 hole = places.isEmpty() ? new Vec3(0, 0, -60) : places.get(0), from = new Vec3(0, 0, -30), way = hole.subtract(from);
+        Vec3 hole = places.isEmpty() ? new Vec3(0, 0, -60) : places.get(0), from = ahead(31), way = hole.subtract(from);
         Vec3 across = new Vec3(way.z, 0, -way.x).normalize();
         view.weigh(SceneView.Weight.NEEDED);
         Track dug = t -> {
@@ -492,16 +497,17 @@ final class MedusaScenes {
 
     /** 내리친 자리에서 기둥 자리까지 땅이 갈라지고, 기둥 둘레에 흙이 밀려 올라온다. */
     private void cracks() {
+        Vec3 slam = ahead(26);
         at(0, 5, (stage, a) -> {
-            flash(stage, new Vec3(0, 6, -26), a, 70, Hue.GOLD.eye, 0.3);
+            flash(stage, slam.add(0, 6, 0), a, 70, Hue.GOLD.eye, 0.3);
             stage.soil(ground -> {
-                shards(ground, new Vec3(0, 0, -26), a, 40, 26, GREY, 3, 1, 4, 1.4, 3, false);
+                shards(ground, slam, a, 40, 26, GREY, 3, 1, 4, 1.4, 3, false);
                 double head = ramp(0, 0.4, a), out = 1 - ramp(3.6, 4.8, a), hot = 1 - ramp(0.5, 2.4, a);
                 for (int i = 0; i < places.size(); i++) {
-                    Vec3 from = new Vec3(0, 0, -26), gap = places.get(i).subtract(from), across = new Vec3(gap.z, 0, -gap.x).normalize();
+                    Vec3 gap = places.get(i).subtract(slam), across = new Vec3(gap.z, 0, -gap.x).normalize();
                     int count = (int) (gap.horizontalDistance() / 5);
                     for (int j = 0; j < count * head; j++) {
-                        Vec3 at = from.add(gap.scale(j / (double) count)).add(across.scale(4.5 * (dice(j, i) - 0.5)));
+                        Vec3 at = slam.add(gap.scale(j / (double) count)).add(across.scale(4.5 * (dice(j, i) - 0.5)));
                         double turn = Math.atan2(-gap.x, -gap.z) + 0.9 * (dice(j, i + 4) - 0.5);
                         dark(ground, at.add(0, 0.3, 0), 0, turn, 0, 2.6 * out, 0.6, 6.4, 0x2C1C10);
                         if (hot > 0) glow(ground, at.add(0, 0.7, 0), 0, turn, 0, 1.2 * hot, 0.5, 5.8, Hue.GOLD.main[j % 3]);

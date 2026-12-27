@@ -61,9 +61,15 @@
   마을, 농작물, 지은 블록은 바뀌지 않고, `mobGriefing`이 꺼져 있으면 땅은 그대로다.
 - 석상 정원: 메두사가 나타나는 곳에 석상들이 서 있다. 곡괭이로 천천히 5번 캐면 살아 있던 사람이 풀려나 사연과 선물을
   주거나, 부서지며 유품과 쪽지를 남긴다. 서 있는 석상 뒤에 숨으면 시선이 닿지 않는다.
-- 메두사 하드: 이지를 잡으면 나오는 "메두사의 눈물"을 늪의 물에 던지면 나타난다. 눈을 감아 방패를 속이고, 체력이 줄 때마다
-  머리의 뱀이 진짜 몹으로 떨어져 나온다. 뱀을 다 잡으면 머리가 비어 두 배로 아파한다. 석화되면 한 대에 최대 체력의 40%를
-  잃고, 석화된 몹은 돌 병사로 일어난다. 정원에는 깰 수 없는 석상 8개와 석상인 척하는 돌 병사 3명이 있다.
+- 메두사 하드: 이지를 잡으면 나오는 "메두사의 눈물"을 늪의 물에 던지면 나타난다. 체력이 줄면 허물을 벗어 흑요석(100~70%),
+  에메랄드(70~40%), 대리석(40~0%)의 차례로 모습과 기술이 바뀐다. 아무리 센 무기로 때려도 세 모습을 모두 거치고, 갓 벗은 피부는 3초 동안 1.5배로 아파한다.
+  세 모습 모두 눈을 감아 방패를 속이고, 머리의 뱀이 같은 빛깔의 진짜 몹으로 떨어져 나온다. 뱀을 다 잡으면 기절해서 두 배로 아파한다.
+  석화되면 한 대에 최대 체력의 40%를 잃고, 석화된 몹은 돌 병사로 일어난다. 정원에는 깰 수 없는 석상 8개와 석상인 척하는 돌 병사 3명이 있다.
+  - 흑요석: 똑같이 싸우는 가짜 둘을 만든다. 진짜만 눈이 빛나고, 가짜는 세 번 맞거나 시선을 반사당하면 깨진다. 셋이 함께 그림자로 녹아들어 하나는 등 뒤에서 솟고,
+    눈빛 광선이 땅을 훑고 되돌아온다(뛰어넘거나 방패로 막는다).
+  - 에메랄드: 머리 뱀이 스물네 마리이고 여덟 마리씩 떨어진다. 뱀 알 여섯 개(8초 안에 세 번 때려 깬다), 뱀이 기어 나오는 독 웅덩이, 땅에서 솟아 내리꽂는 거대 뱀을 쓴다.
+  - 대리석: 돌기둥 다섯 개를 세우고 기둥에서 돌 병사를 부른다. 기둥은 시선을 막아 주지만, 체력이 20%가 될 때 남아 있으면 거기서 한 번 되살아난다. 세 번 때리면 깨진다. 몸을 천천히 돌려서 등이 빈다.
+- 돌 병사는 멀리 있는 상대에게 창을 던진다. 방패로 막거나 옆으로 피한다.
 - 보스 꽃의 여신 클로리스: 평원과 꽃 숲에서 꽃이 10송이 이상 모인 곳에 아주 드물게 큰 꽃인 척 나타난다. 걸어간 자리에
   떨어지는 씨앗 7종(넝쿨, 독초, 매혹의 꽃, 수박, 나무, 해바라기, 파리지옥), 화살을 튕겨 내는 꽃봉오리 방어막, 만개, 덩굴 채찍,
   꽃잎 베기, 땅을 가르는 뿌리 내려찍기, 수면가루. 식물은 스킬을 쓰기 전에 예고 동작을 해서 피할 수 있다. 멀리 달아나면 씨앗을 던져
@@ -167,6 +173,7 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies hostage start` | 가장 가까이에 잡혀 있는 사람이 기다리지 않고 바로 위험해진다 |
 | `/summon levelzombies:medusa` | 메두사 소환. 뱀은 `levelzombies:small_snake {SnakeAge:900}`처럼 나이(틱)를 정할 수 있다. 200 독사, 500 코브라, 900 거대 뱀 |
 | `/summon levelzombies:medusa_hard` | 메두사 하드 소환. 머리 뱀은 `levelzombies:head_snake`, 돌 병사는 `levelzombies:stone_soldier` |
+| `/summon levelzombies:medusa_hard ~ ~ ~ {Form:"EMERALD",Hair:16777215,Health:280f}` | 에메랄드부터 시작한다. 대리석은 `{Form:"MARBLE",Hair:4095,Health:160f}` |
 | `/summon levelzombies:chloris` | 클로리스 소환 |
 
 예) `/levelzombies lord summon 9 killer+healer`, `/levelzombies summon 3 10 horseman`, `/levelzombies ability @e[type=zombie,limit=1,sort=nearest] venom 5`
@@ -185,7 +192,8 @@ JDK 17로 실행한다.
 - `art/mobs`에서 `python3 export_rewards.py 모델폴더 도안페이지폴더` : 여명의 유물, 여신의 조각의 모델과 아이콘을 다시 만들어 모드에 넣기
 - `art/mobs`에서 `python3 captive.py 폴더`, `export_captives.py 폴더` : 잡힌 상인과 주민, 꽃봉오리를 다시 만들어 모드에 넣기
 - `art/mobs/serpents` 폴더에서 `python3 export_serpents.py 폴더` : 자라는 뱀 넷, 종유석, 독니와 바위 표시를 다시 만들기
-- `python3 art/mobs/gorgon.py 폴더`, `statues.py 폴더`, `export.py 폴더` : 하드 메두사, 머리 뱀, 석상, 돌 병사를 다시 만들어 모드에 넣기
+- `art/mobs/medusa`의 파일을 하나씩 실행한 뒤 `art/mobs`에서 `python3 export_medusa.py 폴더` : 메두사, 하드 메두사의 세 모습, 뱀 알, 돌 병사, 돌기둥, 거대 뱀을 다시 만들어 모드에 넣기
+- `python3 art/mobs/gorgon.py 폴더`, `statues.py 폴더`, `export.py 폴더` : 머리 뱀과 석상을 다시 만들어 모드에 넣기
 - `art/mobs`에서 `python3 chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `sky.py 폴더`, `withered.py 폴더`, `easy_plants.py 폴더`, `fxtree.py 폴더`, `fxflower.py 폴더`, `sprout.py 폴더 husk`, `sprout.py 폴더 stalk`, `fxmodels.py 폴더`, `gown.py 폴더`, `vine2.py 폴더`, `charm.py 폴더`, `spirit.py 폴더`, `walkers.py 폴더 poison melon sun trap`, `export_chloris.py 폴더` 차례로 : 클로리스, 식물, 꽃가루, 줄기를 다시 만들어 모드에 넣기
 - `art/mobs/specials`의 파일을 하나씩 실행한 뒤 `python3 art/mobs/export_specials.py /tmp/specials` : 특수 좀비 7종, 기마병의 말, 던진 삼지창을 다시 만들어 모드에 넣기
 - `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `export.py 폴더` : 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기

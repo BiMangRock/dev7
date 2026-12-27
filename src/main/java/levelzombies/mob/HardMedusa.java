@@ -229,7 +229,7 @@ public class HardMedusa extends Medusa {
 
     /** 화면 쪽에서, 이번 허물이 이미 찢어졌는가 */
     public boolean isTorn() {
-        return tornAt >= actionStart();
+        return tornAt > actionStart() + TEAR_AT / 2;
     }
 
     void say(Line line) {
