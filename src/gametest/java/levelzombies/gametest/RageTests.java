@@ -8,6 +8,7 @@ import levelzombies.mob.ChlorisSeed;
 import levelzombies.mob.ChlorisSeed.Plant;
 import levelzombies.mob.HardChloris;
 import levelzombies.mob.ModMobs;
+import levelzombies.scroll.ScrollItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -25,6 +26,8 @@ import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 import static levelzombies.gametest.HardChlorisTests.field;
 import static levelzombies.gametest.HighTests.dummy;
@@ -128,6 +131,7 @@ public class RageTests {
             Chloris loaded = ModMobs.CHLORIS.get().create(helper.getLevel());
             loaded.readAdditionalSaveData(saved);
             check(loaded.isRaging(), "저장해도 광폭화한 채");
+            check(ScrollTests.flowers(helper, chloris, player).equals(List.of(ScrollItems.BLOOD_FLOWER.get())), "광폭화한 채로 이기면 핏빛 꽃");
             finish(helper, chloris);
         });
     }
@@ -188,6 +192,7 @@ public class RageTests {
         helper.runAfterDelay(from + 130, () -> {
             check(chloris.temper() == Temper.CALM && !chloris.isFlying(), "다섯 송이가 뿌리내리면 풀림 " + chloris.temper());
             for (int i = 0; i < 5; i++) check(chloris.level.isEmptyBlock(spot(middle, i)), "심은 꽃은 사라짐");
+            check(ScrollTests.flowers(helper, chloris, player).equals(List.of(ScrollItems.MERCY_FLOWER.get())), "잠재우고 이기면 용서의 꽃");
             golem.discard();
             finish(helper, chloris);
         });

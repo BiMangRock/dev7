@@ -73,6 +73,9 @@ public final class Petrify {
         @Nullable
         private HardMedusa hard;
         private int blows;
+        /** 굳어 있는 동안 깨지면 할 일. 저절로 풀리면 하지 않는다. */
+        @Nullable
+        private Runnable broken;
     }
 
     private Petrify() {
@@ -123,6 +126,17 @@ public final class Petrify {
         Stage.show(Scene.PETRIFIED, victim);
     }
 
+    /** 쌓인 양과 면역에 상관없이 ticks 동안 바로 굳힌다. broken은 그동안 깨지거나 죽으면 할 일 */
+    public static void freeze(LivingEntity victim, int ticks, @Nullable Runnable broken) {
+        if (!victim.isAlive() || isStatue(victim) || LongStone.is(victim)) return;
+        State state = STATES.computeIfAbsent(victim, key -> new State());
+        turn(victim, state);
+        state.hard = null;
+        state.broken = broken;
+        state.statueLeft = ticks;
+        CrowdControl.hold(victim, ticks);
+    }
+
     /** 굳은 몹이 이만큼 더 오래 굳어 있게 한다. */
     public static void harden(LivingEntity victim, int ticks) {
         State state = STATES.get(victim);
@@ -145,6 +159,7 @@ public final class Petrify {
     }
 
     private static void free(LivingEntity victim, State state) {
+        state.broken = null;
         state.statueLeft = 0;
         state.amount = 0;
         state.immuneUntil = victim.level.getGameTime() + IMMUNE_TICKS;
@@ -221,6 +236,7 @@ public final class Petrify {
     }
 
     private static void shatter(LivingEntity victim, State state) {
+        if (state.broken != null) state.broken.run();
         free(victim, state);
         dust(victim, 60);
         ModSounds.playAt(victim.level, victim.position(), ModSounds.PETRIFY_SHATTER, 1.5F, 1);
@@ -251,6 +267,7 @@ public final class Petrify {
         if (victim.level.isClientSide) return;
         State state = STATES.remove(victim);
         if (state != null) {
+            if (state.statueLeft > 0 && state.broken != null) state.broken.run();
             // 플레이어는 죽어도 접속해 있으므로 화면과 속도를 되돌린다.
             setStage(victim, state, 0);
             CrowdControl.hold(victim, 0);
