@@ -404,6 +404,8 @@ public class MedusaFormTests {
         Runnable restore = widen(helper);
         HardMedusa medusa = medusa(helper, MedusaForm.OBSIDIAN);
         medusa.start(Medusa.Action.SPLIT);
+        // 돌아다니면 몸이 걷는 쪽을 봐서 시선이 빗나간다.
+        helper.runAfterDelay(25, () -> all(helper, ShadeMedusa.class).forEach(shade -> shade.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0)));
         helper.runAfterDelay(45, () -> {
             List<ShadeMedusa> shades = all(helper, ShadeMedusa.class);
             near(shades.size(), 2, "가짜 둘");
