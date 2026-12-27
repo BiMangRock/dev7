@@ -1,0 +1,33 @@
+{
+  "parent": "forge:item/default",
+  "loader": "forge:separate-perspective",
+  "gui_light": "front",
+  "base": {
+    "parent": "levelzombies:item/held_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "levelzombies:item/pollen_bag_icon"
+    },
+    "ground": {
+      "parent": "levelzombies:item/pollen_bag_icon"
+    },
+    "fixed": {
+      "parent": "levelzombies:item/pollen_bag_icon"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "levelzombies:dust": 0.1
+      },
+      "model": "levelzombies:item/pollen_bag_sneeze"
+    },
+    {
+      "predicate": {
+        "levelzombies:dust": 0.2
+      },
+      "model": "levelzombies:item/pollen_bag_spark"
+    }
+  ]
+}

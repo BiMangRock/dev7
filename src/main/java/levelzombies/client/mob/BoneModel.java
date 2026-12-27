@@ -24,6 +24,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -147,13 +148,25 @@ public final class BoneModel {
         }
 
         /** 부모부터 차례로 옮겨 이 뼈의 자리까지 간다. */
-        private void follow(PoseStack pose) {
+        void follow(PoseStack pose) {
             if (parent != null) parent.follow(pose);
             move(pose);
         }
 
-        private boolean isHidden() {
+        boolean isHidden() {
             return isGone() || parent != null && parent.isHidden();
+        }
+
+        /** 움직이는 뼈에서 끊고, 이 뼈의 좌표에서 굳은 듯 붙어 있는 것만 그린다. */
+        private void renderStill(Set<Bone> moving, PoseStack pose, VertexConsumer buffer) {
+            if (!bare) (most < EVERY ? kept(most) : part).render(pose, buffer, 0, 0, 1, 1, 1, 1);
+            for (Bone child : children) {
+                if (moving.contains(child)) continue;
+                pose.pushPose();
+                child.move(pose);
+                child.renderStill(moving, pose, buffer);
+                pose.popPose();
+            }
         }
 
         private boolean isGone() {
@@ -408,12 +421,45 @@ public final class BoneModel {
         });
     }
 
+    /** 동작이 한 번이라도 움직이는 뼈와, 이름이 맞는 뼈와, 뿌리 */
+    Set<Bone> moving(Predicate<String> more) {
+        Set<Bone> moving = new LinkedHashSet<>(roots);
+        for (Clip clip : clips.values()) for (String name : clip.tracks.keySet()) moving.add(bones.get(name));
+        bones.forEach((name, bone) -> {
+            if (more.test(name)) moving.add(bone);
+        });
+        return moving;
+    }
+
+    /** 뼈 하나와 함께 움직이는 상자를 그 뼈의 좌표로 그린다. 윤곽을 이루는 상자부터 count개까지만 고른다. */
+    void renderStill(Bone bone, Set<Bone> moving, int count, VertexConsumer buffer) {
+        if (count < EVERY && !ranked) rank();
+        reset();
+        simplify(count);
+        bone.renderStill(moving, new PoseStack(), buffer);
+        simplify(EVERY);
+    }
+
+    /** 지금 자세에서 그 뼈의 앞(-Z)이 향하는 쪽. Y가 위이고 +X가 몸의 오른쪽인 모델 좌표다. */
+    Vec3 front(String bone) {
+        PoseStack pose = new PoseStack();
+        bones.get(bone).follow(pose);
+        Vector3f front = new Vector3f(0, 0, -1);
+        front.transform(pose.last().normal());
+        return new Vec3(-front.x(), -front.y(), front.z());
+    }
+
     Map<String, Bone> bones() {
         return bones;
     }
 
     public boolean hasBone(String name) {
         return bones.containsKey(name);
+    }
+
+    /** 이 뼈와 여기 달린 것을 그리지 않는다. 다음 {@link #reset}까지다. */
+    public void hide(String bone) {
+        for (int i = 0; i < 3; i++) bones.get(bone).scale[i] = 0;
     }
 
     public boolean has(String clip) {

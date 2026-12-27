@@ -72,6 +72,7 @@ public final class EffectScreen {
         States.onTick();
         MythGlow.onTick();
         RelicLight.onTick();
+        BeastLight.onTick();
         RageAura.onTick();
         TreeSteps.onTick();
         SCENES.removeIf(scene -> scene.isOver(ticks / 20.0));
@@ -108,6 +109,7 @@ public final class EffectScreen {
         States.clear();
         MythGlow.clear();
         RelicLight.clear();
+        BeastLight.clear();
         RageAura.clear();
         TreeSteps.clear();
         MythView.clear();

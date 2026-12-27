@@ -1,6 +1,8 @@
 package levelzombies.myth;
 
 import levelzombies.ModSounds;
+import levelzombies.grove.BeastStaff;
+import levelzombies.grove.RootHammer;
 import levelzombies.net.Network;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
@@ -138,7 +140,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         if (cost > Integer.MAX_VALUE || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(material), (int) cost)) return;
         ItemStack made = relic.copy();
         DawnRelic.setLevel(made, before + 1);
-        int kind = relic.is(Rewards.WINGS.get()) ? 0 : relic.is(Rewards.CANDLES.get()) ? 1 : relic.is(Rewards.HEART.get()) ? 2 : 3;
+        int kind = relic.is(Rewards.WINGS.get()) ? 0 : relic.is(Rewards.CANDLES.get()) ? 1 : relic.is(Rewards.HEART.get()) ? 2 : relic.getItem() instanceof BeastStaff staff ? staff.isWilt() ? 5 : 4 : relic.getItem() instanceof RootHammer ? 6 : 3;
         begin(Work.DAWN, player, slot, made);
         ending = ModSounds.ANVIL_STAR_SUCCESS;
         Network.vision((Entity) player, new Vision(Vision.Kind.FORGE, player.getId(), -1, top(), shards ? cost : 0, List.of(new Vec3(kind, DawnWings.saved(relic), before))));

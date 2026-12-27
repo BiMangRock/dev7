@@ -3,6 +3,7 @@ package levelzombies.grove;
 import levelzombies.LevelZombies;
 import levelzombies.reward.Rest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -115,7 +116,7 @@ public final class Herd {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int up = 1; up >= -3; up--) {
             pos.set(place.x, player.getY() + up, place.z);
-            if (isFloor(player, pos)) return new Vec3(place.x, pos.getY() + player.level.getBlockState(pos).getCollisionShape(player.level, pos).max(net.minecraft.core.Direction.Axis.Y), place.z);
+            if (isFloor(player, pos)) return new Vec3(place.x, pos.getY() + player.level.getBlockState(pos).getCollisionShape(player.level, pos).max(Direction.Axis.Y), place.z);
         }
         return player.position();
     }
@@ -217,7 +218,7 @@ public final class Herd {
             Vec3 place = player.position().add((player.getRandom().nextDouble() - 0.5) * 4, player.getRandom().nextInt(3) - 1, (player.getRandom().nextDouble() - 0.5) * 4);
             BlockPos below = new BlockPos(place.x, Math.floor(place.y) - 1, place.z);
             if (!isFloor(player, below)) continue;
-            place = new Vec3(place.x, below.getY() + player.level.getBlockState(below).getCollisionShape(player.level, below).max(net.minecraft.core.Direction.Axis.Y), place.z);
+            place = new Vec3(place.x, below.getY() + player.level.getBlockState(below).getCollisionShape(player.level, below).max(Direction.Axis.Y), place.z);
             if (player.level.noCollision(beast, beast.getDimensions(beast.getPose()).makeBoundingBox(place).deflate(0.02))) return place;
         }
         // 좁은 굴에서는 주인과 겹쳐 선다.

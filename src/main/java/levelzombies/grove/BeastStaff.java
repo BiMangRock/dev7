@@ -33,6 +33,10 @@ public final class BeastStaff extends DawnRelic {
         this.wilt = wilt;
     }
 
+    public boolean isWilt() {
+        return wilt;
+    }
+
     public static int stage(ItemStack stack) {
         return Math.min(BeastKind.STAGES, level(stack) + 1);
     }
