@@ -56,7 +56,7 @@ public final class RewardView {
 
     private static final String TITAN = "dawn_titan";
     private static final String RED = "dawn_titan_0";
-    private static final float SIZE = 0.5F;
+    private static final float SIZE = 0.34F;
     private static final double GROW = 0.7;
     private static final double SHRINK = 0.5;
 

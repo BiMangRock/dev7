@@ -42,7 +42,7 @@ shutil.copyfile(f'{ART}/icon_shard.png',f'{ASSETS}/textures/item/goddess_shard.p
 # ---- 모루의 창: 별 붙이는 창에서 별과 막대 자리를 지우고 글이 들어갈 판을 놓는다 ----
 # 탭 넷을 좁혀 다섯을 놓는다. 별 창의 첫째 탭이 꺼진 모습, 둘째 탭이 켜진 모습이다. 이미 다섯이면 다시 하지 않는다.
 GUI=f'{ASSETS}/textures/gui/gods_anvil_'; star=Image.open(GUI+'star.png').convert('RGBA'); EDGE=[round(i*272/5) for i in range(6)]
-if star.getpixel((54,12))[3]:
+if not os.path.exists(GUI+'dawn.png'): # 탭을 다섯으로 나누는 일은 한 번만 한다
     im=Image.open(f'{ASSETS}/textures/gui/gods_anvil_star.png').convert('RGBA'); p=im.load(); BACK=p[100,60]
     def box(x,y,w,h,c):
         for i in range(x,x+w):
