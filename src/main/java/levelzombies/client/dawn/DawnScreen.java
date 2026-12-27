@@ -4,6 +4,7 @@ import levelzombies.LevelZombies;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.dawn.ChapelLetter;
 import levelzombies.dawn.DawnItems;
+import levelzombies.dawn.DawnPriest;
 import levelzombies.dawn.DawnProp;
 import levelzombies.dawn.Follower;
 import levelzombies.net.Vision;
@@ -53,22 +54,28 @@ public final class DawnScreen {
         double now = EffectScreen.now();
         switch (vision.kind()) {
             case STOP -> SIGHTS.removeIf(sight -> sight.breaks && sight.vision.boss() == vision.boss());
-            case TOTEM_SAFE -> last(Sights.Totem.class, vision, true, sight -> sight.stop(now - sight.start));
-            case SOULS_FREE -> last(Sights.Souls.class, vision, true, sight -> sight.stop(now - sight.start));
+            case TOTEM_SAFE -> last(Sights.Totem.class, vision, true, sight -> sight.stop(sight.age(now)));
+            case SOULS_FREE -> last(Sights.Souls.class, vision, true, sight -> sight.stop(sight.age(now)));
             case SPEAR -> last(Sights.Spears.class, vision, false, sight -> sight.aim((int) vision.number(), vision.origin()));
-            case AIM -> last(Sights.Mirrors.class, vision, false, sight -> sight.aim(vision));
-            case PARRY -> last(Sights.Mirrors.class, vision, false, sight -> sight.parry(now - sight.start));
-            case PRISM_DONE -> last(Sights.Prisms.class, vision, false, sight -> sight.finish(now - sight.start));
+            case AIM, RAY, DROP -> last(Sights.Mirrors.class, vision, false, sight -> sight.aim(vision, sight.age(now)));
+            case SHADE -> last(Sights.Blind.class, vision, false, sight -> sight.pose((int) vision.number(), sight.age(now)));
+            case PARRY -> last(Sights.Mirrors.class, vision, false, sight -> sight.parry(sight.age(now)));
+            case PRISM_DONE -> last(Sights.Prisms.class, vision, false, sight -> sight.finish(sight.age(now)));
             case ECHO_AIM -> last(Sights.Echo.class, vision, false, sight -> sight.aim(vision.origin()));
             default -> {
                 if (vision.kind() == Kind.PRISM_FAIL) SIGHTS.removeIf(sight -> sight instanceof Sights.Prisms);
                 Sight sight = Sights.of(vision);
                 if (sight == null) return;
                 if (SIGHTS.size() >= MOST) SIGHTS.remove(0);
-                sight.start = now;
+                sight.begin(now);
+                if (vision.kind() == Kind.LAID && isMe(vision)) last(HallSights.Hubris.class, vision, false, one -> one.lay(one.age(now)));
                 SIGHTS.add(sight);
             }
         }
+    }
+
+    private static boolean isMe(Vision vision) {
+        return Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == vision.subject();
     }
 
     /** 같은 교주가 가장 나중에 보인 그 빛. mine이면 같은 몸에 일어난 것만 */
@@ -85,16 +92,16 @@ public final class DawnScreen {
         SIGHTS.clear();
     }
 
-    /** 지금 나오는 그 종류의 빛이 시작된 지 몇 초인가. 없으면 -1 */
-    static double age(Kind kind) {
-        for (Sight sight : SIGHTS) if (sight.vision.kind() == kind) return EffectScreen.now() - sight.start;
-        return -1;
+    /** 신을 똑바로 보면 눈이 부신 정도. 0에서 1까지 */
+    static double glare() {
+        for (Sight sight : SIGHTS) if (sight instanceof Sights.Blind blind) return blind.glare(blind.age(EffectScreen.now()));
+        return 0;
     }
 
     /** 프리즘 기둥이 바닥에서 솟은 정도. 0에서 1까지 */
     public static float raised() {
         Sights.Prisms prisms = prisms();
-        return prisms == null ? 1 : (float) prisms.raised(EffectScreen.now() - prisms.start);
+        return prisms == null ? 1 : (float) prisms.raised(prisms.age(EffectScreen.now()));
     }
 
     @Nullable
@@ -115,7 +122,7 @@ public final class DawnScreen {
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && !Minecraft.getInstance().isPaused()) SIGHTS.removeIf(sight -> EffectScreen.now() - sight.start > sight.life);
+        if (event.phase == TickEvent.Phase.END && !Minecraft.getInstance().isPaused()) SIGHTS.removeIf(sight -> sight.age(EffectScreen.now()) > sight.life);
     }
 
     @SubscribeEvent
@@ -132,11 +139,13 @@ public final class DawnScreen {
         for (Sight sight : SIGHTS) {
             if (sight.vision.origin().distanceTo(camera) > RANGE) continue;
             brush.at(sight.vision.origin());
-            sight.draw(brush, now - sight.start);
-            if (sight instanceof Sights.Prisms prisms) links(brush, prisms, now - sight.start, event.getPartialTick());
+            brush.tone(sight.tone);
+            sight.draw(brush, sight.age(now));
+            if (sight instanceof Sights.Prisms prisms) links(brush, prisms, sight.age(now), event.getPartialTick());
         }
         for (Entity entity : bright) {
             brush.at(entity.getPosition(event.getPartialTick()));
+            brush.tone(entity instanceof DawnPriest priest && priest.isLast() ? priest.saved() : -1);
             if (HostageLight.shines(entity)) HostageLight.draw(brush, entity, event.getPartialTick());
             else glow(brush, entity, entity.tickCount + event.getPartialTick());
         }
@@ -153,7 +162,7 @@ public final class DawnScreen {
     }
 
     private static boolean shines(Entity entity) {
-        return HostageLight.shines(entity) && entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < GLOW_RANGE * GLOW_RANGE || entity instanceof DawnProp prop && prop.type() == DawnProp.Type.ORB
+        return HostageLight.shines(entity) && entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < GLOW_RANGE * GLOW_RANGE || entity instanceof DawnProp prop && prop.type() != DawnProp.Type.PRISM || entity instanceof DawnPriest priest && !priest.isHidden() && priest.isAlive()
                 || entity instanceof Follower follower && follower.doing() == Follower.Act.FLOAT
                 || entity instanceof ItemEntity item && item.getItem().is(DawnItems.SHARD.get());
     }
@@ -161,7 +170,10 @@ public final class DawnScreen {
     /** 스스로 빛나는 것들: 쫓아오는 빛, 하늘로 가는 신도, 바닥에 남은 결백의 파편 */
     private static void glow(Brush b, Entity entity, double age) {
         double clock = b.clock;
-        if (entity instanceof DawnProp) {
+        if (entity instanceof DawnPriest priest) attend(b, priest);
+        else if (entity instanceof DawnProp prop && prop.type() == DawnProp.Type.BOOTH) booth(b, prop);
+        else if (entity instanceof DawnProp prop && prop.type() == DawnProp.Type.RELIC) relic(b, prop);
+        else if (entity instanceof DawnProp) {
             double k = Math.min(1, age / 5);
             b.glow(0, 4, 0, 44 * k, Brush.GOLD, 0.9);
             b.glow(0, 4, 0, 22 * k, Brush.WHITE, 1.4);
@@ -185,6 +197,36 @@ public final class DawnScreen {
             b.glow(0, 6, 0, 60 * pulse, Brush.GOLD, 0.7);
             b.sigil(0, 0, 14 * pulse, Brush.GOLD, 0.8, clock * 0.4, -18);
         }
+    }
+
+    /** 신의 곁에 늘 있는 것들: 심판경, 물려받은 장비, 여명의 하늘, 광폭의 불길 */
+    private static void attend(Brush b, DawnPriest priest) {
+        double tall = priest.getBbHeight() * 16;
+        if (priest.isLast()) {
+            LastSights.sky(b, priest.saved(), 0.7);
+            LastSights.heirs(b, priest);
+        }
+        LastSights.mirror(b, tall);
+        if (priest.isEnraged()) LastSights.rage(b, tall);
+    }
+
+    /** 누가 숨은 고해소는 문틈으로 촛불빛이 새어 나온다. */
+    private static void booth(Brush b, DawnProp booth) {
+        if (booth.left() != DawnProp.SHUT) return;
+        double turn = Math.toRadians(booth.aim());
+        Vec3 front = new Vec3(-Math.sin(turn), 0, -Math.cos(turn)), side = new Vec3(-front.z, 0, front.x);
+        double flicker = 0.9 + 0.1 * Math.sin(b.clock * 9 + booth.getId());
+        b.glow(front.scale(22).add(0, 34, 0), 76, Brush.GOLD, 0.6 * flicker);
+        b.glow(front.scale(24).add(0, 63, 0), 46, Brush.CREAM, 0.6 * flicker);
+        for (int i = -1; i <= 1; i += 2) b.glow(front.scale(17).add(side.scale(21 * i)).add(0, 71, 0), 22, Brush.GOLD, flicker);
+    }
+
+    /** 유리 안에서 두근거리는 신의 심장. 때릴수록 빨리 뛴다. */
+    private static void relic(Brush b, DawnProp relic) {
+        double beat = Math.pow(Math.max(0, Math.sin(b.clock * (3 + 2 * (DawnProp.RELIC_HITS - relic.left())))), 6);
+        b.gem(new Vec3(0, 28 + Math.sin(b.clock * 1.6), 0), 0.24 * (1 + 0.14 * beat), b.clock, 1);
+        b.glow(0, 36, 0, 46 + 40 * beat, 0xFF4060, 0.8 + 0.6 * beat);
+        b.sigil(0, 0, 24, 0xFF6A60, 0.5 + 0.4 * beat, b.clock * 0.4, 0.8);
     }
 
     /** 빛은 돌려 놓은 프리즘까지만 이어지고, 거기서 엉뚱한 쪽으로 흩어진다. */

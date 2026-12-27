@@ -17,9 +17,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+
+import java.awt.Color;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 신의 빛을 그리는 붓. 길이는 1/16블록이고 자리는 at으로 정한 기준점에서 잰다. Y가 위다.
@@ -34,11 +41,18 @@ final class Brush {
     static final int[] SOUL = {0xFFFFFF, 0xCFE8FF, 0x8CC8FF};
     static final int[] GLASS = {0xFF6A5C, 0xFFB43C, 0xFFE45C, 0x58C878, 0x48A8F0, 0x8C74F0, 0xF078B4};
 
+    /** 구한 수마다의 여명의 빛깔: 검붉은 여명에서 하얀 여명까지 */
+    static final int[] DYES = {0xB4202C, 0xDC3438, 0xF45C38, 0xFF9440, 0xFFC04C, 0xFFDC84, 0xFFF4D0};
+    /** 최종 단계의 색유리 */
+    static final int[] RUBY = {0xFF2448, 0xFF7A30, 0xFFD040, 0xFF4CA8, 0xA448FF, 0x3A58F0};
+
+    /** 새벽하늘까지의 거리. 보이는 거리 안이어야 하늘과 구름 앞에 그려진다. */
+    private static final double SKY_FAR = 1900;
     private static final int SIDES = 12;
 
     /** 그림 하나와 겹치는 방식. 적힌 차례로 그린다. */
     private enum Layer {
-        BITS("white", false, true), FEATHERS("feather", false, true), PANES("pane", false, false), SHARDS("white", false, false),
+        SKIES("white", false, false), SHADES("white", false, false), BITS("white", false, true), FEATHERS("feather", false, true), PANES("pane", false, false), SHARDS("white", false, false),
         SEALS("seal", true, false), GLOWS("soft", true, false), BEAMS("streak", true, false), FACES("white", true, false);
 
         private final ResourceLocation texture;
@@ -61,6 +75,9 @@ final class Brush {
     final double clock;
     private Vec3 base = Vec3.ZERO;
     private int seals;
+    /** 최종 단계의 빛깔. 구한 수(0~6)이고, 물들이지 않으면 -1 */
+    private int tone = -1;
+    private final Map<Integer, Integer> toned = new HashMap<>();
 
     Brush(PoseStack pose, Camera camera, double clock) {
         this.pose = pose;
@@ -78,6 +95,30 @@ final class Brush {
 
     void at(Vec3 base) {
         this.base = base;
+    }
+
+    /** 이제부터 칠하는 금빛을 구한 수에 맞는 여명의 빛깔로 물들인다. -1이면 본디 빛깔 */
+    void tone(int saved) {
+        if (tone != saved) toned.clear();
+        tone = saved;
+    }
+
+    private int toned(int color) {
+        return tone < 0 ? color : toned.computeIfAbsent(color, this::dye);
+    }
+
+    /** 노란빛과 흰빛만 물들인다. 푸른 원처럼 뜻이 있는 색은 그대로 둔다. */
+    private int dye(int color) {
+        float[] hsb = Color.RGBtoHSB(color >> 16 & 255, color >> 8 & 255, color & 255, null);
+        boolean warm = hsb[0] < 0.18F && hsb[1] > 0.02F;
+        if (!warm) return color;
+        double keep = lin(0.12, 0.02, hsb[1]);
+        return blend(DYES[tone], color, Math.max(keep, 0.35 * hsb[2] * (1 - hsb[1])));
+    }
+
+    static int blend(int a, int b, double k) {
+        int red = (int) mix(a >> 16 & 255, b >> 16 & 255, k), green = (int) mix(a >> 8 & 255, b >> 8 & 255, k), blue = (int) mix(a & 255, b & 255, k);
+        return red << 16 | green << 8 | blue;
     }
 
     /** 세계의 자리를 기준점에서 잰 길이로 바꾼다. */
@@ -141,6 +182,7 @@ final class Brush {
     // ---- 점 ----
 
     private void vertex(Layer layer, Vec3 place, double u, double v, int color, double alpha) {
+        if (layer != Layer.SHARDS && layer != Layer.PANES && layer != Layer.SKIES && layer != Layer.SHADES) color = toned(color);
         layer.buffer.vertex(matrix, (float) (base.x + place.x / 16 - camera.x), (float) (base.y + place.y / 16 - camera.y), (float) (base.z + place.z / 16 - camera.z))
                 .uv((float) u, (float) v).color(color >> 16 & 255, color >> 8 & 255, color & 255, (int) (255 * clamp(alpha))).endVertex();
     }
@@ -282,9 +324,13 @@ final class Brush {
 
     /** 흩날리는 깃털 */
     void plume(double x, double y, double z, double size, double rx, double ry, double rz) {
+        plume(x, y, z, size, rx, ry, rz, WHITE);
+    }
+
+    void plume(double x, double y, double z, double size, double rx, double ry, double rz, int color) {
         size *= apart(new Vec3(x, y, z));
         if (size <= 0.02) return;
-        quad(Layer.FEATHERS, new Vec3(x, y, z), turn(new Vec3(2.2 * size, 0, 0), rx, ry, rz), turn(new Vec3(0, 6.5 * size, 0), rx, ry, rz), WHITE, 1);
+        quad(Layer.FEATHERS, new Vec3(x, y, z), turn(new Vec3(2.2 * size, 0, 0), rx, ry, rz), turn(new Vec3(0, 6.5 * size, 0), rx, ry, rz), color, 1);
     }
 
     /** 사방으로 튀는 조각들. u는 터진 뒤의 시간 */
@@ -339,6 +385,119 @@ final class Brush {
         }
     }
 
+    /** 바닥에 드리운 그늘 한 조각. from에서 to까지 길쭉하고 끝으로 갈수록 가늘어진다. */
+    void shadow(Vec3 from, Vec3 to, double wide, double narrow, double alpha) {
+        Vec3 way = to.subtract(from).multiply(1, 0, 1).normalize(), side = new Vec3(-way.z, 0, way.x), lift = new Vec3(0, 0.02 * (seals++ % 40), 0);
+        from = from.add(lift);
+        to = to.add(lift);
+        vertex(Layer.SHADES, from.subtract(side.scale(wide)), 0, 0, 0x140C18, alpha);
+        vertex(Layer.SHADES, from.add(side.scale(wide)), 1, 0, 0x140C18, alpha);
+        vertex(Layer.SHADES, to.add(side.scale(narrow)), 1, 1, 0x140C18, alpha);
+        vertex(Layer.SHADES, to.subtract(side.scale(narrow)), 0, 1, 0x140C18, alpha);
+    }
+
+    /** 끝이 뾰족한 아치 모양의 바닥 예고. 앞으로 뻗은 길이 전체를 두른다. */
+    void arch(Vec3 from, Vec3 to, double half, int color, double strength) {
+        Vec3 way = to.subtract(from).multiply(1, 0, 1), along = way.normalize(), side = new Vec3(-along.z, 0, along.x);
+        double length = way.length(), neck = Math.max(length * 0.6, length - half * 2.4);
+        Vec3 low = new Vec3(from.x, 0.7 + 0.02 * (seals++ % 40), from.z), shoulder = low.add(along.scale(neck)), tip = low.add(along.scale(length));
+        quad(Layer.FACES, low.add(along.scale(neck / 2)), side.scale(half), along.scale(neck / 2), color, 0.3 * strength);
+        vertex(Layer.FACES, shoulder.subtract(side.scale(half)), 0, 0, color, 0.3 * strength);
+        vertex(Layer.FACES, shoulder.add(side.scale(half)), 0, 1, color, 0.3 * strength);
+        vertex(Layer.FACES, tip, 1, 1, color, 0.3 * strength);
+        vertex(Layer.FACES, tip, 1, 0, color, 0.3 * strength);
+        for (int i = -1; i <= 1; i += 2) {
+            ray(low.add(side.scale(half * i)), shoulder.add(side.scale(half * i)), 1.6, color, strength);
+            ray(shoulder.add(side.scale(half * i)), tip, 1.6, color, strength);
+        }
+    }
+
+    /** 세 가닥이 꼬이고 끝이 창끝처럼 뾰족한 빛줄기 */
+    void braid(Vec3 from, Vec3 to, double width, int color, double strength) {
+        if (strength <= 0.01) return;
+        Vec3 way = to.subtract(from);
+        double length = way.length();
+        if (length < 1) return;
+        way = way.normalize();
+        Vec3 side = new Vec3(-way.z, 0, way.x);
+        side = side.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : side.normalize();
+        Vec3 high = side.cross(way);
+        int steps = 12;
+        for (int strand = 0; strand < 3; strand++) {
+            Vec3 before = null;
+            for (int i = 0; i <= steps; i++) {
+                double k = (double) i / steps, a = k * length * 0.05 + strand * 2.094 - clock * 14, r = width * Math.sin(Math.min(1, (1 - k) * 4) * Math.PI / 2);
+                Vec3 at = from.add(way.scale(k * length)).add(side.scale(Math.cos(a) * r)).add(high.scale(Math.sin(a) * r));
+                if (before != null) ray(before, at, width * 0.7, color, 0.9 * strength);
+                before = at;
+            }
+        }
+        ray(from, to, width * 0.9, WHITE, 1.3 * strength);
+        glow(to, width * 9, color, strength);
+    }
+
+    // ---- 보석 프리즘 ----
+
+    /** 아래 꼭짓점에서 잰 반지름과 높이 */
+    private static final double[][] GEM = {{0, 0}, {5.6, 20}, {10, 42}, {11, 50}, {6.6, 59}, {2.4, 64}};
+    private static final int GEM_SIDES = 6;
+
+    /** 금테를 두른 색유리 보석. 뾰족한 끝이 아래다. */
+    void gem(Vec3 tip, double size, double spin, double alpha) {
+        if (size <= 0.02) return;
+        for (int row = 1; row < GEM.length; row++) {
+            for (int i = 0; i < GEM_SIDES; i++) {
+                Vec3 a = onGem(tip, row - 1, i, size, spin), b = onGem(tip, row - 1, i + 1, size, spin), c = onGem(tip, row, i + 1, size, spin), d = onGem(tip, row, i, size, spin);
+                int color = shade(RUBY[(row * 2 + i) % RUBY.length], 0.78 + 0.22 * Math.abs(Math.sin(spin + i * 1.05 + row)));
+                vertex(Layer.SHARDS, d, 0, 0, color, 0.85 * alpha);
+                vertex(Layer.SHARDS, a, 0, 1, color, 0.85 * alpha);
+                vertex(Layer.SHARDS, b, 1, 1, color, 0.85 * alpha);
+                vertex(Layer.SHARDS, c, 1, 0, color, 0.85 * alpha);
+                ray(a, d, 0.7 * size, GOLD, 0.9 * alpha);
+                if (row > 1) ray(a, b, 0.6 * size, CREAM, 0.7 * alpha);
+            }
+        }
+    }
+
+    private static Vec3 onGem(Vec3 tip, int row, int side, double size, double spin) {
+        double a = spin + side * Mth.TWO_PI / GEM_SIDES;
+        return tip.add(Math.sin(a) * GEM[row][0] * size, GEM[row][1] * size, Math.cos(a) * GEM[row][0] * size);
+    }
+
+    /** 카메라를 보는 작은 그림. x는 칠하고 o는 하얗게 둔다. */
+    void icon(Vec3 middle, String[] rows, int color, double size, double strength) {
+        if (strength <= 0.02) return;
+        double half = rows.length / 2.0;
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < rows[y].length(); x++) {
+                char mark = rows[y].charAt(x);
+                if (mark == '.') continue;
+                Vec3 at = middle.add(right.scale((x + 0.5 - half) * size)).add(up.scale((half - y - 0.5) * size));
+                quad(Layer.SHARDS, at, right.scale(size / 2), up.scale(size / 2), mark == 'o' ? WHITE : color, Math.min(1, strength));
+            }
+        }
+        glow(middle, size * 18, color, 0.5 * strength);
+    }
+
+    /** 하늘을 덮는 새벽. 카메라를 둘러싸므로 어디서 보아도 같은 하늘이다. */
+    void sky(int low, int middle, int high, double strength) {
+        if (strength <= 0.01) return;
+        Vec3 center = camera.subtract(base).scale(16);
+        int[] rows = {low, middle, high, high};
+        double[] tilts = {-0.25, 0.04, 0.5, 1.571};
+        double[] alphas = {0.35, 0.85, 0.6, 0.5};
+        int columns = 24;
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < columns; j++) {
+                double a = j * Mth.TWO_PI / columns, b = (j + 1) * Mth.TWO_PI / columns;
+                vertex(Layer.SKIES, onBall(center, SKY_FAR, tilts[i], a), 0, 0, rows[i], alphas[i] * strength);
+                vertex(Layer.SKIES, onBall(center, SKY_FAR, tilts[i], b), 1, 0, rows[i], alphas[i] * strength);
+                vertex(Layer.SKIES, onBall(center, SKY_FAR, tilts[i + 1], b), 1, 1, rows[i + 1], alphas[i + 1] * strength);
+                vertex(Layer.SKIES, onBall(center, SKY_FAR, tilts[i + 1], a), 0, 1, rows[i + 1], alphas[i + 1] * strength);
+            }
+        }
+    }
+
     /** 비치는 둥근 막 */
     void dome(Vec3 center, double radius, int color, double strength) {
         if (strength <= 0.01 || radius <= 0) return;
@@ -365,6 +524,11 @@ final class Brush {
 
     /** 지금 자세로 모델을 그린다. yaw와 pitch는 도 단위다. 앞이 -Z다. */
     void model(String name, Vec3 place, double yaw, double pitch, double size) {
+        model(name, name, place, yaw, pitch, size);
+    }
+
+    /** skin은 입힐 그림의 이름 */
+    void model(String name, String skin, Vec3 place, double yaw, double pitch, double size) {
         if (size <= 0.02) return;
         MultiBufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         pose.pushPose();
@@ -372,7 +536,19 @@ final class Brush {
         pose.mulPose(Vector3f.YP.rotationDegrees((float) yaw));
         pose.mulPose(Vector3f.XP.rotationDegrees((float) pitch));
         pose.scale((float) size, (float) size, (float) size);
-        Models.render(name, pose, buffers, LightTexture.FULL_BRIGHT);
+        Models.render(name, skin, pose, buffers, LightTexture.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    /** 떠서 도는 아이템 */
+    void item(ItemStack stack, Vec3 place, double yaw, double size) {
+        if (stack.isEmpty() || size <= 0.02) return;
+        MultiBufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        pose.pushPose();
+        pose.translate(base.x + place.x / 16 - camera.x, base.y + place.y / 16 - camera.y, base.z + place.z / 16 - camera.z);
+        pose.mulPose(Vector3f.YP.rotationDegrees((float) yaw));
+        pose.scale((float) size, (float) size, (float) size);
+        Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemTransforms.TransformType.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, 0);
         pose.popPose();
     }
 

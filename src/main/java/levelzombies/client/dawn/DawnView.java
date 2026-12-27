@@ -7,7 +7,6 @@ import levelzombies.LevelZombies;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.dawn.Line;
 import levelzombies.net.Vision;
-import levelzombies.net.Vision.Kind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiComponent;
 import net.minecraft.client.player.LocalPlayer;
@@ -35,6 +34,8 @@ public final class DawnView {
     private static final int LINE_UP = 74;
     private static final int SIN_TOP = 30;
     private static final int SIN_GAP = 13;
+    private static final float BELL_TICKS = 26;
+    private static final int EDGE = 14;
     /** 눈부심이 시작되는 각도와 사라지는 각도의 코사인 */
     private static final double STARING = 0.82;
     private static final double AWAY = 0.45;
@@ -48,6 +49,8 @@ public final class DawnView {
     @Nullable
     private static Line line;
     private static int lineAt;
+    /** 돌아서도 되는 종이 울린 때 */
+    private static int bellAt = -100;
     private static float glare;
     private static float glareBefore;
 
@@ -66,6 +69,10 @@ public final class DawnView {
                 if (vision.subject() != Minecraft.getInstance().player.getId()) return;
                 sin = (int) vision.number();
                 sinAt = clock;
+            }
+            case BELL -> {
+                bellAt = clock;
+                DawnScreen.receive(vision);
             }
             case SAY -> {
                 line = Line.values()[Mth.clamp((int) vision.number(), 0, Line.values().length - 1)];
@@ -94,14 +101,14 @@ public final class DawnView {
 
     /** 빛나는 신을 똑바로 볼수록 화면이 하얘진다. */
     private static float blinding(LocalPlayer player) {
-        double age = DawnScreen.age(Kind.BLIND);
-        if (age < 1 || age > 8.8) return 0;
+        double glare = DawnScreen.glare();
+        if (glare <= 0) return 0;
         double most = 0;
         for (DawnPriest boss : player.level.getEntitiesOfClass(DawnPriest.class, player.getBoundingBox().inflate(48))) {
             Vec3 gap = boss.position().add(0, boss.getBbHeight() * 0.6, 0).subtract(player.getEyePosition()).normalize();
             most = Math.max(most, Brush.ramp(AWAY, STARING, player.getLookAngle().dot(gap)));
         }
-        return (float) (most * Brush.ramp(1, 1.8, age) * (1 - Brush.ramp(8.2, 8.8, age)));
+        return (float) (most * glare);
     }
 
     @SubscribeEvent
@@ -126,10 +133,23 @@ public final class DawnView {
         int width = event.getWindow().getGuiScaledWidth(), height = event.getWindow().getGuiScaledHeight();
         float now = clock + event.getPartialTicks(), white = Mth.lerp(event.getPartialTicks(), glareBefore, glare);
         if (white > 0.01F) GuiComponent.fill(pose, 0, 0, width, height, (int) (white * 235) << 24 | 0xFFFDF2);
+        float bell = 1 - (now - bellAt) / BELL_TICKS;
+        if (bell > 0 && bell <= 1) edge(pose, width, height, bell);
         if (game.options.hideGui) return;
         if (sin > 0) sins(pose, width, now);
         if (line != null) say(pose, width, height, now - lineAt);
         RenderSystem.enableBlend();
+    }
+
+    /** 화면 가장자리가 금빛으로 번쩍인다. */
+    private static void edge(PoseStack pose, int width, int height, float strength) {
+        for (int i = 0; i < EDGE; i++) {
+            int color = (int) (strength * 200 * (EDGE - i) / EDGE) << 24 | 0xFFC850;
+            GuiComponent.fill(pose, i, i, width - i, i + 1, color);
+            GuiComponent.fill(pose, i, height - i - 1, width - i, height - i, color);
+            GuiComponent.fill(pose, i, i + 1, i + 1, height - i - 1, color);
+            GuiComponent.fill(pose, width - i - 1, i + 1, width - i, height - i - 1, color);
+        }
     }
 
     /** 화면 위에 켜지는 죄악의 불 여섯 */
@@ -161,14 +181,18 @@ public final class DawnView {
         if (alpha < 0.05F) return;
         Minecraft game = Minecraft.getInstance();
         TranslatableComponent text = new TranslatableComponent(line.key());
-        boolean shout = line == Line.TITAN || line == Line.GENESIS;
-        if (shout) {
+        if (line.isShout()) {
             float size = Math.min(3, (width - 20F) / game.font.width(text));
             pose.pushPose();
             pose.translate(width / 2.0, height * 0.64, 0);
             pose.scale(size, size, 1);
-            game.font.drawShadow(pose, text, -game.font.width(text) / 2F, -4, (int) (alpha * 255) << 24 | 0xFFE9A8);
+            int color = line.ordinal() >= Line.DAWN_0.ordinal() ? Brush.blend(Brush.DYES[line.ordinal() - Line.DAWN_0.ordinal()], 0xFFFFFF, 0.25) : 0xFFE9A8;
+            game.font.drawShadow(pose, text, -game.font.width(text) / 2F, -4, (int) (alpha * 255) << 24 | color);
             pose.popPose();
+            if (line.ordinal() >= Line.DAWN_0.ordinal()) {
+                TranslatableComponent under = new TranslatableComponent(line.key() + ".sub");
+                game.font.drawShadow(pose, under, (width - game.font.width(under)) / 2F, height * 0.64F + 20, (int) (alpha * 255) << 24 | 0xFFF4D2);
+            }
             return;
         }
         List<FormattedCharSequence> rows = game.font.split(text, Math.min(LINE_WIDTH, width - 24));

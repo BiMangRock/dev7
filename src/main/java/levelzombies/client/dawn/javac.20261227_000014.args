@@ -1,0 +1,16 @@
+-encoding
+UTF-8
+-proc:none
+-d
+/tmp/jc
+Brush.java
+DawnMusic.java
+DawnScreen.java
+DawnView.java
+HallSights.java
+HostageLight.java
+LastSights.java
+Sight.java
+Sights.java
+../mob/DawnPropRenderer.java
+../mob/DawnRenderer.java

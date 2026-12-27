@@ -29,6 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -322,7 +323,7 @@ public class Follower extends Monster {
                     follower.glint(ParticleTypes.HEART, 2);
                 });
                 if (near) priest.heal(4);
-                List<LivingEntity> healed = new java.util.ArrayList<>(hurt);
+                List<LivingEntity> healed = new ArrayList<>(hurt);
                 if (near) healed.add(priest);
                 share(0, healed);
             }
@@ -330,7 +331,7 @@ public class Follower extends Monster {
                 nextWork = tickCount + 180;
                 act();
                 playSound(ModSounds.DAWN_CHOIR, 1.2F, 1);
-                List<LivingEntity> guarded = new java.util.ArrayList<>(friends());
+                List<LivingEntity> guarded = new ArrayList<>(friends());
                 friends().forEach(follower -> follower.shield(6));
                 if (distanceTo(priest) < AROUND + 2) {
                     priest.setAbsorptionAmount(Math.min(24, priest.getAbsorptionAmount() + 8));

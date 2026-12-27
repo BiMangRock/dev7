@@ -3,7 +3,10 @@ package levelzombies.client.dawn;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.net.Vision;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -37,7 +40,7 @@ final class Sights {
     static Sight of(Vision vision) {
         return switch (vision.kind()) {
             case OPEN -> new Open(vision);
-            case HUBRIS -> new Hubris(vision);
+            case HUBRIS -> new HallSights.Hubris(vision);
             case LANE -> new Lane(vision);
             case TOTEM -> new Totem(vision);
             case VOW -> new Vow(vision);
@@ -59,6 +62,20 @@ final class Sights {
             case PUSHED -> new Pushed(vision);
             case EMPOWERED -> new Empowered(vision);
             case LIFT -> new Lift(vision);
+            case RELIC -> new HallSights.Relic(vision);
+            case SAVED -> new HallSights.Saved(vision);
+            case BUFF -> new HallSights.Buff(vision);
+            case GATHER -> new HallSights.Gather(vision);
+            case HOLY -> new HallSights.Holy(vision);
+            case LAID -> new HallSights.Laid(vision);
+            case BELL -> new Bell(vision);
+            case GUST -> new Gust(vision);
+            case RAGE -> new Rage(vision);
+            case BLADE -> new Blade(vision);
+            case BLEED -> new HallSights.Bleed(vision);
+            case OFFER -> new LastSights.Offer(vision);
+            case OFFERED -> new LastSights.Offered(vision);
+            case PRISMFALL -> new LastSights.PrismFall(vision);
             default -> null;
         };
     }
@@ -82,7 +99,7 @@ final class Sights {
         b.falling(x, z, w - 0.05, 4, radius, 40, seed * 13, 2.8);
     }
 
-    private static Vec3 lerp(Vec3 a, Vec3 b, double k) {
+    static Vec3 lerp(Vec3 a, Vec3 b, double k) {
         return a.add(b.subtract(a).scale(k));
     }
 
@@ -246,62 +263,44 @@ final class Sights {
 
     // ---- 1페이즈 ----
 
-    /** 머리 위의 황금 천칭 */
-    private static final class Hubris extends Sight {
-        private static final int[] LOOT = {0x5CDCD4, 0xFFD23C, 0x4A4048, 0xB070FF};
-
-        Hubris(Vision vision) {
-            super(vision, 9.4, true);
-        }
-
-        @Override
-        void draw(Brush b, double u) {
-            Vec3 man = subject(b), boss = boss(b);
-            double k = ramp(0.7, 1.6, u) * (1 - ramp(7.4, 8, u)), y = man.y + 41 + 16 * (1 - ramp(0.7, 1.6, u));
-            // 스프링처럼 출렁이며 기운다.
-            double t = Math.max(0, u - 1.7), tilt = 22 * (1 - Math.exp(-1.2 * t) * Math.cos(3.6 * t)), radians = Math.toRadians(tilt);
-            BoneModel scales = Brush.still("dawn_scales");
-            scales.bone("beam").rotation[2] = (float) -tilt;
-            scales.bone("pan_r").rotation[2] = (float) tilt;
-            scales.bone("pan_l").rotation[2] = (float) tilt;
-            b.model("dawn_scales", new Vec3(man.x, y, man.z), 0, 0, 0.4 * k);
-            b.glow(man.x, y + 25, man.z, 90 * k, GOLD, 0.7 * k);
-            double panX = man.x - Math.cos(radians) * 13.2, panY = y + 8.6 - Math.sin(radians) * 13.2;
-            for (int i = 0; i < 9; i++) {
-                double q = lin(1.3 + i * 0.16, 1.75 + i * 0.16, u);
-                if (q > 0) b.bit(panX + (hash(i) - 0.5) * 6, mix(panY + 40, panY + i % 3 * 1.6, q * q), man.z + (hash(i * 3) - 0.5) * 6, 3 * k, LOOT[i % 4], i + (1 - q) * 6);
-            }
-            b.sigil(man.x, man.z, 21 * k, GOLD, 1.1, -b.clock * 0.6, man.y + 0.5);
-            for (int i = 0; i < 18; i++) {
-                double q = 1 - (b.clock * 1.1 + hash(i)) % 1, a = i * 2.4;
-                b.bit(man.x + Math.sin(a) * 15, man.y + 4 + q * 60, man.z + Math.cos(a) * 15, 2.4 * k * Math.sin(q * Math.PI), LIGHT[i % 3], 0);
-            }
-            b.glow(boss.x, boss.y + 30, boss.z, 60, CREAM, k * 0.7);
-        }
-    }
-
+    /** 땅을 가르는 빛의 길. 깃털이 비처럼 쏟아지고 얇은 빛의 장막이 선다. */
     private static final class Lane extends Sight {
-        private static final double WARN = 1.9;
+        private static final double LONG = 440;
+        private final double half;
+        private final double warn;
 
         Lane(Vision vision) {
-            super(vision, WARN + 1, true);
+            super(vision, (vision.places().isEmpty() ? 1 : vision.places().get(0).y) + 1.4, true);
+            half = vision.places().isEmpty() ? 14 : vision.places().get(0).x * 16;
+            warn = vision.places().isEmpty() ? 1 : vision.places().get(0).y;
         }
 
         @Override
         void draw(Brush b, double u) {
-            double w = u - WARN, angle = vision.number(), t = ramp(-WARN, -1.3, w);
+            double w = u / pace - warn, angle = vision.number(), t = ramp(-warn, -warn * 0.55, w);
+            Vec3 along = new Vec3(Math.sin(angle), 0, Math.cos(angle)), across = new Vec3(Math.cos(angle), 0, -Math.sin(angle));
             if (w < 0) {
-                b.lane(0, 0, angle, 30 * t, 0.5, 440, GOLD, 0.4 + 0.25 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w));
-                for (int side = -1; side <= 1; side += 2) b.lane(Math.cos(angle) * 15 * t * side, -Math.sin(angle) * 15 * t * side, angle, 1.6, 0.5, 440, PALE, 1);
+                b.lane(0, 0, angle, half * 2 * t, 0.5, LONG, GOLD, 0.22 + 0.16 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w));
+                for (int side = -1; side <= 1; side += 2) b.lane(across.x * half * t * side, across.z * half * t * side, angle, 1.6, 0.5, LONG, PALE, 0.9);
+                for (int i = -7; i <= 7; i++) {
+                    double y = 300 * (1 - ramp(-0.7, 0, w)) + 20;
+                    Vec3 at = along.scale(i * 28).add(across.scale((hash(i + start) - 0.5) * half * 1.6));
+                    b.plume(at.x, y + 40 * hash(i * 3 + start), at.z, 1.8 * ramp(-0.9, -0.5, w), 0.3, i, Math.sin(b.clock * 3 + i) * 0.4);
+                }
                 return;
             }
-            double e = Math.pow(1 - lin(0.1, 0.9, w), 1.5);
-            b.lane(0, 0, angle, 28 * e, 56 * e + 6, 440, GOLD, 0.4 * e);
-            b.lane(0, 0, angle, 13 * e, 74 * e + 6, 440, WHITE, 0.4 * e);
-            for (int i = -8; i <= 8; i++) {
-                double x = Math.sin(angle) * i * 26, z = Math.cos(angle) * i * 26;
-                b.glow(x, 10, z, 70, CREAM, 0.4 * e);
-                b.burst(x, 3, z, w, LIGHT, 22, 5, 0.8, 2.8, i);
+            double e = Math.pow(1 - lin(0.1, 1, w), 1.5);
+            b.lane(0, 0, angle, half * 1.9 * e, 80 * e + 6, LONG, GOLD, 0.22 * e);
+            b.lane(0, 0, angle, half * 0.9 * e, 110 * e + 6, LONG, WHITE, 0.25 * e);
+            for (int i = -9; i <= 9; i++) {
+                Vec3 at = along.scale(i * 23);
+                b.glow(at.x, 14, at.z, half * 3.4, CREAM, 0.5 * e);
+                b.burst(at.x, 3, at.z, w, LIGHT, half * 1.1, 4, 0.8, 2.8, i);
+                for (int j = 0; j < 4; j++) {
+                    double seed = i * 7 + j + start, q = Brush.clamp(w * 3.4 - hash(seed) * 0.6), side = (hash(seed * 3) - 0.5) * half * 1.8;
+                    Vec3 feather = at.add(across.scale(side)).add(along.scale((hash(seed * 5) - 0.5) * 20));
+                    b.plume(feather.x, 6 + 210 * (1 - q) * (1 - q) + 5 * Math.sin(w * 9 + j), feather.z, 1.7 * (1 - ramp(0.8, 1.35, w)), 0.2 + 0.5 * q, seed, Math.sin(seed) * 0.5, LIGHT[j % 3]);
+                }
             }
         }
     }
@@ -521,9 +520,19 @@ final class Sights {
 
     // ---- 2페이즈 ----
 
+    /** 색유리 바닥과 위에서 내리꽂히는 칼날. 최종 단계에서는 어두운 유리 사이의 붉은 칸만 안전하다. */
     private static final class Glass extends Sight {
         private static final double WARN = 2.1;
-        private static final int HALF = 5;
+        private static final int ACROSS = 7;
+        private static final int DEEP = 6;
+        private static final double CELL_X = 40;
+        private static final double CELL_Z = 38;
+        private static final double FIRST_Z = -3.6;
+        private static final double SIDE = 141;
+        private static final double NORTH = -157;
+        private static final double SOUTH = 73;
+        private static final int[] NIGHT = {0x24306C, 0x3A2C74, 0x1C2450, 0x4C2C80, 0x2C1C5C};
+        private static final int RED = 0xFF3048;
 
         Glass(Vision vision) {
             super(vision, WARN + 1.9, true);
@@ -531,43 +540,109 @@ final class Sights {
 
         @Override
         void draw(Brush b, double u) {
-            double w = u - WARN, cell = vision.number() * 16;
-            for (int cx = -HALF; cx <= HALF; cx++) {
-                for (int cz = -HALF; cz <= HALF; cz++) {
-                    int i = (cx + HALF) * 11 + cz + HALF, gx = cx, gz = cz;
-                    if (cx * cx + cz * cz > 45) continue;
-                    double x = cx * cell, z = cz * cell, late = Math.hypot(cx, cz) * 0.07, o = ramp(-WARN + late, -WARN + 0.5 + late, w) * (1 - ramp(1.1, 1.8, w));
-                    if (o <= 0) continue;
-                    if (vision.places().stream().anyMatch(safe -> safe.x == gx && safe.z == gz)) {
-                        b.pane(x, z, (cell - 2) * o, WHITE, 1);
-                        b.beam(x, z, 16 * o, 30, WHITE, 0.45);
-                        b.sigil(x, z, 17 * o, SOUL[1], 0.9, b.clock * 0.5, 1);
-                        continue;
-                    }
-                    int color = GLASS[Math.floorMod(i * 3 + (int) start * 2 + cz, 7)];
-                    b.pane(x, z, (cell - 2) * o, color, (0.72 + 0.28 * ramp(-0.6, 0, w)) * o);
-                    double v = w - hash(i * 7 + start) * 0.22;
-                    if (v > -0.35 && v < 1.1) {
-                        double tall = 92 + 40 * hash(i), y = 340 * (1 - lin(-0.35, 0, v));
-                        if (v < 0.32) b.shard(x, y - 4, z, 13, tall, color, 0.8);
-                        if (v > 0) {
-                            b.glow(x, 8, z, 80, color, 0.9 * (1 - lin(0, 0.4, v)));
-                            b.burst(x, v < 0.32 ? 3 : 34, z, v < 0.32 ? v : v - 0.32 + 0.001, new int[]{color, WHITE, color}, 40, 6, 0.8, 4.4, i);
-                        }
-                    }
+            double w = u - WARN;
+            boolean last = vision.number() > 0;
+            for (int i = 0; i < ACROSS * DEEP; i++) {
+                int column = i % ACROSS - 3, row = i / ACROSS;
+                double x = column * CELL_X, z = (row + FIRST_Z) * CELL_Z, late = Math.hypot(column, row - 2.5) * 0.07;
+                double o = ramp(-WARN + late, -WARN + 0.5 + late, w) * (1 - ramp(1.1, 1.8, w));
+                if (o <= 0) continue;
+                if (vision.places().stream().anyMatch(safe -> Math.abs(safe.x * 16 - x) < 4 && Math.abs(safe.z * 16 - z) < 4)) {
+                    int color = last ? RED : WHITE;
+                    b.pane(x, z, (CELL_Z - 2) * o, color, 1);
+                    b.beam(x, z, 16 * o, last ? 90 : 30, color, last ? 0.9 : 0.45);
+                    b.sigil(x, z, 17 * o, last ? RED : SOUL[1], 0.9, b.clock * 0.5, 1);
+                    continue;
+                }
+                int color = last ? NIGHT[Math.floorMod(i * 3 + (int) start, NIGHT.length)] : GLASS[Math.floorMod(i * 3 + (int) start * 2 + row, 7)];
+                b.pane(x, z, (CELL_Z - 2) * o, color, (0.72 + 0.28 * ramp(-0.6, 0, w)) * o);
+                // 칸마다 조금씩 어긋나게, 하나 걸러 하나씩 큰 칼날이 떨어진다.
+                double v = w - hash(i * 7 + start) * 0.16;
+                if (v <= -0.35 || v >= 1.2) continue;
+                if ((i + row) % 2 == 0) blade(b, new Vec3(x, 0, z), 0.72 + 0.2 * hash(i), 340 * (1 - lin(-0.35, 0, v)), v < 0.4 ? 1 : 0, i * 2.4);
+                b.glow(x, 8, z, 80, color, 0.9 * (1 - lin(0, 0.4, Math.abs(v))));
+                b.burst(x, v < 0.4 ? 3 : 34, z, v < 0.4 ? v : v - 0.4 + 0.001, new int[]{color, WHITE, color}, 40, 5, 0.8, 4.4, i);
+            }
+            rail(b, ramp(-WARN, -WARN + 0.6, w) * (1 - ramp(1.1, 1.8, w)));
+        }
+
+        /** 유리 바닥을 두른 금빛 울타리 */
+        private static void rail(Brush b, double k) {
+            Vec3[] corners = {new Vec3(-SIDE, 3, NORTH), new Vec3(SIDE, 3, NORTH), new Vec3(SIDE, 3, SOUTH), new Vec3(-SIDE, 3, SOUTH)};
+            for (int i = 0; i < 4; i++) {
+                Vec3 from = corners[i], to = corners[(i + 1) % 4];
+                b.ray(from, to, 3, GOLD, 0.9 * k);
+                b.ray(from.add(0, 13, 0), to.add(0, 13, 0), 1.6, CREAM, 0.7 * k);
+                b.glow(from.add(0, 8, 0), 60, GOLD, 0.8 * k);
+                for (int j = 0; j < 9; j++) {
+                    Vec3 at = lerp(from, to, j / 9.0);
+                    b.ray(at, at.add(0, 18 * k, 0), 1.4, GOLD, 0.8 * k);
                 }
             }
         }
     }
 
-    private static final class Blind extends Sight {
-        Blind(Vision vision) {
-            super(vision, 9.4, true);
+    /** 스테인드글라스 칼날. 뾰족한 끝이 up만큼 떠 있다. */
+    static void blade(Brush b, Vec3 place, double size, double up, double shown, double yaw) {
+        if (shown <= 0) return;
+        b.model("dawn_blade", place.add(0, up - 14 * size, 0), Math.toDegrees(yaw), 0, size * shown);
+        if (up > 4) b.ray(place.add(0, up + 90 * size, 0), place.add(0, up + 190 * size, 0), 7 * size, CREAM, 0.6);
+    }
+
+    /** 유리 밖을 쫓아오는 칼날 */
+    private static final class Blade extends Sight {
+        private final double warn;
+
+        Blade(Vision vision) {
+            super(vision, 2, true);
+            warn = vision.places().isEmpty() ? 0.7 : vision.places().get(0).x;
         }
 
         @Override
         void draw(Brush b, double u) {
-            double k = ramp(0.6, 1.6, u) * (1 - ramp(8.4, 9.2, u));
+            double w = u / pace - warn, radius = vision.number() * 16, size = vision.number() / 1.3;
+            Vec3 at = vision.subject() < 0 ? Vec3.ZERO : subject(b);
+            b.sigil(at.x, at.z, radius * ramp(-warn, -warn * 0.5, w), 0xFF5040, 1.2 * (1 - lin(0, 0.6, w)), b.clock, at.y + 0.6);
+            if (w > -0.3 && w < 0.7) blade(b, at, size, 300 * (1 - lin(-0.3, 0, w)), 1 - ramp(0.4, 0.7, w), start);
+            b.ring(at.x, at.z, w, radius * 2.2, GLASS, 26, 0.7, 3);
+            b.burst(at.x, at.y + 4, at.z, w, GLASS, radius * 1.6, 14, 0.7, 2.6, start);
+        }
+    }
+
+    /**
+     * 백색의 실명. 신은 등 뒤에 있으므로, 보는 쪽 앞바닥에 신의 그림자를 드리운다.
+     * 다가갈수록 그림자가 가까워지고 커진다. 그림자가 둘이면 붉은 후광이 있는 쪽이 진짜다.
+     */
+    static final class Blind extends Sight {
+        private static final int FOLD = 1;
+        private static final int SPEAR = 2;
+        private static final double HOLD = 1.7;
+        private static final double TWIN = 44;
+        private final double bell;
+        private final double stare;
+        private int pose;
+        private double posed = -9;
+
+        Blind(Vision vision) {
+            super(vision, 30, true);
+            bell = vision.places().isEmpty() ? 15 : vision.places().get(0).x;
+            stare = vision.places().isEmpty() ? 3.3 : vision.places().get(0).y;
+        }
+
+        void pose(int pose, double u) {
+            this.pose = pose;
+            posed = u;
+        }
+
+        /** 똑바로 보면 눈이 부신 정도 */
+        double glare(double u) {
+            u /= pace;
+            return ramp(stare - 0.8, stare, u) * (1 - ramp(bell - 0.1, bell + 0.1, u));
+        }
+
+        @Override
+        void draw(Brush b, double u) {
+            double k = ramp(0.6, 1.6, u) * (1 - ramp(bell * pace, bell * pace + 0.8, u));
             Vec3 boss = boss(b).add(0, 70, 0);
             b.glow(boss, 420 * k, WHITE, 0.9 * k);
             b.glow(boss, 190 * k, WHITE, 0.8 * k);
@@ -577,101 +652,230 @@ final class Sights {
                 Vec3 way = new Vec3(Math.cos(a) * Math.cos(h), Math.sin(a), Math.cos(a) * Math.sin(h));
                 b.ray(boss.add(way.scale(50)), boss.add(way.scale(r)), 6, CREAM, 0.35 * k);
             }
+            LocalPlayer me = Minecraft.getInstance().player;
+            if (me == null || !me.isAlive() || k <= 0.01) return;
+            float partial = Minecraft.getInstance().getFrameTime();
+            Vec3 feet = b.local(me.getPosition(partial)), look = me.getViewVector(partial).multiply(1, 0, 1);
+            if (look.lengthSqr() < 1e-4) return;
+            look = look.normalize();
+            Vec3 right = new Vec3(-look.z, 0, look.x), gap = boss.subtract(feet).multiply(1, 0, 1);
+            double near = 1 - lin(40, 150, gap.length()), ahead = mix(150, 58, near), size = mix(0.8, 1.35, near), side = Math.signum(gap.dot(right));
+            boolean two = vision.number() != 0;
+            // 그림자는 왼쪽과 오른쪽이 그대로다. 신이 왼쪽 뒤에 있으면 왼쪽에 비친다.
+            shade(b, feet.add(look.scale(ahead)).add(right.scale(two ? TWIN * side : 0)), look, right, size, u, k, two);
+            if (two) shade(b, feet.add(look.scale(ahead)).add(right.scale(-TWIN * side)), look, right, size, u, k, false);
+        }
+
+        private void shade(Brush b, Vec3 at, Vec3 up, Vec3 right, double size, double u, double k, boolean halo) {
+            at = new Vec3(at.x, at.y + 0.9, at.z);
+            double alpha = 0.62 * k, held = u - posed;
+            double fold = pose == FOLD ? ramp(0, 0.4, held) * (1 - ramp(HOLD - 0.2, HOLD + 0.1, held)) : 0, lift = pose == SPEAR ? ramp(0, 0.4, held) * (1 - ramp(HOLD - 0.2, HOLD, held)) : 0;
+            b.shadow(at.subtract(up.scale(24 * size)), at.add(up.scale(20 * size)), 13 * size, 5 * size, alpha);
+            b.shadow(at.add(up.scale(20 * size)), at.add(up.scale(32 * size)), 6 * size, 4 * size, alpha);
+            double beat = Math.sin(b.clock * 2.4) * 0.08;
+            for (int s = -1; s <= 1; s += 2) {
+                for (int i = 0; i < 3; i++) {
+                    // 편 날개는 옆으로, 접은 날개는 위로 모인다.
+                    double angle = mix(0.75 - i * 0.55 + beat, 1.35 - i * 0.12, fold), length = mix(52 - i * 7, 40 - i * 5, fold) * size;
+                    Vec3 way = right.scale(Math.cos(angle) * s).add(up.scale(Math.sin(angle)));
+                    Vec3 root = at.add(up.scale((12 - i * 5) * size)).add(right.scale(4 * s * size));
+                    b.shadow(root, root.add(way.scale(length)), 7 * size, 1.5 * size, alpha);
+                }
+            }
+            if (lift > 0) {
+                Vec3 hand = at.add(right.scale(16 * size)).add(up.scale(10 * size));
+                b.shadow(hand.subtract(up.scale(30 * size * lift)), hand.add(up.scale(52 * size * lift)), 2.4 * size, 0.6, alpha);
+                b.ray(hand, hand.add(up.scale(52 * size * lift)), 1.6, 0x6CB0FF, 0.9 * lift);
+            }
+            if (halo) {
+                b.sigil(at.x + up.x * 26 * size, at.z + up.z * 26 * size, 17 * size, 0xFF2030, 1.6 * k, b.clock * 0.7, at.y + 0.4);
+                b.glow(at.add(up.scale(26 * size)).add(0, 3, 0), 70 * size, 0xFF2030, 0.8 * k);
+            }
         }
     }
 
-    /** 거울 여섯이 차례로 꺾는 광선 */
-    static final class Mirrors extends Sight {
-        private static final double[] HEIGHTS = {9, 9, 27, 27, 9, 9};
-        private static final double BREAK = 7.45;
-
-        private int aimed = -1;
-        private double parried = Double.MAX_VALUE;
-        @Nullable
-        private Vec3 hold;
-        @Nullable
-        private Vec3 aim;
-
-        Mirrors(Vision vision) {
-            super(vision, 12, true);
-        }
-
-        void aim(Vision at) {
-            aimed = at.subject();
-            aim = at.origin();
-        }
-
-        void parry(double u) {
-            parried = u;
-        }
-
-        private static double shotAt(int index) {
-            return index < 6 ? 3.6 + index * 0.5 : 7;
+    /** 종소리가 퍼진다. */
+    private static final class Bell extends Sight {
+        Bell(Vision vision) {
+            super(vision, 2, true);
         }
 
         @Override
         void draw(Brush b, double u) {
-            Vec3 boss = boss(b), chest = boss.add(0, 50, 0);
-            if (u < 7) hold = null;
-            else if (hold == null) hold = chest;
-            List<Vec3> places = new ArrayList<>();
-            for (Vec3 place : vision.places()) places.add(b.local(place));
-            if (places.size() < 6) return;
-            Vec3 me = aim == null ? new Vec3(0, 17, 0) : b.local(aim).add(0, 17, 0);
-            for (int i = 0; i < 6; i++) {
-                Vec3 p = places.get(i), before = i > 0 ? places.get(i - 1) : boss, after = i < 5 ? places.get(i + 1) : me;
-                double k = ramp(0.6 + i * 0.12, 1.3 + i * 0.12, u), broken = u - BREAK - i * 0.07, y = p.y + 1.5 * Math.sin(b.clock * 1.7 + i) + 40 * (1 - k);
-                if (k > 0 && broken < 0) {
-                    Vec3 look = before.subtract(p).multiply(1, 0, 1).normalize().add(after.subtract(p).multiply(1, 0, 1).normalize());
-                    Brush.still("dawn_mirror");
-                    b.model("dawn_mirror", new Vec3(p.x, y, p.z), Math.toDegrees(Math.atan2(-look.x, -look.z)), 0, 0.95 * k);
-                    b.glow(p.x, y + 23, p.z, 64 * k, SOUL[1], 0.4);
-                    b.sigil(p.x, p.z, 17 * k, GOLD, 0.8, b.clock * 0.8 + i);
-                }
-                b.burst(p.x, p.y + 24, p.z, broken, SOUL, 42, 26, 0.9, 4, i);
-                double q = lin(0.2 + i * 0.08, 1.05 + i * 0.08, u);
-                if (q > 0 && q < 1) {
-                    for (int j = 0; j < 6; j++) {
-                        double w = Brush.clamp(q * 1.25 - j * 0.05), e = w * w * (3 - 2 * w);
-                        if (w > 0 && w < 1) b.plume(mix(boss.x, p.x, e), mix(boss.y + 70, 24, e) + 40 * Math.sin(w * Math.PI), mix(boss.z, p.z, e), 1.3, w * 7, i + j, w * 5);
-                    }
-                }
+            double o = Math.pow(1 - lin(0, 1.6, u), 1.4);
+            for (int i = 0; i < 3; i++) b.sigil(0, 0, (u - i * 0.16) * 190, i == 1 ? WHITE : GOLD, o, b.clock * (i % 2 == 0 ? 1 : -1), 2);
+            b.glow(0, 60, 0, 420, GOLD, o);
+            b.ring(0, 0, u, 210, LIGHT, 80, 1.3, 4);
+        }
+    }
+
+    /** 여섯 날개가 일으킨 바람과 깃털 */
+    private static final class Gust extends Sight {
+        private static final double HIT = 0.8;
+
+        Gust(Vision vision) {
+            super(vision, 2.2, true);
+        }
+
+        @Override
+        void draw(Brush b, double u) {
+            double w = u / pace - HIT;
+            Vec3 boss = boss(b);
+            b.glow(boss.add(0, 60, 0), 260, CREAM, 0.7 * ramp(-0.8, 0, w) * (1 - lin(0, 0.3, w)));
+            if (w <= 0) return;
+            double o = 1 - lin(0.2, 1.1, w), far = 30 + 260 * (1 - Math.pow(1 - lin(0, 1.1, w), 2));
+            for (int i = 0; i < 26; i++) {
+                double a = i * 0.2417 + hash(i) * 0.1, r = far * (0.75 + 0.35 * hash(i * 3));
+                Vec3 way = new Vec3(Math.sin(a), 0, Math.cos(a)), at = boss.add(way.scale(r)).add(0, 12 + 40 * hash(i * 7) * o, 0);
+                b.plume(at.x, Math.max(3, at.y - boss.y * lin(0, 0.6, w)), at.z, 1.6 * o, 1.2 + w * 5, a, w * 6 + i);
+                b.ray(boss.add(way.scale(r * 0.6)).add(0, 14 - boss.y * lin(0, 0.5, w), 0), boss.add(way.scale(r)).add(0, 14 - boss.y * lin(0, 0.5, w), 0), 5, CREAM, 0.6 * o);
             }
-            for (int i = 0; i < 7; i++) shot(b, u, i, places, chest, me);
-            double w = u - Math.max(7.04, parried);
-            if (parried < Double.MAX_VALUE && w > 0 && w < 0.8) {
-                double k = 1 - lin(0.25, 0.8, w);
-                Vec3 to = boss.add(0, 50, 0);
-                b.laser(me, lerp(me, to, lin(0, 0.1, w)), 9 * k + 1, k);
-                b.glow(me, 130, WHITE, k);
-                b.glow(to, 230, WHITE, 1.4 * k);
-                b.burst(me.x, me.y, me.z, w, LIGHT, 34, 22, 0.6, 2.6, 0);
-                b.burst(to.x, to.y, to.z, w - 0.1, LIGHT, 80, 46, 1, 4.6, 1);
+            for (int i = 0; i < 2; i++) b.sigil(boss.x, boss.z, far * (1 - 0.2 * i), i == 0 ? GOLD : WHITE, 0.7 * o, w * 2, 1.5);
+        }
+    }
+
+    /** 거울 밖으로 나간 벌. 신의 몸에서 주황빛이 터진다. */
+    private static final class Rage extends Sight {
+        Rage(Vision vision) {
+            super(vision, 1.6, false);
+        }
+
+        @Override
+        void draw(Brush b, double u) {
+            Vec3 boss = boss(b);
+            b.glow(boss.add(0, 50, 0), 420, 0xFF7A20, 1.4 * (1 - lin(0, 1.3, u)));
+            b.burst(boss.x, boss.y + 50, boss.z, u, new int[]{0xFF7A20, 0xFFB040, 0xFF4818}, 120, 80, 1.2, 5, 3);
+        }
+    }
+
+    /** 둥근 울타리를 두른 거울들. 금빛 길을 쏘고 마지막에 파란 빛을 쏜다. */
+    static final class Mirrors extends Sight {
+        private static final double SIZE = 0.62;
+        private static final double GLASS_UP = 36 * SIZE;
+        private static final int BLUE = 0x4C9CFF;
+
+        /** 거울 하나가 쏘는 빛 */
+        private static final class Shot {
+            private final Vision vision;
+            private final double at;
+            private final int mirror;
+            private double parried = Double.MAX_VALUE;
+
+            private Shot(Vision vision, double at, int mirror) {
+                this.vision = vision;
+                this.at = at;
+                this.mirror = mirror;
+            }
+
+            private boolean isBlue() {
+                return vision.kind() == Vision.Kind.AIM;
             }
         }
 
-        private void shot(Brush b, double u, int i, List<Vec3> places, Vec3 chest, Vec3 me) {
-            double w = u - shotAt(i);
-            Vec3 from = i == 0 ? hold == null ? chest : hold : places.get(i - 1).add(0, i == 6 ? 20 : HEIGHTS[i - 1], 0), to = i < 6 ? places.get(i).add(0, HEIGHTS[i], 0) : me;
+        private final List<Shot> shots = new ArrayList<>();
+
+        Mirrors(Vision vision) {
+            super(vision, 22, true);
+        }
+
+        void aim(Vision at, double u) {
+            if (at.places().size() < 2) return;
+            shots.add(new Shot(at, u + at.places().get(1).x * pace, (int) at.places().get(1).y));
+        }
+
+        void parry(double u) {
+            for (Shot shot : shots) if (shot.isBlue() && Math.abs(u - shot.at) < 1) shot.parried = u;
+        }
+
+        @Override
+        void draw(Brush b, double u) {
+            int around = (int) vision.number();
+            double all = ramp(0.2, 1.2, u);
+            double radius = vision.places().isEmpty() ? 82 : b.local(vision.places().get(0)).horizontalDistance();
+            b.sigil(0, 0, radius * 1.02 * all, CREAM, 0.8 * all, b.clock * 0.1, 0.8);
+            b.sigil(0, 0, radius * 0.62 * all, SOUL[1], 0.55 * all, -b.clock * 0.16, 1);
+            for (int i = 0; i < vision.places().size(); i++) {
+                Vec3 place = b.local(vision.places().get(i));
+                boolean upper = i >= around;
+                double shown = ramp(0.3 + i * 0.09, 1.1 + i * 0.09, u);
+                Shot next = null;
+                double broken = -1;
+                for (Shot shot : shots) {
+                    if (shot.mirror != i) continue;
+                    if (u < shot.at + 0.15) next = shot;
+                    else broken = u - shot.at - 0.15;
+                }
+                b.burst(place.x, place.y + GLASS_UP, place.z, broken, GLASS, 46, 26, 0.9, 4, i);
+                // 깨진 거울은 최종 단계에서 다시 쏠 때만 새로 솟는다.
+                if (broken >= 0 && next == null) continue;
+                Vec3 in = upper ? new Vec3(0, -1, 0) : place.scale(-1).normalize();
+                double y = place.y + 1.5 * Math.sin(b.clock * 1.7 + i) + 50 * (1 - shown), charge = next == null ? 0 : ramp(next.at - 1.2, next.at, u);
+                BoneModel arch = Brush.still("dawn_arch");
+                for (int axis = 0; axis < 3; axis++) arch.bone("eye").scale[axis] = (float) Math.max(0.01, axis == 1 ? ramp(0.1, 0.45, charge) : Math.min(1, charge * 6));
+                double flap = Math.sin(b.clock * 2 + i) * 6;
+                arch.bone("wr").rotation[1] += (float) flap;
+                arch.bone("wl").rotation[1] -= (float) flap;
+                String skin = next != null && next.isBlue() ? "dawn_arch_blue" : tone >= 0 && tone < 3 ? "dawn_arch_red" : "dawn_arch";
+                Vec3 body = new Vec3(place.x, y, place.z);
+                if (upper) b.model("dawn_arch", skin, body.add(0, 0, GLASS_UP), 0, -90, SIZE * shown);
+                else b.model("dawn_arch", skin, body.add(0, 7, 0), Math.toDegrees(Math.atan2(-in.x, -in.z)), 0, SIZE * shown);
+                b.glow(body.add(0, upper ? 0 : GLASS_UP, 0), 70 + 60 * charge, next != null && next.isBlue() ? BLUE : GOLD, 0.35 + 0.9 * charge);
+            }
+            for (Shot shot : shots) shot(b, u, shot, around);
+        }
+
+        private void shot(Brush b, double u, Shot shot, int around) {
+            double w = (u - shot.at) / pace, warn = shot.vision.places().get(1).x;
+            if (w > 1.4) return;
+            boolean upper = shot.mirror >= around;
+            Vec3 from = b.local(shot.vision.origin()).add(0, upper ? 0 : GLASS_UP, 0), end = b.local(shot.vision.places().get(0));
+            double k = ramp(-warn, -warn * 0.6, w) * (0.7 + 0.3 * Math.sin(b.clock * 14) * ramp(-0.5, 0, w)), hot = 1 - lin(0.12, 0.7, w), reach = lin(0, 0.1, w);
+            if (shot.isBlue()) {
+                blue(b, shot, from, w, k, hot, reach);
+            } else if (upper) {
+                double radius = shot.vision.number() * 16;
+                if (w < 0) {
+                    b.sigil(end.x, end.z, radius * ramp(-warn, -warn * 0.5, w), GOLD, 1.2 * k, b.clock * 1.5, end.y + 0.7);
+                    b.ray(from, end, 1.4, GOLD, 0.7 * k);
+                    return;
+                }
+                b.braid(from, lerp(from, end, reach), 5 * hot + 1, GOLD, hot);
+                b.ring(end.x, end.z, w, radius * 2.2, LIGHT, 30, 0.7, 3.4);
+                b.burst(end.x, end.y + 3, end.z, w, LIGHT, 30, 14, 0.7, 2.8, shot.at);
+            } else {
+                Vec3 low = new Vec3(from.x, end.y, from.z), far = end.add(0, 20, 0);
+                if (w < 0) {
+                    b.arch(low, end, shot.vision.number() * 16, GOLD, k);
+                    b.ray(from, far, 1.4, CREAM, 0.7 * k);
+                    return;
+                }
+                b.arch(low, end, shot.vision.number() * 16 * hot, WHITE, hot);
+                b.braid(from, lerp(from, far, reach), 7 * hot + 1, GOLD, hot);
+                for (int j = 1; j < 7; j++) {
+                    Vec3 at = lerp(low, end, j / 7.0);
+                    b.burst(at.x, 3, at.z, w - j * 0.012, LIGHT, 24, 5, 0.65, 3, shot.at + j);
+                }
+            }
+        }
+
+        private void blue(Brush b, Shot shot, Vec3 from, double w, double k, double hot, double reach) {
+            Entity foe = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(shot.vision.subject());
+            Vec3 body = foe == null ? b.local(shot.vision.places().get(0)) : b.local(foe.getPosition(Minecraft.getInstance().getFrameTime()));
+            Vec3 chest = body.add(from.subtract(body).multiply(1, 0, 1).normalize().scale(9)).add(0, 17, 0);
             if (w < 0) {
-                if (i == 6 && aimed < 0) return;
-                double k = ramp(2 + i * 0.16, 2.3 + i * 0.16, u) * (0.55 + 0.45 * Math.sin(b.clock * 14) * ramp(-0.4, 0, w));
-                b.ray(from, to, 1.4, GOLD, 0.9 * k);
-                b.ray(new Vec3(from.x, 0.9, from.z), new Vec3(to.x, 0.9, to.z), 3, CREAM, 0.6 * k);
-                if (i == 6) b.glow(from, 90 * ramp(-0.24, 0, w), WHITE, 1.3);
+                b.ray(from, chest, 2.4, BLUE, k);
+                b.sigil(body.x, body.z, 18, BLUE, 1.3 * k, b.clock * 2, body.y + 0.7);
+                b.glow(from, 120 * ramp(-0.5, 0, w) + 20, BLUE, 1.2 * k);
                 return;
             }
-            double hot = 1 - lin(0.18, 0.55, w), k = Math.max(hot, i == 6 ? 0 : 0.34 * (1 - ramp(7.15, 7.6, u)));
-            if (k <= 0) return;
-            b.laser(from, lerp(from, to, lin(0, 0.09, w)), 2.4 + 7 * hot * (i > 0 ? 1 : 1.5), k);
-            b.glow(to, 110 * hot, WHITE, 1.2 * hot);
-            if (i == 6) return;
-            for (int j = 1; j < 8; j++) {
-                if (i == 0 && j < 4) continue;
-                double x = mix(from.x, to.x, j / 8.0), z = mix(from.z, to.z, j / 8.0);
-                b.burst(x, 2, z, w - j * 0.012, LIGHT, 17, 5, 0.65, 3, i * 9 + j);
-                b.glow(x, 4, z, 44, CREAM, 0.8 * hot);
-            }
+            b.braid(from, lerp(from, chest, reach), 11 * hot + 1, BLUE, hot);
+            if (shot.parried == Double.MAX_VALUE) return;
+            double back = w - 0.12;
+            Vec3 boss = boss(b).add(0, 50, 0);
+            if (back > 0) b.braid(chest, lerp(chest, boss, lin(0, 0.12, back)), 11 * hot + 1, BLUE, hot);
+            b.glow(chest, 130, WHITE, hot);
+            b.burst(chest.x, chest.y, chest.z, w, SOUL, 34, 22, 0.6, 2.6, 0);
+            b.burst(boss.x, boss.y, boss.z, back - 0.1, SOUL, 80, 46, 1, 4.6, 1);
         }
     }
 
@@ -762,6 +966,7 @@ final class Sights {
         @Override
         void draw(Brush b, double u) {
             double k = ramp(0, 0.16, u) * (1 - ramp(2.4, 3, u)), power = vision.number();
+            int half = vision.places().size() < 2 ? 1 : (int) vision.places().get(1).x;
             Vec3 man = subject(b), way = man.multiply(1, 0, 1).normalize(), side = new Vec3(-way.z, 0, way.x);
             double yaw = Math.toDegrees(Math.atan2(-way.x, -way.z));
             BoneModel mirror = Brush.still("dawn_hexa");
@@ -780,8 +985,8 @@ final class Sights {
             if (o <= 0) return;
             Vec3 target = aim == null ? man : b.local(aim);
             double fly = lin(LOCK, LAND, u), size = ramp(0, 0.3, o) * (1 - ramp(1.6, 2.1, o)) * power, hot = 1 - lin(LAND, LAND + 0.4, u);
-            for (int i = -1; i <= 1; i++) {
-                Vec3 from = way.scale(14).add(side.scale(i * 26 * power)).add(0, 8 + (i == 0 ? 20 * power : 0), 0), to = target.add(side.scale(i * 13)).add(0, 9, 0), now = lerp(from, to, fly);
+            for (int i = -half; i <= half; i++) {
+                Vec3 from = way.scale(14).add(side.scale(i * 26 * power)).add(0, 8 + (i == 0 ? 20 * power : 0), 0), to = target.add(side.scale(i * 15)).add(0, 9, 0), now = lerp(from, to, fly);
                 b.pointed("dawn_spear", now, to.subtract(from).normalize(), 0.9 * size);
                 b.glow(now, 60 * size, GOLD, 0.7);
                 if (u < LOCK) {
@@ -802,11 +1007,19 @@ final class Sights {
         private static final double FRONT = -8;
 
         Genesis(Vision vision) {
-            super(vision, 16, true);
+            super(vision, 16 + vision.number(), true);
+        }
+
+        /** 최종 단계에서는 빛이 모이는 동안이 길다. 그 뒤의 장면은 같다. */
+        private double shift(double u) {
+            double late = vision.number();
+            if (late <= 0 || u < 2) return u;
+            return u < 2 + 2.6 + late ? 2 + (u - 2) * 2.6 / (2.6 + late) : u - late;
         }
 
         @Override
         void draw(Brush b, double u) {
+            u = shift(u);
             Vec3 boss = boss(b);
             double d = ramp(1, 2.3, u), k = ramp(0.8, 3.8, u) * (1 - ramp(9.8, 11, u));
             double y = 300 * (1 - d) * (1 - d) + 120 * ramp(12.4, 13.4, u), size = d * (1 - ramp(12.6, 13.4, u));

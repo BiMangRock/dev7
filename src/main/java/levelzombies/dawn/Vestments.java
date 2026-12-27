@@ -40,7 +40,7 @@ public final class Vestments {
     }
 
     /** 입고 있던 것을 맡긴다. 빈자리면 false */
-    static boolean take(DawnPriest boss, ServerPlayer player, EquipmentSlot slot) {
+    public static boolean take(DawnPriest boss, ServerPlayer player, EquipmentSlot slot) {
         ItemStack stack = player.getItemBySlot(slot);
         if (stack.isEmpty()) return false;
         CompoundTag entry = new CompoundTag(), all = new CompoundTag();

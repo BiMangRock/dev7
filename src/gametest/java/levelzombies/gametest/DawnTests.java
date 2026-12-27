@@ -9,6 +9,7 @@ import levelzombies.dawn.DawnPriest.Skill;
 import levelzombies.dawn.DawnPriest.Tune;
 import levelzombies.dawn.DawnProp;
 import levelzombies.dawn.Follower;
+import levelzombies.dawn.Vestments;
 import levelzombies.gametest.MedusaTests.Tester;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.MythItems;
@@ -16,14 +17,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +35,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -124,7 +132,7 @@ public class DawnTests {
         return seen;
     }
 
-    @GameTest(template = FLOOR, batch = "levelzombies_dawn_story", timeoutTicks = 2400)
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_story", timeoutTicks = 4000)
     public static void unmasksThenAscends(GameTestHelper helper) {
         DawnPriest priest = priest(helper, Phase.OPENING);
         LivingEntity golem = golem(helper, 0, -6);
@@ -145,6 +153,14 @@ public class DawnTests {
                 near(priest.getHealth(), 1, "가면을 벗기 전에는 쓰러지지 않음");
             }
             if (phase == Phase.RISING) done.add(2);
+            if (phase == Phase.OFFER && done.add(6)) {
+                near(priest.getHealth(), 62, "마지막 제물을 건너뛰지 않음");
+                check(!priest.hurt(DamageSource.GENERIC, 50), "제물을 바치는 동안은 다치지 않음");
+            }
+            if (phase == Phase.LAST) {
+                if (done.add(7)) check(priest.isLast() && priest.saved() == 0 && priest.mask().equals("dawn_titan_0"), "아무도 못 구한 여명");
+                if (priest.skill() == null) priest.hurt(DamageSource.GENERIC, 9000);
+            }
             if (phase != Phase.PURGE) return;
             if (done.add(3)) {
                 check(done.contains(2) && priest.isTitan() && priest.tune() == Tune.PURGE, "거신이 됨");
@@ -156,6 +172,7 @@ public class DawnTests {
                 // 굴절의 제단과 천지개벽을 거치기 전에는 여기서 멈춘다.
                 if (!done.contains(4)) near(priest.getHealth(), 620 * 0.55, "보호막 앞에서 멈춤");
                 else if (!done.contains(5)) near(priest.getHealth(), 620 * 0.25, "천지개벽 앞에서 멈춤");
+                else near(priest.getHealth(), 62, "마지막 제물 앞에서 멈춤");
             }
             if (priest.skill() == Skill.PRISMS) {
                 done.add(4);
@@ -170,7 +187,7 @@ public class DawnTests {
         helper.succeedWhen(() -> {
             check(priest.isRemoved(), "아직 싸우는 중 " + priest.phase() + " " + priest.skill());
             near(prisms[0], 4, "프리즘 기둥");
-            check(done.containsAll(List.of(1, 2, 3, 4, 5)), "지나온 장면 " + done);
+            check(done.containsAll(List.of(1, 2, 3, 4, 5, 6, 7)), "지나온 장면 " + done);
             near(around(helper, DawnProp.class).size(), 0, "남은 기둥");
             near(around(helper, Follower.class).size(), 0, "남은 신도");
             List<ItemEntity> left = around(helper, ItemEntity.class);
@@ -181,17 +198,17 @@ public class DawnTests {
         });
     }
 
-    @GameTest(template = FLOOR, batch = "levelzombies_dawn_law", timeoutTicks = 1800)
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_law", timeoutTicks = 3000)
     public static void firstPhaseUsesEverySkill(GameTestHelper helper) {
         DawnPriest priest = priest(helper, Phase.LAW);
         LivingEntity golem = golem(helper, 0, -6);
-        Deque<Skill> skills = new ArrayDeque<>(List.of(Skill.HUBRIS, Skill.TOTEM, Skill.VOW, Skill.BLOOD, Skill.SOULS, Skill.SPEARS));
+        Deque<Skill> skills = new ArrayDeque<>(List.of(Skill.HUBRIS, Skill.TOTEM, Skill.VOW, Skill.BLOOD, Skill.SOULS, Skill.GATHER, Skill.SPEARS));
         Set<Skill> hurt = EnumSet.noneOf(Skill.class), seen = show(helper, priest, golem, skills, hurt);
         boolean[] orb = {false};
         helper.onEachTick(() -> orb[0] |= around(helper, DawnProp.class).stream().anyMatch(prop -> prop.type() == DawnProp.Type.ORB));
         helper.succeedWhen(() -> {
             check(skills.isEmpty() && priest.skill() != Skill.SPEARS, "남은 스킬 " + skills + ", " + priest.skill());
-            check(seen.containsAll(EnumSet.range(Skill.HUBRIS, Skill.SPEARS)), "쓴 스킬 " + seen);
+            check(seen.containsAll(EnumSet.range(Skill.HUBRIS, Skill.SPEARS)) && seen.contains(Skill.GATHER), "쓴 스킬 " + seen);
             check(hurt.containsAll(List.of(Skill.HUBRIS, Skill.VOW, Skill.BLOOD, Skill.SOULS, Skill.SPEARS)), "맞은 스킬 " + hurt);
             check(orb[0], "쫓아오는 빛");
             near(around(helper, Follower.class).size(), 6, "모인 신도");
@@ -199,15 +216,15 @@ public class DawnTests {
         });
     }
 
-    @GameTest(template = FLOOR, batch = "levelzombies_dawn_purge", timeoutTicks = 1200)
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_purge", timeoutTicks = 1800)
     public static void secondPhaseUsesEverySkill(GameTestHelper helper) {
         DawnPriest priest = priest(helper, Phase.PURGE);
         LivingEntity golem = golem(helper, 0, -5);
         Tester player = join(helper, priest, false);
         Vec3 stage = stage(helper);
         player.moveTo(stage.x, stage.y, stage.z - 4, 0, 0);
-        // 마지막 거울을 보고 방패를 든다.
-        float yaw = (float) Math.toDegrees(Math.atan2(2.95, 6.16));
+        // 파란 빛을 쏘는 거울을 보고 방패를 든다.
+        float yaw = (float) Math.toDegrees(Math.atan2(2.56, -3.19));
         player.setYRot(yaw);
         player.yHeadRot = yaw;
         player.blocking = true;
@@ -357,5 +374,260 @@ public class DawnTests {
         check(essence >= 24 && essence <= 32 && player.getInventory().countItem(MythItems.CUBE.get()) == 4, "정수 " + essence);
         leave(player);
         helper.succeed();
+    }
+
+    /** 아직 싸우기 전인 성당 */
+    private static DawnPriest vigil(GameTestHelper helper) {
+        return priest(helper, Phase.VIGIL);
+    }
+
+    private static DawnProp prop(GameTestHelper helper, DawnProp.Type type) {
+        return around(helper, DawnProp.class).stream().filter(prop -> prop.type() == type).findFirst().orElseThrow();
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_vigil", timeoutTicks = 300)
+    public static void relicStartsTheFight(GameTestHelper helper) {
+        DawnPriest priest = vigil(helper);
+        Tester player = join(helper, priest, false);
+        Vec3 stage = stage(helper);
+        player.moveTo(stage.x, stage.y, stage.z - 3, 0, 0);
+        helper.runAfterDelay(60, () -> {
+            check(priest.phase() == Phase.VIGIL && priest.isHidden() && !priest.hurt(DamageSource.playerAttack(player), 50), "들어왔다고 싸움이 시작되지는 않음");
+            near(around(helper, Follower.class).size(), 6, "돌아다니는 신도");
+            List<DawnProp> booths = around(helper, DawnProp.class);
+            booths.removeIf(prop -> prop.type() != DawnProp.Type.BOOTH);
+            check(booths.size() == 6 && booths.stream().allMatch(prop -> prop.left() == DawnProp.LOCKED), "잠긴 고해소 여섯");
+            Follower knight = one(helper, Follower.Kind.KNIGHT);
+            knight.interact(player, InteractionHand.MAIN_HAND);
+            check(knight.doing() != Follower.Act.PUSHED, "싸움 전에는 말을 걸 뿐 밀지 못함");
+        });
+        for (int i = 0; i < DawnProp.RELIC_HITS; i++) helper.runAfterDelay(70 + i * 10, () -> prop(helper, DawnProp.Type.RELIC).hurt(DamageSource.playerAttack(player), 1));
+        helper.runAfterDelay(100, () -> check(priest.phase() == Phase.OPENING && !priest.isHidden(), "유물이 깨지면 내려옴 " + priest.phase()));
+        helper.runAfterDelay(210, () -> {
+            check(around(helper, DawnProp.class).stream().filter(prop -> prop.type() == DawnProp.Type.BOOTH).allMatch(prop -> prop.left() == DawnProp.OPEN), "고해소가 열림");
+            check(around(helper, DawnProp.class).stream().noneMatch(prop -> prop.type() == DawnProp.Type.RELIC), "유물은 사라짐");
+            leave(player);
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_slay", timeoutTicks = 200)
+    public static void slayingAFollowerStartsTheFight(GameTestHelper helper) {
+        DawnPriest priest = vigil(helper);
+        Tester player = join(helper, priest, false);
+        helper.runAfterDelay(60, () -> {
+            one(helper, Follower.Kind.BELL).hurt(DamageSource.playerAttack(player), 500);
+            check(priest.phase() == Phase.OPENING, "신도를 베면 내려옴 " + priest.phase());
+        });
+        helper.runAfterDelay(180, () -> {
+            check(around(helper, Follower.class).stream().noneMatch(one -> one.kind() == Follower.Kind.BELL), "벤 신도는 다시 오지 않음");
+            near(priest.saved(), 0, "벤 신도는 구한 것이 아님");
+            leave(player);
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_shelter", timeoutTicks = 400)
+    public static void pushingIntoABoothSaves(GameTestHelper helper) {
+        DawnPriest priest = priest(helper, Phase.LAW);
+        LivingEntity golem = golem(helper, 0, -6);
+        Tester player = join(helper, priest, false);
+        Vec3 stage = stage(helper);
+        helper.onEachTick(() -> priest.setTarget(golem));
+        helper.runAfterDelay(100, () -> {
+            Follower candle = one(helper, Follower.Kind.CANDLE);
+            // 오른쪽 가운데 고해소의 문 앞
+            candle.moveTo(stage.x + 7.6, stage.y, stage.z - 1.4, 0, 0);
+            player.moveTo(stage.x + 5.6, stage.y, stage.z - 2.4, 0, 0);
+            candle.interact(player, InteractionHand.MAIN_HAND);
+            near(priest.saved(), 1, "고해소로 밀어 넣으면 구함");
+            near(priest.sin(player), 0, "죄가 아님");
+        });
+        helper.runAfterDelay(200, () -> {
+            check(around(helper, Follower.class).stream().noneMatch(one -> one.kind() == Follower.Kind.CANDLE), "구한 신도는 다시 나오지 않음");
+            near(around(helper, DawnProp.class).stream().filter(prop -> prop.type() == DawnProp.Type.BOOTH && prop.left() == DawnProp.SHUT).count(), 1, "문이 닫힌 고해소");
+            CompoundTag tag = new CompoundTag();
+            priest.addAdditionalSaveData(tag);
+            priest.setSaved(0);
+            priest.readAdditionalSaveData(tag);
+            near(priest.saved(), 1, "저장했다가 열어도 그대로");
+            leave(player);
+            finish(helper);
+        });
+    }
+
+    private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    private static void dress(Tester player) {
+        ItemStack[] stacks = {new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.NETHERITE_CHESTPLATE), new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.GOLDEN_BOOTS)};
+        stacks[1].setHoverName(new TextComponent("아끼는 갑옷"));
+        stacks[1].setDamageValue(7);
+        for (int i = 0; i < ARMOR.length; i++) player.setItemSlot(ARMOR[i], stacks[i]);
+    }
+
+    private static void checkDressed(Tester player, String when) {
+        for (EquipmentSlot slot : ARMOR) check(!player.getItemBySlot(slot).isEmpty(), when + ": " + slot + " 없음");
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        check(chest.getHoverName().getString().equals("아끼는 갑옷") && chest.getDamageValue() == 7, when + ": 이름과 닳은 정도까지 그대로");
+        check(!Vestments.isKept(player), when + ": 두 벌이 되지 않음");
+    }
+
+    private static void undress(DawnPriest priest, Tester player) {
+        for (EquipmentSlot slot : ARMOR) check(Vestments.take(priest, player, slot) && player.getItemBySlot(slot).isEmpty(), "맡김 " + slot);
+        check(!Vestments.take(priest, player, EquipmentSlot.HEAD), "빈 자리는 맡기지 못함");
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_vestments", timeoutTicks = 100)
+    public static void armorAlwaysComesBack(GameTestHelper helper) {
+        DawnPriest priest = priest(helper, Phase.LAW);
+        Tester player = join(helper, priest, false);
+        dress(player);
+        undress(priest, player);
+        MinecraftForge.EVENT_BUS.post(new LivingDeathEvent(player, DamageSource.GENERIC));
+        checkDressed(player, "죽음");
+
+        undress(priest, player);
+        MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
+        checkDressed(player, "나감");
+
+        // 서버가 갑자기 꺼지면 맡긴 채로 저장되어 있다. 저장한 것을 새 몸에 옮겨 다시 들어온다.
+        undress(priest, player);
+        CompoundTag saved = player.saveWithoutId(new CompoundTag());
+        Tester again = join(helper, priest, false);
+        again.load(saved);
+        MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(again));
+        checkDressed(again, "서버가 꺼짐");
+        leave(again);
+
+        priest.remove(Entity.RemovalReason.DISCARDED);
+        player.tickCount = 20;
+        MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        checkDressed(player, "보스가 사라짐");
+
+        // 그사이 다른 투구를 썼으면 가방에 들어간다.
+        DawnPriest other = priest(helper, Phase.LAW);
+        Vestments.take(other, player, EquipmentSlot.HEAD);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        Vestments.giveBack(player);
+        check(player.getItemBySlot(EquipmentSlot.HEAD).is(Items.LEATHER_HELMET) && player.getInventory().countItem(Items.DIAMOND_HELMET) == 1, "가방에 돌아옴");
+        leave(player);
+        finish(helper);
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_pads", timeoutTicks = 1600)
+    public static void armorReturnsAfterTwoPatterns(GameTestHelper helper) {
+        DawnPriest priest = priest(helper, Phase.LAW);
+        Tester player = join(helper, priest, false);
+        dress(player);
+        Vec3 stage = stage(helper);
+        Deque<Skill> skills = new ArrayDeque<>(List.of(Skill.HUBRIS, Skill.SPEARS, Skill.VOW));
+        Set<Skill> bare = EnumSet.noneOf(Skill.class);
+        show(helper, priest, player, skills, EnumSet.noneOf(Skill.class));
+        helper.onEachTick(() -> {
+            boolean pad = priest.skill() == Skill.HUBRIS && priest.riteAge() < 200;
+            player.moveTo(stage.x + (pad ? -4.5 : 0), stage.y, stage.z + (pad ? -3.6 : -8), 0, 0);
+            if (priest.skill() != null && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) bare.add(priest.skill());
+        });
+        helper.succeedWhen(() -> {
+            check(skills.isEmpty() && priest.skill() == null, "남은 스킬 " + skills + ", " + priest.skill());
+            check(bare.containsAll(List.of(Skill.HUBRIS, Skill.SPEARS, Skill.VOW)), "두 패턴 동안 없음 " + bare);
+            checkDressed(player, "두 패턴 뒤");
+            leave(player);
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_stray", timeoutTicks = 1200)
+    public static void leavingTheMirrorsEnrages(GameTestHelper helper) {
+        DawnPriest priest = priest(helper, Phase.PURGE);
+        Tester player = join(helper, priest, false);
+        Vec3 stage = stage(helper);
+        player.moveTo(stage.x, stage.y, stage.z - 11, 0, 0);
+        priest.useNext(Skill.MIRRORS);
+        boolean[] raged = {false};
+        helper.onEachTick(() -> {
+            priest.setTarget(player);
+            if (!priest.isEnraged()) return;
+            if (!raged[0]) {
+                raged[0] = true;
+                check(!priest.hurt(DamageSource.playerAttack(player), 50), "광폭한 동안은 다치지 않음");
+            }
+            // 안으로 돌아와 파란 빛을 받아친다.
+            player.moveTo(stage.x, stage.y, stage.z - 2.75, 0, 0);
+            float yaw = (float) Math.toDegrees(Math.atan2(2.56, -4.44));
+            player.setYRot(yaw);
+            player.yHeadRot = yaw;
+            player.blocking = true;
+        });
+        helper.succeedWhen(() -> {
+            check(raged[0] && !priest.isEnraged(), "광폭 " + raged[0] + ", " + priest.isEnraged());
+            leave(player);
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_last", timeoutTicks = 3600)
+    public static void lastPhaseUsesEverySkill(GameTestHelper helper) {
+        DawnPriest priest = priest(helper, Phase.PURGE);
+        LivingEntity golem = golem(helper, 0, -5);
+        priest.setSaved(3);
+        priest.skipToLast();
+        Deque<Skill> skills = new ArrayDeque<>(List.of(Skill.LAST_GLASS, Skill.LAST_MIRRORS, Skill.LAST_GENESIS, Skill.LAST_BLIND, Skill.PRISMFALL, Skill.LAST_PRISMS));
+        Set<Skill> hurt = EnumSet.noneOf(Skill.class), seen = EnumSet.noneOf(Skill.class);
+        helper.onEachTick(() -> {
+            priest.setTarget(golem);
+            if (priest.phase() != Phase.LAST) return;
+            if (priest.skill() != null) seen.add(priest.skill());
+            if (golem.getHealth() < golem.getMaxHealth() && priest.skill() != null) hurt.add(priest.skill());
+            golem.setHealth(golem.getMaxHealth());
+            if (priest.skill() == skills.peek()) skills.poll();
+            if (priest.skill() == null && !skills.isEmpty()) priest.useNext(skills.peek());
+            if (priest.skill() == Skill.LAST_PRISMS) around(helper, DawnProp.class).stream().filter(prop -> prop.type() == DawnProp.Type.PRISM).forEach(prop -> prop.hurt(DamageSource.mobAttack(golem), 1));
+        });
+        helper.succeedWhen(() -> {
+            check(skills.isEmpty() && priest.skill() == null, "남은 스킬 " + skills + ", " + priest.phase() + " " + priest.skill());
+            near(seen.size(), 6, "쓴 스킬 " + seen);
+            check(hurt.containsAll(List.of(Skill.LAST_MIRRORS, Skill.LAST_BLIND, Skill.PRISMFALL)), "맞은 스킬 " + hurt);
+            check(priest.mask().equals("dawn_titan_3"), "주황빛 노을 " + priest.mask());
+            check(priest.inherits(Follower.Kind.CONFESSOR) && !priest.inherits(Follower.Kind.CANDLE), "제물이 된 신도의 힘만 물려받음");
+            finish(helper);
+        });
+    }
+
+    /** 원 안에 무릎 꿇은 골렘. 무기가 없으니 웅크리기만 하면 된다. */
+    private static void genesis(GameTestHelper helper, int saved) {
+        DawnPriest priest = priest(helper, Phase.PURGE);
+        LivingEntity golem = golem(helper, 0, -4.1);
+        Vec3 altar = stage(helper).add(0, 0, -4.1);
+        priest.setSaved(saved);
+        priest.skipToLast();
+        boolean[] used = {false};
+        helper.onEachTick(() -> {
+            if (!golem.isAlive()) return;
+            priest.setTarget(golem);
+            golem.moveTo(altar.x, altar.y, altar.z, 0, 0);
+            golem.setPose(Pose.CROUCHING);
+            if (priest.phase() != Phase.LAST) return;
+            if (priest.skill() == Skill.LAST_GENESIS) used[0] = true;
+            else {
+                golem.setHealth(golem.getMaxHealth());
+                if (!used[0]) priest.useNext(Skill.LAST_GENESIS);
+            }
+        });
+        helper.succeedWhen(() -> {
+            check(used[0] && (priest.skill() != Skill.LAST_GENESIS || !golem.isAlive()), "아직 " + priest.phase() + " " + priest.skill());
+            check(golem.isAlive() == saved > 0, saved + "명을 구하고 무릎 꿇음: " + golem.isAlive());
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_genesis_all", timeoutTicks = 1400)
+    public static void kneelingSurvivesGenesis(GameTestHelper helper) {
+        genesis(helper, 6);
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_dawn_genesis_none", timeoutTicks = 1400)
+    public static void nobodySurvivesGenesisAlone(GameTestHelper helper) {
+        genesis(helper, 0);
     }
 }

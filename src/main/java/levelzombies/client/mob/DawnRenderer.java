@@ -3,6 +3,7 @@ package levelzombies.client.mob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.dawn.Gesture;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -25,6 +26,12 @@ final class DawnRenderer extends FineRenderer<DawnPriest> {
         super(context, 0.7F);
         priest = new BoneModel(context.getResourceManager(), "dawn_priest");
         titan = new BoneModel(context.getResourceManager(), "dawn_titan");
+    }
+
+    /** 아직 내려오지 않은 신은 보이지 않는다. */
+    @Override
+    public boolean shouldRender(DawnPriest entity, Frustum view, double x, double y, double z) {
+        return !entity.isHidden() && super.shouldRender(entity, view, x, y, z);
     }
 
     @Override

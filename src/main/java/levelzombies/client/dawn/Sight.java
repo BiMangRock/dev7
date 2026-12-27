@@ -15,6 +15,10 @@ abstract class Sight {
     /** 스킬이 끊기면 함께 사라지는가 */
     final boolean breaks;
     double start;
+    /** 신이 종지기의 힘을 삼키면 스킬이 빨리 흐른다. */
+    double pace = 1;
+    /** 최종 단계의 빛깔. 물들이지 않으면 -1 */
+    int tone = -1;
     private Vec3 lastBoss;
     private Vec3 lastSubject;
 
@@ -23,6 +27,20 @@ abstract class Sight {
         this.life = life;
         this.breaks = breaks;
         lastBoss = lastSubject = vision.origin();
+    }
+
+    /** 시작한 뒤 흐른 시간 */
+    final double age(double now) {
+        return (now - start) * pace;
+    }
+
+    /** 시작할 때 교주의 모습을 적어 둔다. */
+    final void begin(double now) {
+        start = now;
+        DawnPriest priest = priest();
+        if (priest == null || !priest.isLast()) return;
+        tone = priest.saved();
+        if (breaks) pace = priest.pace();
     }
 
     abstract void draw(Brush brush, double u);
