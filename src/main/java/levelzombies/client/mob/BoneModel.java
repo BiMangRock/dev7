@@ -18,6 +18,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -260,6 +261,45 @@ public final class BoneModel {
 
     public Bone bone(String name) {
         return bones.get(name);
+    }
+
+    /** 같은 몸을 다르게 꾸민 모델이 base에 있는 동작을 그대로 쓰게 한다. 없는 뼈는 상자 없이 채운다. */
+    BoneModel borrow(BoneModel base) {
+        base.clips.forEach(clips::putIfAbsent);
+        Map<Bone, String> names = new HashMap<>();
+        base.bones.forEach((name, bone) -> names.put(bone, name));
+        base.bones.forEach((name, bone) -> {
+            if (bones.containsKey(name)) return;
+            Bone parent = bone.parent == null ? null : bones.get(names.get(bone.parent)), empty = new Bone(parent, bone.pivot, bone.rest, bone.offset);
+            empty.part = empty.shell = new ModelPart(List.of(), Map.of());
+            empty.single = new ModelPart[0];
+            empty.bare = true;
+            bones.put(name, empty);
+            (parent == null ? roots : parent.children).add(empty);
+        });
+        return this;
+    }
+
+    /** 이름이 같은 뼈의 자세를 other에서 옮겨 온다. */
+    void mirror(BoneModel other) {
+        bones.forEach((name, bone) -> {
+            Bone from = other.bones.get(name);
+            if (from == null) return;
+            System.arraycopy(from.rotation, 0, bone.rotation, 0, 3);
+            System.arraycopy(from.position, 0, bone.position, 0, 3);
+            System.arraycopy(from.scale, 0, bone.scale, 0, 3);
+        });
+    }
+
+    /** 뼈 하나와 거기에 달린 것만, 달린 자리에서 세로축으로 turn도 돌려 그린다. */
+    void renderBone(String name, float turn, PoseStack pose, VertexConsumer buffer, int light, int overlay) {
+        Bone bone = bones.get(name);
+        pose.pushPose();
+        pose.translate(0, 1.5, 0);
+        if (bone.parent != null) bone.parent.follow(pose);
+        pose.mulPose(Vector3f.YP.rotationDegrees(-turn));
+        bone.render(pose, buffer, light, overlay, 1, 1, 1, 1);
+        pose.popPose();
     }
 
     /** 이름이 맞는 뼈와 거기에 달린 것을 모두 감춘다. */

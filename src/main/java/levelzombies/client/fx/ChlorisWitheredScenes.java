@@ -37,6 +37,8 @@ import static levelzombies.client.fx.Strokes.ramp;
 /** 시든 클로리스의 장면. 길이는 1/16블록, 앞은 -Z다. */
 final class ChlorisWitheredScenes {
     private static final int THORN = 0xFF4A88;
+    /** 광폭화한 동안 돌진할 길의 색 */
+    private static final int SILVER = 0x90B8F0;
     /** 돌진한 길에 덩굴이 남아 있는 초 */
     private static final double TRACE = 6.5;
     private static final double REST_SECONDS = 3.2;
@@ -132,7 +134,7 @@ final class ChlorisWitheredScenes {
     private void line() {
         boolean burns = isIn(Chloris.Action.BURN), dances = isIn(Chloris.Action.DANCE), fake = scene.chloris instanceof ChlorisMirage;
         double aim = (burns ? ChlorisCue.BURN_AT - 1 : ChlorisCue.CHARGE_AIM) / 20.0;
-        int color = burns ? EMBER : fake ? TEAL : PINK;
+        int color = burns ? EMBER : fake ? TEAL : scene.chloris != null && scene.chloris.isRaging() ? SILVER : PINK;
         VineLane lane = new VineLane(places, aim, color, () -> !isIn(Chloris.Action.CHARGE) && !isIn(Chloris.Action.DANCE) && !isIn(Chloris.Action.BURN) ? null : view.local(body()));
         scene.garden(lane.to, lane);
         Vec3 end = lane.ground(1, 0);

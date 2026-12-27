@@ -35,9 +35,11 @@ public class ChlorisFlower extends Entity {
     public enum Form {SHOT, PATH, SKY, PETAL, VENOM}
 
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
-    /** 꽃잎이 부채에서 몇 번째인지와 날아가는 때. 부채 순서 + FAN × 틱 */
+    /** 꽃잎이 부채에서 몇 번째인지와 날아가는 때. 부채 순서 + SLOT × (꽃잎의 수 + SLOT × 틱) */
     /** 각성한 클로리스의 바싹 마른 꽃잎인가 */
     private static final EntityDataAccessor<Boolean> DRY = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.BOOLEAN);
+    /** 광폭화해서 던지는 가시 돋은 꽃잎인가. 1은 붉은 것, 2는 남색 */
+    private static final EntityDataAccessor<Integer> BLADE = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PETAL = SynchedEntityData.defineId(ChlorisFlower.class, EntityDataSerializers.INT);
 
     private static final float SHOT_DAMAGE = 5;
@@ -59,8 +61,11 @@ public class ChlorisFlower extends Entity {
     /** 씨앗에서 자란 나무 밑도 비를 막아 준다. */
     private static final double TREE_SHELTER = 1.8;
 
-    /** 부채로 펼치는 꽃잎의 수 */
-    public static final int FAN = 5;
+    /** 부채로 펼치는 꽃잎의 수. 광폭화하면 늘어난다. */
+    static final int FAN = 5;
+    static final int WIDE_FAN = 7;
+    /** 꽃잎의 순서와 수를 한 숫자에 담는 자릿수 */
+    private static final int SLOT = 8;
     private static final float PETAL_DAMAGE = 3;
     private static final double PETAL_SPEED = 0.85;
     private static final int PETAL_LIFE = 40;
@@ -111,11 +116,12 @@ public class ChlorisFlower extends Entity {
     }
 
     /** 클로리스의 앞에 부채로 펼쳐 두었다가 delay틱 뒤에 날린다. */
-    static void fan(Chloris chloris, LivingEntity target, int order, int delay) {
+    static void fan(Chloris chloris, LivingEntity target, int order, int count, int delay) {
         ChlorisFlower flower = create(chloris, Form.PETAL, chloris.position());
         if (flower == null) return;
         flower.target = target;
-        flower.entityData.set(PETAL, order + FAN * delay);
+        flower.entityData.set(PETAL, order + SLOT * (count + SLOT * delay));
+        if (chloris.isRaging()) flower.entityData.set(BLADE, chloris.isWithered() ? 2 : 1);
         flower.hold(chloris);
         chloris.level.addFreshEntity(flower);
     }
@@ -125,7 +131,7 @@ public class ChlorisFlower extends Entity {
         ChlorisFlower flower = create(chloris, Form.PETAL, from);
         if (flower == null) return;
         flower.petalDamage = damage;
-        flower.entityData.set(PETAL, FAN / 2);
+        flower.entityData.set(PETAL, FAN / 2 + SLOT * FAN);
         flower.setDeltaMovement(shooter.position().add(0, shooter.getBbHeight() * 0.6, 0).subtract(from).normalize().scale(PETAL_SPEED));
         chloris.level.addFreshEntity(flower);
     }
@@ -146,11 +152,15 @@ public class ChlorisFlower extends Entity {
 
     /** 부채의 가운데에서 기운 정도 (라디안) */
     public float fanAngle() {
-        return (entityData.get(PETAL) % FAN - (FAN - 1) / 2F) * 0.5F;
+        return (entityData.get(PETAL) % SLOT - (entityData.get(PETAL) / SLOT % SLOT - 1) / 2F) * 0.5F;
+    }
+
+    public int blade() {
+        return entityData.get(BLADE);
     }
 
     public int launchAt() {
-        return entityData.get(PETAL) / FAN;
+        return entityData.get(PETAL) / (SLOT * SLOT);
     }
 
     private void hold(Chloris chloris) {
@@ -231,6 +241,7 @@ public class ChlorisFlower extends Entity {
             }
         }
         setPos(hit.getLocation());
+        chloris.ruin(position(), 0.8);
         pop();
     }
 
@@ -240,6 +251,7 @@ public class ChlorisFlower extends Entity {
 
     private void explode(Chloris chloris) {
         playSound(ModSounds.PATH_FLOWER_BURST, 1, 1);
+        chloris.ruin(position(), PATH_RANGE);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(PATH_RANGE), chloris::isFoe)) {
             if (victim.distanceToSqr(this) < PATH_RANGE * PATH_RANGE) victim.hurt(damage(chloris), PATH_DAMAGE);
         }
@@ -315,6 +327,7 @@ public class ChlorisFlower extends Entity {
     protected void defineSynchedData() {
         entityData.define(FORM, 0);
         entityData.define(PETAL, 0);
+        entityData.define(BLADE, 0);
         entityData.define(DRY, false);
     }
 

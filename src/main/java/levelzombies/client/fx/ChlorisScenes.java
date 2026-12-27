@@ -25,7 +25,6 @@ final class ChlorisScenes {
     private static final double SHIELD_HIGH = 24;
     private static final double SHIELD = 30;
     private static final int SHIELD_ROWS = 7;
-    private static final double GUARD_SECONDS = Chloris.Action.GUARD.ticks / 20.0;
 
     final SceneView view;
     final Show show;
@@ -87,6 +86,7 @@ final class ChlorisScenes {
             case OPENED -> opened();
             case SCATTER -> strokes(1.5, (strokes, time) -> strokes.bloom(new Vec3(0, 16, 0), time, 26, colors[0], 40, leaf, true));
             case MELON, FUSE, HEART, CHARMED, SPROUT, PLANT_WARN, PLANT_ACT, CRUMBLE, PLUCKED -> new PlantScenes(this).fill(cue);
+            case ANGER, MURDER, DIVE, DIVED, PLANTED, UPROOTED, CALMED -> new RageScenes(this).fill(cue);
             default -> new ChlorisHardScenes(this).fill(cue);
         }
     }
@@ -203,28 +203,32 @@ final class ChlorisScenes {
 
     /** 꽃잎 비늘로 두른 방어막. 꽃잎 하나를 뜯을 때마다 다섯 조각 가운데 하나가 비고, 바닥의 원이 다 차면 터진다. */
     private void guard() {
+        if (chloris == null) return;
         double[] over = {-1};
-        strokes(GUARD_SECONDS + 0.6, (strokes, time) -> {
+        strokes(BudScene.LONGEST + 0.6, (strokes, time) -> {
+            // 꽃잎의 수는 장면보다 조금 늦게 전해지므로 그때그때 묻는다.
+            double seconds = chloris.duration(Chloris.Action.GUARD) / 20.0;
+            int petals = chloris.petals();
             if (over[0] < 0 && time > 0.3 && !is(Chloris.Action.GUARD)) over[0] = time;
             double gone = over[0] < 0 ? 1 : 1 - ramp(0, 0.3, time - over[0]);
-            if (gone <= 0 || chloris == null) return;
-            double full = clamp(time / GUARD_SECONDS), shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
+            if (gone <= 0) return;
+            double full = clamp(time / seconds), shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
             int warm = blend(colors[0], WARNING, full);
-            double wide = (chloris == null ? 5 : chloris.burstRange()) * 32;
+            double wide = chloris.burstRange() * 32;
             strokes.ground("bloom_zone", 1, Vec3.ZERO, wide * full).tint(warm).alpha(0.5 * shown * blink);
             strokes.ground("bloom_zone", 0, Vec3.ZERO, wide * ramp(0.1, 0.7, time)).tint(warm).alpha(0.95 * shown * blink).turn(time * 0.15);
             double flash = 0;
-            for (int i = 0; i < Chloris.PETALS; i++) if (chloris.isTorn(i)) flash = Math.max(flash, 1 - sinceTorn(i) / 0.4);
+            for (int i = 0; i < petals; i++) if (chloris.isTorn(i)) flash = Math.max(flash, 1 - sinceTorn(i) / 0.4);
             Vec3 middle = new Vec3(0, SHIELD_HIGH, 0);
             strokes.light("bloom_glow", 0, middle, 86).tint(colors[0]).alpha(0.3 * shown);
             scales(strokes, time, shown, flash);
             Vec3 across = strokes.across(middle);
-            for (int i = 0; i < Chloris.PETALS; i++) {
-                double torn = chloris.isTorn(i) ? sinceTorn(i) : 0, angle = (i - 2) * 0.42;
+            for (int i = 0; i < petals; i++) {
+                double torn = chloris.isTorn(i) ? sinceTorn(i) : 0, angle = (i - (petals - 1) / 2.0) * 0.42;
                 // 머리 위에 남은 꽃잎을 보여 준다.
                 if (torn < 0.5) strokes.plain(petal, 0, across.scale(Math.sin(angle) * 34).add(0, SHIELD_HIGH + Math.cos(angle) * 38 - 30 * torn * torn, 0), 10 * shown)
                         .turn(-angle + torn * 5).alpha(1 - torn * 2).bright();
-                if (torn > 0) strokes.bloom(around(i * CIRCLE / Chloris.PETALS, 22, 22), torn, 13, colors[0], 18, leaf, false);
+                if (torn > 0) strokes.bloom(around(i * CIRCLE / petals, 22, 22), torn, 13, colors[0], 18, leaf, false);
             }
         });
     }
@@ -245,7 +249,7 @@ final class ChlorisScenes {
             int count = Math.max(5, (int) Math.round(20 * Math.cos(tilt)));
             for (int i = 0; i < count; i++) {
                 double angle = CIRCLE * (i + row % 2 * 0.5) / count + time * 0.25;
-                int part = Math.floorMod((int) Math.floor((angle - time * 0.25) / CIRCLE * Chloris.PETALS), Chloris.PETALS);
+                int part = Math.floorMod((int) Math.floor((angle - time * 0.25) / CIRCLE * chloris.petals()), chloris.petals());
                 double torn = chloris.isTorn(part) ? sinceTorn(part) : 0;
                 if (torn > 0.45) continue;
                 double far = radius + 26 * torn;

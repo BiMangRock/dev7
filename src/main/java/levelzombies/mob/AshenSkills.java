@@ -25,6 +25,8 @@ import java.util.Set;
 /** 각성한 클로리스만 쓰는 스킬. 스킬이 시든 꽃을 남기고, 꽃이 많이 쌓이면 시든 만개를 쓴다. */
 final class AshenSkills {
     private static final List<Action> BIG = List.of(Action.QUILLS, Action.DROUGHT, Action.FLOCK, Action.EMBERS, Action.WRAP, Action.FULL_BLOOM, Action.NIGHTMARE);
+    private static final List<Action> ALOFT = List.of(Action.QUILLS, Action.EMBERS, Action.DROUGHT, Action.FLOCK);
+    private static final List<Action> BELOW = List.of(Action.WRAP, Action.FULL_BLOOM);
     /** 큰 스킬 사이에 쉬는 틱 */
     private static final int REST = 45;
 
@@ -129,7 +131,7 @@ final class AshenSkills {
 
     void tick() {
         boolean now = BIG.contains(chloris.action());
-        if (busy && !now) restUntil = now() + REST;
+        if (busy && !now) restUntil = now() + chloris.rage.pace(REST);
         busy = now;
         if (now() % 20 == 0) wilt();
     }
@@ -160,8 +162,22 @@ final class AshenSkills {
     }
 
     private boolean cast(Action action, LivingEntity target) {
-        readyAt.put(action, now() + action.ticks + cooldown(action));
+        spend(action);
         chloris.use(action, target);
+        return true;
+    }
+
+    private void spend(Action action) {
+        readyAt.put(action, now() + action.ticks + chloris.rage.pace(cooldown(action)));
+    }
+
+    /** 광폭화한 동안 날면서 쓰는 스킬과 내려와서 쓰는 큰 스킬 */
+    boolean chooseRaging(LivingEntity target, boolean aloft) {
+        List<Action> choices = (aloft ? ALOFT : BELOW).stream().filter(action -> canUse(action, target)).toList();
+        if (choices.isEmpty()) return false;
+        if (aloft) return cast(choices.get(chloris.getRandom().nextInt(choices.size())), target);
+        spend(choices.get(0));
+        chloris.rage.plunge(choices.get(0), target);
         return true;
     }
 
@@ -195,7 +211,7 @@ final class AshenSkills {
                 dartAngle = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z));
             }
             case WRAP -> {
-                closeTicks = chloris.isAlone() ? ChlorisCue.LEAF_CLOSE_ALONE : ChlorisCue.LEAF_CLOSE;
+                closeTicks = chloris.isAlone() ? chloris.temper().leafCloseAlone : chloris.temper().leafClose;
                 wrapped.clear();
                 leaves = ChlorisAsh.leaves(chloris, closeTicks);
             }
@@ -399,6 +415,7 @@ final class AshenSkills {
     /** 첫 폭발은 크게, 이어지는 폭발은 작게 다치고, 한 번의 만개에서 다치는 양에는 끝이 있다. */
     private void blast(DeadBloom bloom) {
         bloom.burst();
+        chloris.ruin(bloom.position(), ChlorisCue.BLAST_RANGE);
         for (LivingEntity victim : chloris.level.getEntitiesOfClass(LivingEntity.class, bloom.getBoundingBox().inflate(ChlorisCue.BLAST_RANGE, 2, ChlorisCue.BLAST_RANGE), chloris::isFoe)) {
             if (victim.position().subtract(bloom.position()).horizontalDistance() > ChlorisCue.BLAST_RANGE) continue;
             float taken = blasted.getOrDefault(victim, 0F), damage = Math.min(taken == 0 ? FIRST_BLAST : NEXT_BLAST, MOST_BLAST - taken);

@@ -160,6 +160,11 @@ final class Garden extends Strokes {
         ground.box(Solid.Kind.TURF, at.x / 16, at.y / 16, at.z / 16, wide, high, deep, 0xFFFFFF, tilt, turn, lean);
     }
 
+    /** 튀어 나온 흙덩이 하나. 크기는 블록이고 grassy면 잔디가 덮여 있다. */
+    static void dirt(Solid ground, Vec3 at, double tilt, double turn, double lean, double size, boolean grassy) {
+        ground.box(grassy ? Solid.Kind.TURF : Solid.Kind.DIRT, at.x / 16, at.y / 16, at.z / 16, size, size, size, 0xF0F0F0, tilt, turn, lean);
+    }
+
     static void slab(Solid ground, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep, int color) {
         ground.box(Solid.Kind.SMOOTH, at.x / 16, at.y / 16, at.z / 16, wide / 16, high / 16, deep / 16, color, tilt, turn, lean);
     }

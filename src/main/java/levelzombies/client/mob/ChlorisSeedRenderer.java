@@ -145,6 +145,8 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         private static final float TAIL = 0.5F;
         /** 파리지옥 들개가 물고 흔드는 때 (초) */
         private static final float BITING = 1.6F;
+        /** 문 뒤 고쳐 무는 동작으로 넘어가기까지의 초 */
+        private static final float BIT = 0.75F;
         /** 덩굴 뱀의 몸 마디 수와 한 마디의 길이 (블록) */
         private static final int SEGMENTS = 24;
         private static final double SEGMENT = 5 / 32.0;
@@ -279,7 +281,16 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             if (rolls) now.bone("ball").rotation[0] = Mth.wrapDegrees(now.bone("ball").rotation[0]) * (1 - begun);
             if (acts) {
                 boolean bites = plant == ChlorisSeed.Plant.TRAP && seed.isHolding();
-                if (bites) time = Math.min(time, BITING + 0.18F * Mth.sin((seed.tickCount + partial) * 0.45F));
+                boolean chews = plant == ChlorisSeed.Plant.TRAP && now.has("hold") && seed.heldAt >= seed.moodStart();
+                float held = (seed.tickCount - seed.heldAt + partial) / 20;
+                if (chews && bites && held > BIT) {
+                    // 문 채로 되풀이해 고쳐 문다.
+                    now.play("hold", held - BIT, true, 1);
+                    doing = 1;
+                    time = now.length("act");
+                } else if (chews && !bites) {
+                    time = Math.min(time, plant.strikeAt / 20F + BIT + (seed.tickCount - seed.freedAt + partial) / 20);
+                } else if (bites && !chews) time = Math.min(time, BITING + 0.18F * Mth.sin((seed.tickCount + partial) * 0.45F));
                 // 터지는 순간의 자세를 넘겨 커지지 않는다.
                 if (plant == ChlorisSeed.Plant.MELON) time = Math.min(time, plant.strikeAt / 20F);
                 float spun = rolls ? now.bone("ball").rotation[0] : 0;

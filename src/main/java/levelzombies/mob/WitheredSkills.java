@@ -25,6 +25,8 @@ import java.util.Set;
 /** 시든 클로리스만 쓰는 스킬. 큰 스킬은 겹치지 않고, 하나가 끝나면 조금 쉰다. */
 final class WitheredSkills {
     private static final List<Action> ALL = List.of(Action.DRAIN, Action.CIRCLE, Action.CHARGE, Action.CAGE, Action.GLOOM, Action.GUST, Action.BURN, Action.DANCE);
+    private static final List<Action> ALOFT = List.of(Action.CIRCLE, Action.GLOOM);
+    private static final List<Action> BELOW = List.of(Action.CHARGE, Action.BURN);
     /** 큰 스킬 사이에 쉬는 틱 */
     private static final int REST = 50;
     /** 이보다 많이 남았으면 뿌리 감옥과 검은 하늘 꽃을, 적으면 포자 돌풍과 불타는 돌진과 환각 무도회를 쓴다. */
@@ -36,8 +38,6 @@ final class WitheredSkills {
     private static final double CIRCLE_GAP = 1.7;
     private static final double CHARGE_GAP = 2;
 
-    private static final double RUSH_LEAST = 6;
-    private static final double RUSH_MOST = 15;
     private static final double RUSH_PAST = 4;
     private static final double RUSH_SPEED = 0.9;
     /** 이 안에 상대에게 닿게 빨라진다. */
@@ -120,7 +120,7 @@ final class WitheredSkills {
     /** 큰 스킬이 끝난 때부터 쉬는 시간을 센다. */
     void tick() {
         boolean now = ALL.contains(chloris.action());
-        if (busy && !now) restUntil = now() + REST;
+        if (busy && !now) restUntil = now() + chloris.rage.pace(REST);
         busy = now;
     }
 
@@ -133,15 +133,31 @@ final class WitheredSkills {
         if (choices.isEmpty()) return false;
         // 환각이 있는 동안에는 함께 추는 것이 먼저다.
         Action chosen = choices.contains(Action.DANCE) ? Action.DANCE : choices.get(chloris.getRandom().nextInt(choices.size()));
-        readyAt.put(chosen, now() + chosen.ticks + cooldown(chosen));
+        spend(chosen);
         chloris.use(chosen, target);
+        return true;
+    }
+
+    private void spend(Action action) {
+        readyAt.put(action, now() + chloris.duration(action) + chloris.rage.pace(cooldown(action)));
+    }
+
+    /** 광폭화한 동안 날면서 쓰는 스킬과 내려오며 쓰는 스킬. 남은 체력을 가리지 않는다. */
+    boolean chooseRaging(LivingEntity target, boolean aloft) {
+        List<Action> choices = (aloft ? ALOFT : BELOW).stream().filter(action -> now() >= readyAt.getOrDefault(action, 0) && isFit(action, target)).toList();
+        if (choices.isEmpty()) return false;
+        Action chosen = choices.get(chloris.getRandom().nextInt(choices.size()));
+        spend(chosen);
+        // 연속 돌진은 겨누면서 스스로 내려온다.
+        if (aloft || chosen == Action.CHARGE) chloris.use(chosen, target);
+        else chloris.rage.plunge(chosen, target);
         return true;
     }
 
     private boolean isFit(Action action, LivingEntity target) {
         double distance = chloris.distanceTo(target);
-        boolean strong = chloris.getHealth() > chloris.getMaxHealth() * HALF, mirages = !chloris.mirages().isEmpty();
-        if (action == Action.DANCE) return !strong && mirages && canRushAt(target, distance);
+        boolean raging = chloris.isRaging(), strong = raging || chloris.getHealth() > chloris.getMaxHealth() * HALF, weak = raging || !strong, mirages = !chloris.mirages().isEmpty();
+        if (action == Action.DANCE) return weak && mirages && canRushAt(target, distance);
         // 환각은 큰 스킬을 따라 할 수 없어서, 있는 동안에는 쓰지 않는다. 드레스를 두른 채로는 달리거나 돌지 않는다.
         if (mirages || chloris.isGowned() && action != Action.CAGE && action != Action.GLOOM) return false;
         if (action == Action.DRAIN) return chloris.getHealth() < chloris.getMaxHealth() * 0.9F && linkable().size() >= LINKS_LEAST;
@@ -151,8 +167,8 @@ final class WitheredSkills {
             case CHARGE -> canRushAt(target, distance);
             case CAGE -> strong && distance < 14 && target.isOnGround();
             case GLOOM -> strong && distance < SKY_REACH && chloris.level.canSeeSky(target.blockPosition().above());
-            case GUST -> !strong && distance < 5.5;
-            case BURN -> !strong && canRushAt(target, distance);
+            case GUST -> weak && distance < 5.5;
+            case BURN -> weak && canRushAt(target, distance);
             default -> false;
         };
     }
@@ -211,7 +227,7 @@ final class WitheredSkills {
             case CIRCLE -> circle(age);
             case CHARGE -> {
                 int leg = age / ChlorisCue.CHARGE_LEG, time = age % ChlorisCue.CHARGE_LEG;
-                if (leg < ChlorisCue.CHARGES) charge(age == 1 ? 0 : time, leg);
+                if (leg < chloris.temper().charges) charge(age == 1 ? 0 : time, leg);
                 else chloris.start(Action.STAGGER);
             }
             case CAGE -> {
@@ -270,7 +286,7 @@ final class WitheredSkills {
     private void aim(float pitch) {
         LivingEntity target = chloris.getTarget();
         Vec3 from = chloris.position(), gap = (target == null ? Vec3.directionFromRotation(0, chloris.getYRot()) : target.position().subtract(from)).multiply(1, 0, 1);
-        double length = Mth.clamp(gap.length() + RUSH_PAST, RUSH_LEAST, RUSH_MOST);
+        double length = Mth.clamp(gap.length() + RUSH_PAST, chloris.temper().rushLeast, chloris.temper().rushMost);
         Vec3 way = gap.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, chloris.getYRot()) : gap.normalize();
         HitResult wall = chloris.level.clip(new ClipContext(from.add(0, 1.3, 0), from.add(way.scale(length + 0.6)).add(0, 1.3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, chloris));
         if (wall.getType() != HitResult.Type.MISS) length = Math.max(0.5, wall.getLocation().subtract(from).horizontalDistance() - 0.6);
@@ -318,6 +334,7 @@ final class WitheredSkills {
         Vec3 way = left.normalize(), step = way.scale(Math.min(rushSpeed, left.length()));
         face(way);
         chloris.setDeltaMovement(step.x, chloris.horizontalCollision ? 0.6 : hover(), step.z);
+        chloris.ruin(chloris.position(), RUSH_WIDTH);
         for (LivingEntity victim : chloris.level.getEntitiesOfClass(LivingEntity.class, chloris.getBoundingBox().inflate(RUSH_WIDTH, 0.4, RUSH_WIDTH), chloris::isFoe)) {
             if (touched.add(victim)) chloris.trample(victim, damage, way);
         }

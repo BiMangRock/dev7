@@ -117,8 +117,8 @@ public class Chloris extends Monster {
         DRAIN(ChlorisCue.LEECH_AT + 160, "drain"),
         /** 시든 클로리스: 낮게 떠서 상대의 둘레를 돌며 가시를 떨어뜨린다. */
         CIRCLE(ChlorisCue.CIRCLE_TO + 18, ""),
-        /** 시든 클로리스: 세 번 이어서 달려들고 지쳐 앉는다. */
-        CHARGE(ChlorisCue.CHARGES * ChlorisCue.CHARGE_LEG + 1, ""),
+        /** 시든 클로리스: 세 번에서 다섯 번 이어서 달려들고 지쳐 앉는다. */
+        CHARGE(3 * ChlorisCue.CHARGE_LEG + 1, ""),
         /** 시든 클로리스: 상대의 발밑에 뿌리 감옥을 세운다. */
         CAGE(52, "slam"),
         /** 시든 클로리스: 검은 하늘 꽃을 피운다. */
@@ -154,7 +154,11 @@ public class Chloris extends Monster {
         /** 각성: 나비 악몽. 꿈이 깨지거나 다 꿀 때까지 */
         NIGHTMARE(0, ""),
         /** 꿈이 깨져 쓰러진다. */
-        FALLEN(60, "guard_break");
+        FALLEN(60, "guard_break"),
+        /** 고개를 숙이고 떨다가 “살인자!!!”를 외치며 광폭화한다. */
+        MURDER(88, ""),
+        /** 광폭화: 노려보다가 땅으로 내리꽂고, 거기서 다음 스킬을 쓴다. */
+        DIVE(0, "");
 
         public final int ticks;
         public final String clip;
@@ -167,9 +171,46 @@ public class Chloris extends Monster {
         private boolean turnsToTarget() {
             return switch (this) {
                 // 꽃봉오리는 뜯던 꽃잎이 돌아가지 않게, 비틀거릴 때는 틈을 주려고 돌지 않는다.
-                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST, REBIRTH, EMBERS, WRAP, UNFOLD, DAZED, SHIFT, NIGHTMARE, FALLEN -> false;
+                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST, REBIRTH, EMBERS, WRAP, UNFOLD, DAZED, SHIFT, NIGHTMARE, FALLEN, MURDER, DIVE -> false;
                 default -> true;
             };
+        }
+    }
+
+    /** 화난 정도. 단계가 오를수록 뜯을 꽃잎과 그 시간, 하늘 꽃의 범위, 돌진의 횟수와 길이가 커진다. */
+    public enum Temper {
+        CALM(5, 3, 7, 6, 15, ChlorisCue.LEAF_CLOSE, ChlorisCue.LEAF_CLOSE_ALONE),
+        ANGRY(6, 4, 8.75, 7, 18, 220, 320),
+        RAGING(8, 5, 10.5, 8, 21, 280, 420);
+
+        public final int petals;
+        public final int charges;
+        final double skyRange;
+        final double rushLeast;
+        final double rushMost;
+        /** 감싸는 잎이 닫히기까지의 틱. 여럿일 때와 혼자일 때 */
+        final int leafClose;
+        final int leafCloseAlone;
+
+        Temper(int petals, int charges, double skyRange, double rushLeast, double rushMost, int leafClose, int leafCloseAlone) {
+            this.petals = petals;
+            this.charges = charges;
+            this.skyRange = skyRange;
+            this.rushLeast = rushLeast;
+            this.rushMost = rushMost;
+            this.leafClose = leafClose;
+            this.leafCloseAlone = leafCloseAlone;
+        }
+    }
+
+    /** 식물이 죽거나 화가 바뀔 때 머리 위에 뜨는 말 */
+    public enum Line {
+        CHILD, STOP, HEAR, MURDERER, RETURNED;
+
+        public static final int TICKS = 56;
+
+        public String key() {
+            return "levelzombies.chloris.say." + name().toLowerCase(java.util.Locale.ROOT);
         }
     }
 
@@ -207,9 +248,18 @@ public class Chloris extends Monster {
     /** 둘레를 도는 꽃. 한 송이가 비트 하나다. */
     private static final EntityDataAccessor<Integer> FLOWERS = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
 
-    public static final int PETALS = 5;
+    private static final EntityDataAccessor<Integer> TEMPER = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+    /** 지금 두른 꽃잎의 수. 두르는 동안에는 화난 정도가 바뀌어도 그대로다. */
+    private static final EntityDataAccessor<Integer> GUARDING = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+    /** 마지막으로 한 말. 같은 말을 이어서 해도 알 수 있게 말한 횟수를 함께 담는다. */
+    private static final EntityDataAccessor<Integer> SAID = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.INT);
+    /** 마지막으로 죽은 식물이 있던 쪽 (도) */
+    private static final EntityDataAccessor<Float> MOURNED = SynchedEntityData.defineId(Chloris.class, EntityDataSerializers.FLOAT);
+
+    /** 가장 많이 두르는 꽃잎의 수와, 꽃잎 한 장마다 웅크리고 있는 틱 */
+    public static final int MAX_PETALS = 8;
+    public static final int PETAL_TICKS = 20;
     public static final int MAX_SEEDS = 12;
-    private static final int ALL_TORN = (1 << PETALS) - 1;
     private static final float PETAL_HEALTH = 8;
 
     /** 몸이 고개를 따라 한 틱에 도는 각도 */
@@ -303,11 +353,11 @@ public class Chloris extends Monster {
     private static final double SKY_HEIGHT = 8;
 
     final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS);
-    private final float[] petals = new float[PETALS];
+    private final float[] petals = new float[MAX_PETALS];
     /** 동작이 시작된 tickCount. 서버와 화면 쪽이 따로 센다. */
     private int actionStart;
     /** 화면 쪽에서 꽃잎이 뜯긴 때 */
-    private final int[] tornAt = new int[PETALS];
+    private final int[] tornAt = new int[MAX_PETALS];
     private int raiseCooldown = 200;
     private int guardCooldown;
     private int throwCooldown = 100;
@@ -338,6 +388,13 @@ public class Chloris extends Monster {
     private int lonely;
     private int lureCooldown = LURE_FIRST;
     private Vec3 lastDrop = Vec3.ZERO;
+    final Rage rage = new Rage(this);
+    /** 바로 전에 하던 동작 */
+    private Action before = Action.NONE;
+    /** 화면 쪽에서 마지막으로 말한 때와 식물이 죽은 때, 화난 정도가 바뀐 때 */
+    private int saidAt = -1000;
+    private int mournedAt = -1000;
+    private int temperAt = -1000;
 
     private boolean settled;
     private int flowerCooldown;
@@ -376,6 +433,10 @@ public class Chloris extends Monster {
         entityData.define(SOIL, Soil.PLAIN.ordinal());
         entityData.define(FLYING, false);
         entityData.define(FLOWERS, 0);
+        entityData.define(TEMPER, 0);
+        entityData.define(GUARDING, Temper.CALM.petals);
+        entityData.define(SAID, -1);
+        entityData.define(MOURNED, 0F);
     }
 
     @Override
@@ -422,7 +483,11 @@ public class Chloris extends Monster {
         return actionStart;
     }
 
-    public void start(Action action) {
+    /** 광폭화한 동안에는 기절하는 대신 바로 다음 공격으로 넘어간다. */
+    public void start(Action wanted) {
+        Action action = isRaging() && Rage.isStun(wanted) ? Action.NONE : wanted;
+        before = action();
+        if (action == Action.GUARD || action == Action.WRAP) entityData.set(GUARDING, temper().petals);
         entityData.set(ACTION, action.ordinal());
         actionStart = tickCount;
         if (action == Action.GUARD || action == Action.WRAP) {
@@ -463,9 +528,134 @@ public class Chloris extends Monster {
         return action() != Action.DISGUISE && action() != Action.HIDE;
     }
 
+    /** 이 동작이 저절로 끝나는 틱. 화날수록 웅크리는 시간과 돌진 횟수가 늘고, 화난 채 돌진한 뒤에는 더 오래 지친다. */
+    public int duration(Action action) {
+        return switch (action) {
+            case GUARD -> petals() * PETAL_TICKS;
+            case CHARGE -> temper().charges * ChlorisCue.CHARGE_LEG + 1;
+            case STAGGER -> action.ticks + (temper() == Temper.ANGRY && before == Action.CHARGE ? 20 : 0);
+            default -> action.ticks;
+        };
+    }
+
     /** 뜯어야 할 꽃잎의 수 */
     public int petals() {
-        return PETALS;
+        return entityData.get(GUARDING);
+    }
+
+    // ---- 화 ----
+
+    public Temper temper() {
+        return Temper.values()[entityData.get(TEMPER)];
+    }
+
+    void setTemper(Temper temper) {
+        entityData.set(TEMPER, temper.ordinal());
+    }
+
+    public boolean isRaging() {
+        return temper() == Temper.RAGING;
+    }
+
+    /** 화면 쪽에서 화난 정도가 바뀐 때 */
+    public int temperAt() {
+        return temperAt;
+    }
+
+    void say(Line line) {
+        entityData.set(SAID, line.ordinal() + Line.values().length * (entityData.get(SAID) / Line.values().length + 1));
+    }
+
+    /** 머리 위에 떠 있는 말. 다 사라졌으면 null */
+    @Nullable
+    public Line said() {
+        return entityData.get(SAID) < 0 || tickCount - saidAt >= Line.TICKS ? null : Line.values()[entityData.get(SAID) % Line.values().length];
+    }
+
+    public int saidAt() {
+        return saidAt;
+    }
+
+    /** 죽은 식물 쪽으로 몸을 움찔한다. */
+    void mourn(Vec3 place) {
+        Vec3 gap = place.subtract(position());
+        float yaw = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z));
+        // 같은 쪽에서 또 죽어도 화면에 전해지게 조금 다르게 적는다.
+        entityData.set(MOURNED, yaw == entityData.get(MOURNED) ? yaw + 0.01F : yaw);
+    }
+
+    public int mournedAt() {
+        return mournedAt;
+    }
+
+    public float mourned() {
+        return entityData.get(MOURNED);
+    }
+
+    /** 공격이 닿은 자리에 막 심은 꽃이 있으면 뽑힌다. */
+    void ruin(Vec3 place, double range) {
+        rage.ruin(place, range);
+    }
+
+    /** 하던 비행과 겉옷을 거두고 땅에 선다. */
+    void settleDown() {
+        land();
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** 광폭화한 채 다시 떠오른다. */
+    void riseUp() {
+        soaring = false;
+        entityData.set(FLYING, true);
+        playSound(ModSounds.CHLORIS_FLAP, 2, 0.8F);
+    }
+
+    void turnTo(Vec3 way) {
+        setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    /** 날면서 쓰는 공격 */
+    boolean attackAloft(LivingEntity target) {
+        double distance = distanceTo(target);
+        List<Runnable> choices = new ArrayList<>();
+        if (volleyCooldown <= 0 && distance < VOLLEY_RANGE) choices.add(() -> volley(target));
+        if (throwCooldown <= 0 && seeds().size() < maxSeeds()) choices.add(() -> {
+            throwCooldown = THROW_COOLDOWN;
+            start(Action.THROW);
+        });
+        if (powderCooldown <= 0 && distance < POWDER_RANGE) choices.add(() -> {
+            powderCooldown = POWDER_COOLDOWN;
+            start(Action.POWDER);
+        });
+        if (choices.isEmpty()) return false;
+        choices.get(random.nextInt(choices.size())).run();
+        return true;
+    }
+
+    /** 내려오며 쓰는 공격 */
+    boolean attackBelow(LivingEntity target) {
+        if (guardCooldown <= 0 && canGuard() && getHealth() < getMaxHealth() * 0.7F) {
+            guardCooldown = GUARD_COOLDOWN;
+            rage.plunge(Action.GUARD, target);
+        } else if (!isWithered() && dashCooldown <= 0 && random.nextBoolean() && distanceTo(target) < DASH_RANGE) {
+            beginDash(target);
+        } else {
+            rage.plunge(Action.SLAM, target);
+        }
+        return true;
+    }
+
+    private void beginDash(LivingEntity target) {
+        dashCooldown = DASH_COOLDOWN;
+        Vec3 way = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+        dashEnd = target.position().add(way.scale(DASH_PAST)).add(0, 0.3, 0);
+        start(Action.DASH);
+    }
+
+    /** 고른 스킬을 상대에게 쓴다. */
+    public void use(Action action, LivingEntity target) {
+        start(action);
     }
 
     public boolean isTorn(int petal) {
@@ -479,12 +669,17 @@ public class Chloris extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         if (level.isClientSide && TORN.equals(key)) {
-            for (int i = 0; i < PETALS; i++) {
+            for (int i = 0; i < MAX_PETALS; i++) {
                 if (!isTorn(i)) tornAt[i] = Integer.MAX_VALUE;
                 else if (tornAt[i] == Integer.MAX_VALUE) tornAt[i] = tickCount;
             }
         }
         super.onSyncedDataUpdated(key);
+        if (level.isClientSide && tickCount > 0) {
+            if (SAID.equals(key)) saidAt = tickCount;
+            if (MOURNED.equals(key)) mournedAt = tickCount;
+            if (TEMPER.equals(key)) temperAt = tickCount;
+        }
         if (!ACTION.equals(key)) return;
         if (level.isClientSide) actionStart = tickCount;
         refreshDimensions();
@@ -505,18 +700,19 @@ public class Chloris extends Monster {
         super.customServerAiStep();
         if (!settled) settle(Soil.at(level, blockPosition()));
         bossBar.setProgress(getHealth() / getMaxHealth());
-        raiseCooldown--;
-        guardCooldown--;
-        throwCooldown--;
-        powderCooldown--;
-        whipCooldown--;
-        cutCooldown--;
-        slamCooldown--;
-        warpCooldown--;
-        volleyCooldown--;
-        flowerCooldown--;
-        dashCooldown--;
-        skyCooldown--;
+        int steps = rage.hurry();
+        raiseCooldown -= steps;
+        guardCooldown -= steps;
+        throwCooldown -= steps;
+        powderCooldown -= steps;
+        whipCooldown -= steps;
+        cutCooldown -= steps;
+        slamCooldown -= steps;
+        warpCooldown -= steps;
+        volleyCooldown -= steps;
+        flowerCooldown -= steps;
+        dashCooldown -= steps;
+        skyCooldown -= steps;
         if (--lureCooldown <= 0) lure();
         Action action = action();
         if (action == Action.DISGUISE) {
@@ -532,9 +728,11 @@ public class Chloris extends Monster {
         if (isAwake()) follow(target);
         setNoGravity(isAirborne() || isOnStalk());
         if (isFlying()) fly(target);
+        if (rage.tick(lonely)) return;
         if (action != Action.NONE) act(action, tickCount - actionStart);
         else if (lonely > SLEEP_AFTER) hide();
         else if (chase()) return;
+        else if (isRaging()) rage.choose(target);
         else if (soaring) chooseSoaring(target);
         else if (isFlying()) chooseInAir(target);
         else if (canFly() && getHealth() < getMaxHealth() / 2) takeOff();
@@ -576,7 +774,7 @@ public class Chloris extends Monster {
                 if (age == SOAR_LIFT_AT) ChlorisCue.SCATTER.show(this);
             }
             case VOLLEY -> {
-                if (age == 1 && getTarget() != null) for (int i = 0; i < ChlorisFlower.FAN; i++) ChlorisFlower.fan(this, getTarget(), i, VOLLEY_AIM + VOLLEY_GAP * i);
+                if (age == 1 && getTarget() != null) for (int i = 0; i < fan(); i++) ChlorisFlower.fan(this, getTarget(), i, fan(), VOLLEY_AIM + VOLLEY_GAP * i);
                 if (age == VOLLEY_AIM) playSound(ModSounds.CHLORIS_PETAL_TEAR, 1.5F, 1.3F);
             }
             case WARP -> warp(age);
@@ -590,11 +788,18 @@ public class Chloris extends Monster {
             case SKY -> {
                 if (age == SKY_AT) openSkyFlower();
             }
+            case MURDER -> rage.murder(age);
+            case DIVE -> rage.dive(age);
             default -> {
             }
         }
-        if (action() != action || action.ticks == 0 || age < action.ticks) return;
+        if (action() != action || action.ticks == 0 || age < duration(action)) return;
         start(action == Action.GUARD ? Action.BURST : action == Action.HIDE ? Action.DISGUISE : Action.NONE);
+    }
+
+    /** 한 번에 날리는 꽃잎의 수 */
+    private int fan() {
+        return isRaging() ? ChlorisFlower.WIDE_FAN : ChlorisFlower.FAN;
     }
 
     /** 꽃봉오리로 웅크릴 수 있는가 */
@@ -612,9 +817,13 @@ public class Chloris extends Monster {
         return true;
     }
 
+    private int allTorn() {
+        return (1 << petals()) - 1;
+    }
+
     /** 두르고 있던 꽃잎이 다 뜯겼는가 */
     boolean isBare() {
-        return entityData.get(TORN) == ALL_TORN;
+        return entityData.get(TORN) == allTorn();
     }
 
     void choose(LivingEntity target) {
@@ -670,6 +879,7 @@ public class Chloris extends Monster {
     }
 
     private void hide() {
+        rage.reset();
         land();
         start(Action.HIDE);
         seeds().forEach(ChlorisSeed::wither);
@@ -738,8 +948,10 @@ public class Chloris extends Monster {
         LivingEntity target = getTarget();
         if (target == null) return;
         for (int side = -1; side <= 1; side += 2) {
-            ChlorisSeed seed = dropSeed(position());
+            Vec3 ground = isAirborne() ? groundBelow(position()) : position();
+            ChlorisSeed seed = ground == null ? null : dropSeed(ground);
             if (seed == null) return;
+            seed.setPos(position());
             Vec3 gap = target.position().subtract(position()).multiply(1, 0, 1);
             seed.toss(gap.add(gap.normalize().yRot(Mth.HALF_PI * side).scale(1.3)));
         }
@@ -795,6 +1007,7 @@ public class Chloris extends Monster {
     }
 
     private void erupt(Vec3 place) {
+        ruin(place, SLAM_WIDTH);
         level.playSound(null, new BlockPos(place), ModSounds.PATH_FLOWER_BURST, getSoundSource(), 1, 0.8F + 0.05F * cracks.indexOf(place));
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(place, place).inflate(SLAM_WIDTH, 0, SLAM_WIDTH).expandTowards(0, 1.8, 0), this::isFoe)) {
             if (launched.add(victim) && victim.hurt(DamageSource.mobAttack(this), SLAM_DAMAGE)) toss(victim, new Vec3(0, 0.75, 0));
@@ -929,6 +1142,7 @@ public class Chloris extends Monster {
     void burst() {
         playSound(ModSounds.CHLORIS_BURST, 2, 1);
         ChlorisCue.BURST.show(this);
+        ruin(position(), BURST_RANGE);
         for (LivingEntity victim : foes(BURST_RANGE)) {
             victim.hurt(DamageSource.mobAttack(this), BURST_DAMAGE);
             push(victim, 1.1, 0.45);
@@ -950,10 +1164,10 @@ public class Chloris extends Monster {
         Vec3 gap = from.subtract(position());
         float side = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)) - yBodyRot;
         int torn = entityData.get(TORN);
-        while (amount > 0 && torn != ALL_TORN) {
+        while (amount > 0 && torn != allTorn()) {
             int best = -1;
             float nearest = 360;
-            for (int i = 0; i < PETALS; i++) {
+            for (int i = 0; i < petals(); i++) {
                 float away = Mth.degreesDifferenceAbs(side, petalAngle(i));
                 if ((torn & 1 << i) != 0 || away >= nearest) continue;
                 best = i;
@@ -1031,6 +1245,7 @@ public class Chloris extends Monster {
     /** 지금 땅에서 떠 있는가. 지치거나 비틀거리면 내려앉는다. */
     public boolean isAirborne() {
         Action action = action();
+        if (isRaging()) return isFlying() && !Rage.isGrounded(action);
         return isFlying() && action != Action.TIRED && action != Action.STAGGER && action != Action.DIZZY && action != Action.WARP
                 && (!isTakingOff() || tickCount - actionStart >= (action == Action.SOAR ? SOAR_LIFT_AT : LIFT_AT));
     }
@@ -1065,7 +1280,7 @@ public class Chloris extends Monster {
 
     /** 하는 일에 맞는 자리로 부드럽게 움직인다. */
     private void fly(@Nullable LivingEntity target) {
-        if (!isAirborne() || action() == Action.DASH && tickCount - actionStart > DASH_AT) return;
+        if (!isAirborne() || action() == Action.DIVE || action() == Action.DASH && tickCount - actionStart > DASH_AT) return;
         Vec3 ground = groundBelow(position());
         double base = target != null ? target.getY() : ground != null ? ground.y : getY() - HOVER_HEIGHT;
         Vec3 goal = new Vec3(getX(), base + HOVER_HEIGHT, getZ());
@@ -1122,10 +1337,7 @@ public class Chloris extends Monster {
             start(Action.SKY);
             playSound(ModSounds.CHLORIS_SKY, 3, 1);
         } else if (dashCooldown <= 0 && distance < DASH_RANGE) {
-            dashCooldown = DASH_COOLDOWN;
-            Vec3 way = target.position().subtract(position()).multiply(1, 0, 1).normalize();
-            dashEnd = target.position().add(way.scale(DASH_PAST)).add(0, 0.3, 0);
-            start(Action.DASH);
+            beginDash(target);
         } else if (powderCooldown <= 0 && distance < POWDER_RANGE) {
             powderCooldown = POWDER_COOLDOWN;
             start(Action.POWDER);
@@ -1181,6 +1393,7 @@ public class Chloris extends Monster {
             start(Action.NONE);
             return;
         }
+        ruin(position(), DASH_WIDTH);
         double speed = Math.min(DASH_SPEED, left.horizontalDistance());
         setDeltaMovement(way.x * speed, horizontalCollision ? 0.6 : Mth.clamp(left.y, -0.5, 0.5), way.z * speed);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(DASH_WIDTH, 0.3, DASH_WIDTH), this::isFoe)) {
@@ -1226,7 +1439,7 @@ public class Chloris extends Monster {
 
     /** 몸을 앞으로 숙이고 돌진하는가 */
     boolean isDiving() {
-        return action() == Action.DASH;
+        return action() == Action.DASH || action() == Action.DIVE && tickCount - actionStart >= ChlorisCue.DIVE_AT;
     }
 
     public float spread(float partial) {
@@ -1270,6 +1483,7 @@ public class Chloris extends Monster {
         playSound(ModSounds.CHLORIS_WHIP, 1.6F, last ? 0.8F : 1.1F);
         if (last) playSound(ModSounds.CHLORIS_SPIN, 1.6F, 1);
         Vec3 facing = Vec3.directionFromRotation(0, yBodyRot);
+        if (last) ruin(position(), CUT_RANGE);
         for (LivingEntity victim : foes(CUT_RANGE)) {
             Vec3 gap = victim.position().subtract(position()).multiply(1, 0, 1).normalize();
             if (!last && gap.dot(facing) < CUT_COS) continue;
@@ -1296,7 +1510,7 @@ public class Chloris extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         if (level.isClientSide || source.isBypassInvul()) return super.hurt(source, amount);
         Action action = action();
-        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE || action == Action.REBIRTH || isHidden()) return false;
+        if (action == Action.BLOOM || action == Action.HIDE || action == Action.TAKEOFF || action == Action.RISE || action == Action.REBIRTH || action == Action.MURDER || isHidden()) return false;
         if (deflect(source, amount)) return false;
         if (action == Action.GUARD || action == Action.WRAP) {
             Entity direct = source.getDirectEntity();
@@ -1396,6 +1610,7 @@ public class Chloris extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Awake", isAwake());
         if (settled) tag.putString("Soil", soil().name());
+        rage.save(tag);
     }
 
     @Override
@@ -1409,6 +1624,7 @@ public class Chloris extends Monster {
             settled = true;
             xpReward = Math.round(baseXp() * soil.reward);
         }
+        rage.load(tag);
         setNoGravity(false);
         if (hasCustomName()) bossBar.setName(getDisplayName());
     }

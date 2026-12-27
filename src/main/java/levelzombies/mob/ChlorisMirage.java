@@ -38,6 +38,7 @@ public class ChlorisMirage extends HardChloris {
         // 계절의 색도 같아야 한다.
         setHealth(getMaxHealth() * chloris.getHealth() / chloris.getMaxHealth());
         setTwirls(chloris.twirls());
+        setTemper(chloris.temper());
         yBodyRot = yHeadRot = chloris.getYRot();
         start(Action.NONE);
     }

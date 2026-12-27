@@ -9,6 +9,7 @@ ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
 
 SKILLS, GOWNS, ROOTED, WALKERS = '클로리스_스킬_도안', '클로리스_드레스_나비_도안', '이지_클로리스_식물_도안', '걷는_식물_도안'
 ULTIMATES = '클로리스_궁극기_도안'
+RAGES = '클로리스_광폭화_도안'
 PLANTS = ['vine', 'poison', 'charm', 'melon', 'tree', 'sun', 'trap']
 # 폴더 -> {도안의 이름: 게임에서의 이름}
 MODELS = {
@@ -18,6 +19,7 @@ MODELS = {
     GOWNS: ['arrow_petal', 'peony', 'rose_dark', 'lily_pink', 'lily_mint', 'daisy_white', 'daisy_gold', 'daisy_iris', 'daisy_snow', 'cup_violet', 'cup_rosy',
             'cocoon_dark', 'cocoon_hot', 'gown_peony', 'gown_thorn', 'moth_flower', 'petal', 'wilt_moth'],
     ULTIMATES: ['ash_root', 'bud_guard', 'sky_bloom', 'white_flower', 'wilt_petal_a', 'wilt_petal_b', 'wilt_petal_c', 'wilt_rose', 'wrap_leaf', 'zone_petal'],
+    RAGES: ['angry_easy', 'angry_goddess', 'angry_withered', 'angry_ashen', 'rage_easy', 'rage_goddess', 'rage_withered', 'rage_ashen', 'blade', 'calm'],
 }
 SPRITES = {SKILLS: ['w_burst', 'w_drip', 'w_icon', 'w_moth', 'w_petal', 'w_slash', 'w_star', 'w_vine'],
            GOWNS: ['w_rose', 'w_shard', 'w_wilt', 'w_gift']}
@@ -41,6 +43,22 @@ def withered(image):
             lum = (0.3 * r + 0.55 * g + 0.15 * b) / 255
             out.putpixel((x, y), tuple(round(255 * (dark + (pale - dark) * lum)) for dark, pale in ((0.17, 0.84), (0.10, 0.64), (0.06, 0.38))) + (a,))
     return out
+
+
+# 화난 시든 클로리스의 붉은 눈빛과, 가짜의 청록 눈빛
+FAKE_EYES = {(255, 68, 104): (76, 232, 224), (255, 72, 104): (76, 232, 224), (255, 74, 98): (76, 232, 224), (255, 44, 72): (48, 200, 208), (200, 24, 72): (20, 136, 160)}
+
+
+def fakes():
+    """환각이 만든 가짜도 함께 화나지만 눈빛으로 가려낼 수 있다."""
+    for mood in ('angry', 'rage'):
+        for tail in ('', '_glow'):
+            image = Image.open(os.path.join(ASSETS, f'textures/entity/bloom/{mood}_withered{tail}.png')).convert('RGBA')
+            for y in range(image.height):
+                for x in range(image.width):
+                    r, g, b, a = image.getpixel((x, y))
+                    if (r, g, b) in FAKE_EYES: image.putpixel((x, y), FAKE_EYES[r, g, b] + (a,))
+            save(os.path.join(ASSETS, f'textures/entity/bloom/{mood}_withered_fake{tail}.png'), image)
 
 
 # 이어진 관의 무늬: 어두운 쪽부터 밝은 쪽까지의 색, 어두운 줄, 밝은 줄
@@ -122,6 +140,7 @@ def main(designs):
         found = load(os.path.join(designs, folder, '도안_페이지/m'))
         for name in wanted:
             convert(name, found[name])
+    fakes()
     found = load(os.path.join(designs, ROOTED, '도안_페이지/m'))
     for plant in PLANTS: convert('live_' + plant, found['live_' + plant], dries=True)
     convert('live_link', found['live_link'])

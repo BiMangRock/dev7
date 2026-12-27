@@ -290,6 +290,7 @@ public class ChlorisAsh extends Entity {
                 if (tickCount != BLOSSOM_FALL) return;
                 playSound(ModSounds.FLOWER_HIT, 0.9F, 0.7F);
                 strike(chloris, BLOSSOM_RANGE, BLOSSOM_DAMAGE);
+                chloris.ruin(position(), BLOSSOM_RANGE);
                 if (blooms) DeadBloom.grow(chloris, position());
             }
             case FURROW -> {
@@ -297,7 +298,9 @@ public class ChlorisAsh extends Entity {
             }
             case FLY -> fly(chloris);
             case SPARK -> {
-                if (tickCount == SPARK_TICKS - 1) for (LivingEntity victim : under(chloris, SPARK_RANGE)) EmberMark.stick(victim, chloris);
+                if (tickCount != SPARK_TICKS - 1) return;
+                chloris.ruin(position(), SPARK_RANGE);
+                for (LivingEntity victim : under(chloris, SPARK_RANGE)) EmberMark.stick(victim, chloris);
             }
             case LEAVES -> {
                 if (state() == TORN || state() == SPAT) {

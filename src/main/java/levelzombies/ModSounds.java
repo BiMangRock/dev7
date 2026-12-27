@@ -514,6 +514,12 @@ public final class ModSounds {
     public static final SoundEvent PATH_FLOWER_BURST = add("path_flower_burst");
     /** 클로리스가 쏜 꽃이 부딪힘 */
     public static final SoundEvent FLOWER_HIT = add("flower_hit");
+    /** 화난 클로리스의 낮은 숨소리 */
+    public static final SoundEvent CHLORIS_BREATH = add("chloris_breath");
+    /** “살인자!!!” 비명과 뒤이은 심장 소리 */
+    public static final SoundEvent CHLORIS_SCREAM = add("chloris_scream");
+    /** 광폭화가 풀릴 때의 오르골 */
+    public static final SoundEvent CHLORIS_MUSIC_BOX = add("chloris_music_box");
     /** 하드 클로리스가 처음 쓰러져 꽃으로 오그라듦. 3초 */
     public static final SoundEvent CHLORIS_RISE = add("chloris_rise");
     /** 클로리스가 검게 시든 채 다시 피어남 */

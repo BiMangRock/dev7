@@ -16,10 +16,16 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /** 체력이 줄면 봄, 여름, 가을 색으로 바뀌고, 하드는 꽃의 여신으로 시작해 시들면 다시 모델이 바뀐다. 다른 몹보다 픽셀이 두 배 촘촘해서 절반 크기로 그린다. */
 class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
@@ -39,6 +45,9 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
     private static final double[][] SWING = {{0, 38, -62}, {0.3, 70, -30}, {0.66, 160, 40}, {0.84, 146, -14}, {1.06, 8, -30}, {1.32, -62, -26},
             {1.75, -40, -44}, {2.3, 30, -62}, {3, 38, -62}};
 
+    /** 말이 보이는 거리 */
+    private static final double HEARD = 48;
+
     private static final double MOTH_AWAY = 1.8;
     private static final float MOTH = 0.62F;
     private static final double SUN_AWAY = 1.75;
@@ -51,6 +60,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         addLayer(new Glow(this));
         addLayer(new Wings(this));
         addLayer(new Gown(this));
+        addLayer(new Buds(this));
         flower = new BoneModel(context.getResourceManager(), "chloris_bloom");
     }
 
@@ -62,6 +72,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         if (chloris.isHidden() && !fades(chloris)) return;
         super.render(chloris, yaw, partial, pose, buffers, light);
         weapon(chloris, partial, pose, buffers, light);
+        speak(chloris, partial, pose, buffers);
         if (chloris instanceof HardChloris hard) {
             suns(hard, partial, pose, buffers);
             moths(hard, partial, pose, buffers, light);
@@ -76,6 +87,26 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             ChlorisFlowerRenderer.bloom(flower, time * 0.1F, 1, pose, buffers, light);
             pose.popPose();
         }
+    }
+
+    /** 화난 클로리스의 말이 머리 위에 떠오른다. “살인자!!!”는 크고 붉게 떨린다. */
+    private void speak(Chloris chloris, float partial, PoseStack pose, MultiBufferSource buffers) {
+        Chloris.Line line = chloris.said();
+        if (line == null || chloris.isInvisible() || entityRenderDispatcher.distanceToSqr(chloris) > HEARD * HEARD) return;
+        float age = (chloris.tickCount - chloris.saidAt() + partial) / 20, left = Chloris.Line.TICKS / 20F - age;
+        boolean scream = line == Chloris.Line.MURDERER;
+        int alpha = (int) (255 * Mth.clamp(Math.min(age / 0.15F, left / 0.5F), 0, 1));
+        // 글자를 그리는 곳은 거의 다 비치는 것을 꽉 찬 것으로 여긴다.
+        if (alpha < 8) return;
+        float size = scream ? 0.09F * (1 + 0.5F * Math.max(0, 1 - age * 5)) : 0.035F;
+        Component text = new TranslatableComponent(line.key());
+        pose.pushPose();
+        pose.translate(0, chloris.getBbHeight() + (scream ? 2 : 1.1) + 0.2 * Math.min(1, age), 0);
+        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        pose.scale(-size, -size, size);
+        if (scream) pose.translate(1.6 * Math.sin(age * 71) * Math.max(0, 1 - age), 1.6 * Math.sin(age * 50) * Math.max(0, 1 - age), 0);
+        getFont().drawInBatch(text, -getFont().width(text) / 2F, 0, alpha << 24 | (scream ? 0xFF2838 : 0xFFE0E8), scream, pose.last().pose(), buffers, false, alpha / 3 << 24, LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
 
     /** 다음 한 대를 피할 준비를 알리며 둘레를 도는 나비 */
@@ -229,8 +260,20 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         return new double[]{Mth.lerp(part, SWING[i][1], SWING[i + 1][1]), Mth.lerp(part, SWING[i][2], SWING[i + 1][2])};
     }
 
+    private static final String[] FORMS = {"easy", "goddess", "withered", "ashen"};
+
+    /** 이지, 꽃의 여신, 시든, 각성의 차례 */
+    private static int form(Chloris chloris) {
+        return isBurnt(chloris) ? 3 : chloris.isWithered() ? 2 : chloris instanceof HardChloris ? 1 : 0;
+    }
+
+    /** 날개와 가시가 돋은 광폭화한 모습인가. 외치기 전에 떠는 동안에는 날개와 가시를 접어 둔다. */
+    private static boolean isRaging(Chloris chloris) {
+        return chloris.isRaging() || chloris.action() == Chloris.Action.MURDER;
+    }
+
     private static String look(Chloris chloris) {
-        return skin(chloris) + (chloris instanceof ChlorisMirage && chloris.isWithered() ? "_fake" : "");
+        return (chloris.temper() == Chloris.Temper.CALM && !isRaging(chloris) ? skin(chloris) : Flora.name((isRaging(chloris) ? "rage_" : "angry_") + FORMS[form(chloris)])) + (chloris instanceof ChlorisMirage && chloris.isWithered() ? "_fake" : "");
     }
 
     private static String skin(Chloris chloris) {
@@ -275,12 +318,17 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         /** 검은 하늘 꽃을 다 피우고 팔을 내리는 때 (초) */
         private static final float GLOOM_DOWN = 4.6F;
         private static final int GUST_TURNS = 5;
+        /** 날아오르기 시작하는 때와 접어 둔 날개가 풀리는 때 (초) */
+        private static final double RISING = 4.4;
+        private static final float UNFOLDED = 2.75F;
+        private static final Pattern WING = Pattern.compile("rw_(up|low)_[rl]"), THORN = Pattern.compile("cth\\d+|horn\\d");
+        /** 모델에 있는 꽃봉오리 꽃잎의 수 */
+        private static final int BUDS = 5;
         private static final int ROOTS = 8;
         private static final int JOINTS = 5;
 
-        private final BoneModel withered;
-        private final BoneModel goddess;
-        private final BoneModel ashen;
+        /** 모습마다 평소, 화남, 광폭화 */
+        private final BoneModel[][] moods = new BoneModel[FORMS.length][3];
         private BoneModel now;
         /** 상자가 흩어져 사라진 정도 0~1. fromTop이면 머리부터 사라진다. */
         private float gone;
@@ -290,9 +338,10 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
 
         Model(ResourceManager resources) {
             super(resources, "chloris");
-            withered = new BoneModel(resources, "chloris_withered");
-            goddess = new BoneModel(resources, "chloris_goddess");
-            ashen = new BoneModel(resources, "chloris_ashen");
+            for (int form = 0; form < FORMS.length; form++) {
+                BoneModel calm = form == 0 ? bones : new BoneModel(resources, "chloris_" + FORMS[form]);
+                moods[form] = new BoneModel[]{calm, new BoneModel(resources, Flora.name("angry_" + FORMS[form])).borrow(calm), new BoneModel(resources, Flora.name("rage_" + FORMS[form])).borrow(calm)};
+            }
             now = bones;
         }
 
@@ -307,7 +356,8 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         public void animate(Chloris chloris, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             Chloris.Action action = chloris.action();
             float seconds = age / 20;
-            now = isBurnt(chloris) ? ashen : chloris.isWithered() ? withered : chloris instanceof HardChloris ? goddess : bones;
+            boolean raging = isRaging(chloris);
+            now = moods[form(chloris)][raging ? 2 : chloris.temper().ordinal()];
             now.reset();
             now.play("idle", seconds, true, 1);
             gone = 0;
@@ -332,8 +382,13 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
                 shift(actionTime(chloris, partial));
                 return;
             }
+            if (action == Chloris.Action.MURDER) {
+                scream(actionTime(chloris, partial));
+                return;
+            }
             float spread = chloris.spread(partial);
-            if (spread > 0.02F) fly(chloris, seconds, spread, partial);
+            if (raging) soar(chloris, seconds, spread, partial);
+            else if (spread > 0.02F) fly(chloris, seconds, spread, partial);
             else now.play("walk", walk * 0.11F, true, walkAmount);
             if (action == Chloris.Action.FULL_BLOOM) {
                 summon(actionTime(chloris, partial));
@@ -341,6 +396,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             }
             if (action.clip.isEmpty()) {
                 look(headYaw, headPitch);
+                mourn(chloris, partial);
                 if (chloris instanceof HardChloris hard) twirl(hard, partial);
                 if (action == Chloris.Action.GUST) spin(actionTime(chloris, partial));
                 if (action == Chloris.Action.BURN) scratch(actionTime(chloris, partial));
@@ -374,6 +430,42 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             // 온몸으로 하는 동작이 아니면 스킬을 쓰는 동안에도 상대를 본다.
             if (!follows && action != Chloris.Action.GUARD && action != Chloris.Action.WRAP && action != Chloris.Action.CUT) look(headYaw, headPitch);
             if (chloris instanceof HardChloris hard) twirl(hard, partial);
+        }
+
+        /** 고개를 숙이고 떨다가 날개와 가시가 터져 나오며 외치고, 그대로 날아오른다. */
+        private void scream(float time) {
+            float rises = (float) ChlorisCue.ease(RISING, RISING + 0.6, time);
+            now.play("rage_start", Math.max(0, time - 1), false, 1);
+            if (rises > 0) now.play("rage_fly", time, true, rises);
+            if (time >= UNFOLDED) return;
+            float thorn = (float) (0.9 * (1 - ChlorisCue.ease(1.2, 2.2, time)));
+            for (Map.Entry<String, BoneModel.Bone> entry : now.bones().entrySet()) {
+                String name = entry.getKey();
+                if (WING.matcher(name).matches()) Arrays.fill(entry.getValue().scale, 0);
+                else if (THORN.matcher(name).matches()) Arrays.fill(entry.getValue().scale, thorn);
+            }
+        }
+
+        /** 광폭화한 동안 떠 있거나 내리꽂는 자세 */
+        private void soar(Chloris chloris, float seconds, float spread, float partial) {
+            float lean = chloris.lean(partial);
+            now.play("rage_fly", seconds, true, spread * (1 - lean));
+            if (lean > 0.01F) now.play("rage_dive", seconds, true, lean);
+            if (chloris.action() == Chloris.Action.VOLLEY) aim(actionTime(chloris, partial), 1);
+        }
+
+        /** 식물이 죽으면 그쪽을 홱 돌아보며 움찔한다. */
+        private void mourn(Chloris chloris, float partial) {
+            float age = (chloris.tickCount - chloris.mournedAt() + partial) / 20;
+            if (age < 0 || age > 1) return;
+            float much = (float) (ChlorisCue.ease(0, 0.18, age) * (1 - ChlorisCue.ease(0.6, 1, age)));
+            now.bone("body").rotation[1] -= Mth.clamp(Mth.wrapDegrees(chloris.mourned() - chloris.yBodyRot), -70, 70) * much;
+            now.bone("body").rotation[0] -= 14 * much;
+            now.bone("head").rotation[0] += 8 * much;
+            for (String side : new String[]{"right", "left"}) {
+                now.bone(side + "_arm").rotation[0] += 50 * much;
+                now.bone(side + "_fore").rotation[0] += 30 * much;
+            }
         }
 
         /** 비틀거리며 머리부터 나비로 흩어지고, 내려온 나비 떼가 뭉쳐 각성한 몸이 된다. */
@@ -536,17 +628,9 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
                     root.rotation[0] += joint == 1 ? -44 * air + wave * 0.6F - lean * 12 : -0.72F * air * root.rest(0) + wave;
                 }
             }
-            float up = chloris.action() == Chloris.Action.SKY ? 150 : chloris.isTakingOff() ? 20 : 12;
+            float up = (chloris.action() == Chloris.Action.SKY ? 150 : chloris.isTakingOff() ? 20 : 12) + 130 * lean;
             float side = chloris.isTakingOff() ? 50 : 28;
-            if (chloris.action() == Chloris.Action.VOLLEY) {
-                // 두 팔을 들어 겨누다가 앞으로 뻗어 날린다.
-                float time = actionTime(chloris, partial);
-                double ready = ChlorisCue.ease(0, 0.5, time) * (1 - ChlorisCue.ease(1.2, 1.7, time)), thrown = ChlorisCue.ease(0.8, 1, time) * ready;
-                up += (float) (120 * ready - 60 * thrown);
-                side += (float) (14 * ready);
-                now.bone("body").rotation[0] -= (float) (8 * thrown);
-            }
-            up += 130 * lean;
+            if (chloris.action() == Chloris.Action.VOLLEY) aim(actionTime(chloris, partial), air);
             for (String name : new String[]{"right", "left"}) {
                 BoneModel.Bone arm = now.bone(name + "_arm");
                 arm.rotation[0] += up * air;
@@ -554,21 +638,62 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             }
         }
 
+        /** 두 팔을 들어 겨누다가 앞으로 뻗어 날린다. */
+        private void aim(float time, float weight) {
+            double ready = ChlorisCue.ease(0, 0.5, time) * (1 - ChlorisCue.ease(1.2, 1.7, time)) * weight, thrown = ChlorisCue.ease(0.8, 1, time) * ready;
+            now.bone("body").rotation[0] -= (float) (8 * thrown);
+            for (String side : new String[]{"right", "left"}) {
+                now.bone(side + "_arm").rotation[0] += (float) (120 * ready - 60 * thrown);
+                now.bone(side + "_arm").rotation[2] += (float) ((side.equals("right") ? 14 : -14) * ready);
+            }
+        }
+
         /** 뜯긴 꽃잎은 바깥으로 젖혀지며 떨어진다. */
         private void tearPetals(Chloris chloris, float partial) {
             if (chloris.isWithered() && !chloris.isAshen()) {
                 // 시든 몸은 따로 그리는 장미 봉오리가 감싼다.
-                for (int i = 0; i < Chloris.PETALS; i++) now.bone("bud" + i).scale[0] = 0;
+                for (int i = 0; i < BUDS; i++) now.bone("bud" + i).scale[0] = 0;
                 return;
             }
-            for (int i = 0; i < Chloris.PETALS; i++) {
-                if (!chloris.isTorn(i)) continue;
-                float part = Mth.clamp((chloris.tickCount - chloris.tornAt(i) + partial) / TEAR_TICKS, 0, 1);
-                BoneModel.Bone petal = now.bone("bud" + i);
-                petal.rotation[0] -= 62 * part;
-                petal.rotation[2] += 20 * part;
-                float size = part < 0.5F ? 1 : 2 - 2 * part;
-                for (int axis = 0; axis < 3; axis++) petal.scale[axis] = size;
+            // 화난 몸의 꽃잎은 따로 그린다.
+            for (int i = 0; i < BUDS && now == calm(chloris); i++) if (chloris.isTorn(i)) tear(now.bone("bud" + i), chloris, i, partial);
+        }
+
+        private static void tear(BoneModel.Bone petal, Chloris chloris, int index, float partial) {
+            float part = Mth.clamp((chloris.tickCount - chloris.tornAt(index) + partial) / TEAR_TICKS, 0, 1);
+            petal.rotation[0] -= 62 * part;
+            petal.rotation[2] += 20 * part;
+            Arrays.fill(petal.scale, part < 0.5F ? 1 : 2 - 2 * part);
+        }
+
+        private BoneModel calm(Chloris chloris) {
+            return moods[form(chloris)][0];
+        }
+    }
+
+    /** 화난 몸을 감싸는 꽃잎. 평소 모델의 꽃잎 다섯 장을 돌려 가며 여섯 장이나 여덟 장을 두른다. */
+    private static final class Buds extends RenderLayer<Chloris, Model> {
+        private Buds(ChlorisRenderer parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, Chloris chloris, float walk, float walkAmount, float partial,
+                           float age, float headYaw, float headPitch) {
+            BoneModel now = getParentModel().now, calm = getParentModel().calm(chloris);
+            boolean closes = switch (chloris.action()) {
+                case GUARD, BURST, WRAP, UNFOLD -> true;
+                default -> false;
+            };
+            boolean warps = chloris.action() == Chloris.Action.WARP;
+            if (now == calm || !closes && !warps || chloris.isInvisible() || chloris.isWithered() && !chloris.isAshen()) return;
+            VertexConsumer skin = buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(skin(chloris))));
+            int petals = closes ? chloris.petals() : Model.BUDS, overlay = LivingEntityRenderer.getOverlayCoords(chloris, 0);
+            for (int i = 0; i < petals; i++) {
+                int drawn = i % Model.BUDS;
+                calm.mirror(now);
+                if (closes && chloris.isTorn(i)) Model.tear(calm.bone("bud" + drawn), chloris, i, partial);
+                calm.renderBone("bud" + drawn, 360F * i / petals - 360F * drawn / Model.BUDS, pose, skin, light, overlay);
             }
         }
     }
@@ -587,7 +712,8 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Chloris chloris, float walk, float walkAmount, float partial,
                            float age, float headYaw, float headPitch) {
             float spread = chloris.spread(partial);
-            if (spread < 0.05F || chloris.isInvisible()) return;
+            // 광폭화한 모델에는 날개가 달려 있다.
+            if (spread < 0.05F || chloris.isInvisible() || isRaging(chloris)) return;
             String name = chloris.isWithered() ? "chloris_dark_wings" : "chloris_wings", skin = chloris.isAshen() ? "chloris_ash_wings" : name;
             BoneModel wings = Models.get(name);
             wings.reset();

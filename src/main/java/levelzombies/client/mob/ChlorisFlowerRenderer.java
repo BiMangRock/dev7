@@ -78,8 +78,11 @@ class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
     private static void petal(ChlorisFlower flower, float partial, PoseStack pose, MultiBufferSource buffers) {
         float age = flower.tickCount + partial, size = PETAL_SIZE * Mth.clamp(age / 7, 0.02F, 1);
         Vec3 way = new Vec3(flower.getX() - flower.xOld, flower.getY() - flower.yOld, flower.getZ() - flower.zOld);
-        Models.get("chloris_petal").reset();
-        Models.get("chloris_petal").play("idle", age / 20, true, 1);
+        // 광폭화하면 붉은 꽃잎 칼날을 던진다.
+        boolean blade = flower.blade() > 0;
+        String name = blade ? "bloom/blade" : "chloris_petal", skin = !blade ? flower.isDry() ? "chloris_petal_ash" : name : flower.blade() == 1 ? "bloom/blade_pink" : "bloom/blade_dark";
+        Models.get(name).reset();
+        Models.get(name).play("idle", age / 20, true, 1);
         pose.pushPose();
         if (age > flower.launchAt() + 1 && way.lengthSqr() > 0.05) {
             pose.mulPose(Vector3f.YP.rotation((float) Math.atan2(-way.x, -way.z)));
@@ -90,7 +93,7 @@ class ChlorisFlowerRenderer extends EntityRenderer<ChlorisFlower> {
             pose.mulPose(Vector3f.ZP.rotation(-flower.fanAngle()));
         }
         pose.scale(size, size, size);
-        Models.render("chloris_petal", flower.isDry() ? "chloris_petal_ash" : "chloris_petal", pose, buffers, LightTexture.FULL_BRIGHT);
+        Models.render(name, skin, pose, buffers, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
 

@@ -253,8 +253,8 @@ public class HardChloris extends Chloris {
     /** 남은 꽃잎이 많을수록 많이 회복한다. */
     private void healInBud() {
         int petals = 0;
-        for (int i = 0; i < PETALS; i++) if (!isTorn(i)) petals++;
-        heal(GUARD_HEAL * petals / PETALS);
+        for (int i = 0; i < petals(); i++) if (!isTorn(i)) petals++;
+        heal(GUARD_HEAL * petals / petals());
         ((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY(0.8), getZ(), 2 * petals, 0.8, 0.8, 0.8, 0);
     }
 
@@ -293,6 +293,7 @@ public class HardChloris extends Chloris {
 
     private void eruptRow(int row) {
         playSound(ModSounds.PATH_FLOWER_BURST, 1.8F, 0.7F + 0.08F * row);
+        ruin(position(), ringRadius(row) + RING_BAND);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(RING_RANGE + 1, 0.5, RING_RANGE + 1), this::isFoe)) {
             double away = victim.position().subtract(position()).horizontalDistance();
             if (away > ringRadius(row) + RING_BAND || row > 0 && away < ringRadius(row) - RING_BAND || victim.getY() > getY() + 2) continue;
@@ -344,7 +345,7 @@ public class HardChloris extends Chloris {
     /** 꽃봉오리로 웅크리거나 날거나 쓰러져 있을 때는 두르지 않는다. */
     private boolean canWearGown() {
         return isAwake() && !isFlying() && switch (action()) {
-            case BLOOM, GUARD, BURST, STAGGER, TIRED, DIZZY, WARP, RISE, DRAIN, CIRCLE, CHARGE, GUST, BURN, DANCE, REBIRTH, SCOURGE, EMBERS, WRAP, UNFOLD, FULL_BLOOM, DAZED, SHIFT, NIGHTMARE, FALLEN -> false;
+            case BLOOM, GUARD, BURST, STAGGER, TIRED, DIZZY, WARP, RISE, DRAIN, CIRCLE, CHARGE, GUST, BURN, DANCE, REBIRTH, SCOURGE, EMBERS, WRAP, UNFOLD, FULL_BLOOM, DAZED, SHIFT, NIGHTMARE, FALLEN, MURDER, DIVE -> false;
             default -> true;
         };
     }
@@ -444,14 +445,32 @@ public class HardChloris extends Chloris {
     @Override
     public void start(Action action) {
         super.start(action);
-        if (isWithered() && action == Action.STAGGER && !level.isClientSide) ChlorisCue.REST.show(this);
+        if (isWithered() && action() == Action.STAGGER && !level.isClientSide) ChlorisCue.REST.show(this);
     }
 
     /** 시든 클로리스나 각성한 클로리스의 스킬을 쓴다. */
+    @Override
     public void use(Action action, LivingEntity target) {
         start(action);
         if (isAshen()) ashen.prepare(action, target);
         else withered.prepare(action, target);
+    }
+
+    @Override
+    boolean attackAloft(LivingEntity target) {
+        return isWithered() && (isAshen() ? ashen.chooseRaging(target, true) : withered.chooseRaging(target, true)) || !isAshen() && super.attackAloft(target);
+    }
+
+    @Override
+    boolean attackBelow(LivingEntity target) {
+        return isWithered() && (isAshen() ? ashen.chooseRaging(target, false) : withered.chooseRaging(target, false)) || super.attackBelow(target);
+    }
+
+    @Override
+    void settleDown() {
+        super.settleDown();
+        setGowned(false);
+        mirages().forEach(ChlorisMirage::vanish);
     }
 
     /** 각성한 뒤에는 땅을 가르는 마른 채찍만 쓴다. */

@@ -125,7 +125,20 @@ public enum ChlorisCue {
     /** 말라서 바스러진다. */
     CRUMBLE,
     /** 부서져 꽃잎으로 흩어진다. */
-    PLUCKED;
+    PLUCKED,
+    /** 화가 나서 눈이 붉어지는 순간 */
+    ANGER,
+    /** 떨다가 “살인자!!!”를 외치며 땅과 하늘이 터진다. */
+    MURDER,
+    /** 광폭화: 내리꽂을 자리와 내리꽂은 자리. DIVE의 places[0]은 떨어질 자리 */
+    DIVE,
+    DIVED,
+    /** 심은 꽃이 뿌리내린다. */
+    PLANTED,
+    /** 뿌리내리기 전에 뽑혔다. */
+    UPROOTED,
+    /** 꽃밭이 번지며 광폭화가 풀린다. places는 심은 꽃의 자리 */
+    CALMED;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -151,8 +164,7 @@ public enum ChlorisCue {
     /** 가시 비행에서 도는 동안 (틱) */
     public static final int CIRCLE_FROM = 18;
     public static final int CIRCLE_TO = CIRCLE_FROM + 120;
-    /** 연속 돌진의 횟수, 한 번에 걸리는 틱, 그중 겨누는 틱 */
-    public static final int CHARGES = 3;
+    /** 연속 돌진 한 번에 걸리는 틱, 그중 겨누는 틱 */
     public static final int CHARGE_LEG = 29;
     public static final int CHARGE_AIM = 14;
     static final int DANCE_GAP = 11;
@@ -184,6 +196,10 @@ public enum ChlorisCue {
     public static final double LAST_FALL = 1.5;
     public static final double LAST_DAY = 3.6;
     public static final double LAST_SIT = 6.6;
+    /** 고개를 숙이고 떨다가 외치는 때, 내리꽂기 시작하는 때, 심은 꽃이 뿌리내리는 때 (틱) */
+    public static final int ROAR_AT = 61;
+    public static final int DIVE_AT = 16;
+    public static final int ROOTED = 60;
     /** 채찍이 땅을 휩쓸기 시작하는 때와 휩쓰는 동안 */
     public static final int SCOURGE_AT = 14;
     static final int SCOURGE_TICKS = 8;

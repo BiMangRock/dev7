@@ -180,6 +180,10 @@ public class ChlorisSeed extends Mob implements Enemy {
     private static final double SUN_RANGE = 24;
     private static final float SUN_HEAL = 2;
     public static final double TRAP_RANGE = 1.7;
+    /** 걷는 파리지옥이 물려고 뛰어들어 서는 거리. 여기서 몸을 한 칸 더 내밀어 문다. */
+    private static final double POUNCE_AWAY = 2;
+    /** 문 것을 놓고 몸을 거두어들이는 시간 */
+    private static final int RECOIL_TICKS = 15;
     private static final float TRAP_DAMAGE = 4;
     /** 뿌리박힌 식물이 다 자란 뒤 처음 예고하기까지와, 스킬을 쓴 뒤 다시 예고하기까지 */
     private static final int ROOTED_REST = 24;
@@ -764,9 +768,9 @@ public class ChlorisSeed extends Mob implements Enemy {
             case POISON -> 1.1;
             case CHARM -> isGrim() ? 1.7 : 1.45;
             case MELON -> isGrim() ? 2.9 : 1.16;
-            case TREE -> isGrim() ? 1.6 : 2.15;
+            case TREE -> isGrim() ? 1.6 : 2.8;
             case SUN -> isGrim() ? 3 : 3.7;
-            case TRAP -> 2.24;
+            case TRAP -> isGrim() ? 2.24 : 2.7;
         };
     }
 
@@ -794,7 +798,7 @@ public class ChlorisSeed extends Mob implements Enemy {
         if (plant() == Plant.CHARM && time == strikeAt() + HEART_TICKS) enchant(chloris);
         if (plant() == Plant.SUN && !isGrim() && time >= strikeAt() && (time - strikeAt()) % 10 == 0 && time < strikeAt() + 30 && canHeal(chloris)) heal(chloris, SUN_HEAL);
         if (isHolding()) hold(1, plant() == Plant.TRAP ? 15 : 20);
-        if (!isAlive() || isHolding() || time < plant().skillTicks) return;
+        if (!isAlive() || isHolding() || time < plant().skillTicks || plant() == Plant.TRAP && tickCount - freedAt < RECOIL_TICKS) return;
         setMood(Mood.IDLE);
         rest = switch (plant()) {
             case TREE -> 100;
@@ -843,7 +847,7 @@ public class ChlorisSeed extends Mob implements Enemy {
                 if (plant() == Plant.TRAP) {
                     // 겨눈 자리로 뛰어든다.
                     Vec3 leap = aim.subtract(position()).multiply(1, 0, 1);
-                    double far = Math.max(0, leap.length() - 1.1);
+                    double far = Math.max(0, leap.length() - (isGrim() ? 1.1 : POUNCE_AWAY));
                     move(MoverType.SELF, leap.normalize().scale(far));
                 }
                 Vec3 place = aim;
@@ -1026,6 +1030,7 @@ public class ChlorisSeed extends Mob implements Enemy {
             bleedUntil = tickCount + BLEED_TICKS;
         }
         entityData.set(HELD, -1);
+        freedAt = tickCount;
     }
 
     private void charm(LivingEntity victim, Chloris chloris) {
@@ -1045,6 +1050,7 @@ public class ChlorisSeed extends Mob implements Enemy {
 
     private void explode() {
         playSound(ModSounds.MELON_BURST, 2, 1);
+        if (chloris() != null) chloris().ruin(position(), MELON_RANGE);
         ServerLevel world = (ServerLevel) level;
         world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MELON.defaultBlockState()), getX(), getY() + 0.5, getZ(), 60, 0.6, 0.5, 0.6, 0.2);
         for (LivingEntity victim : foes(MELON_RANGE)) {
@@ -1077,6 +1083,12 @@ public class ChlorisSeed extends Mob implements Enemy {
 
     // ---- 부수기 ----
 
+    /** 죽으면 클로리스가 화내는가. 자라기 전의 씨앗, 나를 휘감은 넝쿨, 뿌리 착취로 이어진 식물, 아무도 때리지 않은 것은 세지 않는다. */
+    private boolean angers(DamageSource source) {
+        if (stage() != Stage.GROWN || isLinked() || plant() == Plant.VINE && isHolding() || chloris() == null) return false;
+        return source.getEntity() != null && !(source.getEntity() instanceof Enemy) || getKillCredit() != null && !(getKillCredit() instanceof Enemy);
+    }
+
     /** 넝쿨은 가위나 검으로 한 번에 끊긴다. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
@@ -1099,6 +1111,7 @@ public class ChlorisSeed extends Mob implements Enemy {
     @Override
     public void die(DamageSource source) {
         if (!level.isClientSide) {
+            if (angers(source)) chloris().rage.grieve(position());
             release();
             if (!canRoam() && stage() == Stage.GROWN) ChlorisCue.PLUCKED.show(this);
             if (isGrim() && plant() == Plant.SUN && chloris() instanceof HardChloris chloris) chloris.dropSuns();

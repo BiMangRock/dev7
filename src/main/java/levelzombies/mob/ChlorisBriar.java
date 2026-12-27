@@ -160,6 +160,7 @@ public class ChlorisBriar extends Entity {
     static void openSky(HardChloris chloris, Vec3 ground) {
         ChlorisBriar flower = create(chloris, Form.SKY, ground.add(0, SKY_ABOVE, 0));
         if (flower == null) return;
+        flower.entityData.set(WIDE, (float) chloris.temper().skyRange);
         chloris.level.addFreshEntity(flower);
         ChlorisCue.GLOOM.showAt(flower, ground);
     }
@@ -354,6 +355,7 @@ public class ChlorisBriar extends Entity {
     private void landOn(HardChloris chloris) {
         boolean venom = form() == Form.VENOM;
         playSound(venom ? ModSounds.FLOWER_HIT : ModSounds.PATH_FLOWER_BURST, 0.7F, venom ? 0.7F : 1.4F);
+        chloris.ruin(position(), LAND_RANGE);
         for (LivingEntity victim : under(chloris, LAND_RANGE)) {
             if (!victim.hurt(damage(chloris), venom ? VENOM_DAMAGE : SPIKE_DAMAGE) || !venom) continue;
             victim.addEffect(new MobEffectInstance(MobEffects.POISON, VENOM_TICKS), chloris);
