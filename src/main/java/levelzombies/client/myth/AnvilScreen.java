@@ -298,7 +298,7 @@ public final class AnvilScreen extends Screen {
     // ---- 여명의 유물 ----
 
     private long price(boolean shards) {
-        return Powers.cost(DawnRelic.level(gear())) * (shards ? 1 : Powers.EMERALDS);
+        return ((DawnRelic) gear().getItem()).cost(DawnRelic.level(gear())) * (shards ? 1 : Powers.EMERALDS);
     }
 
     private int material(boolean shards) {
@@ -306,7 +306,12 @@ public final class AnvilScreen extends Screen {
     }
 
     private boolean canUpgrade(boolean shards) {
-        return isReady() && (minecraft.player.isCreative() || material(shards) >= price(shards));
+        return isReady() && !isFull(gear()) && (minecraft.player.isCreative() || material(shards) >= price(shards));
+    }
+
+    /** 더 올릴 단계가 없는가 */
+    private static boolean isFull(ItemStack relic) {
+        return relic.getItem() instanceof DawnRelic item && DawnRelic.level(relic) >= item.most();
     }
 
     private boolean canCrush() {
@@ -327,8 +332,14 @@ public final class AnvilScreen extends Screen {
         }
         item(pose, relic, 21, 47, 4);
         int level = DawnRelic.level(relic);
-        write(pose, new TranslatableComponent("levelzombies.anvil.dawn_level", level, level + 1), 98, 40, TITLE);
         DawnRelic item = (DawnRelic) relic.getItem();
+        if (isFull(relic)) {
+            write(pose, new TranslatableComponent("levelzombies.anvil.dawn_full", level), 98, 40, TITLE);
+            List<DawnRelic.Stat> stats = item.stats(relic, level);
+            for (int i = 0; i < stats.size(); i++) fitted(pose, stats.get(i).now(), 98, 53 + i * 10, 158, PLAIN);
+            return;
+        }
+        write(pose, new TranslatableComponent("levelzombies.anvil.dawn_level", level, level + 1), 98, 40, TITLE);
         List<DawnRelic.Stat> now = item.stats(relic, level), next = item.stats(relic, level + 1);
         int y = 53;
         for (int i = 0; i < now.size(); i++, y += 10) fitted(pose, now.get(i).to(next.get(i)), 98, y, 158, PLAIN);
@@ -336,7 +347,7 @@ public final class AnvilScreen extends Screen {
             fitted(pose, CrackedSword.rank(level + 1), 98, y, 158, PLAIN);
             y += 10;
         }
-        if (Powers.look(level + 1) != Powers.look(level)) fitted(pose, new TranslatableComponent("levelzombies.anvil.dawn_look"), 98, y, 158, GOLD);
+        if (item.most() == Integer.MAX_VALUE && Powers.look(level + 1) != Powers.look(level)) fitted(pose, new TranslatableComponent("levelzombies.anvil.dawn_look"), 98, y, 158, GOLD);
         long shards = price(true), emeralds = price(false);
         write(pose, new TextComponent(Math.min(material(true), 9999) + "/" + shards), 44, 129, isEnough(material(true), (int) Math.min(Integer.MAX_VALUE, shards)));
         write(pose, new TextComponent(Math.min(material(false), 9999) + "/" + emeralds), 130, 129, isEnough(material(false), (int) Math.min(Integer.MAX_VALUE, emeralds)));

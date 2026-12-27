@@ -17,6 +17,10 @@ public final class MythConfig {
             .comment("특수 좀비가 좀비 영혼을 떨어뜨릴 확률(%) / Zombie soul drop chance (%) of special zombies.")
             .defineInRange("soulChance", 5.0, 0, 100);
 
+    public static final ForgeConfigSpec.DoubleValue GROVE_CHANCE = BUILDER
+            .comment("클로리스가 숲의 무기를 떨어뜨릴 확률(%). 하드는 두 배다. / Grove weapon drop chance (%) of Chloris, doubled on hard.")
+            .defineInRange("groveChance", 10.0, 0, 100);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private MythConfig() {

@@ -3,11 +3,13 @@ package levelzombies.relic;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.data.ZombieData;
+import levelzombies.grove.Grove;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Lords;
 import levelzombies.lord.Mutant;
 import levelzombies.myth.MythConfig;
 import levelzombies.myth.MythEvents;
+import levelzombies.reward.DawnRelic;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -65,6 +67,7 @@ public final class RelicDrops {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide || !isEarned(event)) return;
         double luck = 0.01 * event.getLootingLevel();
+        grove(event, victim, luck);
         Item relic = relicOf(victim);
         if (relic != null) {
             boss(event, victim, relic, luck);
@@ -76,6 +79,13 @@ public final class RelicDrops {
         // 등급이 높을수록 조금 더 잘 나온다.
         double chance = MythConfig.SOUL_CHANCE.get() / 100.0 * (1 + 0.5 * Math.max(0, data.grade() - 3)) + luck;
         if (soul != null && victim.getRandom().nextDouble() < chance) drop(event, new ItemStack(RelicItems.soul(soul)));
+    }
+
+    /** 클로리스의 무기는 다른 유물과 따로 뽑는다. */
+    private static void grove(LivingDropsEvent event, LivingEntity boss, double luck) {
+        List<Item> weapons = Grove.dropsOf(boss.getType());
+        if (weapons.isEmpty() || boss.getRandom().nextDouble() >= Grove.chance(boss.getType()) + luck) return;
+        drop(event, new ItemStack(weapons.get(boss.getRandom().nextInt(weapons.size()))));
     }
 
     private static void boss(LivingDropsEvent event, LivingEntity boss, Item relic, double luck) {
@@ -96,7 +106,7 @@ public final class RelicDrops {
         item.setDefaultPickUpDelay();
         item.setUnlimitedLifetime();
         event.getDrops().add(item);
-        boolean relic = RelicItems.relics().contains(stack.getItem());
+        boolean relic = RelicItems.relics().contains(stack.getItem()) || stack.getItem() instanceof DawnRelic;
         victim.level.playSound(null, victim.blockPosition(), relic ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : ModSounds.MYTHIC, SoundSource.PLAYERS, relic ? 2 : 1, 1);
     }
 

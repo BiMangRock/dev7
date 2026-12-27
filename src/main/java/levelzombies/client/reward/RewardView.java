@@ -8,6 +8,8 @@ import levelzombies.client.fx.EffectScreen;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Models;
 import levelzombies.client.myth.Poses;
+import levelzombies.grove.Grove;
+import levelzombies.grove.PollenBag;
 import levelzombies.net.RelicAction;
 import levelzombies.net.Vision;
 import levelzombies.relic.JackMask;
@@ -218,6 +220,7 @@ public final class RewardView {
             event.enqueueWork(() -> {
                 for (KeyMapping key : new KeyMapping[]{PUSH, STRIKE, FLOOR}) ClientRegistry.registerKeyBinding(key);
                 ItemProperties.register(Rewards.WINGS.get(), LevelZombies.id("saved"), (stack, level, holder, seed) -> DawnWings.saved(stack) / 10F + 0.001F);
+                ItemProperties.register(Grove.POLLEN_BAG.get(), LevelZombies.id("dust"), (stack, level, holder, seed) -> PollenBag.chosen(stack).ordinal() / 10F + 0.001F);
             });
         }
 
