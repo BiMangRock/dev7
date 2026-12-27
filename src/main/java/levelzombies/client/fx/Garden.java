@@ -326,7 +326,7 @@ final class Garden extends Strokes {
 
     void flash(Vec3 at, double age, double size, int color, double life) {
         if (age < 0 || age >= life) return;
-        glow(at, size, color, 0.95 * (1 - age / life));
+        flare(GLOW, 0, at, size).tint(color).alpha(0.95 * (1 - age / life));
         light("bloom_star", Math.min(3, age * 12), at, size * 0.32).alpha(1 - age / life);
     }
 

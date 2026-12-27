@@ -135,8 +135,8 @@ final class Painter {
     }
 
     /** 투명도 대신 밝기로 옅어지는 그림. darkens면 빛을 더하지 않고 밝은 만큼 뒤를 어둡게 한다. */
-    void beginGlow(Sprite sprite, boolean darkens, VertexFormat.Mode mode) {
-        begin(sprite, true, false, mode);
+    void beginGlow(Sprite sprite, boolean darkens, boolean throughWalls, VertexFormat.Mode mode) {
+        begin(sprite, true, throughWalls, mode);
         if (darkens) RenderSystem.blendFunc(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);
         else RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
     }
@@ -385,7 +385,7 @@ final class Painter {
     /** 바닥에 둥글게 번지는 빛. 자리와 길이는 세계의 것이다. */
     void groundLight(Vec3 world, double radius, int rgb, double strength) {
         tint(rgb, strength);
-        beginGlow(SOFT, false, VertexFormat.Mode.TRIANGLES);
+        beginGlow(SOFT, false, false, VertexFormat.Mode.TRIANGLES);
         ground(world, new Vec3(1, 0, 0), new Vec3(0, 0, 1), radius, radius, 0.001, 0.999, 0.001, 0.999, 1);
         end();
         tint(0xFFFFFF, 1);

@@ -30,6 +30,12 @@ public final class SkyView {
         color = tint;
     }
 
+    /** 어두워진 하늘을 지금부터 걷는다. */
+    public static void lift() {
+        double now = EffectScreen.now();
+        if (now < until) until = now + FADE * Math.min(1, Math.min(now - from, until - now) / FADE);
+    }
+
     public static void flash() {
         if (Minecraft.getInstance().level != null) Minecraft.getInstance().level.setSkyFlashTime(2);
     }

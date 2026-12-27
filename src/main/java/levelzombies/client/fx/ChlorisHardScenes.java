@@ -20,9 +20,6 @@ import static levelzombies.client.fx.Strokes.ramp;
 /** 하드 클로리스와 걷는 식물의 장면. 길이는 1/16블록, 앞은 -Z다. */
 final class ChlorisHardScenes {
     private static final Vec3 NONE = Vec3.ZERO;
-    /** 드레스를 두르는 동안의 꽃잎 고리 */
-    private static final double GOWN_SECONDS = 9;
-    private static final double GOWN_WIDE = 31;
     private static final int[] SPORE = {0xA4FF58, 0xD090FF};
 
     private final ChlorisScenes scene;
@@ -42,9 +39,7 @@ final class ChlorisHardScenes {
     void fill(ChlorisCue cue) {
         switch (cue) {
             case RING -> ring();
-            case GOWN -> gown();
-            case TWIRL -> twirl();
-            case CATCH -> caught();
+            case GOWN, TWIRL, CATCH -> new GownScenes(scene).fill(cue);
             case FUSE -> fuse();
             case COIL -> coil();
             case SNAP -> snap();
@@ -128,125 +123,6 @@ final class ChlorisHardScenes {
 
     private static double turnBetween(Vec3 a, Vec3 b) {
         return Math.acos(Math.min(1, a.multiply(1, 0, 1).normalize().dot(b.multiply(1, 0, 1).normalize())));
-    }
-
-    // ---- 꽃잎 드레스 ----
-
-    /** 기울어진 꽃잎 고리 셋이 몸을 돈다. 입고 벗을 때는 꽃잎이 감긴다. */
-    private void gown() {
-        follow();
-        double[] over = {-1};
-        scene.strokes(GOWN_SECONDS + 1.3, (strokes, time) -> {
-            if (!(scene.chloris instanceof HardChloris chloris)) return;
-            if (over[0] < 0 && time > 0.3 && !(chloris.isAlive() && chloris.isGowned())) over[0] = time;
-            double off = over[0] < 0 ? -1 : time - over[0];
-            wind(strokes, time, false);
-            if (off >= 0) wind(strokes, off, true);
-            double shown = ramp(0, 0.7, time) * (1 - ramp(0, 0.5, off));
-            // 풀리기 전에 깜빡인다.
-            if (off < 0 && time > 6.8) shown *= 0.55 + 0.45 * Math.cos((time - 6.8) * 16);
-            if (shown < 0.02) return;
-            for (int ring = 0; ring < 3; ring++) {
-                double way = ring == 1 ? -1 : 1, turned = way * time * (0.75 + 0.1 * ring) + ring;
-                for (int i = 0; i < 10; i++) {
-                    double angle = i * CIRCLE / 10 + turned;
-                    strokes.plain(leafOf(i), (time * 5 + i * 1.7) % 6, onRing(ring, angle), 3.8 + i % 3 * 0.7).turn(angle * 2 + time).tint(colors[(i + ring) % 3]).alpha(0.95 * shown);
-                    if (i % 5 == 0) trail(strokes, ring, angle, way, 0.45 * shown);
-                }
-            }
-            strokes.groundLight("bloom_ring", 5, NONE, 72 * shown).tint(colors[0]).alpha(0.45 * shown);
-        });
-    }
-
-    private static Vec3 onRing(int ring, double angle) {
-        double wide = GOWN_WIDE + ring * 1.5;
-        return around(angle, wide, 27 + (ring - 1) * 9 + Math.sin(angle + ring) * wide * (ring - 1) * 0.25);
-    }
-
-    private void trail(Strokes strokes, int ring, double angle, double way, double alpha) {
-        int count = 10;
-        Vec3[] above = new Vec3[count + 1], below = new Vec3[count + 1];
-        for (int i = 0; i <= count; i++) {
-            Vec3 place = onRing(ring, angle - way * 0.07 * (count - i));
-            double half = 1.7 * i / count;
-            above[i] = place.add(0, half, 0);
-            below[i] = place.add(0, -half, 0);
-        }
-        strokes.band("bloom_streak", above, below, colors[0], alpha);
-    }
-
-    /** 꽃잎이 감기며 모이거나 풀리며 흩어진다. */
-    private void wind(Strokes strokes, double age, boolean leaving) {
-        if (age > 1.4) return;
-        for (int i = 0; i < 44; i++) {
-            double part = Effect.clamp(age - i * 0.008);
-            double angle = i * 2.4 + part * (leaving ? -6 : 6), out = leaving ? part : 1 - part;
-            strokes.plain(leafOf(i), (age * 9 + i) % 6, around(angle, 10 + 34 * out, 3 + 24 * dice(i, 2) + 8 * out), 5.4).turn(angle + age * 3).tint(colors[i % 3]).alpha(Math.sin(Math.PI * part));
-        }
-    }
-
-    private String leafOf(int index) {
-        return index % 3 == 0 ? leaf : scene.petal;
-    }
-
-    /** 도는 치맛자락 끝에서 바람 띠와 꽃잎이 사방으로 뿌려진다. */
-    private void twirl() {
-        follow();
-        scene.strokes(1.9, (strokes, time) -> {
-            double swift = ramp(0.15, 0.4, time) * (1 - ramp(0.95, 1.3, time)), high = 17 + 5.5 * Math.sin(Math.PI * ramp(0.12, 1.15, time));
-            for (int k = 0; k < 4 && swift > 0; k++) {
-                double from = -6.5 * ramp(0.12, 1.1, time) + k * CIRCLE / 4;
-                int count = 14;
-                Vec3[] outer = new Vec3[count + 1], inner = new Vec3[count + 1];
-                for (int i = 0; i <= count; i++) {
-                    double angle = from + (count - i) * 0.1, wide = 27 + (count - i) * 0.35;
-                    outer[i] = around(angle, wide, high);
-                    inner[i] = around(angle, wide - 8, high + 3);
-                }
-                strokes.band("bloom_waft", outer, inner, colors[k % 2], 0.55 * swift);
-            }
-            for (int i = 0; i < 46; i++) {
-                double born = 0.2 + 0.65 * i / 46, part = (time - born) / 0.95;
-                if (part <= 0 || part >= 1) continue;
-                double angle = -6.5 * ramp(0.12, 1.1, born) + i * 2.4 - 0.9 * part;
-                strokes.plain(leafOf(i), (time * 11 + i) % 6, around(angle, 24 + 52 * (1 - (1 - part) * (1 - part)), Math.max(0.6, high + 10 * part * dice(i, 3) - 16 * part * part)), 4.8)
-                        .turn(angle + part * 8).tint(colors[i % 3]).alpha(1 - part * part);
-            }
-            double gust = time - 0.25;
-            if (gust < 0 || gust > 0.8) return;
-            strokes.groundLight("bloom_ring", gust * 9, NONE, 150 * ramp(-0.1, 0.8, gust)).tint(colors[0]).alpha(0.8 * (1 - gust / 0.8));
-            for (int i = 0; i < 14; i++) strokes.plain("bloom_dust" + i % 3, 2 + 7 * gust, around(i * CIRCLE / 14, 26 + 40 * ramp(0, 0.8, gust), 3 + 4 * gust), 13 + 8 * gust).alpha(0.4 * (1 - gust / 0.8));
-        });
-    }
-
-    /** 날아온 것이 치맛자락에 얹혀 한 바퀴 미끄러져 돈다. 앞은 날아온 쪽이고, 도로 그쪽으로 날아간다. */
-    private void caught() {
-        follow();
-        double ride = ChlorisCue.RIDE / 20.0;
-        Vec3 hit = around(0, 24, 20);
-        scene.strokes(1.2, (strokes, time) -> {
-            if (time < 0.35) strokes.light("bloom_star", time * 10, hit, 30 * (1 - time / 0.35)).tint(0xFFF4D8).alpha(1);
-            strokes.bloom(hit, time, 12, colors[0], 12, leaf, false);
-            if (time < ride) {
-                int count = 9;
-                Vec3[] above = new Vec3[count + 1], below = new Vec3[count + 1];
-                for (int i = 0; i <= count; i++) {
-                    Vec3 place = riding((time - 0.014 * (count - i)) / ride);
-                    above[i] = place.add(0, 1.8 * i / count, 0);
-                    below[i] = place.add(0, -1.8 * i / count, 0);
-                }
-                strokes.band("bloom_streak", above, below, colors[0], 0.9);
-                strokes.plain(scene.petal, time * 20 % 6, riding(time / ride), 6).turn(time * 14).bright();
-                strokes.light("bloom_glow", 0, riding(time / ride), 14).tint(colors[2]).alpha(0.7);
-            }
-            double thrown = time - ride;
-            if (thrown > 0 && thrown < 0.25) strokes.light("bloom_ring", thrown * 20, riding(1), 20 * ramp(-0.05, 0.25, thrown)).tint(colors[1]).alpha(1 - thrown / 0.25);
-        });
-    }
-
-    private static Vec3 riding(double part) {
-        double now = Effect.clamp(part);
-        return around(-CIRCLE * now, 25 - 4 * now, 20 + 3 * now + 4 * Math.sin(Math.PI * now));
     }
 
     // ---- 걷는 식물 ----

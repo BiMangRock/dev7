@@ -148,7 +148,13 @@ public class Chloris extends Monster {
         /** 각성: 시든 꽃을 모두 터뜨리는 시든 만개 */
         FULL_BLOOM(0, "raise"),
         /** 감싸는 잎이나 시든 만개가 깨져 기절한다. */
-        DAZED(80, "guard_break");
+        DAZED(80, "guard_break"),
+        /** 각성: 나비로 흩어져 옮겨 간다. 다시 나타난 뒤 1초는 빈틈이다. */
+        SHIFT(ChlorisCue.SHIFT_BACK + ChlorisCue.SHIFT_OPEN, ""),
+        /** 각성: 나비 악몽. 꿈이 깨지거나 다 꿀 때까지 */
+        NIGHTMARE(0, ""),
+        /** 꿈이 깨져 쓰러진다. */
+        FALLEN(60, "guard_break");
 
         public final int ticks;
         public final String clip;
@@ -161,7 +167,7 @@ public class Chloris extends Monster {
         private boolean turnsToTarget() {
             return switch (this) {
                 // 꽃봉오리는 뜯던 꽃잎이 돌아가지 않게, 비틀거릴 때는 틈을 주려고 돌지 않는다.
-                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST, REBIRTH, EMBERS, WRAP, UNFOLD, DAZED -> false;
+                case DISGUISE, HIDE, GUARD, STAGGER, TIRED, DIZZY, DASH, CHARGE, BURN, DANCE, GUST, REBIRTH, EMBERS, WRAP, UNFOLD, DAZED, SHIFT, NIGHTMARE, FALLEN -> false;
                 default -> true;
             };
         }
@@ -441,10 +447,10 @@ public class Chloris extends Monster {
             case RAISE, FULL_BLOOM -> ModSounds.CHLORIS_RAISE;
             case THROW, POWDER, VOLLEY, WARP, QUILLS, FLOCK -> ModSounds.CHLORIS_THROW;
             case GUARD, WRAP -> ModSounds.CHLORIS_GUARD;
-            case STAGGER, TIRED, DIZZY, DAZED -> ModSounds.CHLORIS_STAGGER;
+            case STAGGER, TIRED, DIZZY, DAZED, FALLEN -> ModSounds.CHLORIS_STAGGER;
             case WHIP, SCOURGE -> ModSounds.CHLORIS_WHIP;
             case TAKEOFF, SOAR, CIRCLE -> ModSounds.CHLORIS_TAKEOFF;
-            case GLOOM, DROUGHT -> ModSounds.CHLORIS_SKY;
+            case GLOOM, DROUGHT, NIGHTMARE -> ModSounds.CHLORIS_SKY;
             case DASH -> ModSounds.CHLORIS_DASH;
             case RISE, REBIRTH -> ModSounds.CHLORIS_RISE;
             case DRAIN -> ModSounds.CHLORIS_DRAIN;

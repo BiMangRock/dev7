@@ -69,7 +69,11 @@ class Strokes extends Effect {
         }
     }
 
-    private enum Kind {GROUND, GROUND_LIGHT, PLAIN, LIGHT}
+    private enum Kind {
+        GROUND, GROUND_LIGHT, PLAIN, LIGHT,
+        /** 크게 번쩍이는 빛. 땅에 반듯하게 잘리지 않게 무엇보다 위에 그린다. */
+        FLASH
+    }
 
     /** 두 가장자리를 잇는 띠. 다른 그림과 함께 모아 두었다가 바닥 그림 다음에 그린다. */
     static final class Band {
@@ -140,6 +144,11 @@ class Strokes extends Effect {
     /** 뒤에 빛을 더하는 그림 */
     Stroke light(String name, double frame, Vec3 place, double size) {
         return put(Kind.LIGHT, name, frame, place, size);
+    }
+
+    /** 땅에 잘리지 않고 번쩍이는 큰 빛 */
+    Stroke flare(String name, double frame, Vec3 place, double size) {
+        return put(Kind.FLASH, name, frame, place, size);
     }
 
     /** 땅의 높낮이를 따라 눕는 그림 */
@@ -284,21 +293,21 @@ class Strokes extends Effect {
     }
 
     private void draw(Batch batch, List<Stroke> strokes, Vec3 eye) {
-        boolean flat = batch.kind == Kind.GROUND || batch.kind == Kind.GROUND_LIGHT, glows = batch.kind == Kind.LIGHT || batch.kind == Kind.GROUND_LIGHT;
+        boolean flat = batch.kind == Kind.GROUND || batch.kind == Kind.GROUND_LIGHT, over = batch.kind == Kind.FLASH, glows = over || batch.kind == Kind.LIGHT || batch.kind == Kind.GROUND_LIGHT;
         Sprite sprite = batch.sprite;
         // 멀리 있는 것부터 그려야 반투명한 그림이 바르게 겹친다.
         if (batch.kind == Kind.PLAIN) strokes.sort(Comparator.comparingDouble(stroke -> -stroke.place.distanceToSqr(eye)));
         // 밝은 하늘 앞에서도 하얗게 타지 않게, 빛을 더하기 전에 뒤를 조금 어둡게 한다.
-        if (glows) draw(sprite, strokes, flat, false, KEEP);
-        draw(sprite, strokes, flat, glows, 1);
+        if (glows) draw(sprite, strokes, flat, false, over, KEEP);
+        draw(sprite, strokes, flat, glows, over, 1);
     }
 
     /** @param fade 1보다 작으면 색 없이 그만큼 어둡게만 칠한다. */
-    private void draw(Sprite sprite, List<Stroke> strokes, boolean flat, boolean glows, double fade) {
+    private void draw(Sprite sprite, List<Stroke> strokes, boolean flat, boolean glows, boolean over, double fade) {
         VertexFormat.Mode mode = flat ? VertexFormat.Mode.TRIANGLES : VertexFormat.Mode.QUADS;
         boolean soft = sprite == Sprite.of(GLOW);
-        if (soft) painter.beginGlow(sprite, !glows, mode);
-        else painter.begin(sprite, glows, false, mode);
+        if (soft) painter.beginGlow(sprite, !glows, over, mode);
+        else painter.begin(sprite, glows, over, mode);
         for (Stroke stroke : strokes) {
             double alpha = clamp(stroke.alpha) * fade;
             if (alpha < 0.01) continue;

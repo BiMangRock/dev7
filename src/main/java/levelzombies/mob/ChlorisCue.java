@@ -106,7 +106,19 @@ public enum ChlorisCue {
     /** 환각 무도회의 바닥과 도는 리본 */
     HALL,
     /** 가짜가 나비로 흩어진다. */
-    MOTHS;
+    MOTHS,
+    /** 각성: 맞기 직전에 나비로 흩어져 옮겨 간다. places[0]은 옮겨 갈 자리 */
+    SHIFT,
+    /** 각성: 나비 악몽의 꿈속 꽃밭. places[0]은 클로리스가 있던 자리 */
+    DREAM,
+    /** 꿈속에서 나비 떼가 휩쓸 줄. places는 줄마다 처음과 끝의 자리 */
+    DREAM_ROWS,
+    /** 꿈속의 안전한 줄 */
+    DREAM_PATHS,
+    /** 꿈이 유리처럼 깨진다. */
+    AWAKEN,
+    /** 각성한 클로리스가 쓰러져 나비로 흩어지고 꽃밭이 돌아온다. */
+    LAST;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -123,6 +135,9 @@ public enum ChlorisCue {
     /** 튕긴 것이 치맛자락을 타고 돌다가 날아가는 때 (틱) */
     public static final int RIDE = 8;
     public static final int TWIRL_TICKS = 34;
+    /** 드레스를 다 두르기까지의 초와 치맛단의 꽃 수. 꽃은 1초에 한 송이씩 진다. */
+    public static final float GOWN_WEAR = 1.4F;
+    public static final int GOWN_BUDS = 8;
     /** 땅이 갈라지고 첫 기둥이 솟기까지 */
     public static final int PILLAR_AT = 6;
 
@@ -143,10 +158,25 @@ public enum ChlorisCue {
     public static final int GUST_TICKS = 60;
     public static final double GUST_RANGE = 7;
 
-    /** 각성의 때 (틱): 몸이 재로 무너지고, 줄기가 다 자라 열리기 시작하고, 그 안에서 피어난다. */
+    /** 각성의 때 (틱): 몸이 나비로 흩어지고, 하늘에 모인 나비가 떨어지기 시작하고, 뭉쳐서 각성한다. */
     public static final int ASHES = 26;
     public static final int HUSK_OPEN = 72;
     public static final int REBORN = 86;
+    /** 나비 이동 (틱): 자리를 옮기고, 다시 나타나고, 빈틈이 끝난다. */
+    public static final int SHIFT_MOVE = 20;
+    public static final int SHIFT_BACK = 26;
+    static final int SHIFT_OPEN = 20;
+    /** 나비 악몽 (틱): 꿈이 덮치기까지, 줄이 보이고 휩쓸기까지, 휩쓰는 동안, 다음 줄까지 */
+    public static final int DREAM_AT = 30;
+    public static final int ROW_WARN = 23;
+    public static final int ROW_SWEEP = 17;
+    static final int ROW_EVERY = 46;
+    /** 회복하는 동안의 초. 1초에 1%씩 회복한다. */
+    public static final int DREAM_SECONDS = 15;
+    /** 쓰러질 때의 초: 몸이 흩어지기 시작하고, 꽃밭이 돌아오고, 마지막 나비가 내려앉는다. */
+    public static final double LAST_FALL = 1.5;
+    public static final double LAST_DAY = 3.6;
+    public static final double LAST_SIT = 6.6;
     /** 채찍이 땅을 휩쓸기 시작하는 때와 휩쓰는 동안 */
     public static final int SCOURGE_AT = 14;
     static final int SCOURGE_TICKS = 8;
@@ -204,6 +234,20 @@ public enum ChlorisCue {
     /** 큰 꽃잎이 돋아났다 지는 크기. 마지막 회전에서 더 크다. */
     public static double bladeSize(double seconds) {
         return (0.78 + 0.2 * ease(2, 2.4, seconds)) * ease(0.1, 0.5, seconds) * (1 - ease(2.9, 3.25, seconds));
+    }
+
+    /** 두른 지 seconds초 뒤에 져 있는 치맛단의 꽃 수 */
+    public static int gownSpent(double seconds) {
+        return Mth.clamp((int) seconds, 0, GOWN_BUDS);
+    }
+
+    /** 드레스를 두르고 돈 라디안과 떠오른 높이 (모델의 픽셀) */
+    public static double twirlTurn(double seconds) {
+        return 6.5 * ease(0.12, 1.1, seconds) - 0.22 * ease(0, 0.16, seconds) * (1 - ease(0.16, 0.4, seconds)) - 0.217 * ease(0.95, 1.35, seconds);
+    }
+
+    public static double twirlRise(double seconds) {
+        return 11 * Math.sin(Math.PI * ease(0.12, 1.15, seconds));
     }
 
     public static double ease(double from, double to, double now) {

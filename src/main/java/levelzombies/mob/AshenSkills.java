@@ -24,7 +24,7 @@ import java.util.Set;
 
 /** 각성한 클로리스만 쓰는 스킬. 스킬이 시든 꽃을 남기고, 꽃이 많이 쌓이면 시든 만개를 쓴다. */
 final class AshenSkills {
-    private static final List<Action> BIG = List.of(Action.QUILLS, Action.DROUGHT, Action.FLOCK, Action.EMBERS, Action.WRAP, Action.FULL_BLOOM);
+    private static final List<Action> BIG = List.of(Action.QUILLS, Action.DROUGHT, Action.FLOCK, Action.EMBERS, Action.WRAP, Action.FULL_BLOOM, Action.NIGHTMARE);
     /** 큰 스킬 사이에 쉬는 틱 */
     private static final int REST = 45;
 
@@ -84,6 +84,9 @@ final class AshenSkills {
     /** 잎이 닫히는 동안 안에 있던 상대 */
     private final Set<LivingEntity> wrapped = new HashSet<>();
 
+    @Nullable
+    private Nightmare dream;
+
     private int openTicks;
     private int burstAt;
     private List<DeadBloom> bursting = List.of();
@@ -101,6 +104,7 @@ final class AshenSkills {
             case FLOCK -> 320;
             case EMBERS -> 360;
             case WRAP -> 1200;
+            case NIGHTMARE -> 1400;
             default -> 800;
         };
     }
@@ -111,6 +115,7 @@ final class AshenSkills {
         restUntil = now();
         readyAt.put(Action.EMBERS, now() + 460);
         readyAt.put(Action.FLOCK, now() + 520);
+        readyAt.put(Action.NIGHTMARE, now() + 700);
     }
 
     void ready() {
@@ -172,6 +177,7 @@ final class AshenSkills {
             case FLOCK -> distance < 20;
             case EMBERS -> free && distance < 20;
             case WRAP -> free && distance < 12;
+            case NIGHTMARE -> distance < 14 && Math.abs(target.getY() - chloris.getY()) < 2;
             case FULL_BLOOM -> free && distance < BLIND_RANGE && DeadBloom.of(chloris).size() >= BLOOMS_LEAST;
             default -> false;
         };
@@ -199,6 +205,7 @@ final class AshenSkills {
                 blasted.clear();
                 ChlorisCue.ASH_BREATH.show(chloris);
             }
+            case NIGHTMARE -> dream = new Nightmare(chloris, target);
             default -> {
             }
         }
@@ -218,6 +225,9 @@ final class AshenSkills {
             case EMBERS -> dart(age);
             case WRAP -> wrap(age);
             case FULL_BLOOM -> fullBloom(age);
+            case NIGHTMARE -> {
+                if (dream != null) dream.tick(age - ChlorisCue.DREAM_AT);
+            }
             default -> {
             }
         }

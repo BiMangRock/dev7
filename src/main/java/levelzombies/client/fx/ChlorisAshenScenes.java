@@ -43,7 +43,8 @@ final class ChlorisAshenScenes {
 
     void fill(ChlorisCue cue) {
         switch (cue) {
-            case REBIRTH -> rebirth();
+            case REBIRTH, SHIFT, LAST -> new MothScenes(scene).fill(cue);
+            case DREAM, DREAM_ROWS, DREAM_PATHS, AWAKEN -> new DreamScenes(scene).fill(cue);
             case QUILL -> quill();
             case BLOSSOM -> blossom();
             case FURROW -> furrow();
@@ -106,49 +107,6 @@ final class ChlorisAshenScenes {
             double angle = i * 2.4, away = speed * age * (0.4 + dice(i, 4)), high = center.y + speed * age * dice(i, 5) - 44 * age * age;
             if (high > 0) strokes.light("bloom_mote", i % 4, new Vec3(center.x + Math.sin(angle) * away, high, center.z + Math.cos(angle) * away), 3.2 * (1 - age / 0.9)).tint(i % 2 == 0 ? WARM : EMBER).alpha(1 - age / 0.9);
         }
-    }
-
-    // ---- 다시 피어남 ----
-
-    /** 몸이 재가 되어 흩날리고, 갈라진 땅의 온기가 새싹으로 모이고, 열린 줄기에서 마른 꽃잎이 쏟아진다. */
-    private void rebirth() {
-        double ashes = ChlorisCue.ASHES / 20.0, open = ChlorisCue.HUSK_OPEN / 20.0, born = ChlorisCue.REBORN / 20.0;
-        scene.strokes(born + 3.4, (strokes, time) -> {
-            double gone = 1 - ramp(born + 1.4, born + 2.8, time);
-            strokes.ground("bloom_scorch", 0, NONE, 96 * ramp(0.5, ashes + 0.6, time)).alpha(0.8 * gone);
-            for (int i = 0; i < 8; i++) {
-                double angle = i * CIRCLE / 8;
-                strokes.ground("bloom_dry_crack", 4.9 * ramp(ashes - 0.4 + i * 0.03, ashes + 1, time), around(angle, 30, 0), 40).turn(angle).alpha(0.9 * gone);
-            }
-            // 바스러진 몸이 위에서부터 날려 간다.
-            for (int i = 0; i < 80; i++) {
-                double part = (time - 0.15 - i * 0.014) / 1.5;
-                if (part <= 0 || part >= 1) continue;
-                double angle = i * 2.4 + part * 2, away = 7 + 24 * part, high = 4 + 38 * dice(i, 2) * (1 - part) + 14 * part * (1 - part);
-                strokes.plain("bloom_dry_leaf", (time * 9 + i) % 6, around(angle, away, high), 4.4).turn(time * 3 + i).tint(i % 3 == 0 ? 0x807878 : 0xFFFFFF).alpha(1 - part);
-                if (i % 3 == 0) strokes.plain("bloom_smoke" + i % 3, 1 + 7 * part, around(angle, away * 0.7, high + 6 * part), 14 + 12 * part).tint(0x8A7E78).alpha(0.5 * (1 - part));
-                if (i % 5 == 0) strokes.light("bloom_mote", 0, around(angle, away, high + 4), 2.6).tint(0xFF9438).alpha(1 - part);
-            }
-            // 땅의 온기가 금을 타고 새싹으로 모인다.
-            double vein = ramp(ashes, ashes + 0.6, time) * (1 - ramp(born + 0.3, born + 1, time));
-            for (int i = 0; i < 70 && vein > 0.01; i++) {
-                double part = (time * (0.45 + 0.2 * dice(i, 11)) + dice(i, 12)) % 1, angle = CIRCLE * dice(i, 13) + part * 1.6;
-                strokes.light("bloom_mote", 0, around(angle, 92 * Math.pow(1 - part, 1.2) + 2, 1.4 + 4 * part), 3).tint(i % 3 == 0 ? 0xFFE090 : 0xFF8C30).alpha(vein * Math.min(1, part * 5));
-            }
-            strokes.erupt(NONE, time - ashes - 0.1, 14, WARM);
-            strokes.erupt(NONE, time - ashes - 0.7, 20, WARM);
-            double seam = ramp(open - 0.7, open, time) * (1 - ramp(born + 0.4, born + 1.4, time));
-            strokes.light("bloom_glow", 0, new Vec3(0, 30, 0), 60 + 70 * seam).tint(0xFF9030).alpha(0.55 * seam);
-            strokes.bloom(new Vec3(0, 32, 0), time - open - 0.15, 34, DUST, 40, "bloom_dry_leaf", false);
-            double age = time - born - 0.35;
-            strokes.bloom(new Vec3(0, 34, 0), age, 46, 0xE0A060, 60, "bloom_dry_leaf", true);
-            leaves(strokes, new Vec3(0, 40, 0), age, 70, 90, 3);
-            dust(strokes, NONE, age, 1.4, 80, 30, 0.5);
-            for (int i = 0; i < 3; i++) {
-                double after = age - i * 0.2;
-                if (after > 0) strokes.groundLight("bloom_ring", 4 + i, NONE, 170 * ramp(-0.1, 1.2, after)).tint(i == 1 ? 0xFFF0B0 : 0xFF8C38).alpha(1 - ramp(0.5, 1.3, after));
-            }
-        });
     }
 
     // ---- 등 뒤의 마른 가시 ----

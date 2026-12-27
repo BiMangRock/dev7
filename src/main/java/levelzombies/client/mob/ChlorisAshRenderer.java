@@ -31,6 +31,7 @@ class ChlorisAshRenderer extends EntityRenderer<ChlorisAsh> {
     private static final int JOLTS = 6;
     private static final float LEAF_LENGTH = 9.99F;
     private static final int CLODS = 9;
+    private static final float GOLD = 1.25F;
 
     ChlorisAshRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -70,6 +71,15 @@ class ChlorisAshRenderer extends EntityRenderer<ChlorisAsh> {
                 pose.translate(0, 1.6 * Math.max(0, Math.sin(Math.min(1, age / 12) * Math.PI)), 0);
                 pose.mulPose(Vector3f.YP.rotationDegrees(ash.getYRot() + (age < 12 ? age * 30 : 0)));
                 draw("chloris_twin_seed_ash", "chloris_twin_seed_ash", "idle", age / 40, 0.62F * beat, pose, buffers, LightTexture.FULL_BRIGHT);
+            }
+            case GOLD -> {
+                boolean rests = ash.state() == ChlorisAsh.RESTING;
+                pose.translate(0, 0.4, 0);
+                pose.mulPose(Vector3f.YP.rotationDegrees(180 - Mth.rotLerp(partial, ash.yRotO, ash.getYRot())));
+                pose.mulPose(Vector3f.XP.rotation(-0.25F));
+                pose.mulPose(Vector3f.ZP.rotation(0.25F * Mth.sin(age * 0.15F)));
+                pose.scale(GOLD, GOLD, GOLD);
+                Flora.draw(Flora.name("wilt_moth"), Flora.name("wilt_gold"), "fly", age / 20 * (rests ? 0.35 : 1), true, 32, pose, buffers, LightTexture.FULL_BRIGHT, Flora.Change.NONE);
             }
             case PUDDLE -> {
             }

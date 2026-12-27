@@ -4,11 +4,13 @@ import com.google.gson.Gson;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
+import com.mojang.math.Vector4f;
 import levelzombies.LevelZombies;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
@@ -96,6 +98,10 @@ public final class BoneModel {
         public final float[] rotation = new float[3];
         public final float[] position = new float[3];
         public final float[] scale = {1, 1, 1};
+        /** 흩어져 사라질 때 하나씩 빼는 상자와 그 차례 */
+        private ModelPart[] single;
+        private float[] byHeight;
+        private float[] byChance;
         /** 달린 뼈는 그리고 이 뼈의 상자만 그리지 않는다. */
         boolean bare;
 
@@ -153,7 +159,10 @@ public final class BoneModel {
             if (isGone()) return;
             pose.pushPose();
             move(pose);
-            if (!bare && longest >= coarse) part.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            if (!bare && longest >= coarse) {
+                if (gone <= 0) part.render(pose, buffer, light, overlay, red, green, blue, alpha);
+                else for (int i = 0; i < single.length; i++) if ((fromTop ? byHeight[i] : byChance[i]) > gone) single[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
+            }
             for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
             pose.popPose();
         }
@@ -161,10 +170,15 @@ public final class BoneModel {
 
     /** 지금 그리는 모델에서 이보다 작은 뼈는 건너뛴다. */
     private static float coarse;
+    /** 지금 그리는 모델에서 이만큼(0~1)의 상자가 사라졌다. fromTop이면 위에서부터 사라진다. */
+    private static float gone;
+    private static boolean fromTop;
 
     private final Map<String, Bone> bones = new LinkedHashMap<>();
     private final List<Bone> roots = new ArrayList<>();
     private final Map<String, Clip> clips;
+    /** 상자마다의 가운데 자리 */
+    private final List<Vec3> middles = new ArrayList<>();
 
     public BoneModel(ResourceManager resources, String name) {
         this(resources, name, box -> true);
@@ -189,6 +203,8 @@ public final class BoneModel {
                 }
             }
         }
+        float top = 1;
+        for (BoxData box : data.cubes) top = Math.max(top, box.org[1] + box.size[1]);
         Map<String, float[]> pivots = new LinkedHashMap<>();
         for (GroupData group : data.groups) {
             float[] base = group.parent == null ? new float[3] : pivots.get(group.parent);
@@ -197,18 +213,39 @@ public final class BoneModel {
             bones.put(group.name, bone);
             List<ModelPart.Cube> cubes = new ArrayList<>();
             List<ModelPart.Cube> shells = new ArrayList<>();
+            List<Float> heights = new ArrayList<>(), chances = new ArrayList<>();
             for (BoxData box : data.cubes) {
                 if (!box.group.equals(group.name) || !boxes.test(box.name)) continue;
                 bone.tall = Math.max(bone.tall, box.size[1]);
                 bone.longest = Math.max(bone.longest, Math.max(box.size[0], Math.max(box.size[1], box.size[2])));
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
+                Vec3 middle = new Vec3(box.org[0] + box.size[0] / 2, box.org[1] + box.size[1] / 2, box.org[2] + box.size[2] / 2);
+                middles.add(middle);
+                float chance = chance(middles.size());
+                chances.add(chance);
+                heights.add(0.82F * (1 - (float) middle.y / top) + 0.18F * chance);
                 if (!box.bare) shells.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
             }
             bone.part = new ModelPart(cubes, Map.of());
+            bone.single = cubes.stream().map(one -> new ModelPart(List.of(one), Map.of())).toArray(ModelPart[]::new);
+            bone.byHeight = floats(heights);
+            bone.byChance = floats(chances);
             bone.shell = new ModelPart(shells, Map.of());
             if (group.parent == null) roots.add(bone);
             else bones.get(group.parent).children.add(bone);
         }
+    }
+
+    private static float[] floats(List<Float> values) {
+        float[] out = new float[values.size()];
+        for (int i = 0; i < out.length; i++) out[i] = values.get(i);
+        return out;
+    }
+
+    /** 번호마다 정해진 0~1의 아무 값 */
+    private static float chance(int index) {
+        double value = Math.sin(index * 127.1 + 11.7) * 43758.5453;
+        return (float) (value - Math.floor(value));
     }
 
     private static ModelPart.Cube cube(BoxData box, float[] pivot, int u, int v, float grow, int width, int height) {
@@ -374,6 +411,22 @@ public final class BoneModel {
         coarse = 0;
     }
 
+    /** 상자가 part(0~1)만큼 흩어져 사라진 몸을 그린다. */
+    void renderFading(float part, boolean top, PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+        if (part >= 1) return;
+        gone = part;
+        fromTop = top;
+        render(pose, buffer, light, overlay, red, green, blue, alpha);
+        gone = 0;
+    }
+
+    /** 고르게 뽑은 상자들의 가운데 자리. 가만히 선 자세의 모델 좌표다. */
+    public List<Vec3> points(int count) {
+        List<Vec3> points = new ArrayList<>();
+        for (int i = 0; i < count; i++) points.add(middles.get((int) ((long) i * 7919 % middles.size())));
+        return points;
+    }
+
     /** 부모가 없는 뼈 하나와 거기에 달린 것만 그린다. 갑옷이나 장식을 몸의 뼈마다 따로 붙일 때 쓴다. */
     public void renderRoot(String root, PoseStack pose, VertexConsumer buffer, int light, int overlay) {
         pose.pushPose();
@@ -387,6 +440,16 @@ public final class BoneModel {
         pose.translate(0, 1.5, 0);
         for (Bone root : roots) root.renderShell(pose, buffer, light, overlay, red, green, blue);
         pose.popPose();
+    }
+
+    /** 지금 자세에서 그 뼈가 도는 자리. Y가 위이고 앞이 -Z인 모델 좌표다. */
+    public Vec3 place(String bone) {
+        Bone found = bones.get(bone);
+        PoseStack pose = new PoseStack();
+        follow(bone, pose);
+        Vector4f place = new Vector4f(-found.pivot[0] / 16, 1.5F - found.pivot[1] / 16, found.pivot[2] / 16, 1);
+        place.transform(pose.last().pose());
+        return new Vec3(-place.x() * 16, (1.5 - place.y()) * 16, place.z() * 16);
     }
 
     /** 이다음에 그리는 것이 뼈의 지금 움직임을 따라가게 한다. 그릴 것의 좌표는 이 모델과 같다. */
