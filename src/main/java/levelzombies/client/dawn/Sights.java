@@ -97,7 +97,8 @@ final class Sights {
     /** 바닥의 문양이 커지다가 하늘에서 빛기둥이 꽂힌다. w는 떨어지는 순간부터 잰 시간 */
     static void pillar(Brush b, double x, double y, double z, double radius, double w, double seed, double warn, double strength) {
         double k = ramp(-warn, -warn * 0.55, w);
-        if (w < 1.5) b.sigil(x, z, radius * k * (1 + 0.12 * ramp(0, 0.3, w)), GOLD, w < 0 ? 1.1 + 0.5 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w) : 1.5 * (1 - lin(0, 1.4, w)), b.clock * 1.2, y + 0.5);
+        boolean isSolid = b.solid(radius > 40 ? "sun" : "little_sun", new Vec3(x, y, z), radius, w + warn, 1.5 - w);
+        if (w < 1.5 && !isSolid) b.sigil(x, z, radius * k * (1 + 0.12 * ramp(0, 0.3, w)), GOLD, w < 0 ? 1.1 + 0.5 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w) : 1.5 * (1 - lin(0, 1.4, w)), b.clock * 1.2, y + 0.5);
         if (w < 0) b.beam(x, z, radius * 0.1 + radius * 0.9 * (1 - k), SKY, CREAM, 0.3 * k, y, b.clock);
         if (w > -0.08 && w < 1) {
             double fall = lin(-0.08, 0.02, w), e = strength * Math.pow(1 - lin(0.12, strength < 1 ? 0.7 : 1, w), 1.6), low = y + SKY * (1 - fall);
@@ -291,9 +292,12 @@ final class Sights {
         void draw(Brush b, double u) {
             double w = u / pace - warn, angle = vision.number(), t = ramp(-warn, -warn * 0.55, w);
             Vec3 along = new Vec3(Math.sin(angle), 0, Math.cos(angle)), across = new Vec3(Math.cos(angle), 0, -Math.sin(angle));
+            boolean isSolid = b.road(along.scale(-LONG / 2), along.scale(LONG / 2), half, u, life - u);
             if (w < 0) {
-                b.lane(0, 0, angle, half * 2 * t, 0.5, LONG, GOLD, 0.22 + 0.16 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w));
-                for (int side = -1; side <= 1; side += 2) b.lane(across.x * half * t * side, across.z * half * t * side, angle, 1.6, 0.5, LONG, PALE, 0.9);
+                if (!isSolid) {
+                    b.lane(0, 0, angle, half * 2 * t, 0.5, LONG, GOLD, 0.22 + 0.16 * Math.sin(b.clock * 12) * ramp(-0.5, 0, w));
+                    for (int side = -1; side <= 1; side += 2) b.lane(across.x * half * t * side, across.z * half * t * side, angle, 1.6, 0.5, LONG, PALE, 0.9);
+                }
                 for (int i = -7; i <= 7; i++) {
                     double y = 300 * (1 - ramp(-0.7, 0, w)) + 20;
                     Vec3 at = along.scale(i * 28).add(across.scale((hash(i + start) - 0.5) * half * 1.6));
@@ -614,7 +618,8 @@ final class Sights {
         void draw(Brush b, double u) {
             double w = u / pace - warn, radius = vision.number() * 16, size = vision.number() / 1.3;
             Vec3 at = vision.subject() < 0 ? Vec3.ZERO : subject(b);
-            b.sigil(at.x, at.z, radius * ramp(-warn, -warn * 0.5, w), 0xFF5040, 1.2 * (1 - lin(0, 0.6, w)), b.clock, at.y + 0.6);
+            boolean isSolid = b.solid("target_red", at, radius, w + warn, 0.12 - w);
+            if (!isSolid) b.sigil(at.x, at.z, radius * ramp(-warn, -warn * 0.5, w), 0xFF5040, 1.2 * (1 - lin(0, 0.6, w)), b.clock, at.y + 0.6);
             if (w > -0.3 && w < 0.7) blade(b, at, size, 300 * (1 - lin(-0.3, 0, w)), 1 - ramp(0.4, 0.7, w), start);
             b.ring(at.x, at.z, w, radius * 2.2, GLASS, 26, 0.7, 3);
             b.burst(at.x, at.y + 4, at.z, w, GLASS, radius * 1.6, 14, 0.7, 2.6, start);
@@ -846,8 +851,9 @@ final class Sights {
                 blue(b, shot, from, w, k, hot, reach);
             } else if (upper) {
                 double radius = shot.vision.number() * 16;
+                boolean isSolid = b.solid("little_sun", end, radius, w + warn, 1.4 - w);
                 if (w < 0) {
-                    b.sigil(end.x, end.z, radius * ramp(-warn, -warn * 0.5, w), GOLD, 1.2 * k, b.clock * 1.5, end.y + 0.7);
+                    if (!isSolid) b.sigil(end.x, end.z, radius * ramp(-warn, -warn * 0.5, w), GOLD, 1.2 * k, b.clock * 1.5, end.y + 0.7);
                     b.ray(from, end, 1.4, GOLD, 0.7 * k);
                     return;
                 }

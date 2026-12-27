@@ -19,6 +19,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Arrays;
@@ -31,6 +32,7 @@ final class Painter {
     private static final double STEP_UP = 1.3;
     private static final int STEP_DOWN = 3;
     private static final int MAX_COLUMNS = 40;
+    private static final Sprite SOFT = Sprite.of("soft");
     private static final double NO_FLOOR = Double.NEGATIVE_INFINITY;
 
     private final Level level;
@@ -41,6 +43,7 @@ final class Painter {
     /** 한 번 그리는 동안만 쓰는 바닥 높이 */
     private final Map<BlockPos, Double> floors;
     private final BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+    private final Solid solids = new Solid(this);
     private Spot spot;
     /** 겹친 바닥 그림이 서로 깜빡이지 않게 조금씩 띄운다. */
     private int layer;
@@ -64,6 +67,35 @@ final class Painter {
 
     static Map<BlockPos, Double> newFloors() {
         return new HashMap<>();
+    }
+
+    Solid solids() {
+        return solids;
+    }
+
+    Matrix4f matrix() {
+        return matrix;
+    }
+
+    BufferBuilder buffer() {
+        return buffer;
+    }
+
+    Vec3 camera() {
+        return camera;
+    }
+
+    Vec3 world(Vec3 local) {
+        return spot.toWorld(local);
+    }
+
+    Vec3 turned(Vec3 way) {
+        return spot.turn(way);
+    }
+
+    /** 장면의 길이 1이 세계에서 몇 칸인가 */
+    double unit() {
+        return spot.turn(new Vec3(0, 1, 0)).y;
     }
 
     void moveTo(Spot spot) {
@@ -169,7 +201,11 @@ final class Painter {
 
     /** 그 자리의 밝기. 0.2에서 1까지 */
     double brightness(Vec3 local) {
-        int light = lightAt(local);
+        return brightnessAt(spot.toWorld(local));
+    }
+
+    double brightnessAt(Vec3 world) {
+        int light = LevelRenderer.getLightColor(level, new BlockPos(world).above());
         double sky = (light >> 20 & 15) * (level instanceof ClientLevel client ? client.getSkyDarken(1) : 1);
         return 0.2 + 0.8 * Math.max(light >> 4 & 15, sky) / 15;
     }
@@ -311,16 +347,15 @@ final class Painter {
      * @param v0   앞쪽 끝과 뒤쪽 끝의 그림 세로 자리
      */
     void ground(Vec3 local, double turn, double width, double length, double u0, double u1, double v0, double v1, double alpha) {
-        Vec3 center = spot.toWorld(local);
         double radians = Math.toRadians(turn);
         Vec3 right = spot.turn(new Vec3(Math.cos(radians), 0, -Math.sin(radians)));
         Vec3 back = spot.turn(new Vec3(Math.sin(radians), 0, Math.cos(radians)));
         double unit = right.length();
-        double halfWidth = width * unit / 2, halfLength = length * unit / 2;
-        if (halfWidth < 0.01 || halfLength < 0.01) return;
-        right = right.scale(1 / unit);
-        back = back.scale(1 / unit);
+        ground(spot.toWorld(local), right.scale(1 / unit), back.scale(1 / unit), width * unit / 2, length * unit / 2, u0, u1, v0, v1, alpha);
+    }
 
+    private void ground(Vec3 center, Vec3 right, Vec3 back, double halfWidth, double halfLength, double u0, double u1, double v0, double v1, double alpha) {
+        if (halfWidth < 0.01 || halfLength < 0.01) return;
         double reachX = Math.abs(right.x) * halfWidth + Math.abs(back.x) * halfLength;
         double reachZ = Math.abs(right.z) * halfWidth + Math.abs(back.z) * halfLength;
         int minX = Mth.floor(center.x - reachX), maxX = Mth.floor(center.x + reachX);
@@ -347,6 +382,15 @@ final class Painter {
         }
     }
 
+    /** 바닥에 둥글게 번지는 빛. 자리와 길이는 세계의 것이다. */
+    void groundLight(Vec3 world, double radius, int rgb, double strength) {
+        tint(rgb, strength);
+        beginGlow(SOFT, false, VertexFormat.Mode.TRIANGLES);
+        ground(world, new Vec3(1, 0, 0), new Vec3(0, 0, 1), radius, radius, 0.001, 0.999, 0.001, 0.999, 1);
+        end();
+        tint(0xFFFFFF, 1);
+    }
+
     private static double[] corner(Vec3 center, Vec3 right, Vec3 back, double across, double along) {
         return new double[]{center.x + right.x * across + back.x * along, center.z + right.z * across + back.z * along};
     }
@@ -365,6 +409,17 @@ final class Painter {
             }
         }
         return Arrays.copyOf(kept, count);
+    }
+
+    /** 그 자리의 바닥 높이. 바닥이 없으면 NaN */
+    double floorAt(Vec3 world) {
+        double floor = floorAt(Mth.floor(world.x), world.y, Mth.floor(world.z));
+        return floor == NO_FLOOR ? Double.NaN : floor;
+    }
+
+    /** 그 자리에 깔린 블록 */
+    BlockState groundAt(Vec3 world) {
+        return level.getBlockState(new BlockPos(world.x, world.y - 0.01, world.z));
     }
 
     private double floorAt(int x, double y, int z) {

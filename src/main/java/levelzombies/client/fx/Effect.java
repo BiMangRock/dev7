@@ -84,9 +84,18 @@ abstract class Effect {
         private double turn;
         private double pulse;
         private double[][] scale;
+        /** 블록으로 세울 도안의 이름. 따로 정하지 않으면 그림의 이름이다. */
+        private String solid;
 
         private Decal(String sprite) {
             super(sprite);
+            solid = sprite;
+        }
+
+        /** 그림과 다른 도안으로 세운다. null이면 언제나 납작하게 그린다. */
+        Decal solid(String design) {
+            solid = design;
+            return this;
         }
 
         Decal at(Vec3 local) {
@@ -144,6 +153,7 @@ abstract class Effect {
         @Override
         void draw(Painter painter, double time) {
             double age = time - from;
+            if (Solids.draw(painter, solid, this, place.at(time), turn, spin, grow, scale == null ? -1 : track(scale, time), time)) return;
             double shown = size * (scale != null ? track(scale, time) : grow == 0 ? 1 : easeOut(age / grow)) * (1 + pulse * Math.sin(age * 9));
             int frame = sprite.frames() == 1 ? 0 : (int) Math.min(sprite.frames() - 1, age / (to - from) * sprite.frames());
             painter.begin(sprite, false, false, VertexFormat.Mode.TRIANGLES);
@@ -169,9 +179,11 @@ abstract class Effect {
         private final Place end;
         private double grow = 0.35;
         private double speed = 2.5;
+        private final String solid;
 
         private Lane(String sprite, Place start, Place end, double width) {
             super(sprite);
+            solid = sprite;
             this.start = start;
             this.end = end;
             this.size = width;
@@ -200,6 +212,7 @@ abstract class Effect {
             double length = gap.length() * easeOut((time - from) / grow);
             Vec3 direction = gap.normalize();
             double turn = Math.toDegrees(Math.atan2(-direction.x, -direction.z));
+            if (Solids.lane(painter, solid, this, near, turn, gap.length(), length, time)) return;
             double flow = (time - from) * speed;
             double repeats = length / (sprite.height() * size / sprite.width());
             painter.begin(sprite, false, false, VertexFormat.Mode.TRIANGLES);

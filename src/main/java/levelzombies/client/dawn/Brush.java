@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import levelzombies.LevelZombies;
+import levelzombies.client.fx.FloorArt;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Models;
 import net.minecraft.client.Camera;
@@ -73,6 +74,8 @@ final class Brush {
     private final Vec3 right;
     private final Vec3 up;
     final double clock;
+    /** 바닥에 세우는 블록 */
+    private final FloorArt floor;
     private Vec3 base = Vec3.ZERO;
     private int seals;
     /** 최종 단계의 빛깔. 구한 수(0~6)이고, 물들이지 않으면 -1 */
@@ -86,6 +89,8 @@ final class Brush {
         this.right = toVec3(camera.getLeftVector()).scale(-1);
         this.up = toVec3(camera.getUpVector());
         this.clock = clock;
+        floor = new FloorArt(matrix, camera);
+        floor.dye(this::toned);
         for (Layer layer : Layer.values()) layer.buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
@@ -266,6 +271,20 @@ final class Brush {
         sigil(x, z, radius, color, strength, spin, 0.5);
     }
 
+    /** 바닥에 맞춰지는 블록 도안. age는 나타난 뒤, left는 사라지기까지의 시간이다. 멀어서 세우지 못했으면 거짓 */
+    boolean solid(String name, Vec3 place, double radius, double age, double left) {
+        return floor.disc(name, world(place), radius / 16, age, left, age * 0.5);
+    }
+
+    /** 두 자리를 잇는 블록 길 */
+    boolean road(Vec3 from, Vec3 to, double half, double age, double left) {
+        return floor.road("lane_dawn", world(from), world(to), half / 16, age, left);
+    }
+
+    private Vec3 world(Vec3 place) {
+        return base.add(place.scale(1 / 16.0));
+    }
+
     /** 아무 방향으로나 기운 해 문양 */
     void seal(Vec3 place, double radius, double rx, double ry, double rz, int color, double strength) {
         if (strength <= 0.01 || radius < 0.3) return;
@@ -367,6 +386,7 @@ final class Brush {
 
     /** 색유리 한 칸 */
     void pane(double x, double z, double size, int color, double alpha) {
+        if (floor.pane(world(new Vec3(x, 0, z)), size / 16, shade(color, Math.min(1, alpha)))) return;
         quad(Layer.PANES, new Vec3(x, 0.7, z), new Vec3(size / 2, 0, 0), new Vec3(0, 0, -size / 2), color, Math.min(1, alpha));
     }
 

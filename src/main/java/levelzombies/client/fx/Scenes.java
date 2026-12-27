@@ -350,7 +350,7 @@ final class Scenes {
                 parts("soul_flame", 26).path((index, age) -> around(index * 2.4 + age * 1.5, 33, 4 + age * 16)).size(9).time(0, end + 0.4));
         for (int i = 0; i < places.size(); i++) {
             double from = Math.min(end / 2, 0.3 + i * 0.2);
-            add(decal("circle_soul").at(places.get(i)).size(36).time(from, end + 1.2).spin(-50),
+            add(decal("circle_soul").solid("grave").at(places.get(i)).size(36).time(from, end + 1.2),
                     parts("soul", 6).at(places.get(i).add(0, 2, 0)).spread(10, 0, 10).speed(0, 22, 0).size(9).life(0.9).animate(8).time(from + 0.3, end + 0.4));
         }
     }

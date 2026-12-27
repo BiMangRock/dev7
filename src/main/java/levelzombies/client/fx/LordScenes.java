@@ -566,7 +566,7 @@ final class LordScenes {
     private void toll() {
         double[] times = {0.8, 1.7, 2.6};
         double radius = 108;
-        add(decal("circle_necro").size(radius * 2).time(0.2, 3).spin(18).grow(0.6));
+        add(decal("circle_necro").solid("toll").size(radius * 2).time(0.2, 3).spin(18).grow(0.6));
         ModelEffect bell = new ModelEffect("soul_bell").time(0.1, 4).at(time -> at(0, 122, 6))
                 .scale(new double[]{0.1, 0.05}, new double[]{0.6, 1}, new double[]{3.6, 1}, new double[]{4, 0.05});
         for (double time : times) bell.play(time, "ring", false);
