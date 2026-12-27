@@ -37,21 +37,26 @@ final class SkillSculptures {
     /** 두툼하게 고여 출렁이는 피의 높이. 맥박마다 물결이 번진다. */
     private static double gore(double out, double angle, double t) {
         double beat = wrap(t * 4.4 / CIRCLE, 1);
-        return 0.6 * (4 + 6 * Math.exp(-out * out * 9) + 3.4 * Math.sin(angle * 3 + out * 9 - t * 2.4) * out + 2 * Math.sin(angle * 5 - out * 7 + t * 1.7)
-                + 5 * Math.exp(-Math.pow((out - beat * 1.1) / 0.07, 2)) * (1 - beat)) * ramp(1, 0.8, out) + 1.2;
+        return 0.62 * (4 + 6 * Math.exp(-out * out * 9) + 3.4 * Math.sin(angle * 3 + out * 9 - t * 2.4) * out + 2 * Math.sin(angle * 5 - out * 7 + t * 1.7)
+                + 5 * Math.exp(-Math.pow((out - beat * 1.1) / 0.07, 2)) * (1 - beat)) * ramp(1, 0.8, out) + 0.6;
+    }
+
+    /** 피 웅덩이 한 칸. 높이는 2칸씩 끊고, 가장자리는 들쭉날쭉하며 바깥에 작은 웅덩이가 튄다. */
+    private static Sculptor.Level puddle(double x, double z, double t, double k) {
+        double far = Math.sqrt(x * x + z * z), angle = Math.atan2(x, -z);
+        int cellX = (int) Math.floor(x / 8), cellZ = (int) Math.floor(z / 8);
+        double jag = 7 * (dice(cellX * 37 + cellZ, 3) - 0.5) + 5 * (dice(Math.floorDiv(cellX, 2) * 53 + Math.floorDiv(cellZ, 2), 4) - 0.5);
+        double edge = (POOL + 2) * k * (1 + 0.07 * Math.sin(angle * 5) + 0.05 * Math.sin(angle * 9 + 1)) + jag;
+        if (far > edge) return far < edge + 15 * k && dice(cellX * 71 + cellZ, 9) > 0.8 ? new Sculptor.Level(1, 0.72) : null;
+        if (far > edge - 6) return new Sculptor.Level(1, 0.74);
+        double high = Math.max(1, 2 * Math.floor(gore(far / (POOL * k), angle, t) * k / 2) + 1);
+        return new Sculptor.Level(high, Math.min(1.1, 0.84 + high * 0.02));
     }
 
     private static void feast(Sculptor stage, double t, double end) {
         double out = ramp(end - 1.1, end - 0.1, t), k = ease(0.15, 1.2, t) * (1 - out), beat = Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) * k;
         stage.pool(270 * k, 0xFF1830, 0.5 + 0.3 * beat);
-        stage.lay("bloodpool", new Vec3(0, 1.6, 0), 0.3, 0, 0, 0.96 * k * (1 + 0.012 * beat), 2.2);
-        if (k > 0.03) {
-            stage.sheet(Sculptor.Liquid.BLOOD, 96, 20, (part, far) -> {
-                double angle = part * CIRCLE, r = POOL * k * far * (1 + 0.07 * Math.sin(angle * 5) + 0.05 * Math.sin(angle * 9 + 1) + 0.02 * Math.sin(angle * 7 + t * 3));
-                double foam = 0.16 + 0.22 * ramp(0.7, 1, far) + 0.3 * Math.exp(-Math.pow((far - wrap(t * 4.4 / CIRCLE, 1) * 1.1) / 0.06, 2));
-                return new Sculptor.Point(Math.sin(angle) * r, gore(far, angle, t) * k - 0.6 * far * far, -Math.cos(angle) * r, foam, 0.72 + 0.3 * far, part * 3 + far * 0.6 - t * 0.02, far * 1.3 - t * 0.1);
-            });
-        }
+        if (k > 0.03) stage.pond(56, 4, t, (x, z) -> puddle(x, z, t, k));
         bubbles(stage, t, k);
         for (int i = 0; i < 30; i++) {
             double angle = i * CIRCLE / 30 + (dice(i, 1) - 0.5) * 0.16, wait = dice(i, 4) * 0.5, size = (0.55 + 0.5 * dice(i, 3)) * 0.62;
@@ -71,25 +76,34 @@ final class SkillSculptures {
             stage.put("bat", "flap", wrap(t * 3 + i * 0.37, 1), around(angle, 42 + 48 * dice(i, 6), 26 + 38 * dice(i, 7) + 6 * Math.sin(t * 2 + i)), 0, -angle - Math.PI / 2, 0.25, size, size, size);
         }
         stage.shards(new Vec3(0, 14, 0), t - 0.2, 34, 60, 0xFF3040, 2.6, 5, 0.8);
-        stage.wave(1, t - 0.3, 260, 0xFF3048, 1);
-        stage.wave(1, t - 1.5, 260, 0xFF3048, 1);
         stage.motes(3, 82, 0xFF4058, k * 0.9, 50, t, 46, 4.4);
         stage.glow(new Vec3(0, 26, 0), 90, 0xFF2038, 0.2 * k + 0.25 * beat);
     }
 
+    /** 네모난 거품이 떠올랐다가 작은 조각으로 터진다. */
     private static void bubbles(Sculptor stage, double t, double k) {
-        for (int i = 0; i < 16; i++) {
-            double part = wrap(t * 0.55 + dice(i, 61), 1), angle = i * 2.4, out = 0.25 + 0.6 * dice(i, 62), high = gore(out, angle, t) * k;
-            Vec3 at = around(angle, POOL * out * k, high);
-            if (part < 0.7) {
-                stage.up("gblob", at.add(0, -4 * (1 - part / 0.7), 0), i, (0.16 + 0.2 * dice(i, 63)) * k * (0.4 + part));
-                continue;
+        if (k < 0.05) return;
+        int[] colors = {0xB01C30, 0xCC2C40, 0x8C1024};
+        stage.soil(solid -> {
+            for (int i = 0; i < 22; i++) {
+                double part = wrap(t * 0.5 + dice(i, 61), 1), angle = i * 2.4, out = 0.2 + 0.66 * dice(i, 62), size = (3 + 3 * Math.floor(2.4 * dice(i, 63))) * Math.min(1, k * 1.2);
+                double x = 4 * Math.round(Math.sin(angle) * POOL * out * k / 4), z = -4 * Math.round(Math.cos(angle) * POOL * out * k / 4), high = gore(out, angle, t) * k;
+                if (part < 0.7) {
+                    double wide = size * (0.4 + part), y = high - 1 + 2.5 * part;
+                    bead(solid, x, y, z, wide, colors[i % 3]);
+                    if (part > 0.3) solid.box(Solid.Kind.SMOOTH, (x - wide * 0.22) / 16, (y + wide * 0.5) / 16, (z - wide * 0.22) / 16, 1 / 16.0, 0.5 / 16, 1 / 16.0, 0xF07884);
+                    continue;
+                }
+                for (int j = 0; j < 4; j++) {
+                    double age = (part - 0.7) / 0.3, turn = j * CIRCLE / 4 + 0.8;
+                    bead(solid, x + Math.sin(turn) * 11 * age, high + 44 * age * (1 - age) + 1, z + Math.cos(turn) * 11 * age, 1.8 * (1 - age) + 0.3, colors[i % 3]);
+                }
             }
-            for (int j = 0; j < 5; j++) {
-                double age = (part - 0.7) / 0.3, turn = j * CIRCLE / 5;
-                stage.put("gblob", at.add(Math.sin(turn) * 11 * age, 40 * age * (1 - age) + 2, Math.cos(turn) * 11 * age), age * 5, turn, 0, 0.1 * k * (1 - age));
-            }
-        }
+        });
+    }
+
+    private static void bead(Solid solid, double x, double y, double z, double size, int color) {
+        solid.box(Solid.Kind.SMOOTH, x / 16, y / 16, z / 16, size / 16, size / 16, size / 16, color);
     }
 
     /** 떠서 도는 잔으로 피가 방울방울 올라간다. */

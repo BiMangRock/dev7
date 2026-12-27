@@ -9,7 +9,7 @@ ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
 MODELS = ('gfeather eagle storm0 storm1 storm2 volt '  # 제우스
           'curl0 curl1 drop0 drop1 soul boat '  # 하데스
           'dial_out dial_mid dial_in hand_hour hand_min gear_l gear_m gear_s gear_i ame_a ame_b glass '  # 크로노스
-          'bloodpool gblob tongue_a tongue_b fang chalice bat '  # 피의 축제
+          'tongue_a tongue_b fang chalice bat '  # 피의 축제
           'shell foam0 foam1 foam2 pearl heart '  # 아프로디테
           'star_big star_s wing crown '  # 승급
           'fern_a fern_b fern_c ice_a ice_b ice_c flake').split() + ['num%d' % i for i in range(1, 13)]

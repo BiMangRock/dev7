@@ -51,7 +51,7 @@ class Sculptor extends Strokes {
 
     /** 흐르는 것의 빛깔. 마지막 색이 거품이다. */
     enum Liquid {
-        STYX(0x062A32, 0x0C5058, 0x178880, 0x3CC8B0, 0x90F0DC, 0xF0FFFA), BLOOD(0x3A0410, 0x6C081A, 0xA00C24, 0xCC1C34, 0xF05060, 0xFFB4B0);
+        STYX(0x062A32, 0x0C5058, 0x178880, 0x3CC8B0, 0x90F0DC, 0xF0FFFA);
 
         private final int[] hues;
         private ResourceLocation texture;
@@ -59,6 +59,15 @@ class Sculptor extends Strokes {
         Liquid(int... hues) {
             this.hues = hues;
         }
+    }
+
+    /** 웅덩이 한 칸의 높이와 밝기 */
+    record Level(double high, double shade) {
+    }
+
+    interface Basin {
+        /** 빈 칸이면 null */
+        Level at(double x, double z);
     }
 
     private record Item(float[] faces, float[] matrix, int tint) {
@@ -80,6 +89,11 @@ class Sculptor extends Strokes {
     private static final double PIT_LIFT = 0.08;
     private static final float SUN_X = -0.464F, SUN_Y = 0.801F, SUN_Z = 0.38F;
 
+    /** 피 웅덩이의 그림. 마크의 물과 용암처럼 1/16블록 점으로 된 그림을 끊어 넘긴다. */
+    private static final int[] BLOOD = {0x43060F, 0x560914, 0x680C19, 0x7B1020, 0x93182A, 0xC24652};
+    private static final int BLOOD_WIDE = 64, BLOOD_FRAMES = 24;
+    private static final ResourceLocation[] bloods = new ResourceLocation[BLOOD_FRAMES];
+
     private static ShaderInstance shader;
     private static float coarse = 1;
     /** 이번 화면에 그린 면의 수 */
@@ -89,6 +103,9 @@ class Sculptor extends Strokes {
     private final Map<Sculpture, List<Item>> items = new LinkedHashMap<>();
     private final Map<Sculpture, List<Item>> sunken = new LinkedHashMap<>();
     private final List<Sheet> sheets = new ArrayList<>();
+    /** 이번 화면의 웅덩이. 면마다 꼭짓점 넷이고, 배열은 다음 화면에서 다시 쓴다. */
+    private float[] blocks = {};
+    private int pond, pondFrame;
     private final List<Consumer<Solid>> soils = new ArrayList<>();
     private double zoom = 1;
     private LivingEntity rider;
@@ -318,6 +335,92 @@ class Sculptor extends Strokes {
         sheets.add(new Sheet(liquid, wide, high, corners));
     }
 
+    /** 네모 칸마다 높이가 계단지는 피 웅덩이. 한 변이 cells칸이고 한 칸은 size(1/16블록)이다. 한 장면에 하나만 쓴다. */
+    void pond(int cells, double size, double time, Basin basin) {
+        Level[] levels = new Level[cells * cells];
+        int quads = 0;
+        for (int j = 0; j < cells; j++) {
+            for (int i = 0; i < cells; i++) levels[j * cells + i] = basin.at((i + 0.5 - cells / 2.0) * size, (j + 0.5 - cells / 2.0) * size);
+        }
+        if (blocks.length < cells * cells * 5 * 36) blocks = new float[cells * cells * 5 * 36];
+        Vec3 center = painter.world(O).subtract(painter.camera());
+        double drift = Math.floor(time * 3), half = cells / 2.0;
+        for (int j = 0; j < cells; j++) {
+            for (int i = 0; i < cells; i++) {
+                Level level = levels[j * cells + i];
+                if (level == null) continue;
+                double x = (i - half) * size, z = (j - half) * size, high = level.high, bright = shade(0, 1, 0) * level.shade;
+                block(center, quads * 4, x, high, z, x + drift, z, bright);
+                block(center, quads * 4 + 1, x, high, z + size, x + drift, z + size, bright);
+                block(center, quads * 4 + 2, x + size, high, z + size, x + size + drift, z + size, bright);
+                block(center, quads * 4 + 3, x + size, high, z, x + size + drift, z, bright);
+                quads++;
+                for (int side = 0; side < 4; side++) {
+                    int dx = side == 0 ? 1 : side == 1 ? -1 : 0, dz = side == 2 ? 1 : side == 3 ? -1 : 0, u = i + dx, v = j + dz;
+                    Level next = u < 0 || v < 0 || u >= cells || v >= cells ? null : levels[v * cells + u];
+                    double low = next == null ? 0 : next.high;
+                    if (low >= high) continue;
+                    double ax = dx > 0 ? x + size : x, az = dz > 0 ? z + size : z, bx = dx == 0 ? x + size : ax, bz = dz == 0 ? z + size : az, along = (dx != 0 ? z : x) + drift;
+                    double dim = shade(dx, 0, dz) * level.shade * 0.82;
+                    block(center, quads * 4, ax, high, az, along, high, dim);
+                    block(center, quads * 4 + 1, ax, low, az, along, low, dim);
+                    block(center, quads * 4 + 2, bx, low, bz, along + size, low, dim);
+                    block(center, quads * 4 + 3, bx, high, bz, along + size, high, dim);
+                    quads++;
+                }
+            }
+        }
+        pond = quads;
+        pondFrame = (int) (time * 7) % BLOOD_FRAMES;
+    }
+
+    private void block(Vec3 center, int index, double x, double y, double z, double u, double v, double bright) {
+        int o = index * 9;
+        blocks[o] = (float) (center.x + axisX.x * x + axisY.x * y + axisZ.x * z);
+        blocks[o + 1] = (float) (center.y + axisX.y * x + axisY.y * y + axisZ.y * z);
+        blocks[o + 2] = (float) (center.z + axisX.z * x + axisY.z * y + axisZ.z * z);
+        blocks[o + 3] = (float) (u / BLOOD_WIDE);
+        blocks[o + 4] = (float) (v / BLOOD_WIDE);
+        blocks[o + 5] = (float) (light * bright);
+        blocks[o + 6] = 1 / 1.3F;
+    }
+
+    /** 모든 쪽으로 이어지고 되풀이되는 부드러운 잡음 */
+    private static double noise(double x, double y, double w, int cells, int turns, int seed) {
+        double u = x / BLOOD_WIDE * cells, v = y / BLOOD_WIDE * cells, t = w * turns;
+        int i = (int) u, j = (int) v, k = (int) t;
+        double a = u - i, b = v - j, c = t - k, sum = 0;
+        a = a * a * (3 - 2 * a);
+        b = b * b * (3 - 2 * b);
+        c = c * c * (3 - 2 * c);
+        for (int q = 0; q < 8; q++) {
+            double weight = ((q & 1) > 0 ? a : 1 - a) * ((q & 2) > 0 ? b : 1 - b) * ((q & 4) > 0 ? c : 1 - c);
+            sum += weight * dice((i + (q & 1)) % cells * 131 + (j + (q >> 1 & 1)) % cells * 17 + (k + (q >> 2)) % turns * 977, seed);
+        }
+        return sum;
+    }
+
+    /** 피 그림을 모두 만들어 둔다. 처음 쓰는 순간에 화면이 멈칫하지 않게 한다. */
+    static void paintBlood() {
+        for (int i = 0; i < BLOOD_FRAMES; i++) blood(i);
+    }
+
+    private static ResourceLocation blood(int frame) {
+        if (bloods[frame] != null) return bloods[frame];
+        NativeImage image = new NativeImage(BLOOD_WIDE, BLOOD_WIDE, false);
+        double w = frame / (double) BLOOD_FRAMES;
+        for (int y = 0; y < BLOOD_WIDE; y++) {
+            for (int x = 0; x < BLOOD_WIDE; x++) {
+                double tone = noise(x, y, w, 5, 2, 5) * 0.7 + noise(x, y, w, 11, 3, 6) * 0.25 + dice(x + y * BLOOD_WIDE, 8) * 0.05;
+                int step = tone < 0.33 ? 0 : tone < 0.45 ? 1 : tone < 0.57 ? 2 : tone < 0.68 ? 3 : 4;
+                if (step > 2 && Math.abs(noise(x, y, w, 6, 2, 7) - 0.5) < 0.016 && dice((x >> 1) * 3 + y * 71, 9) > 0.5) step = 5;
+                int hue = BLOOD[step];
+                image.setPixelRGBA(x, y, 255 << 24 | (hue & 255) << 16 | hue & 0xFF00 | hue >> 16 & 255);
+            }
+        }
+        return bloods[frame] = Minecraft.getInstance().getTextureManager().register("levelzombies_blood", new DynamicTexture(image));
+    }
+
     private static double grain(int x, int y, int size, int seed) {
         int cells = 128 / size, left = x / size, top = y / size;
         double u = x / (double) size - left, v = y / (double) size - top;
@@ -395,6 +498,7 @@ class Sculptor extends Strokes {
         items.clear();
         sunken.clear();
         sheets.clear();
+        pond = 0;
         stack.popPose();
         RenderSystem.applyModelViewMatrix();
         Painter.setUp();
@@ -418,6 +522,14 @@ class Sculptor extends Strokes {
                 }
             }
             drawn += sheet.wide * sheet.high;
+            painter.end();
+        }
+        if (pond > 0) {
+            shader.safeGetUniform("Foam").set(0F, 0F, 0F, 1F);
+            RenderSystem.setShaderTexture(0, blood(pondFrame));
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int i = 0; i < pond * 4; i++) corner(buffer, blocks, i);
+            drawn += pond;
             painter.end();
         }
         shader.safeGetUniform("Foam").set(0F, 0F, 0F, 0F);

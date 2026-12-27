@@ -186,6 +186,7 @@ final class Sculpture {
             textures.getTexture(model.texture);
             textures.getTexture(model.glow);
         }
+        Sculptor.paintBlood();
     }
 
     static Sculpture get(String name) {
