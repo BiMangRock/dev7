@@ -1,6 +1,7 @@
 package levelzombies.client.fx;
 
 import com.mojang.blaze3d.vertex.VertexFormat;
+import levelzombies.client.Quality;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -205,6 +206,7 @@ class Strokes extends Effect {
             }
         }
         for (int i = 0; i < petals; i++) {
+            if (!Quality.keeps(i)) continue;
             double angle = CIRCLE * i / petals * 3 + age * (3.2 - 1.6 * age);
             double far = size * (0.35 + 0.9 * dice(i, 100)) * (1 - Math.pow(1 - clamp(age / 1.1), 2.4));
             double high = size * (0.3 + 1.2 * dice(i, 101)) * Math.sin(clamp(age / 1.5) * 2.6) * 1.1;
@@ -216,6 +218,7 @@ class Strokes extends Effect {
     void erupt(Vec3 place, double age, double size, int rgb) {
         if (age < 0 || age > 1.3) return;
         for (int i = 0; i < 9; i++) {
+            if (!Quality.keeps(i)) continue;
             double angle = CIRCLE * dice(i, 110), speed = size * (1 + 1.6 * dice(i, 111)), high = 1 + speed * (2.6 + dice(i, 112)) * age - 78 * age * age;
             if (high > 0) plain("bloom_chunk", i % 4, place.add(Math.sin(angle) * speed * age * 1.4, high, Math.cos(angle) * speed * age * 1.4), 3.2 - i % 3 * 0.6).turn(age * 11 + i);
         }
@@ -232,6 +235,7 @@ class Strokes extends Effect {
     void whirl(Vec3 center, double time, int count, double radius, double height, int[] colors, double alpha) {
         if (alpha < 0.02) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keeps(i)) continue;
             double part = (time * 0.8 + i / (double) count) % 1, angle = i * 2.4 + part * 5, far = radius * (1 - 0.5 * part);
             plain("bloom_petal", (time * 9 + i) % 6, center.add(Math.sin(angle) * far, height * part, Math.cos(angle) * far), 4.6 - i % 3)
                     .turn(angle).tint(colors[i % colors.length]).alpha(alpha * Math.sin(part * Math.PI));
@@ -310,7 +314,7 @@ class Strokes extends Effect {
         else painter.begin(sprite, glows, over, mode);
         for (Stroke stroke : strokes) {
             double alpha = clamp(stroke.alpha) * fade;
-            if (alpha < 0.01) continue;
+            if (alpha < 0.01 || !painter.sees(stroke.place, stroke.right != null ? 2 * (stroke.right.length() + stroke.up.length()) : stroke.size)) continue;
             if (soft) {
                 painter.tint(glows ? stroke.tint : 0xFFFFFF, alpha);
                 alpha = 1;

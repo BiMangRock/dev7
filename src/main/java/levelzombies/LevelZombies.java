@@ -22,6 +22,8 @@ import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -46,6 +48,7 @@ public class LevelZombies {
         DawnItems.register(bus);
         Rewards.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
         bus.addGenericListener(SoundEvent.class, ModSounds::register);
     }

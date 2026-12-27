@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.Sight;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -202,6 +203,7 @@ final class Solid {
         Vec3 at = center.add(right.scale(x * unit)).add(back.scale(z * unit)).add(0, y * unit + rise(x, z), 0).subtract(painter.camera());
         // 눈앞을 스치는 작은 조각은 화면을 가리므로 놓지 않는다.
         if (kind != Kind.BEAM && at.lengthSqr() < 2.2 && Math.max(sx, sz) * unit < 0.6) return;
+        if (pit == null && !Sight.sees(at.x, at.y, at.z, (sx + sy + sz) * unit / 2)) return;
         float[] s = list.shape;
         int i = list.count * Boxes.STRIDE;
         s[i] = (float) at.x;

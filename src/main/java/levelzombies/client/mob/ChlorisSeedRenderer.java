@@ -29,9 +29,9 @@ import java.util.Map;
 class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.Model> {
     private static final String[] MIXES = {"seed_vine_poison", "seed_charm_trap", "seed_sun_melon"};
     private static final String ROOTED = "bloom/live_";
-    /** 이보다 멀면 작은 잎과 빛을 빼고 간단히 그린다. */
-    private static final double FAR = 24;
-    private static final float COARSE = 5;
+    /** 이보다 멀면 간단히 그리는 거리와, 그때 그리는 상자의 수 */
+    private static final double[] AWAY = {16, 32};
+    private static final int[] BOXES = {BoneModel.EVERY, 96, 28};
     private static final double CORD_RANGE = 26;
     /** 뿌리 토막 모델의 길이 (픽셀) */
     private static final float LINK_LENGTH = 16.6F;
@@ -42,13 +42,9 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         addLayer(new Glow(this));
     }
 
-    private boolean isFar(ChlorisSeed seed) {
-        return entityRenderDispatcher.distanceToSqr(seed) > FAR * FAR;
-    }
-
     @Override
     public void render(ChlorisSeed seed, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        model.coarse = isWalker(seed) && isFar(seed) ? COARSE : 0;
+        model.step = Detail.step(seed, Math.sqrt(entityRenderDispatcher.distanceToSqr(seed)), AWAY);
         shadowRadius = isWalker(seed) ? 0.5F : 0.3F;
         super.render(seed, yaw, partial, pose, buffers, light);
         if (seed.isLinked()) cords(seed, partial, pose, buffers, light);
@@ -158,7 +154,8 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         private final Map<ChlorisSeed.Plant, BoneModel> grims = new EnumMap<>(ChlorisSeed.Plant.class);
         private final Map<String, BoneModel> mixes = new HashMap<>();
         private BoneModel now;
-        private float coarse;
+        /** 멀어서 간단히 그리는 단계 */
+        private int step;
         /** 뿌리박힌 식물이 위에서부터 사라진 정도와 바싹 마른 정도 */
         private float cut;
         private float dry;
@@ -365,8 +362,10 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            BoneModel.simplify(BOXES[step]);
             if (cut > 0) now.renderFading(cut, true, pose, buffer, light, overlay, red, green, blue, alpha);
-            else now.renderCoarse(coarse, pose, buffer, light, overlay, red, green, blue, alpha);
+            else now.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            BoneModel.simplify(BoneModel.EVERY);
         }
     }
 
@@ -403,7 +402,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         public void render(PoseStack pose, MultiBufferSource buffers, int light, ChlorisSeed seed, float walk, float walkAmount, float partial,
                            float age, float headYaw, float headPitch) {
             float left = 1 - getParentModel().dry;
-            if (getParentModel().coarse == 0 && left > 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(TYPES.get(skin(seed))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, left, left, left, 1);
+            if (getParentModel().step == 0 && left > 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(TYPES.get(skin(seed))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, left, left, left, 1);
         }
     }
 }

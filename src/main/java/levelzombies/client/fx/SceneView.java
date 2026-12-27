@@ -20,12 +20,15 @@ final class SceneView {
     private int followed = -1;
     private boolean turning;
     private boolean endless;
+    private Weight weight;
 
     SceneView(Spot spot, Vec3 origin, int source, boolean cancelable, double start) {
         this.spot = spot;
         this.origin = origin;
         this.source = source;
         this.cancelable = cancelable;
+        // 시전이 끊기면 지워지는 장면은 앞으로 올 공격을 알리는 것이다.
+        weight = cancelable ? Weight.NEEDED : Weight.PASSING;
         this.start = start;
     }
 
@@ -52,8 +55,17 @@ final class SceneView {
         return this;
     }
 
-    boolean isEndless() {
-        return endless;
+    /** 장면이 너무 많을 때 먼저 지워도 되는가 */
+    enum Weight {DECOR, PASSING, NEEDED}
+
+    /** 꾸미기만 하는 장면이면 DECOR, 공격이 올 자리를 알리는 장면이면 NEEDED */
+    SceneView weigh(Weight weight) {
+        this.weight = weight;
+        return this;
+    }
+
+    Weight weight() {
+        return endless ? Weight.NEEDED : weight;
     }
 
     Vec3 local(Vec3 world) {

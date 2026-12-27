@@ -1,0 +1,79 @@
+package levelzombies.client;
+
+import levelzombies.LevelZombies;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.VideoSettingsScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * 비디오 설정의 '효과 품질'. 자기 화면에서만 바뀌고 피해나 난이도는 그대로다. 공격이 올 자리를 알리는 표시는 어떤 품질에서도 줄이지 않는다.
+ * 고른 것은 config/levelzombies-client.toml에 적힌다.
+ */
+@Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
+public enum Quality {
+    HIGH(160, 1, 1, 1), NORMAL(100, 0.6, 0.5, 0.75), LOW(50, 0.25, 0.15, 0.5);
+
+    /** 황금비. 번호가 이어진 것 가운데 고르게 골라 남긴다. */
+    private static final double SPREAD = 0.6180339887;
+    private static final int WIDE = 104;
+
+    /** 한꺼번에 재생하는 장면의 수 */
+    public final int scenes;
+    /** 꽃잎, 흙, 불티를 남기는 몫과 겹친 빛과 연기를 남기는 몫 */
+    private final double bits;
+    private final double haze;
+    /** 자세한 모델로 그리는 거리의 몫 */
+    public final double reach;
+
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
+    private static final ForgeConfigSpec.EnumValue<Quality> CHOSEN = BUILDER
+            .comment("효과 품질: HIGH(높음), NORMAL(보통), LOW(낮음). 게임의 비디오 설정에서도 바꿀 수 있다. / Effect quality, also in Video Settings.")
+            .defineEnum("effectQuality", NORMAL);
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    Quality(int scenes, double bits, double haze, double reach) {
+        this.scenes = scenes;
+        this.bits = bits;
+        this.haze = haze;
+        this.reach = reach;
+    }
+
+    public static Quality get() {
+        return CHOSEN.get();
+    }
+
+    /** 이 번호의 꽃잎, 흙, 불티를 그리는가 */
+    public static boolean keeps(int index) {
+        return index * SPREAD % 1 < get().bits;
+    }
+
+    /** 이 번호의 연기나 떠도는 빛을 그리는가 */
+    public static boolean keepsHaze(int index) {
+        return index * SPREAD % 1 < get().haze;
+    }
+
+    private Component text() {
+        return new TranslatableComponent("levelzombies.quality." + name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** 비디오 설정의 '완료' 옆에 단추를 놓는다. */
+    @SubscribeEvent
+    public static void onScreen(ScreenEvent.InitScreenEvent.Post event) {
+        Screen screen = event.getScreen();
+        if (!(screen instanceof VideoSettingsScreen)) return;
+        TranslatableComponent about = new TranslatableComponent("levelzombies.quality.about");
+        event.addListener(CycleButton.builder(Quality::text).withValues(values()).withInitialValue(get())
+                .withTooltip(value -> screen.getMinecraft().font.split(about, 200))
+                .create(screen.width / 2 + WIDE, screen.height - 27, WIDE, 20, new TranslatableComponent("levelzombies.quality"), (button, value) -> {
+                    CHOSEN.set(value);
+                    CHOSEN.save();
+                }));
+    }
+}

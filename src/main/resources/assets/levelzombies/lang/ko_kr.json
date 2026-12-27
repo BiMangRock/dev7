@@ -1112,5 +1112,10 @@
   "levelzombies.chloris.say.murderer": "살인자!!!",
   "levelzombies.chloris.say.returned": "...아이들이... 돌아왔구나...",
   "levelzombies.chloris.plant.near": "꽃끼리 %s칸 넘게 떨어뜨려 심어야 해요",
-  "levelzombies.chloris.plant.rooted": "뿌리내린 꽃 %s/%s송이"
+  "levelzombies.chloris.plant.rooted": "뿌리내린 꽃 %s/%s송이",
+  "levelzombies.quality": "효과 품질",
+  "levelzombies.quality.high": "높음",
+  "levelzombies.quality.normal": "보통",
+  "levelzombies.quality.low": "낮음",
+  "levelzombies.quality.about": "꽃잎, 연기, 빛의 양과 자세한 모델을 그리는 거리를 정합니다. 공격이 올 자리의 표시는 줄지 않고, 피해와 난이도도 그대로입니다."
 }

@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
+import levelzombies.client.Sight;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -87,6 +88,12 @@ final class Painter {
 
     Vec3 world(Vec3 local) {
         return spot.toWorld(local);
+    }
+
+    /** 장면의 한 자리에 놓인, 지름 size의 것이 화면에 들어오는가 */
+    boolean sees(Vec3 local, double size) {
+        Vec3 at = spot.toWorld(local).subtract(camera);
+        return Sight.sees(at.x, at.y, at.z, size * unit() * 0.75);
     }
 
     Vec3 turned(Vec3 way) {

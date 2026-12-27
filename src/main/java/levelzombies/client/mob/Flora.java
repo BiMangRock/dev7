@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
+import levelzombies.client.Quality;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -171,7 +172,7 @@ public final class Flora {
         float[] m = item.matrix, n = item.normal, f = shape.faces;
         float scale = (float) Math.sqrt(Math.max(square(m, 0), Math.max(square(m, 4), square(m, 8))));
         float far = (float) Math.sqrt(m[12] * m[12] + m[13] * m[13] + m[14] * m[14]);
-        float smallest = Math.max(0, far - 1.5F) * SMALLEST * strain / Math.max(scale, 1e-4F);
+        float smallest = Math.max(0, far - 1.5F) * SMALLEST * strain / (float) Quality.get().reach / Math.max(scale, 1e-4F);
         // 모델 좌표에서 본 눈의 자리. 뒤를 보는 면을 가려낸다.
         float[] eye = eye(m);
         if (eye == null) return;

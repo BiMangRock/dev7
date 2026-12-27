@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.Quality;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Flora;
 import levelzombies.client.mob.Models;
@@ -189,6 +190,7 @@ final class BloomScenes {
 
     private static void clouds(Garden garden, Vec3 here, double time, double alpha, double open) {
         for (int i = 0; i < 46 && alpha > 0.02; i++) {
+            if (!Quality.keepsHaze(i)) continue;
             double angle = i * 2.4 + time * (0.12 + 0.1 * dice(i, 3)), far = (40 + 260 * Math.sqrt(dice(i, 4))) * (1 + 0.4 * open);
             Vec3 at = here.add(SKY).add(Math.sin(angle) * far, 0, Math.cos(angle) * far);
             garden.plain("bloom_smoke" + i % 3, 1.5 + 2 * dice(i, 5), at.add(0, 62 + 34 * dice(i, 6), 0), 150).turn(angle).tint(CLOUDS[i % 3]).alpha(0.62 * alpha);
@@ -308,6 +310,7 @@ final class BloomScenes {
         for (int i = 0; i < 8; i++) FALLEN.draw(garden, here.add(SKY).add(90 * Math.sin(i * CIRCLE / 8), -20, 90 * Math.cos(i * CIRCLE / 8)), age, 20, 130, i * 23 + 500);
         double shown = ramp(0.1, 0.9, age) * (1 - ramp(3.2, 4.6, age));
         for (int i = 0; i < 600 && shown > 0; i++) {
+            if (!Quality.keeps(i)) continue;
             double far = 30 + 300 * Math.sqrt(dice(i, 81)), angle = i * 2.4 + age * (1.5 + 90 / (far + 40)), fall = wrap(dice(i, 82) + age * (0.22 + 0.16 * dice(i, 83)), 1);
             Wilts.petal(garden, i, here.add(Math.sin(angle) * far, 240 * (1 - fall) + 2 + 8 * Math.sin(age * 3 + i), Math.cos(angle) * far), age * 3 + i, i + age * 2, age * 2.3 + i,
                     (0.6 + Math.pow(dice(i, 84), 2)) * shown * Math.min(1, fall * 8), LEAFY[i % 4]);

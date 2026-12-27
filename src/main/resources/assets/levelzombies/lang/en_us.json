@@ -1112,5 +1112,10 @@
   "levelzombies.chloris.say.murderer": "MURDERER!!!",
   "levelzombies.chloris.say.returned": "...My children... have come back...",
   "levelzombies.chloris.plant.near": "Plant the flowers more than %s blocks apart",
-  "levelzombies.chloris.plant.rooted": "Flowers rooted: %s/%s"
+  "levelzombies.chloris.plant.rooted": "Flowers rooted: %s/%s",
+  "levelzombies.quality": "Effects",
+  "levelzombies.quality.high": "High",
+  "levelzombies.quality.normal": "Normal",
+  "levelzombies.quality.low": "Low",
+  "levelzombies.quality.about": "How many petals, smoke and lights are drawn, and how far detailed models are used. Attack warnings are never reduced, and damage and difficulty stay the same."
 }

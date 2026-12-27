@@ -68,6 +68,10 @@ final class ChlorisScenes {
 
     void fill() {
         ChlorisCue cue = ChlorisCue.values()[(int) show.number()];
+        view.weigh(switch (cue) {
+            case OPENED, SCATTER, CATCH, SNAP, HEART, CHARMED, SPROUT, CRUMBLE, PLUCKED, SCRATCH, MOTHS, BROKEN, UPROOTED, DIVED, ANGER -> SceneView.Weight.DECOR;
+            default -> SceneView.Weight.NEEDED;
+        });
         switch (cue) {
             case CUT -> cut();
             case SLAM -> slam();

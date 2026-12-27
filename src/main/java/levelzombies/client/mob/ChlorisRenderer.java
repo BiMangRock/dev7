@@ -45,6 +45,10 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
     private static final double[][] SWING = {{0, 38, -62}, {0.3, 70, -30}, {0.66, 160, 40}, {0.84, 146, -14}, {1.06, 8, -30}, {1.32, -62, -26},
             {1.75, -40, -44}, {2.3, 30, -62}, {3, 38, -62}};
 
+    /** 이보다 멀면 간단히 그린다 (블록). 몸과 날개를 합쳐 상자 200개가 넘지 않는다. */
+    private static final double FAR = 32;
+    private static final int BODY_BOXES = 150, WING_BOXES = 24;
+
     /** 말이 보이는 거리 */
     private static final double HEARD = 48;
 
@@ -70,6 +74,8 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         // 환각은 그림자가 없다.
         shadowRadius = chloris instanceof ChlorisMirage || chloris.isHidden() ? 0 : SHADOW;
         if (chloris.isHidden() && !fades(chloris)) return;
+        // 멀면 몸과 날개와 옷을 윤곽만 남겨 그린다.
+        model.simple = Detail.step(chloris, Math.sqrt(entityRenderDispatcher.distanceToSqr(chloris)), FAR) > 0;
         super.render(chloris, yaw, partial, pose, buffers, light);
         weapon(chloris, partial, pose, buffers, light);
         speak(chloris, partial, pose, buffers);
@@ -330,6 +336,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         /** 모습마다 평소, 화남, 광폭화 */
         private final BoneModel[][] moods = new BoneModel[FORMS.length][3];
         private BoneModel now;
+        private boolean simple;
         /** 상자가 흩어져 사라진 정도 0~1. fromTop이면 머리부터 사라진다. */
         private float gone;
         private boolean fromTop;
@@ -347,9 +354,11 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
 
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            BoneModel.simplify(simple ? BODY_BOXES : BoneModel.EVERY);
             int shade = dying ? OverlayTexture.NO_OVERLAY : overlay;
             if (gone > 0) now.renderFading(gone, fromTop, pose, buffer, light, shade, red, green, blue, alpha);
             else now.render(pose, buffer, light, shade, red, green, blue, alpha);
+            BoneModel.simplify(BoneModel.EVERY);
         }
 
         @Override
@@ -730,8 +739,11 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             pose.translate(0, 1.5 + 11 / 16F, -1 / 16F);
             pose.scale(SIZE, SIZE, SIZE);
             pose.translate(0, -1.5, 0);
+            boolean simple = getParentModel().simple;
+            BoneModel.simplify(simple ? WING_BOXES : BoneModel.EVERY);
             wings.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(skin))), light, LivingEntityRenderer.getOverlayCoords(chloris, 0), 1, 1, 1, 1);
-            wings.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(skin + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            if (!simple) wings.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(skin + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            BoneModel.simplify(BoneModel.EVERY);
             pose.popPose();
         }
     }
@@ -771,8 +783,10 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             for (int i = 0; i < spent; i++) gown.bone("t" + i).scale[0] = 0;
             pose.pushPose();
             getParentModel().now.follow("body", pose);
+            BoneModel.simplify(getParentModel().simple ? WING_BOXES : BoneModel.EVERY);
             gown.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, LivingEntityRenderer.getOverlayCoords(chloris, 0), 1, 1, 1, 1);
             gown.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            BoneModel.simplify(BoneModel.EVERY);
             pose.popPose();
         }
     }
@@ -785,7 +799,7 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Chloris chloris, float walk, float walkAmount, float partial,
                            float age, float headYaw, float headPitch) {
-            if (!chloris.isInvisible()) {
+            if (!chloris.isInvisible() && !getParentModel().simple) {
                 getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(look(chloris) + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             }
         }

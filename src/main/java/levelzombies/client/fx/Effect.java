@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.Quality;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -555,6 +556,7 @@ abstract class Effect {
             if (rate == 0) last = Math.min(last, count - 1);
             painter.begin(sprite, false, false, VertexFormat.Mode.QUADS);
             for (int i = first; i <= last; i++) {
+                if (!Quality.keeps(i)) continue;
                 double born = burst ? from + dice(i, 9) * 0.06 : from + step * i;
                 double age = time - born;
                 double k = age / (life * (burst ? 0.7 + 0.5 * dice(i, 8) : 1));

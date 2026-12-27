@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.Quality;
 import levelzombies.client.myth.SkyView;
 import levelzombies.mob.Chloris;
 import levelzombies.mob.ChlorisCue;
@@ -223,6 +224,7 @@ final class RageScenes {
             }
             int clods = (int) Math.round(radius * 1.2);
             for (int i = 0; i < clods; i++) {
+                if (!Quality.keeps(i)) continue;
                 double size = Math.pow(dice(i, seed + 42), 2.2) * 0.42 + 0.08, far = radius * (0.95 + 1.05 * dice(i, seed + 43)), flight = 0.55 + 0.75 * dice(i, seed + 44);
                 double part = Math.min(1, age / flight), high = 4 * radius * (0.4 + 0.9 * dice(i, seed + 45)) * part * (1 - part), spin = part * (5 + 6 * dice(i, seed + 46));
                 boolean lies = part >= 1;

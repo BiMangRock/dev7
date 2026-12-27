@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.Quality;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,6 +39,7 @@ final class Wilts {
         void draw(Garden garden, Vec3 center, double age, int count, double power, double seed) {
             if (age < 0 || age > life) return;
             for (int i = 0; i < count; i++) {
+                if (!Quality.keeps(i)) continue;
                 double angle = CIRCLE * dice(i, seed), far = power * (0.3 + 0.9 * dice(i, seed + 1)) * (1 - Math.exp(-age * 2.6)), lift = power * up * (0.25 + 0.8 * dice(i, seed + 2));
                 double high = center.y + lift * (1 - Math.exp(-age * 4)) - (10 + 14 * dice(i, seed + 3)) * age * age, spin = age * (2 + 3 * dice(i, seed + 4));
                 boolean lies = high < 1.2;
@@ -89,6 +91,7 @@ final class Wilts {
     static void smoke(Garden garden, Vec3 center, double part, double far, double size, int count, int color, double alpha, double seed) {
         if (part <= 0 || part >= 1) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keepsHaze(i)) continue;
             double angle = i * 2.4 + seed, away = far * (0.35 + 0.65 * dice(i, seed + 3)) * (1 - Math.pow(1 - part, 2.2));
             garden.plain("bloom_smoke" + i % 3, 1 + 7.5 * part, center.add(Math.sin(angle) * away, 4 + size * 0.4 * dice(i, seed + 4) + 14 * part, Math.cos(angle) * away), size * (1 + part))
                     .turn(i).tint(color).alpha(alpha * (1 - ramp(0.5, 1, part)));
@@ -121,6 +124,7 @@ final class Wilts {
     /** 몸이나 꽃에서 떠오르는 불티 */
     static void embers(Garden garden, Vec3 at, double time, double seed, double alpha) {
         for (int i = 0; i < 9; i++) {
+            if (!Quality.keeps(i)) continue;
             double part = wrap(time * 0.5 + i / 9.0 + seed * 0.3, 1);
             garden.light("bloom_mote", i % 4, at.add(Garden.around(i * 2.4 + time, 4 + 15 * part, 26 + 34 * part)), 3.2 * (1 - part) + 0.6).tint(i % 2 == 0 ? EMBER : WARM).alpha(alpha * (1 - part));
         }

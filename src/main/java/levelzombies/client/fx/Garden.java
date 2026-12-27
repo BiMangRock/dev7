@@ -3,8 +3,10 @@ package levelzombies.client.fx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
+import levelzombies.client.Quality;
 import levelzombies.client.mob.Flora;
 import levelzombies.client.mob.MobModels;
+import levelzombies.client.mob.Models;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -127,6 +129,7 @@ final class Garden extends Strokes {
 
     private void place(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep, Flora.Change change, int tint) {
         if (Math.min(wide, Math.min(high, deep)) < 0.012) return;
+        if (!painter.sees(at, 2 * Models.get(model).reach() * Math.max(wide, Math.max(high, deep)))) return;
         PoseStack pose = painter.poseAt(at);
         pose.mulPose(Vector3f.YP.rotation((float) turn));
         pose.mulPose(Vector3f.XP.rotation((float) tilt));
@@ -347,6 +350,7 @@ final class Garden extends Strokes {
         if (age < 0 || age > life) return;
         double part = age / life, radius = size / 2 * (0.18 + 0.82 * (1 - Math.pow(1 - part, 2.2)));
         for (int i = 0; i < count; i++) {
+            if (!Quality.keeps(i)) continue;
             double angle = i * CIRCLE / count + 1.6 * part + size, far = radius * (0.8 + 0.36 * dice(i, 61)), left = (1 - ramp(0.55, 1, part)) * (0.42 + 0.32 * dice(i, 62));
             double high = Math.max(1.5 - center.y, (3 + 15 * dice(i, 63)) * Math.sin(part * Math.PI) - 5 * part);
             prop("petal", "petal_" + skins[i % skins.length], null, 0, false, center.add(around(angle, far, high)), 1.1 + age * 5 + i, angle + age * 4 + i, age * 3 + i, left);
@@ -405,6 +409,7 @@ final class Garden extends Strokes {
     void petals(String leaf, Vec3 center, double age, int count, double power, double seed) {
         if (age < 0 || age > 1.7) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keeps(i)) continue;
             double angle = CIRCLE * dice(i, seed), far = power * (0.35 + 0.9 * dice(i, seed + 1)) * (1 - Math.pow(1 - clamp(age / 1.5), 2.6));
             double high = Math.max(0.8 - center.y + i % 3 * 0.1, power * 0.9 * dice(i, seed + 2) * Math.sin(Math.min(1, age) * 2.4) - 26 * age * age * dice(i, seed + 3));
             plain(leaf, (age * 11 + i) % 6, center.add(Math.sin(angle + age * 0.9) * far, high, Math.cos(angle + age * 0.9) * far), 8 - i % 3 * 1.4)
@@ -422,6 +427,7 @@ final class Garden extends Strokes {
     void sparks(Vec3 center, double age, int count, double power, int color, double seed) {
         if (age < 0 || age > 0.7) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keeps(i)) continue;
             double angle = CIRCLE * dice(i, seed + 5), up = dice(i, seed + 6) * 1.3 - 0.1, far = power * (0.5 + 0.8 * dice(i, seed + 7)) * (1 - Math.pow(1 - age / 0.7, 2));
             Vec3 way = new Vec3(Math.sin(angle) * Math.cos(up), Math.sin(up), Math.cos(angle) * Math.cos(up)), tip = center.add(way.scale(far));
             streak(tip.subtract(way.scale(7 * (1 - age / 0.7) + 1)), tip, 1.5, color, 1 - ramp(0.35, 0.7, age));
@@ -431,6 +437,7 @@ final class Garden extends Strokes {
     /** 둘레에서 떠오르는 빛 알갱이 */
     void haze(Vec3 at, double radius, int color, double alpha, int count, double time, double rise) {
         for (int i = 0; i < count; i++) {
+            if (!Quality.keepsHaze(i)) continue;
             double part = wrap(time * (0.35 + 0.3 * dice(i, 71)) + dice(i, 72), 1), angle = i * 2.4 + time * 0.5, far = radius * Math.sqrt(dice(i, 73));
             light("bloom_mote", i % 4, at.add(Math.sin(angle) * far, 1 + rise * part, Math.cos(angle) * far), 3.4).tint(color).alpha(alpha * Math.sin(part * Math.PI));
         }

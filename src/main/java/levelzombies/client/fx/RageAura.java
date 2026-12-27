@@ -1,5 +1,6 @@
 package levelzombies.client.fx;
 
+import levelzombies.client.Quality;
 import levelzombies.client.myth.SkyView;
 import levelzombies.mob.Chloris;
 import levelzombies.mob.ChlorisMirage;
@@ -82,6 +83,7 @@ final class RageAura {
         garden.light(GLOW, 0, at.add(0, 28, 0), 190).tint(tints[0]).alpha(0.09 * strength);
         int count = (int) Math.round(26 * strength);
         for (int i = 0; i < count; i++) {
+            if (!Quality.keeps(i)) continue;
             double part = wrap(time * (0.3 + 0.3 * dice(i, 1)) + dice(i, 2), 1), angle = i * 2.4 + time * 1.3, far = 16 + 26 * dice(i, 3), shown = Math.sin(part * Math.PI);
             garden.light("bloom_mote", i % 4, at.add(Math.sin(angle) * far, -6 + 68 * part, Math.cos(angle) * far), 3.6 * (1 - part) + 0.8).tint(tints[i % 3 == 0 ? 1 : 0]).alpha(shown);
             if (i % 2 == 0 || form > 1) continue;
@@ -106,6 +108,7 @@ final class RageAura {
     /** 바람에 실려 떨어지는 재 */
     private static void ashes(Garden garden, Vec3 at, double time, double strength) {
         for (int i = 0; i < 26 * strength; i++) {
+            if (!Quality.keeps(i)) continue;
             double part = wrap(time * 0.16 + dice(i, 8), 1), angle = i * 2.4 + part * 2;
             Vec3 place = at.add(Math.sin(angle) * (18 + 60 * dice(i, 9)), 84 - 96 * part, Math.cos(angle) * 26 + 6 * Math.sin(time + i));
             garden.ribbon("w_slash", List.of(place, place.add(1.6 + dice(i, 3), 0.5 * Math.sin(time * 3 + i), 0.6)), along -> 1.5, i % 3 == 0 ? 0x4C4440 : 0x8C8480, 0.8 * Math.sin(part * Math.PI), false);

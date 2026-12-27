@@ -2,6 +2,7 @@ package levelzombies.client.fx;
 
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
+import levelzombies.client.Quality;
 import levelzombies.mob.ChlorisSeed;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
@@ -68,12 +69,13 @@ final class TreeSteps {
         }
         SceneView view = new SceneView(new Spot(foot, 0, 1), foot, tree.getId(), false, EffectScreen.now());
         Vec3 body = view.local(tree.position());
-        EffectScreen.add(view.add(new Garden(0, 2.6, (garden, time) -> draw(garden, body, step, time))));
+        EffectScreen.add(view.weigh(SceneView.Weight.DECOR).add(new Garden(0, 2.6, (garden, time) -> draw(garden, body, step, time))));
     }
 
     private static void draw(Garden garden, Vec3 body, int step, double time) {
         garden.soil(ground -> {
             for (int i = 0; i < 26 && time < 0.9; i++) {
+                if (!Quality.keeps(i)) continue;
                 double angle = i * 2.4 + step, far = 5 + (8 + 24 * dice(i, step)) * time, high = 1 + (26 + 40 * dice(step, i)) * time - 95 * time * time, size = 0.8 + 1.7 * dice(i, 3);
                 if (high > 0) Garden.slab(ground, around(angle, far, high), time * 9 + i, angle, 0, size, size, size, CLODS[i % 4]);
             }
