@@ -19,6 +19,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -27,25 +28,23 @@ import java.util.Map;
 /** 씨앗과 다 자란 식물 일곱 가지. 종류마다 모델과 그림이 다르다. */
 class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.Model> {
     private static final String[] MIXES = {"seed_vine_poison", "seed_charm_trap", "seed_sun_melon"};
-    /** 이보다 멀면 작은 잎과 빛을 빼고 간단히 그린다. */
-    private static final double FAR = 24;
-    private static final float COARSE = 5;
+    private static final String ROOTED = "bloom/live_";
+    /** 이보다 멀면 간단히 그리는 거리와, 그때 그리는 상자의 수 */
+    private static final double[] AWAY = {16, 32};
+    private static final int[] BOXES = {BoneModel.EVERY, 96, 28};
     private static final double CORD_RANGE = 26;
     /** 뿌리 토막 모델의 길이 (픽셀) */
     private static final float LINK_LENGTH = 16.6F;
 
     ChlorisSeedRenderer(EntityRendererProvider.Context context) {
         super(context, new Model(context.getResourceManager()), 0.3F);
+        addLayer(new Dry(this));
         addLayer(new Glow(this));
-    }
-
-    private boolean isFar(ChlorisSeed seed) {
-        return entityRenderDispatcher.distanceToSqr(seed) > FAR * FAR;
     }
 
     @Override
     public void render(ChlorisSeed seed, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        model.coarse = isWalker(seed) && isFar(seed) ? COARSE : 0;
+        model.step = Detail.step(seed, Math.sqrt(entityRenderDispatcher.distanceToSqr(seed)), AWAY);
         shadowRadius = isWalker(seed) ? 0.5F : 0.3F;
         super.render(seed, yaw, partial, pose, buffers, light);
         if (seed.isLinked()) cords(seed, partial, pose, buffers, light);
@@ -91,7 +90,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
     /** 자라기 전의 두 색 씨앗은 그림과 모델이 따로 있다. */
     private static String skin(ChlorisSeed seed) {
-        return isMixedSeed(seed) ? mixed(seed.plant()) : (isRooted(seed) ? "easy_" : isWalker(seed) ? seed.isGrim() ? "grim_" : "walker_" : "plant_") + seed.plant().id();
+        return isMixedSeed(seed) ? mixed(seed.plant()) : (isRooted(seed) ? ROOTED : isWalker(seed) ? seed.isGrim() ? "grim_" : "walker_" : "plant_") + seed.plant().id();
     }
 
     /** 이지의 뿌리박힌 식물은 예고 동작이 있는 모델을 쓴다. */
@@ -137,8 +136,13 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
     static final class Model extends MobModels.Animated<ChlorisSeed> {
         private static final float GROWN = ChlorisSeed.GROW_TICKS / 20F;
+        /** 뿌리박힌 식물이 다 자라기까지와, 끊긴 스킬을 거두어들이는 동안 (초) */
+        private static final float GROW_SECONDS = 3.2F;
+        private static final float TAIL = 0.5F;
         /** 파리지옥 들개가 물고 흔드는 때 (초) */
         private static final float BITING = 1.6F;
+        /** 문 뒤 고쳐 무는 동작으로 넘어가기까지의 초 */
+        private static final float BIT = 0.75F;
         /** 덩굴 뱀의 몸 마디 수와 한 마디의 길이 (블록) */
         private static final int SEGMENTS = 24;
         private static final double SEGMENT = 5 / 32.0;
@@ -150,13 +154,17 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         private final Map<ChlorisSeed.Plant, BoneModel> grims = new EnumMap<>(ChlorisSeed.Plant.class);
         private final Map<String, BoneModel> mixes = new HashMap<>();
         private BoneModel now;
-        private float coarse;
+        /** 멀어서 간단히 그리는 단계 */
+        private int step;
+        /** 뿌리박힌 식물이 위에서부터 사라진 정도와 바싹 마른 정도 */
+        private float cut;
+        private float dry;
 
         Model(ResourceManager resources) {
             super(resources, "plant_vine");
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) {
                 models.put(plant, plant == ChlorisSeed.Plant.VINE ? bones : new BoneModel(resources, "plant_" + plant.id()));
-                rooted.put(plant, new BoneModel(resources, "easy_" + plant.id()));
+                rooted.put(plant, new BoneModel(resources, ROOTED + plant.id()));
                 walkers.put(plant, new BoneModel(resources, "walker_" + plant.id()));
                 grims.put(plant, new BoneModel(resources, "grim_" + plant.id()));
             }
@@ -167,6 +175,8 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         @Override
         public void animate(ChlorisSeed seed, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
             float time = (seed.tickCount - seed.stageStart() + partial) / 20;
+            cut = 0;
+            dry = 0;
             if (isMixedSeed(seed)) {
                 now = mixes.get(mixed(seed.plant()));
                 now.reset();
@@ -177,35 +187,90 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             }
             now = (isRooted(seed) ? rooted : isWalker(seed) ? seed.isGrim() ? grims : walkers : models).get(seed.plant());
             now.reset();
-            if (isWalker(seed)) {
-                walk(seed, age, walkAmount, partial);
+            if (isRooted(seed)) stand(seed, time, age, partial);
+            else if (isWalker(seed)) walk(seed, age, walkAmount, partial);
+            else if (seed.stage() == ChlorisSeed.Stage.GROWING) now.play("grow", Math.min(time, GROWN), false, 1);
+            else now.play("sleep", age / 20, true, 1);
+        }
+
+        // ---- 뿌리박힌 식물 ----
+
+        private static float ramp(float from, float to, float now) {
+            float part = Mth.clamp((now - from) / (to - from), 0, 1);
+            return part * part * (3 - 2 * part);
+        }
+
+        /** 씨앗에서 비틀리며 자라고, 다가온 사람을 쳐다보고, 고개를 떨구고 말라서 바스러진다. */
+        private void stand(ChlorisSeed seed, float time, float age, float partial) {
+            ChlorisSeed.Stage stage = seed.stage();
+            if (stage == ChlorisSeed.Stage.SLEEP) {
+                now.play("sleep", age / 20, true, 1);
+                open(0);
                 return;
             }
-            switch (seed.stage()) {
-                case SLEEP -> now.play("sleep", age / 20, true, 1);
-                case GROWING -> now.play("grow", Math.min(time, GROWN), false, 1);
-                case GROWN -> {
-                    float grow = time + GROWN;
-                    if (seed.mood() != ChlorisSeed.Mood.IDLE) act(seed, partial);
-                    else if (grow < now.length("grow")) now.play("grow", grow, false, 1);
-                    else now.play("idle", age / 20, true, 1);
-                }
-            }
-        }
-
-        /** 예고하거나 스킬을 쓴다. 넝쿨과 파리지옥이 아무도 못 잡으면 일찍 풀린다. */
-        private void act(ChlorisSeed seed, float partial) {
-            float time = (seed.tickCount - seed.moodStart() + partial) / 20;
+            boolean wilts = stage == ChlorisSeed.Stage.WILTING;
+            float grown = wilts ? GROW_SECONDS : stage == ChlorisSeed.Stage.GROWN ? time + GROWN : time;
+            float live = ramp(2.75F, 3.3F, grown) * (wilts ? 1 - ramp(0, 0.8F, time) : 1);
+            if (grown < GROW_SECONDS) now.play("grow", grown, false, 1);
+            if (wilts) now.play("wilt", time, false, 1);
+            float mood = (seed.tickCount - seed.moodStart() + partial) / 20, stopped = (seed.tickCount - seed.stoppedAt() + partial) / 20, act = -1, doing = 0;
+            if (seed.mood() == ChlorisSeed.Mood.ACT) act = mood;
+            // 끊긴 스킬은 거두어들이는 끝부분으로 건너뛴다.
+            else if (stopped < TAIL && !wilts) act = now.length("act") - TAIL + stopped;
             boolean warns = seed.mood() == ChlorisSeed.Mood.WARN;
-            if (warns) now.play("idle", (seed.tickCount + partial) / 20, true, 1);
-            now.play(warns ? "warn" : "act", time, false, warns ? Math.min(1, time * 6) : 1);
+            if (warns) doing = ramp(0, 0.15F, mood);
+            else if (act >= 0 && act < now.length("act")) doing = 1 - ramp(now.length("act") - 0.25F, now.length("act"), act);
+            if (live > 0) now.play("idle", age / 20 + seed.getId() % 7, true, live * (1 - doing));
+            if (warns) now.play("warn", mood, false, doing);
+            else if (doing > 0) now.play("act", act, false, 1);
+            if (grown >= GROW_SECONDS) hide("seed");
+            float sees = seed.alert(partial), awake = seed.plant() == ChlorisSeed.Plant.TREE ? seed.mood() == ChlorisSeed.Mood.IDLE ? 0 : 1 : sees;
+            if (seed.plant() != ChlorisSeed.Plant.TREE) {
+                // 독초는 목이 없어서 눈만 뜬다.
+                if (now.hasBone(gazing(seed.plant()))) now.bone(gazing(seed.plant())).rotation[1] -= seed.gaze(partial) * sees;
+                float noticed = (seed.tickCount - seed.noticedAt() + partial) / 20, hop = ramp(0, 0.1F, noticed) * (1 - ramp(0.14F, 0.34F, noticed));
+                now.bone("b").scale[1] *= 1 + 0.1F * hop;
+                now.bone("b").position[1] += 1.5F * hop;
+            }
+            open(awake * (Mth.sin(age / 20 * 1.9F + seed.getId()) > 0.985F ? 0.05F : 1));
+            // 맞으면 휘청이고, 다친 만큼 위에서부터 부서진다.
+            float hit = Math.max(0, seed.hurtTime - partial) / 10;
+            if (hit > 0) {
+                now.bone("b").rotation[2] += 9 * hit;
+                now.bone("b").scale[1] *= 1 - 0.1F * hit;
+            }
+            cut = 0.42F * (1 - seed.getHealth() / seed.getMaxHealth());
+            if (seed.deathTime > 0) cut = Math.max(cut, (seed.deathTime + partial) / ChlorisSeed.PLUCKED_TICKS);
+            if (!wilts) return;
+            dry = ramp(0.2F, 1.7F, time);
+            cut = Math.max(cut, ramp(2, 3, time));
         }
 
-        /** 걷는 식물은 나아간 만큼 걸음을 옮기고, 멈춰 서서 스킬 동작을 한다. */
+        /** 목이 긴 넝쿨과 파리지옥은 목부터 돈다. */
+        private static String gazing(ChlorisSeed.Plant plant) {
+            return plant == ChlorisSeed.Plant.VINE || plant == ChlorisSeed.Plant.TRAP ? "nk0" : "hd";
+        }
+
+        private void hide(String bone) {
+            if (now.hasBone(bone)) Arrays.fill(now.bone(bone).scale, 0);
+        }
+
+        /** 뜬 눈과 감은 눈 가운데 하나만 보인다. */
+        private void open(float awake) {
+            if (!now.hasBone("eo")) return;
+            if (awake < 0.25F) hide("eo");
+            else now.bone("eo").scale[1] *= awake;
+            if (awake > 0.35F) hide("ec");
+        }
+
+        // ---- 걷는 식물 ----
+
+        /** 걷는 식물은 나아간 만큼 걸음을 옮기고, 상대를 쳐다보고, 멈춰 서서 스킬 동작을 한다. */
         private void walk(ChlorisSeed seed, float age, float walkAmount, float partial) {
             ChlorisSeed.Plant plant = seed.plant();
-            boolean acts = seed.mood() == ChlorisSeed.Mood.ACT, rolls = plant == ChlorisSeed.Plant.MELON;
-            float time = (seed.tickCount - seed.moodStart() + partial) / 20, begun = acts ? Mth.clamp(time * 5, 0, 1) : 0;
+            // 각성한 클로리스의 수박만 굴러다닌다.
+            boolean acts = seed.mood() == ChlorisSeed.Mood.ACT, rolls = plant == ChlorisSeed.Plant.MELON && seed.isGrim();
+            float time = (seed.tickCount - seed.moodStart() + partial) / 20, begun = acts ? Mth.clamp(time * 6, 0, 1) : 0, doing = 0;
             now.play("idle", (age + seed.getId() * 7) / 20, true, 1);
             // 구르던 수박은 멈춰도 돌아가 있던 만큼 그대로 있다.
             float walking = rolls ? 1 : Mth.clamp(walkAmount * 2, 0, 1);
@@ -213,14 +278,73 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             if (rolls) now.bone("ball").rotation[0] = Mth.wrapDegrees(now.bone("ball").rotation[0]) * (1 - begun);
             if (acts) {
                 boolean bites = plant == ChlorisSeed.Plant.TRAP && seed.isHolding();
-                if (bites) time = Math.min(time, BITING + 0.18F * Mth.sin((seed.tickCount + partial) * 0.45F));
+                boolean chews = plant == ChlorisSeed.Plant.TRAP && now.has("hold") && seed.heldAt >= seed.moodStart();
+                float held = (seed.tickCount - seed.heldAt + partial) / 20;
+                if (chews && bites && held > BIT) {
+                    // 문 채로 되풀이해 고쳐 문다.
+                    now.play("hold", held - BIT, true, 1);
+                    doing = 1;
+                    time = now.length("act");
+                } else if (chews && !bites) {
+                    time = Math.min(time, plant.strikeAt / 20F + BIT + (seed.tickCount - seed.freedAt + partial) / 20);
+                } else if (bites && !chews) time = Math.min(time, BITING + 0.18F * Mth.sin((seed.tickCount + partial) * 0.45F));
                 // 터지는 순간의 자세를 넘겨 커지지 않는다.
-                if (rolls) time = Math.min(time, plant.strikeAt / 20F);
+                if (plant == ChlorisSeed.Plant.MELON) time = Math.min(time, plant.strikeAt / 20F);
                 float spun = rolls ? now.bone("ball").rotation[0] : 0;
-                if (time < now.length("act")) now.play("act", time, false, begun * Mth.clamp((now.length("act") - time) * 5, 0, 1));
+                if (time < now.length("act")) {
+                    doing = begun * Mth.clamp((now.length("act") - time) * 5, 0, 1);
+                    now.play("act", time, false, doing);
+                }
                 if (rolls) now.bone("ball").rotation[0] = spun;
             }
             if (plant == ChlorisSeed.Plant.VINE) slither(seed, partial);
+            // 독버섯은 눈을 돌리지 않는 예전 모델 그대로다.
+            if (!seed.isGrim() && plant != ChlorisSeed.Plant.POISON) look(seed, doing, partial);
+        }
+
+        /** 고개를 나누어 돌리는 뼈와 그 몫 */
+        private static final Map<ChlorisSeed.Plant, Map<String, Float>> NECKS = Map.of(
+                ChlorisSeed.Plant.MELON, Map.of("ball", 0.6F),
+                ChlorisSeed.Plant.TRAP, Map.of("nk", 0.35F, "nk2", 0.3F, "hd", 0.35F),
+                ChlorisSeed.Plant.VINE, Map.of("n1", 0.2F, "n2", 0.2F, "n3", 0.2F, "n4", 0.2F, "head", 0.2F),
+                ChlorisSeed.Plant.SUN, Map.of("hd", 0.75F, "hip", 0.12F),
+                ChlorisSeed.Plant.CHARM, Map.of("to", 0.25F, "hd", 0.6F),
+                ChlorisSeed.Plant.TREE, Map.of("nk", 0.5F, "hd", 0.35F));
+
+        /** 스킬 중에도 쳐다보는 정도. 이쁜 꽃과 해바라기는 빙글 도는 동안 앞만 본다. */
+        private static float kept(ChlorisSeed.Plant plant) {
+            return switch (plant) {
+                case MELON -> 1;
+                case TRAP, VINE -> 0.8F;
+                case TREE -> 0.6F;
+                default -> 0;
+            };
+        }
+
+        /** 눈의 높이 (픽셀) */
+        private static float eye(ChlorisSeed.Plant plant) {
+            return switch (plant) {
+                case TREE -> 54;
+                case TRAP -> 17;
+                default -> 30;
+            };
+        }
+
+        /** 쫓아가는 상대를 눈으로 좇는다. */
+        private void look(ChlorisSeed seed, float doing, float partial) {
+            ChlorisSeed.Plant plant = seed.plant();
+            if (seed.watched() == null) return;
+            float sees = seed.alert(partial) * Mth.lerp(doing, 1, kept(plant)), turn = -Mth.clamp(seed.gaze(partial), -72, 72) * sees;
+            Vec3 gap = seed.watched().getPosition(partial).subtract(seed.getPosition(partial));
+            float tilt = (float) Mth.clamp(Math.toDegrees(Math.atan2(gap.y * 16 + 24 - eye(plant), gap.horizontalDistance() * 16)), -29, 23) * sees * 0.7F;
+            boolean nods = plant != ChlorisSeed.Plant.MELON && plant != ChlorisSeed.Plant.VINE;
+            NECKS.get(plant).forEach((name, part) -> {
+                BoneModel.Bone bone = now.bone(name);
+                bone.rotation[1] += turn * part;
+                if (nods) bone.rotation[0] += tilt * part;
+            });
+            if (nods) return;
+            for (String pupil : new String[]{"pu-1", "pu1"}) if (now.hasBone(pupil)) now.bone(pupil).position[0] -= Mth.sin((float) Math.toRadians(turn)) * 0.9F;
         }
 
         /** 몸의 마디가 머리가 지나온 길을 그대로 따라 굽이친다. */
@@ -238,7 +362,24 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
 
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-            now.renderCoarse(coarse, pose, buffer, light, overlay, red, green, blue, alpha);
+            BoneModel.simplify(BOXES[step]);
+            if (cut > 0) now.renderFading(cut, true, pose, buffer, light, overlay, red, green, blue, alpha);
+            else now.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            BoneModel.simplify(BoneModel.EVERY);
+        }
+    }
+
+    /** 시드는 동안 마른 그림을 점점 진하게 덧그린다. */
+    private static final class Dry extends RenderLayer<ChlorisSeed, Model> {
+        private Dry(ChlorisSeedRenderer parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, ChlorisSeed seed, float walk, float walkAmount, float partial,
+                           float age, float headYaw, float headPitch) {
+            float dry = getParentModel().dry;
+            if (dry > 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(MobModels.texture(ROOTED + seed.plant().id() + "_dry"))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, dry);
         }
     }
 
@@ -248,7 +389,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         static {
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("plant_" + plant.id(), RenderType.eyes(MobModels.texture("plant_" + plant.id() + "_glow")));
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("walker_" + plant.id(), RenderType.eyes(MobModels.texture("walker_" + plant.id() + "_glow")));
-            for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("easy_" + plant.id(), RenderType.eyes(MobModels.texture("easy_" + plant.id() + "_glow")));
+            for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put(ROOTED + plant.id(), RenderType.eyes(MobModels.texture(ROOTED + plant.id() + "_glow")));
             for (ChlorisSeed.Plant plant : ChlorisSeed.Plant.values()) TYPES.put("grim_" + plant.id(), RenderType.eyes(MobModels.texture("grim_" + plant.id() + "_glow")));
             for (String name : MIXES) TYPES.put(name, RenderType.eyes(MobModels.texture(name + "_glow")));
         }
@@ -260,7 +401,8 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, ChlorisSeed seed, float walk, float walkAmount, float partial,
                            float age, float headYaw, float headPitch) {
-            if (getParentModel().coarse == 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(TYPES.get(skin(seed))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            float left = 1 - getParentModel().dry;
+            if (getParentModel().step == 0 && left > 0) getParentModel().renderToBuffer(pose, buffers.getBuffer(TYPES.get(skin(seed))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, left, left, left, 1);
         }
     }
 }

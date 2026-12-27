@@ -33,6 +33,7 @@ public class DeadBloom extends Entity {
     private static final EntityDataAccessor<Boolean> WILTING = SynchedEntityData.defineId(DeadBloom.class, EntityDataSerializers.BOOLEAN);
 
     public static final int MOST = 16;
+    public static final float SIZE = 0.54F;
     public static final int GROW_TICKS = 44;
     public static final int WILT_TICKS = 58;
     private static final float HEALTH = 12;

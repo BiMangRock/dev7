@@ -2,7 +2,10 @@ package levelzombies.client.fx;
 
 import levelzombies.LevelZombies;
 import levelzombies.client.Lift;
+import levelzombies.client.Quality;
+import levelzombies.client.Sight;
 import levelzombies.client.look.Acts;
+import levelzombies.client.mob.Flora;
 import levelzombies.client.myth.MythView;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
@@ -24,8 +27,6 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class EffectScreen {
     private static final double RANGE = 64;
-    /** 한꺼번에 재생하는 장면의 수. 넘으면 잠깐 나오는 것 가운데 오래된 것부터 지운다. */
-    private static final int MAX_SCENES = 160;
 
     private static final List<SceneView> SCENES = new ArrayList<>();
     private static long ticks;
@@ -49,9 +50,15 @@ public final class EffectScreen {
     }
 
     static SceneView add(SceneView scene) {
-        if (SCENES.size() >= MAX_SCENES) SCENES.stream().filter(old -> !old.isEndless()).findFirst().ifPresent(SCENES::remove);
+        if (SCENES.size() >= Quality.get().scenes) makeRoom();
         SCENES.add(scene);
         return scene;
+    }
+
+    /** 꾸미기만 하는 장면부터, 그다음은 잠깐 나오는 장면을 오래된 것부터 하나 지운다. 공격을 알리는 장면만 남았으면 지우지 않는다. */
+    private static void makeRoom() {
+        SCENES.stream().filter(old -> old.weight() == SceneView.Weight.DECOR).findFirst()
+                .or(() -> SCENES.stream().filter(old -> old.weight() == SceneView.Weight.PASSING).findFirst()).ifPresent(SCENES::remove);
     }
 
     static void remove(SceneView scene) {
@@ -66,14 +73,18 @@ public final class EffectScreen {
         States.onTick();
         MythGlow.onTick();
         RelicLight.onTick();
+        RageAura.onTick();
+        TreeSteps.onTick();
         SCENES.removeIf(scene -> scene.isOver(ticks / 20.0));
     }
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         Minecraft game = Minecraft.getInstance();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) Flora.frame();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() || game.level == null) return;
         Map<BlockPos, Double> floors = Painter.newFloors();
+        Sight.look(event.getPoseStack().last().pose());
         Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);
         double now = now();
         List<SceneView> near = SCENES.stream().filter(scene -> scene.isNear(event.getCamera().getPosition(), RANGE)).toList();
@@ -99,6 +110,8 @@ public final class EffectScreen {
         States.clear();
         MythGlow.clear();
         RelicLight.clear();
+        RageAura.clear();
+        TreeSteps.clear();
         MythView.clear();
         Acts.clear();
         Lift.clear();

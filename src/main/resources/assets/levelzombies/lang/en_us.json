@@ -1102,5 +1102,21 @@
   "levelzombies.command.dawn_relic": "Hold a dawn relic in your hand",
   "key.levelzombies.dawn_push": "Dawn relics: push, wingbeat",
   "key.levelzombies.dawn_strike": "Dawn relics: slam, prism guillotine",
-  "key.levelzombies.dawn_floor": "Dawn relics: prism floor"
+  "key.levelzombies.dawn_floor": "Dawn relics: prism floor",
+  "levelzombies.subtitle.chloris_breath": "Chloris breathes shakily",
+  "levelzombies.subtitle.chloris_scream": "Chloris screams",
+  "levelzombies.subtitle.chloris_music_box": "Music box plays",
+  "levelzombies.chloris.say.child": "My child...!",
+  "levelzombies.chloris.say.stop": "...Stay your hand.",
+  "levelzombies.chloris.say.hear": "Can you not hear them screaming?",
+  "levelzombies.chloris.say.murderer": "MURDERER!!!",
+  "levelzombies.chloris.say.returned": "...My children... have come back...",
+  "levelzombies.chloris.plant.far": "Plant the flowers within %s blocks of Chloris",
+  "levelzombies.chloris.plant.near": "Plant the flowers more than %s blocks apart",
+  "levelzombies.chloris.plant.rooted": "Flowers rooted: %s/%s",
+  "levelzombies.quality": "Effects",
+  "levelzombies.quality.high": "High",
+  "levelzombies.quality.normal": "Normal",
+  "levelzombies.quality.low": "Low",
+  "levelzombies.quality.about": "How many petals, smoke and lights are drawn, and how far detailed models are used. Attack warnings are never reduced, and damage and difficulty stay the same."
 }

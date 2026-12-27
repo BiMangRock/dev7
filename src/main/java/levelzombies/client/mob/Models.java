@@ -32,6 +32,7 @@ public final class Models {
     @SubscribeEvent
     public static void onReload(EntityRenderersEvent.AddLayers event) {
         LOADED.clear();
+        Flora.clear();
     }
 
     /** 빛나는 부분이 없는 모델을 다른 그림으로 그린다. */

@@ -40,7 +40,9 @@ public class ChlorisAsh extends Entity {
         /** 숯 수박이 남긴 불씨 씨앗. 밟거나 때리면 터진다. */
         MINE(200),
         /** 재 버섯이 남긴 검은 웅덩이 */
-        PUDDLE(100);
+        PUDDLE(100),
+        /** 나비 악몽 속의 금빛 진짜 나비. 맞히면 꿈이 깨진다. */
+        GOLD(0);
 
         /** 저절로 사라지기까지. 0이면 따로 정한다. */
         private final int life;
@@ -55,6 +57,10 @@ public class ChlorisAsh extends Entity {
     public static final int TORN = 1;
     public static final int SHUT = 2;
     public static final int SPAT = 3;
+    /** 금빛 나비의 상태: 맴돎, 달아남, 지쳐 쉼 */
+    static final int CALMED = 0;
+    public static final int FLEEING = 1;
+    public static final int RESTING = 2;
 
     private static final EntityDataAccessor<Integer> FORM = SynchedEntityData.defineId(ChlorisAsh.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> CHLORIS = SynchedEntityData.defineId(ChlorisAsh.class, EntityDataSerializers.INT);
@@ -91,7 +97,7 @@ public class ChlorisAsh extends Entity {
     private static final double SPARK_RANGE = 1.5;
     private static final double SPARK_ARC = 1.1;
 
-    private static final int LEAVES_GONE = 34;
+    private static final int LEAVES_GONE = 48;
 
     private static final int MINE_ARMED = 14;
     private static final double MINE_RANGE = 1.8;
@@ -179,7 +185,6 @@ public class ChlorisAsh extends Entity {
         if (leaves == null) return null;
         leaves.entityData.set(NUMBER, closeTicks);
         ChlorisCue.LEAVES.show(leaves);
-        ChlorisCue.LEAF_SHIELD.show(chloris);
         leaves.playSound(ModSounds.TREE_RISE, 3, 0.6F);
         return leaves;
     }
@@ -195,6 +200,12 @@ public class ChlorisAsh extends Entity {
     static void puddle(ChlorisSeed mushroom, HardChloris chloris, Vec3 ground) {
         ChlorisAsh puddle = create(mushroom, chloris, Form.PUDDLE, ground);
         if (puddle != null) ChlorisCue.ASH_PUDDLE.showAt(puddle, ground);
+    }
+
+    /** 꿈속의 나비는 {@link Nightmare}가 옮긴다. */
+    @Nullable
+    static ChlorisAsh gold(HardChloris chloris, Vec3 place) {
+        return create(chloris, chloris, Form.GOLD, place);
     }
 
     // ---- 상태 ----
@@ -246,6 +257,7 @@ public class ChlorisAsh extends Entity {
         return switch (form()) {
             case FLY -> EntityDimensions.scalable(0.7F, 0.6F);
             case WHITE -> EntityDimensions.scalable(0.9F, 1.4F);
+            case GOLD -> EntityDimensions.scalable(1, 0.9F);
             default -> super.getDimensions(pose);
         };
     }
@@ -278,6 +290,7 @@ public class ChlorisAsh extends Entity {
                 if (tickCount != BLOSSOM_FALL) return;
                 playSound(ModSounds.FLOWER_HIT, 0.9F, 0.7F);
                 strike(chloris, BLOSSOM_RANGE, BLOSSOM_DAMAGE);
+                chloris.ruin(position(), BLOSSOM_RANGE);
                 if (blooms) DeadBloom.grow(chloris, position());
             }
             case FURROW -> {
@@ -285,7 +298,9 @@ public class ChlorisAsh extends Entity {
             }
             case FLY -> fly(chloris);
             case SPARK -> {
-                if (tickCount == SPARK_TICKS - 1) for (LivingEntity victim : under(chloris, SPARK_RANGE)) EmberMark.stick(victim, chloris);
+                if (tickCount != SPARK_TICKS - 1) return;
+                chloris.ruin(position(), SPARK_RANGE);
+                for (LivingEntity victim : under(chloris, SPARK_RANGE)) EmberMark.stick(victim, chloris);
             }
             case LEAVES -> {
                 if (state() == TORN || state() == SPAT) {
@@ -295,6 +310,9 @@ public class ChlorisAsh extends Entity {
             case MINE -> {
                 if (tickCount % 6 == 0) ((ServerLevel) level).sendParticles(ParticleTypes.SMALL_FLAME, getX(), getY() + 0.35, getZ(), 1, 0.08, 0.05, 0.08, 0);
                 if (tickCount >= MINE_ARMED && !under(chloris, 0.8).isEmpty()) blowUp(chloris);
+            }
+            case GOLD -> {
+                if (chloris.action() != Chloris.Action.NIGHTMARE) discard();
             }
             case PUDDLE -> {
                 if (tickCount % 2 == 0) prick(chloris, PUDDLE_RANGE, PUDDLE_DAMAGE);
@@ -413,7 +431,7 @@ public class ChlorisAsh extends Entity {
 
     @Override
     public boolean isPickable() {
-        return form() == Form.FLY || form() == Form.WHITE || form() == Form.MINE;
+        return form() == Form.FLY || form() == Form.WHITE || form() == Form.MINE || form() == Form.GOLD;
     }
 
     @Override
@@ -428,6 +446,10 @@ public class ChlorisAsh extends Entity {
             case MINE -> {
                 HardChloris chloris = chloris();
                 if (chloris != null) blowUp(chloris);
+            }
+            case GOLD -> {
+                HardChloris chloris = chloris();
+                if (chloris != null) Nightmare.wake(chloris, this);
             }
             default -> {
                 // 하얀 꽃가루가 눈앞의 재를 씻어 낸다.
@@ -448,7 +470,7 @@ public class ChlorisAsh extends Entity {
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleports) {
         setYRot(yaw);
-        if (form() == Form.FLY) {
+        if (form() == Form.FLY || form() == Form.GOLD) {
             lerpTo = new Vec3(x, y, z);
             lerpSteps = Mth.clamp(steps, 1, 3);
         } else setPos(x, y, z);

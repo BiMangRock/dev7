@@ -1102,5 +1102,21 @@
   "levelzombies.command.dawn_relic": "여명의 유물을 손에 들어야 합니다",
   "key.levelzombies.dawn_push": "여명의 유물: 밀쳐내기, 날갯짓",
   "key.levelzombies.dawn_strike": "여명의 유물: 내려찍기, 프리즘 단두대",
-  "key.levelzombies.dawn_floor": "여명의 유물: 프리즘 장판"
+  "key.levelzombies.dawn_floor": "여명의 유물: 프리즘 장판",
+  "levelzombies.subtitle.chloris_breath": "클로리스가 떨며 숨을 몰아쉼",
+  "levelzombies.subtitle.chloris_scream": "클로리스의 절규",
+  "levelzombies.subtitle.chloris_music_box": "오르골 소리",
+  "levelzombies.chloris.say.child": "내 아이를...!",
+  "levelzombies.chloris.say.stop": "...그 손을 멈추렴.",
+  "levelzombies.chloris.say.hear": "그 아이들의 비명이 들리지 않느냐?",
+  "levelzombies.chloris.say.murderer": "살인자!!!",
+  "levelzombies.chloris.say.returned": "...아이들이... 돌아왔구나...",
+  "levelzombies.chloris.plant.far": "클로리스의 %s칸 안에 심어야 해요",
+  "levelzombies.chloris.plant.near": "꽃끼리 %s칸 넘게 떨어뜨려 심어야 해요",
+  "levelzombies.chloris.plant.rooted": "뿌리내린 꽃 %s/%s송이",
+  "levelzombies.quality": "효과 품질",
+  "levelzombies.quality.high": "높음",
+  "levelzombies.quality.normal": "보통",
+  "levelzombies.quality.low": "낮음",
+  "levelzombies.quality.about": "꽃잎, 연기, 빛의 양과 자세한 모델을 그리는 거리를 정합니다. 공격이 올 자리의 표시는 줄지 않고, 피해와 난이도도 그대로입니다."
 }

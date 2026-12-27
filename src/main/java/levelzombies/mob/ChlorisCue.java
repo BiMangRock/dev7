@@ -74,8 +74,6 @@ public enum ChlorisCue {
     EMBER_BURST,
     /** 감싸는 잎이 일어나고 닫히는 땅과 하늘 */
     LEAVES,
-    /** 감싸는 잎 안의 꽃잎 보호막 */
-    LEAF_SHIELD,
     /** 앞을 가리는 재를 분다. */
     ASH_BREATH,
     /** 시든 꽃이 돋는다. */
@@ -92,7 +90,55 @@ public enum ChlorisCue {
     ASH_CLOUD,
     ASH_PUDDLE,
     /** 해바라기가 띄운 검은 해가 클로리스에게 간다. */
-    ECLIPSE;
+    ECLIPSE,
+    /** 가시 비행: 도는 몸의 날개 끝에서 끌리는 꼬리와 꽃잎 */
+    FLIGHT,
+    /** 가시 비행의 울타리가 닫혔다. places는 가시가 있는 자리 */
+    RINGED,
+    /** 연속 돌진: 몸을 감싼 꽃잎 창 */
+    RUSH,
+    /** 지쳐서 쉬는 동안의 별과 금빛 꽃 */
+    REST,
+    /** 검은 하늘 꽃 밑의 위험한 땅과 내려오는 빛 */
+    GLOOM,
+    /** 환각 무도회의 바닥과 도는 리본 */
+    HALL,
+    /** 가짜가 나비로 흩어진다. */
+    MOTHS,
+    /** 각성: 맞기 직전에 나비로 흩어져 옮겨 간다. places[0]은 옮겨 갈 자리 */
+    SHIFT,
+    /** 각성: 나비 악몽의 꿈속 꽃밭. places[0]은 클로리스가 있던 자리 */
+    DREAM,
+    /** 꿈속에서 나비 떼가 휩쓸 줄. places는 줄마다 처음과 끝의 자리 */
+    DREAM_ROWS,
+    /** 꿈속의 안전한 줄 */
+    DREAM_PATHS,
+    /** 꿈이 유리처럼 깨진다. */
+    AWAKEN,
+    /** 각성한 클로리스가 쓰러져 나비로 흩어지고 꽃밭이 돌아온다. */
+    LAST,
+    /** 이지의 뿌리박힌 식물: 흙을 밀고 자란다. */
+    SPROUT,
+    /** 스킬을 예고하는 몸짓과, 스킬 */
+    PLANT_WARN,
+    PLANT_ACT,
+    /** 말라서 바스러진다. */
+    CRUMBLE,
+    /** 부서져 꽃잎으로 흩어진다. */
+    PLUCKED,
+    /** 화가 나서 눈이 붉어지는 순간 */
+    ANGER,
+    /** 떨다가 “살인자!!!”를 외치며 땅과 하늘이 터진다. */
+    MURDER,
+    /** 광폭화: 내리꽂을 자리와 내리꽂은 자리. DIVE의 places[0]은 떨어질 자리 */
+    DIVE,
+    DIVED,
+    /** 심은 꽃이 뿌리내린다. */
+    PLANTED,
+    /** 뿌리내리기 전에 뽑혔다. */
+    UPROOTED,
+    /** 꽃밭이 번지며 광폭화가 풀린다. places는 심은 꽃의 자리 */
+    CALMED;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -109,14 +155,16 @@ public enum ChlorisCue {
     /** 튕긴 것이 치맛자락을 타고 돌다가 날아가는 때 (틱) */
     public static final int RIDE = 8;
     public static final int TWIRL_TICKS = 34;
+    /** 드레스를 다 두르기까지의 초와 치맛단의 꽃 수. 꽃은 1초에 한 송이씩 진다. */
+    public static final float GOWN_WEAR = 1.4F;
+    public static final int GOWN_BUDS = 8;
     /** 땅이 갈라지고 첫 기둥이 솟기까지 */
     public static final int PILLAR_AT = 6;
 
     /** 가시 비행에서 도는 동안 (틱) */
     public static final int CIRCLE_FROM = 18;
     public static final int CIRCLE_TO = CIRCLE_FROM + 120;
-    /** 연속 돌진의 횟수, 한 번에 걸리는 틱, 그중 겨누는 틱 */
-    public static final int CHARGES = 3;
+    /** 연속 돌진 한 번에 걸리는 틱, 그중 겨누는 틱 */
     public static final int CHARGE_LEG = 29;
     public static final int CHARGE_AIM = 14;
     static final int DANCE_GAP = 11;
@@ -129,10 +177,29 @@ public enum ChlorisCue {
     public static final int GUST_TICKS = 60;
     public static final double GUST_RANGE = 7;
 
-    /** 각성의 때 (틱): 몸이 재로 무너지고, 줄기가 다 자라 열리기 시작하고, 그 안에서 피어난다. */
+    /** 각성의 때 (틱): 몸이 나비로 흩어지고, 하늘에 모인 나비가 떨어지기 시작하고, 뭉쳐서 각성한다. */
     public static final int ASHES = 26;
     public static final int HUSK_OPEN = 72;
     public static final int REBORN = 86;
+    /** 나비 이동 (틱): 자리를 옮기고, 다시 나타나고, 빈틈이 끝난다. */
+    public static final int SHIFT_MOVE = 20;
+    public static final int SHIFT_BACK = 26;
+    static final int SHIFT_OPEN = 20;
+    /** 나비 악몽 (틱): 꿈이 덮치기까지, 줄이 보이고 휩쓸기까지, 휩쓰는 동안, 다음 줄까지 */
+    public static final int DREAM_AT = 30;
+    public static final int ROW_WARN = 23;
+    public static final int ROW_SWEEP = 17;
+    static final int ROW_EVERY = 46;
+    /** 회복하는 동안의 초. 1초에 1%씩 회복한다. */
+    public static final int DREAM_SECONDS = 15;
+    /** 쓰러질 때의 초: 몸이 흩어지기 시작하고, 꽃밭이 돌아오고, 마지막 나비가 내려앉는다. */
+    public static final double LAST_FALL = 1.5;
+    public static final double LAST_DAY = 3.6;
+    public static final double LAST_SIT = 6.6;
+    /** 고개를 숙이고 떨다가 외치는 때, 내리꽂기 시작하는 때, 심은 꽃이 뿌리내리는 때 (틱) */
+    public static final int ROAR_AT = 61;
+    public static final int DIVE_AT = 16;
+    public static final int ROOTED = 60;
     /** 채찍이 땅을 휩쓸기 시작하는 때와 휩쓰는 동안 */
     public static final int SCOURGE_AT = 14;
     static final int SCOURGE_TICKS = 8;
@@ -147,8 +214,8 @@ public enum ChlorisCue {
     public static final int LEAF_SWALLOW = 24;
     public static final double LEAF_RANGE = 6;
     /** 시든 만개: 재를 불고, 뿌리를 잇기 시작하고, 다 이어지고, 벌어지는 동안 (틱) */
-    static final int BREATH_AT = 22;
-    static final int ROOTS_AT = 40;
+    public static final int BREATH_AT = 22;
+    public static final int ROOTS_AT = 40;
     public static final int ROOT_TICKS = 30;
     static final int BLOOM_OPEN = 160;
     static final int BLOOM_OPEN_ALONE = 240;
@@ -192,6 +259,20 @@ public enum ChlorisCue {
         return (0.78 + 0.2 * ease(2, 2.4, seconds)) * ease(0.1, 0.5, seconds) * (1 - ease(2.9, 3.25, seconds));
     }
 
+    /** 두른 지 seconds초 뒤에 져 있는 치맛단의 꽃 수 */
+    public static int gownSpent(double seconds) {
+        return Mth.clamp((int) seconds, 0, GOWN_BUDS);
+    }
+
+    /** 드레스를 두르고 돈 라디안과 떠오른 높이 (모델의 픽셀) */
+    public static double twirlTurn(double seconds) {
+        return 6.5 * ease(0.12, 1.1, seconds) - 0.22 * ease(0, 0.16, seconds) * (1 - ease(0.16, 0.4, seconds)) - 0.217 * ease(0.95, 1.35, seconds);
+    }
+
+    public static double twirlRise(double seconds) {
+        return 11 * Math.sin(Math.PI * ease(0.12, 1.15, seconds));
+    }
+
     public static double ease(double from, double to, double now) {
         double part = Mth.clamp((now - from) / (to - from), 0, 1);
         return part * part * (3 - 2 * part);
@@ -208,6 +289,10 @@ public enum ChlorisCue {
 
     public void showAt(Entity source, Vec3 place) {
         Stage.showAt(Scene.CHLORIS, source, place, 0, ordinal());
+    }
+
+    void showAt(Entity source, Vec3 place, List<Vec3> places) {
+        Stage.showFrom(Scene.CHLORIS, source, place, places.isEmpty() ? place : places.get(0), 0, ordinal(), places);
     }
 
     void showFrom(Entity source, List<Vec3> places) {

@@ -5,8 +5,6 @@ import levelzombies.ability.CrowdControl;
 import levelzombies.net.Network;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -101,7 +99,8 @@ public class ChlorisSeed extends Mob implements Enemy {
         }
     }
 
-    public enum Stage {SLEEP, GROWING, GROWN}
+    /** WILTING은 뿌리박힌 식물이 말라서 바스러지는 동안이다. 아무 일도 하지 않는다. */
+    public enum Stage {SLEEP, GROWING, GROWN, WILTING}
 
     /** 식물이 하는 일: 기다리다가, 예고하고, 스킬을 쓴다. 걷는 식물은 스킬 동작 안에 예고 몸짓이 들어 있다. */
     public enum Mood {IDLE, WARN, ACT}
@@ -125,9 +124,12 @@ public class ChlorisSeed extends Mob implements Enemy {
     public static final int GROW_TICKS = 40;
     /** 자란 식물은 20초 뒤에 시든다. */
     private static final int LIFE_TICKS = 400;
+    /** 뿌리박힌 식물이 고개를 떨구고 말라 바스러지는 동안 */
+    public static final int WILT_AWAY_TICKS = 60;
+    public static final int PLUCKED_TICKS = 6;
     private static final int HOLD_TICKS = 60;
     private static final double WAKE_RANGE = 3;
-    private static final double VINE_RANGE = 2;
+    public static final double VINE_RANGE = 2;
     public static final double POISON_RANGE = 3;
     private static final int POISON_TICKS = 60;
     private static final double CHARM_RANGE = 5;
@@ -164,6 +166,10 @@ public class ChlorisSeed extends Mob implements Enemy {
     private static final int[] CAGE_THORNS = {30, 50, 70};
     private static final int WILT_TICKS = 160;
     private static final int TRAIL_POINTS = 80;
+    /** 다 자라고 이만큼 지난 뒤, 이 안에 온 사람을 알아챈다. 고개는 이만큼까지 돌린다 (도). */
+    private static final int NOTICE_TICKS = 16;
+    private static final double NOTICE_RANGE = 7;
+    private static final float GAZE_LIMIT = 80;
     /** 덩굴 뱀이 좌우로 굽이치는 폭과 빠르기 */
     private static final double WAVE = 0.26;
     private static final double WAVE_TURN = 3.84;
@@ -173,7 +179,11 @@ public class ChlorisSeed extends Mob implements Enemy {
     private static final float TREE_DAMAGE = 3;
     private static final double SUN_RANGE = 24;
     private static final float SUN_HEAL = 2;
-    private static final double TRAP_RANGE = 1.7;
+    public static final double TRAP_RANGE = 1.7;
+    /** 걷는 파리지옥이 물려고 뛰어들어 서는 거리. 여기서 몸을 한 칸 더 내밀어 문다. */
+    private static final double POUNCE_AWAY = 2;
+    /** 문 것을 놓고 몸을 거두어들이는 시간 */
+    private static final int RECOIL_TICKS = 15;
     private static final float TRAP_DAMAGE = 4;
     /** 뿌리박힌 식물이 다 자란 뒤 처음 예고하기까지와, 스킬을 쓴 뒤 다시 예고하기까지 */
     private static final int ROOTED_REST = 24;
@@ -188,7 +198,6 @@ public class ChlorisSeed extends Mob implements Enemy {
     private static final int TREE_TOP_AT = 9;
     private static final int TREE_DOWN_AT = 84;
     private static final EntityDimensions RAISED_TREE = EntityDimensions.scalable(1.1F, 2.8F);
-    private static final ParticleOptions POISON_CLOUD = new DustParticleOptions(new com.mojang.math.Vector3f(0.6F, 0.3F, 0.75F), 1.6F);
 
     @Nullable
     private UUID owner;
@@ -221,6 +230,16 @@ public class ChlorisSeed extends Mob implements Enemy {
     @Nullable
     private Vec3 cageAt;
     private int cagedSince;
+    /** 화면 쪽에서 쳐다보는 상대, 고개를 돌린 각도와 눈을 뜬 정도, 알아챈 때 */
+    @Nullable
+    private LivingEntity watched;
+    private float gaze;
+    private float oldGaze;
+    private float alert;
+    private float oldAlert;
+    private int noticedAt = -1000;
+    /** 화면 쪽에서 스킬 동작이 일찍 끊긴 때 */
+    private int stoppedAt = -1000;
     /** 화면 쪽에서 걸음 동작이 나아간 정도. 한 걸음 주기가 1이다. */
     private float stride;
     private float oldStride;
@@ -404,7 +423,10 @@ public class ChlorisSeed extends Mob implements Enemy {
             if (STAGE.equals(key)) stageStart = tickCount;
             if (HELD.equals(key) && isHolding()) heldAt = tickCount;
             else if (HELD.equals(key)) freedAt = tickCount;
-            if (MOOD.equals(key)) moodStart = tickCount;
+            if (MOOD.equals(key)) {
+                if (mood() == Mood.IDLE && tickCount - moodStart < plant().actTicks - 2) stoppedAt = tickCount;
+                moodStart = tickCount;
+            }
         }
         if (STAGE.equals(key) || PLANT.equals(key) || ROAMS.equals(key)) refreshDimensions();
     }
@@ -422,6 +444,7 @@ public class ChlorisSeed extends Mob implements Enemy {
         if (stage() != Stage.SLEEP || canRoam() && isCrowded()) return;
         setStage(Stage.GROWING);
         playSound(ModSounds.SEED_WAKE, 1.2F, 1);
+        if (!canRoam()) ChlorisCue.SPROUT.show(this);
     }
 
     /** 걷는 식물이 이미 많으면 씨앗은 더 자고 있는다. */
@@ -437,6 +460,7 @@ public class ChlorisSeed extends Mob implements Enemy {
         if (plant() == Plant.TREE) playSound(ModSounds.TREE_RISE, 1.5F, 1);
         else if (stage() == Stage.SLEEP) playSound(ModSounds.TREE_RISE, 1.2F, 1.4F);
         if (canRoam() && chloris() instanceof HardChloris chloris && chloris.isAshen()) entityData.set(GRIM, true);
+        if (stage() == Stage.SLEEP && !canRoam()) ChlorisCue.SPROUT.show(this);
         setStage(Stage.GROWN);
         ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.GRASS_BLOCK.defaultBlockState()), getX(), getY(), getZ(), 15, 0.4, 0.1, 0.4, 0);
         if (isMixed()) growPartner();
@@ -462,9 +486,17 @@ public class ChlorisSeed extends Mob implements Enemy {
         partner.grow();
     }
 
-    /** 잡힌 것이 아니라 스스로 사라진다. */
+    /** 잡힌 것이 아니라 스스로 사라진다. 다 자란 뿌리박힌 식물은 말라서 바스러진다. */
     void wither() {
+        if (stage() == Stage.WILTING) return;
         release();
+        if (stage() == Stage.GROWN && !canRoam()) {
+            setMood(Mood.IDLE);
+            setStage(Stage.WILTING);
+            playSound(SoundEvents.AZALEA_LEAVES_BREAK, 1, 0.6F);
+            ChlorisCue.CRUMBLE.show(this);
+            return;
+        }
         ((ServerLevel) level).sendParticles(ParticleTypes.POOF, getX(), getY(0.5), getZ(), 8, 0.3, 0.3, 0.3, 0.02);
         discard();
     }
@@ -475,8 +507,15 @@ public class ChlorisSeed extends Mob implements Enemy {
         yBodyRot = getYRot();
         yHeadRot = getYRot();
         if (plant() == Plant.TREE && mood() == Mood.ACT) refreshDimensions();
-        if (level.isClientSide) step();
+        if (level.isClientSide) {
+            step();
+            watch();
+        }
         if (level.isClientSide || !isAlive()) return;
+        if (stage() == Stage.WILTING) {
+            if (tickCount - stageStart >= WILT_AWAY_TICKS) discard();
+            return;
+        }
         Chloris chloris = chloris();
         if (chloris == null && tickCount % 20 == 0) {
             wither();
@@ -512,6 +551,8 @@ public class ChlorisSeed extends Mob implements Enemy {
                 else if (chloris != null) actRooted(chloris);
                 if (chloris != null && isAlive() && canRoam()) roam(chloris);
             }
+            default -> {
+            }
         }
     }
 
@@ -545,6 +586,7 @@ public class ChlorisSeed extends Mob implements Enemy {
                     return;
                 }
                 setMood(Mood.ACT);
+                ChlorisCue.PLANT_ACT.show(this);
             }
             case ACT -> {
                 useSkill(age, chloris);
@@ -561,6 +603,7 @@ public class ChlorisSeed extends Mob implements Enemy {
     private void warn() {
         setMood(Mood.WARN);
         playSound(ModSounds.SEED_WAKE, 0.6F, 1.5F);
+        ChlorisCue.PLANT_WARN.show(this);
     }
 
     private boolean wants(Chloris chloris) {
@@ -587,11 +630,9 @@ public class ChlorisSeed extends Mob implements Enemy {
             }
             case POISON -> {
                 if (age == 1) playSound(ModSounds.POLLEN_BURST, 1, 0.7F);
-                if (age % 3 == 0) ((ServerLevel) level).sendParticles(POISON_CLOUD, getX(), getY() + 0.6, getZ(), 14, POISON_RANGE / 2, 0.4, POISON_RANGE / 2, 0);
                 if (age % 20 == 4) foes(POISON_RANGE).forEach(victim -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, POISON_TICKS), chloris));
             }
             case CHARM -> {
-                if (age % 6 == 0) ((ServerLevel) level).sendParticles(ParticleTypes.HEART, getX(), getY() + 1.6, getZ(), 2, 0.6, 0.3, 0.6, 0);
                 if (age == SNATCH_AT) foes(CHARM_RANGE).stream().filter(this::hasLineOfSight).forEach(victim -> charm(victim, chloris));
             }
             case SUN -> {
@@ -653,6 +694,52 @@ public class ChlorisSeed extends Mob implements Enemy {
         if (trail.size() > TRAIL_POINTS) trail.removeLast();
     }
 
+    // ---- 시선 ----
+
+    /** 해바라기는 클로리스를, 나머지는 가까운 상대를 쳐다본다. 뿌리박힌 식물은 다가온 뒤에야 알아챈다. */
+    private void watch() {
+        oldGaze = gaze;
+        oldAlert = alert;
+        if (tickCount % 5 == 0) watched = stage() == Stage.GROWN && tickCount - stageStart > NOTICE_TICKS ? inSight() : null;
+        boolean sees = watched != null && watched.isAlive() && stage() == Stage.GROWN;
+        if (sees && alert <= 0) noticedAt = tickCount;
+        alert = Mth.clamp(alert + (sees ? 0.17F : -0.1F), 0, 1);
+        if (!sees) return;
+        Vec3 gap = watched.position().subtract(position());
+        float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-gap.x, gap.z)) - yBodyRot);
+        gaze += (Mth.clamp(turn, -GAZE_LIMIT, GAZE_LIMIT) - gaze) * 0.35F;
+    }
+
+    @Nullable
+    private LivingEntity inSight() {
+        double range = plant() == Plant.SUN ? SUN_RANGE : canRoam() ? ROAM_RANGE : NOTICE_RANGE;
+        return level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), other -> other.isAlive() && !other.isSpectator() && other.distanceToSqr(this) < range * range
+                && (plant() == Plant.SUN ? other instanceof Chloris : !(other instanceof Enemy))).stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    @Nullable
+    public LivingEntity watched() {
+        return watched;
+    }
+
+    /** 몸의 앞에서 돌린 고개 (도) */
+    public float gaze(float partial) {
+        return Mth.lerp(partial, oldGaze, gaze);
+    }
+
+    /** 알아채고 눈을 뜬 정도 */
+    public float alert(float partial) {
+        return Mth.lerp(partial, oldAlert, alert);
+    }
+
+    public int noticedAt() {
+        return noticedAt;
+    }
+
+    public int stoppedAt() {
+        return stoppedAt;
+    }
+
     /** 머리에서 길을 따라 far블록 뒤의 자리. 좌우로 물결친 채 땅에 남아 있어서 몸이 머리의 물결을 그대로 지나간다. */
     public Vec3 trail(double far, float partial) {
         Vec3 from = getPosition(partial), way = Vec3.directionFromRotation(0, yBodyRot);
@@ -677,13 +764,13 @@ public class ChlorisSeed extends Mob implements Enemy {
     /** 걸음 한 주기에 나아가는 블록 */
     private double strideLength() {
         return switch (plant()) {
-            case VINE -> 3.2;
+            case VINE -> isGrim() ? 3.2 : 1.9;
             case POISON -> 1.1;
-            case CHARM -> 1.7;
-            case MELON -> 2.9;
-            case TREE -> 1.6;
-            case SUN -> 3;
-            case TRAP -> 2.3;
+            case CHARM -> isGrim() ? 1.7 : 1.45;
+            case MELON -> isGrim() ? 2.9 : 1.16;
+            case TREE -> isGrim() ? 1.6 : 2.8;
+            case SUN -> isGrim() ? 3 : 3.7;
+            case TRAP -> isGrim() ? 2.24 : 2.7;
         };
     }
 
@@ -711,7 +798,7 @@ public class ChlorisSeed extends Mob implements Enemy {
         if (plant() == Plant.CHARM && time == strikeAt() + HEART_TICKS) enchant(chloris);
         if (plant() == Plant.SUN && !isGrim() && time >= strikeAt() && (time - strikeAt()) % 10 == 0 && time < strikeAt() + 30 && canHeal(chloris)) heal(chloris, SUN_HEAL);
         if (isHolding()) hold(1, plant() == Plant.TRAP ? 15 : 20);
-        if (!isAlive() || isHolding() || time < plant().skillTicks) return;
+        if (!isAlive() || isHolding() || time < plant().skillTicks || plant() == Plant.TRAP && tickCount - freedAt < RECOIL_TICKS) return;
         setMood(Mood.IDLE);
         rest = switch (plant()) {
             case TREE -> 100;
@@ -760,7 +847,7 @@ public class ChlorisSeed extends Mob implements Enemy {
                 if (plant() == Plant.TRAP) {
                     // 겨눈 자리로 뛰어든다.
                     Vec3 leap = aim.subtract(position()).multiply(1, 0, 1);
-                    double far = Math.max(0, leap.length() - 1.1);
+                    double far = Math.max(0, leap.length() - (isGrim() ? 1.1 : POUNCE_AWAY));
                     move(MoverType.SELF, leap.normalize().scale(far));
                 }
                 Vec3 place = aim;
@@ -943,6 +1030,7 @@ public class ChlorisSeed extends Mob implements Enemy {
             bleedUntil = tickCount + BLEED_TICKS;
         }
         entityData.set(HELD, -1);
+        freedAt = tickCount;
     }
 
     private void charm(LivingEntity victim, Chloris chloris) {
@@ -962,8 +1050,8 @@ public class ChlorisSeed extends Mob implements Enemy {
 
     private void explode() {
         playSound(ModSounds.MELON_BURST, 2, 1);
+        if (chloris() != null) chloris().ruin(position(), MELON_RANGE);
         ServerLevel world = (ServerLevel) level;
-        world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.6, 0.3, 0.6, 0);
         world.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MELON.defaultBlockState()), getX(), getY() + 0.5, getZ(), 60, 0.6, 0.5, 0.6, 0.2);
         for (LivingEntity victim : foes(MELON_RANGE)) {
             Vec3 gap = victim.position().subtract(position()).multiply(1, 0, 1);
@@ -979,7 +1067,8 @@ public class ChlorisSeed extends Mob implements Enemy {
     private void heal(Chloris chloris, float amount) {
         chloris.heal(amount);
         playSound(ModSounds.SUNFLOWER_HEAL, 0.8F, 1);
-        flowTo(chloris);
+        // 뿌리박힌 해바라기는 햇살 덩굴이 이어 준다.
+        if (canRoam()) flowTo(chloris);
     }
 
     /** 생명력이 클로리스에게 흘러가는 빛줄기 */
@@ -994,10 +1083,17 @@ public class ChlorisSeed extends Mob implements Enemy {
 
     // ---- 부수기 ----
 
+    /** 죽으면 클로리스가 화내는가. 자라기 전의 씨앗, 나를 휘감은 넝쿨, 뿌리 착취로 이어진 식물, 아무도 때리지 않은 것은 세지 않는다. */
+    private boolean angers(DamageSource source) {
+        if (stage() != Stage.GROWN || isLinked() || plant() == Plant.VINE && isHolding() || chloris() == null) return false;
+        return source.getEntity() != null && !(source.getEntity() instanceof Enemy) || getKillCredit() != null && !(getKillCredit() instanceof Enemy);
+    }
+
     /** 넝쿨은 가위나 검으로 한 번에 끊긴다. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level.isClientSide && source.getEntity() instanceof Enemy) return false;
+        if (stage() == Stage.WILTING) return false;
         if (plant() == Plant.VINE && stage() == Stage.GROWN && source.getDirectEntity() instanceof LivingEntity attacker) {
             ItemStack tool = attacker.getMainHandItem();
             if (tool.getItem() instanceof SwordItem || tool.getItem() instanceof ShearsItem) amount = Math.max(amount, getMaxHealth());
@@ -1005,10 +1101,19 @@ public class ChlorisSeed extends Mob implements Enemy {
         return super.hurt(source, amount);
     }
 
+    /** 뽑힌 뿌리박힌 식물은 바로 흩어진다. */
+    @Override
+    protected void tickDeath() {
+        if (canRoam()) super.tickDeath();
+        else if (++deathTime >= PLUCKED_TICKS && !level.isClientSide) remove(RemovalReason.KILLED);
+    }
+
     @Override
     public void die(DamageSource source) {
         if (!level.isClientSide) {
+            if (angers(source)) chloris().rage.grieve(position());
             release();
+            if (!canRoam() && stage() == Stage.GROWN) ChlorisCue.PLUCKED.show(this);
             if (isGrim() && plant() == Plant.SUN && chloris() instanceof HardChloris chloris) chloris.dropSuns();
             // 터지기 전에 캔 수박은 먹을 수 있다.
             if (plant() == Plant.MELON && stage() == Stage.GROWN) spawnAtLocation(new ItemStack(Items.MELON_SLICE, 3 + random.nextInt(3)));

@@ -2035,5 +2035,23 @@
         "stream": true
       }
     ]
+  },
+  "chloris_breath": {
+    "subtitle": "levelzombies.subtitle.chloris_breath",
+    "sounds": [
+      "levelzombies:chloris_breath"
+    ]
+  },
+  "chloris_scream": {
+    "subtitle": "levelzombies.subtitle.chloris_scream",
+    "sounds": [
+      "levelzombies:chloris_scream"
+    ]
+  },
+  "chloris_music_box": {
+    "subtitle": "levelzombies.subtitle.chloris_music_box",
+    "sounds": [
+      "levelzombies:chloris_music_box"
+    ]
   }
 }

@@ -316,8 +316,61 @@ public class AshenChlorisTests {
         });
     }
 
-    /** 각성하면 시든 때의 큰 스킬은 쓰지 않고, 큰 스킬 사이에 쉰다. */
-    @GameTest(template = FLOOR, batch = "levelzombies_ashen_choose", timeoutTicks = 4000)
+    // ---- 나비 ----
+
+    /** 나비 여섯이 모이면 다음 한 대를 맞는 대신 옮겨 간다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_ashen_shift", timeoutTicks = 500)
+    public static void sixMothsDodgeOneHit(GameTestHelper helper) {
+        Stage stage = Stage.of(helper, 4).still();
+        HardChloris chloris = stage.chloris;
+        DamageSource punch = DamageSource.mobAttack(stage.villager);
+        after(helper, 200, () -> {
+            check(chloris.moths() < HardChloris.MAX_MOTHS, "아직 덜 모임 " + chloris.moths());
+            float before = chloris.getHealth();
+            check(chloris.hurt(punch, 5) && chloris.getHealth() < before, "덜 모이면 그대로 맞음");
+        });
+        after(helper, 260, () -> {
+            near(chloris.moths(), HardChloris.MAX_MOTHS, "다 모임");
+            float before = chloris.getHealth();
+            Vec3 from = chloris.position();
+            chloris.invulnerableTime = 0;
+            chloris.hurt(punch, 5);
+            near(chloris.getHealth(), before, "맞는 대신");
+            check(chloris.action() == Action.SHIFT, "나비로 흩어짐 " + chloris.action());
+            after(helper, 30, () -> {
+                check(chloris.position().distanceTo(from) > 5, "옮겨 감 " + chloris.position().distanceTo(from));
+                chloris.invulnerableTime = 0;
+                check(chloris.hurt(punch, 5) && chloris.getHealth() < before, "나타난 뒤에는 맞음");
+                stage.done();
+            });
+        });
+    }
+
+    /** 악몽 속에서 천천히 회복하고, 금빛 나비를 맞히면 깨져 쓰러진다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_ashen_dream", timeoutTicks = 400)
+    public static void goldenMothBreaksTheNightmare(GameTestHelper helper) {
+        Stage stage = Stage.of(helper, 5).still();
+        HardChloris chloris = stage.chloris;
+        after(helper, 0, () -> {
+            chloris.setHealth(chloris.getMaxHealth() * 0.2F);
+            cast(chloris, Action.NIGHTMARE, stage.villager);
+        });
+        float[] low = {0};
+        after(helper, 20, () -> low[0] = chloris.getHealth());
+        after(helper, 140, () -> {
+            check(chloris.action() == Action.NIGHTMARE, "꿈을 꾸는 중 " + chloris.action());
+            check(chloris.getHealth() > low[0], "회복함 " + chloris.getHealth());
+            List<ChlorisAsh> moths = stage.ashes(ChlorisAsh.Form.GOLD);
+            near(moths.size(), 1, "금빛 나비는 하나");
+            moths.get(0).hurt(DamageSource.mobAttack(stage.villager), 1);
+            check(chloris.action() == Action.FALLEN, "꿈이 깨져 쓰러짐 " + chloris.action());
+            check(stage.ashes(ChlorisAsh.Form.GOLD).isEmpty(), "금빛 나비가 사라짐");
+            stage.done();
+        });
+    }
+
+    /** 각성하면 시든 때의 큰 스킬은 쓰지 않고, 큰 스킬 사이에 쉰다. 스킬은 그때그때 뽑으므로 다 나올 때까지 넉넉히 기다린다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_ashen_choose", timeoutTicks = 12000)
     public static void usesOnlyAshenSkills(GameTestHelper helper) {
         Stage stage = Stage.of(helper, 5);
         HardChloris chloris = stage.chloris;

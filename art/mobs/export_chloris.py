@@ -52,11 +52,8 @@ def slim(m):
     for g in m['groups']: g['pivot']=[round(v,3) for v in g['pivot']]; g['rot']=[round(v,2) for v in g['rot']]
     for c in m['cubes']: c['org']=[round(v,3) for v in c['org']]; c['infl']=round(c['infl'],3)
     return m
-for p in('vine','poison','charm','melon','tree','sun','trap'): model(f'easy_{p}',f'easy_{p}',slim); shine(f'easy_{p}',f'easy_{p}',0)
-# 하드의 꽃의 여신, 걸어 다니는 식물, 꽃잎 드레스
+# 하드의 꽃의 여신, 꽃잎 드레스. 뿌리박힌 식물과 걷는 식물은 import_designs.py가 옮긴다.
 model('hard_goddess','chloris_goddess',lambda m:slim(fight(m))); shine('hard_goddess','chloris_goddess',SHINE)
-for p in('vine','poison','charm','melon','tree','sun','trap'): model(f'walker_{p}',f'walker_{p}',slim); shine(f'walker_{p}',f'walker_{p}',.1)
-for name,to in(('gown_goddess','chloris_gown'),('gown_dark','chloris_gown_dark')): model(name,to,slim); shine(name,to,SHINE)
 for name,to in(('vinecoil','vine_coil'),('rootlift','root_pillar'),('heart','chloris_heart'),('thornpatch2','chloris_thorns')): model(name,to,slim); shine(name,to,.5 if name=='heart' else 0)
 def flat(m):
     """크게 그리는 꽃잎의 옆면이 선으로 보이지 않게 얇게 편다"""

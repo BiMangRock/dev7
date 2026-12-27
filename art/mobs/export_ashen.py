@@ -68,10 +68,8 @@ if __name__=='__main__':
     dry('bloom_crack','bloom_dry_crack',[(22,15,12),(44,28,20),(78,46,28),(122,64,32)])
     for src,dst in(('darkwings','dry_wings'),('petalblade2','dry_blade'),('petalblade','dry_petal')): sprout.sear(src,dst)
     model('awake_sear','chloris_ashen',SHINE,fight)
-    model('gown_ash','chloris_gown_ash',SHINE)
-    for name,to,much in(('husk','chloris_husk',.1),('spike','chloris_quill',.1),('deadbloom','chloris_dead_bloom',.12),('bigleaf','chloris_big_leaf',.12),('dry_flower','chloris_dry_flower',.15),('emberfly','chloris_ash_fly',.1),('blacksun','chloris_black_sun',.1),('corona','chloris_corona',0),('stalk2','chloris_stalk_ash',.12)): model(name,to,much)
+    for name,to,much in(('spike','chloris_quill',.1),('dry_flower','chloris_dry_flower',.15),('emberfly','chloris_ash_fly',.1),('blacksun','chloris_black_sun',.1),('corona','chloris_corona',0),('stalk2','chloris_stalk_ash',.12)): model(name,to,much)
     model('twinseed2','chloris_twin_seed_ash',.25,paint=char)
-    model('gflower','chloris_white_flower',.1,paint=white)
     # 모델은 같고 그림만 다른 것
-    for name,to,much in(('deadbloom2','chloris_dead_bloom_hot',.35),('dry_thorn','chloris_thorn_vines_ash',.1),('dry_link','chloris_lash_ash',0),('dry_blade','chloris_petal_ash',.2),('dry_wings','chloris_ash_wings',.15),('dry_post','root_pillar_ash',0),('dry_coil','vine_coil_ash',0)): skin(load(name),to,much)
+    for name,to,much in(('dry_thorn','chloris_thorn_vines_ash',.1),('dry_link','chloris_lash_ash',0),('dry_blade','chloris_petal_ash',.2),('dry_wings','chloris_ash_wings',.15),('dry_post','root_pillar_ash',0),('dry_coil','vine_coil_ash',0)): skin(load(name),to,much)
     for p in('vine','poison','charm','melon','tree','sun','trap'): model(f'awk_{p}',f'grim_{p}',.1)

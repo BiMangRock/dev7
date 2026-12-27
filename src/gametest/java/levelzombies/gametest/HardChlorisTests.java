@@ -487,18 +487,20 @@ public class HardChlorisTests {
         HardChloris chloris = withered(helper, middle, 0, -6);
         Mob villager = villager(helper, middle, 0, 0);
         ChlorisSeed[] seed = new ChlorisSeed[1];
+        float[] health = new float[1];
         after(helper, 2, () -> {
+            // 추운 곳과 사막에서는 나타난 뒤에 체력이 줄어드므로 그다음에 잰다.
+            health[0] = chloris.getHealth();
             seed[0] = chloris.dropSeed(Vec3.atBottomCenterOf(middle.offset(0, 0, -3)));
             seed[0].plant(chloris, Plant.SUN, 10);
             PollenCloud.release(helper.getLevel(), Vec3.atBottomCenterOf(middle.offset(0, 0, 2)), Powder.EMBER, chloris);
             cast(chloris, Action.BURN, villager);
         });
-        float health = chloris.getHealth();
         after(helper, 60, () -> {
             check(villager.isOnFire() && villager.getHealth() < 193, "치이고 불이 붙음 " + villager.getHealth());
             check(!seed[0].isAlive(), "길 위의 자기 식물도 탐");
             check(chloris.level.getEntitiesOfClass(PollenCloud.class, chloris.getBoundingBox().inflate(16)).isEmpty(), "불씨가루가 터짐");
-            check(chloris.getHealth() >= health - 31, "거의 안 다침 " + chloris.getHealth());
+            check(chloris.getHealth() >= health[0] - 31, "거의 안 다침 " + chloris.getHealth());
             check(helper.getLevel().getBlockStates(chloris.getBoundingBox().inflate(9, 2, 9)).noneMatch(state -> state.is(Blocks.FIRE)), "블록에는 불이 안 붙음");
         });
         after(helper, 110, () -> {
