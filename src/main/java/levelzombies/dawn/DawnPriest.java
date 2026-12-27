@@ -8,6 +8,7 @@ import levelzombies.mob.Drowsiness;
 import levelzombies.net.Network;
 import levelzombies.net.Vision;
 import levelzombies.net.Vision.Kind;
+import levelzombies.reward.Spoils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -52,8 +53,11 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
@@ -262,6 +266,8 @@ public class DawnPriest extends Monster {
     private final Map<LivingEntity, Vec3> speeds = new HashMap<>();
     private final Congregation flock = new Congregation(this);
     private final List<Judgement> judgements = new ArrayList<>();
+    /** 한 번이라도 함께 싸운 사람. 저마다 보상을 받는다. */
+    private final Set<UUID> fighters = new LinkedHashSet<>();
     private final List<Judgement> fresh = new ArrayList<>();
 
     public DawnPriest(EntityType<? extends DawnPriest> type, Level level) {
@@ -594,6 +600,7 @@ public class DawnPriest extends Monster {
         shoves.removeIf(this::shoveOn);
         if (tickCount % 20 == 0) bleed();
         if (tickCount % 20 == 7) checkVestments();
+        if (tickCount % 20 == 3 && phase != Phase.VIGIL) for (LivingEntity foe : foes()) if (foe instanceof ServerPlayer) fighters.add(foe.getUUID());
         flock.tick();
         if (gesture() == Gesture.JUDGE && tickCount - gestureStart > 21) start(Gesture.JUDGING);
         switch (phase) {
@@ -1212,6 +1219,7 @@ public class DawnPriest extends Monster {
         shard.setNoGravity(true);
         shard.setDeltaMovement(Vec3.ZERO);
         level.addFreshEntity(shard);
+        Spoils.drop((ServerLevel) level, place, saved(), fighters);
         ModSounds.playAt(level, place, ModSounds.DAWN_SHARD, 2, 1);
         if (inChapel) Chapel.of((ServerLevel) level).finish();
         remove(RemovalReason.KILLED);

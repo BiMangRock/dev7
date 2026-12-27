@@ -34,7 +34,7 @@ public final class RelicEvents {
     }
 
     /** 레벨이 없는 유물의 피해 */
-    static boolean strike(Player player, LivingEntity victim, float damage) {
+    public static boolean strike(Player player, LivingEntity victim, float damage) {
         victim.invulnerableTime = 0;
         return victim.hurt(new EntityDamageSource("levelzombies.relic", player), damage);
     }

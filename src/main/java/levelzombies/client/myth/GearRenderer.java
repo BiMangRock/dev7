@@ -37,6 +37,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     private static final Grip MASK = new Grip(0.42F, 80, -10, 0.15F, 0, -4, new double[]{0, 20, -10});
     private static final Grip SOUL = new Grip(0.3F, 80, 0, 0.15F, 0, 0, new double[]{0, 20, 0});
 
+    private static final Grip DAWN = new Grip(0.24F, 80, -40, 0.09F, 0, -44, new double[]{0, 44, 0});
+    private static final Grip HEART = new Grip(0.5F, 80, 0, 0.18F, 0, -6, new double[]{0, 10, 0});
+    private static final Grip SWORD = new Grip(0.5F, 35, 0, 0.24F, -8, 0, new double[]{0, 68, 0});
+
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
             Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),
             Map.entry("zeus_sword_25", new Grip(35, 0, 0.44F, -8, 0, new double[]{0, 42, 0})),
@@ -51,6 +55,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("crown_1", CROWN), Map.entry("crown_10", CROWN), Map.entry("crown_25", new Grip(0.42F, 80, 4, 0.12F, 12, 10, new double[]{0, 12, 0})), Map.entry("mask_1", MASK), Map.entry("mask_25", MASK),
             Map.entry("medusa_eye", new Grip(0.32F, 80, 0, 0.12F, 0, -4, new double[]{0, 30, -12})),
             Map.entry("flower_wings", new Grip(0.24F, 80, 0, 0.09F, 0, 0, new double[]{0, 16, 0})),
+            Map.entry("dawn_wings_1", DAWN), Map.entry("dawn_wings_2", DAWN), Map.entry("dawn_wings_3", DAWN), Map.entry("dawn_wings_4", DAWN), Map.entry("dawn_wings_5", DAWN),
+            Map.entry("six_candles", new Grip(0.5F, 80, 0, 0.17F, 6, -6, new double[]{0, 30, 0})),
+            Map.entry("red_heart_0", HEART), Map.entry("red_heart_1", HEART), Map.entry("red_heart_2", HEART), Map.entry("red_heart_3", HEART),
+            Map.entry("cracked_sword_0", SWORD), Map.entry("cracked_sword_1", SWORD), Map.entry("cracked_sword_2", SWORD), Map.entry("cracked_sword_3", SWORD),
             Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
             Map.entry("soul_healer", SOUL), Map.entry("soul_killer", SOUL), Map.entry("soul_trident", SOUL), Map.entry("soul_horse", SOUL), Map.entry("soul_chief", SOUL));
 

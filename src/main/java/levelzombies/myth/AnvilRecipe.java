@@ -70,7 +70,7 @@ public enum AnvilRecipe {
         return count(inventory, stack -> stack.is(MythItems.CUBE.get()));
     }
 
-    private static int count(Inventory inventory, Predicate<ItemStack> wanted) {
+    public static int count(Inventory inventory, Predicate<ItemStack> wanted) {
         int count = 0;
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) if (wanted.test(inventory.getItem(slot))) count += inventory.getItem(slot).getCount();
         return count;
@@ -97,7 +97,7 @@ public enum AnvilRecipe {
     }
 
     /** count개를 가져간다. 모자라면 아무것도 가져가지 않고 false */
-    static boolean pay(Inventory inventory, Predicate<ItemStack> wanted, int count) {
+    public static boolean pay(Inventory inventory, Predicate<ItemStack> wanted, int count) {
         if (inventory.player.isCreative()) return true;
         if (count(inventory, wanted) < count) return false;
         take(inventory, wanted, count);

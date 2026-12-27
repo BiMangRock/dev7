@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import levelzombies.LevelZombies;
+import levelzombies.client.reward.RewardView;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.dawn.Line;
 import levelzombies.net.Vision;
@@ -78,7 +79,11 @@ public final class DawnView {
                 line = Line.values()[Mth.clamp((int) vision.number(), 0, Line.values().length - 1)];
                 lineAt = clock;
             }
-            default -> DawnScreen.receive(vision);
+            case REST -> RewardView.rest(vision);
+            default -> {
+                RewardView.receive(vision);
+                DawnScreen.receive(vision);
+            }
         }
     }
 
@@ -208,6 +213,7 @@ public final class DawnView {
 
     private static void clear() {
         DawnScreen.clear();
+        RewardView.clear();
         heavyUntil = boundUntil = clock;
         glare = glareBefore = 0;
     }

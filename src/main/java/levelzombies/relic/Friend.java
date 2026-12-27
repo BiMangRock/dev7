@@ -44,7 +44,7 @@ public abstract class Friend extends PathfinderMob {
         entityData.define(OWNER, Optional.empty());
     }
 
-    void setOwner(Player player) {
+    public void setOwner(Player player) {
         entityData.set(OWNER, Optional.of(player.getUUID()));
     }
 
@@ -64,7 +64,7 @@ public abstract class Friend extends PathfinderMob {
     }
 
     /** 다른 플레이어, 길들인 동물, 가만히 있는 엔더맨은 건드리지 않는다. */
-    boolean isPrey(LivingEntity entity) {
+    public boolean isPrey(LivingEntity entity) {
         Player player = owner();
         if (player == null || entity == player || entity instanceof Player || entity instanceof Friend || entity instanceof Revenant || !entity.isAlive()) return false;
         if (entity instanceof TamableAnimal pet && pet.isTame() || entity.distanceToSqr(player) > GUARD_RANGE * GUARD_RANGE) return false;
@@ -78,13 +78,13 @@ public abstract class Friend extends PathfinderMob {
         return isPrey(target) && super.canAttack(target);
     }
 
-    abstract void fight(LivingEntity target);
+    protected abstract void fight(LivingEntity target);
 
     /** 싸우지 않을 때도 매 틱 */
-    abstract void support(Player owner);
+    protected abstract void support(Player owner);
 
     /** 사라질 때. 왜 사라졌는지는 상관없다. */
-    abstract void leave();
+    protected abstract void leave();
 
     @Override
     protected void customServerAiStep() {

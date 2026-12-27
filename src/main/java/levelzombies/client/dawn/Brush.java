@@ -370,6 +370,43 @@ final class Brush {
         quad(Layer.PANES, new Vec3(x, 0.7, z), new Vec3(size / 2, 0, 0), new Vec3(0, 0, -size / 2), color, Math.min(1, alpha));
     }
 
+    /** 꽃잎 여섯 장의 둥근 색유리 장판 */
+    void rose(double x, double z, double radius, double spin, double alpha) {
+        if (radius < 0.5 || alpha <= 0.02) return;
+        int steps = 48;
+        double y = 0.9 + 0.02 * (seals++ % 40), inner = radius * 0.3;
+        Vec3 middle = new Vec3(x, y, z);
+        for (int i = 0; i < steps; i++) {
+            double a = spin + i * Mth.TWO_PI / steps, b = spin + (i + 1) * Mth.TWO_PI / steps;
+            int petal = i * 6 / steps, light = i % 4 < 2 ? 0 : 1;
+            double from = radius * (0.8 + 0.2 * Math.abs(Math.sin(3 * (a - spin)))), to = radius * (0.8 + 0.2 * Math.abs(Math.sin(3 * (b - spin))));
+            Vec3 one = middle.add(Math.sin(a) * inner, 0, Math.cos(a) * inner), two = middle.add(Math.sin(b) * inner, 0, Math.cos(b) * inner);
+            Vec3 far = middle.add(Math.sin(a) * from, 0, Math.cos(a) * from), farther = middle.add(Math.sin(b) * to, 0, Math.cos(b) * to);
+            flat(middle, one, two, middle, shade(RUBY[(petal + 3) % 6], 0.95), 0.7 * alpha);
+            flat(one, far, farther, two, shade(RUBY[petal], light == 0 ? 0.85 : 1), 0.62 * alpha);
+            ray(far, farther, Math.max(0.8, radius * 0.012), CREAM, alpha);
+            if (i % (steps / 6) == 0) ray(middle, far, Math.max(0.7, radius * 0.01), GOLD, 0.9 * alpha);
+        }
+    }
+
+    private void flat(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, double alpha) {
+        vertex(Layer.SHARDS, a, 0, 0, color, alpha);
+        vertex(Layer.SHARDS, b, 0, 1, color, alpha);
+        vertex(Layer.SHARDS, c, 1, 1, color, alpha);
+        vertex(Layer.SHARDS, d, 1, 0, color, alpha);
+    }
+
+    /** 앞쪽으로 휘두른 바람. way는 앞을 보는 각도(라디안), half는 한쪽으로 벌어진 정도 */
+    void sweep(Vec3 center, double way, double radius, double half, double width, int color, double strength) {
+        Vec3 before = null;
+        for (int i = 0; i <= 18; i++) {
+            double k = i / 18.0, a = way + mix(-half, half, k);
+            Vec3 at = center.add(Math.sin(a) * radius, 0, Math.cos(a) * radius);
+            if (before != null) ray(before, at, width * Math.sqrt(Math.sin(Math.PI * k)) + 0.1, color, strength);
+            before = at;
+        }
+    }
+
     /** 뾰족한 끝이 아래로 향한 유리 조각 */
     void shard(double x, double y, double z, double radius, double height, int color, double alpha) {
         Vec3 tip = new Vec3(x, y, z);

@@ -70,12 +70,12 @@ public final class JackClone extends Friend {
     }
 
     @Override
-    void support(Player owner) {
+    protected void support(Player owner) {
         if (--ticksLeft <= 0) leave();
     }
 
     @Override
-    void leave() {
+    protected void leave() {
         if (isRemoved()) return;
         RelicCue.JACK_LEFT.showAt(this, position(), 0);
         playSound(ModSounds.VANISH, 0.7F, 1.3F);
@@ -89,7 +89,7 @@ public final class JackClone extends Friend {
     }
 
     @Override
-    void fight(LivingEntity target) {
+    protected void fight(LivingEntity target) {
         getLookControl().setLookAt(target, 60, 40);
         boolean near = distanceToSqr(target) < RANGE * RANGE && getSensing().hasLineOfSight(target);
         if (near) getNavigation().stop();

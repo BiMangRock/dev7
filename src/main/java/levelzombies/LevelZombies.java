@@ -11,6 +11,7 @@ import levelzombies.myth.MythConfig;
 import levelzombies.myth.MythItems;
 import levelzombies.net.Network;
 import levelzombies.relic.RelicItems;
+import levelzombies.reward.Rewards;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -43,6 +44,7 @@ public class LevelZombies {
         MythItems.register(bus);
         RelicItems.register(bus);
         DawnItems.register(bus);
+        Rewards.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
         bus.addGenericListener(SoundEvent.class, ModSounds::register);

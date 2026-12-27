@@ -3,6 +3,7 @@ package levelzombies.net;
 import levelzombies.myth.AnvilRecipe;
 import levelzombies.myth.GodsAnvilEntity;
 import levelzombies.myth.MedusaShield;
+import levelzombies.reward.Boons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +20,11 @@ public record MythAction(Kind kind, BlockPos pos, int number) {
         /** 모루에서 가방의 number번째 것의 잠재능력을 다시 뽑는다. */
         CUBE,
         /** 모루에서 가방의 number번째 부서진 무기를 고친다. */
-        REPAIR
+        REPAIR,
+        /** 모루에서 가방의 number번째 여명의 유물을 여신의 조각이나 에메랄드로 강화한다. */
+        DAWN_SHARDS, DAWN_EMERALDS,
+        /** 겹친 여명의 유물을 부순다. */
+        DAWN_CRUSH
     }
 
     public void write(FriendlyByteBuf buffer) {
@@ -46,6 +51,11 @@ public record MythAction(Kind kind, BlockPos pos, int number) {
             case STAR -> anvil.star(player, number);
             case CUBE -> anvil.cube(player, number);
             case REPAIR -> anvil.repair(player, number);
+            case DAWN_SHARDS -> anvil.upgrade(player, number, true);
+            case DAWN_EMERALDS -> anvil.upgrade(player, number, false);
+            case DAWN_CRUSH -> {
+                if (anvil.isNear(player)) Boons.crush(player, number);
+            }
             default -> { }
         }
     }

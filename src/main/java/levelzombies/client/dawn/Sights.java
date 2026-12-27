@@ -76,6 +76,18 @@ final class Sights {
             case OFFER -> new LastSights.Offer(vision);
             case OFFERED -> new LastSights.Offered(vision);
             case PRISMFALL -> new LastSights.PrismFall(vision);
+            case WING_GUST -> new RewardSights.WingGust(vision);
+            case WING_SLAM -> new RewardSights.WingSlam(vision);
+            case CALLED -> new RewardSights.Called(vision);
+            case AID -> new RewardSights.Aid(vision);
+            case WAKING -> new RewardSights.Waking(vision);
+            case FORM -> new RewardSights.Risen(vision);
+            case BEAT -> new RewardSights.Beat(vision);
+            case RAIN -> new RewardSights.Rain(vision);
+            case ROSE -> new RewardSights.Rose(vision);
+            case RAPTURE -> new RewardSights.Rapture(vision);
+            case FORGE -> new RewardSights.Forge(vision);
+            case SHATTERED -> new RewardSights.Shattered(vision);
             default -> null;
         };
     }

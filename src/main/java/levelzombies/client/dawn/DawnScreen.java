@@ -146,7 +146,8 @@ public final class DawnScreen {
         for (Entity entity : bright) {
             brush.at(entity.getPosition(event.getPartialTick()));
             brush.tone(entity instanceof DawnPriest priest && priest.isLast() ? priest.saved() : -1);
-            if (HostageLight.shines(entity)) HostageLight.draw(brush, entity, event.getPartialTick());
+            if (RewardSights.shines(entity)) RewardSights.draw(brush, entity, event.getPartialTick());
+            else if (HostageLight.shines(entity)) HostageLight.draw(brush, entity, event.getPartialTick());
             else glow(brush, entity, entity.tickCount + event.getPartialTick());
         }
         if (letter != null && letter.distToCenterSqr(camera.x, letter.getY(), camera.z) < LETTER_RANGE * LETTER_RANGE) HostageLight.letter(brush, letter);
@@ -162,7 +163,7 @@ public final class DawnScreen {
     }
 
     private static boolean shines(Entity entity) {
-        return HostageLight.shines(entity) && entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < GLOW_RANGE * GLOW_RANGE || entity instanceof DawnProp prop && prop.type() != DawnProp.Type.PRISM || entity instanceof DawnPriest priest && !priest.isHidden() && priest.isAlive()
+        return (HostageLight.shines(entity) || RewardSights.shines(entity)) && entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < GLOW_RANGE * GLOW_RANGE || entity instanceof DawnProp prop && prop.type() != DawnProp.Type.PRISM || entity instanceof DawnPriest priest && !priest.isHidden() && priest.isAlive()
                 || entity instanceof Follower follower && follower.doing() == Follower.Act.FLOAT
                 || entity instanceof ItemEntity item && item.getItem().is(DawnItems.SHARD.get());
     }

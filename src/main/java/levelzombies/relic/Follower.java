@@ -190,12 +190,12 @@ public final class Follower extends Friend {
     }
 
     @Override
-    void fight(LivingEntity target) {
+    protected void fight(LivingEntity target) {
         skills.fight(target);
     }
 
     @Override
-    void support(Player owner) {
+    protected void support(Player owner) {
         if (ticksLeft > 0 && --ticksLeft == 0) {
             leave();
             return;
@@ -210,7 +210,7 @@ public final class Follower extends Friend {
     }
 
     @Override
-    void leave() {
+    protected void leave() {
         if (isRemoved()) return;
         RelicCue.LEFT.showAt(this, position(), 0);
         discard();

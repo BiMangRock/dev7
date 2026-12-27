@@ -15,10 +15,10 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /** 레벨이 없는 유물과 영혼, 증표. 설명은 언어 파일의 "아이템.hint1, hint2"에 있다. */
-class Relic extends Item {
+public class Relic extends Item {
     private static final int HINTS = 2;
 
-    Relic(Properties properties) {
+    protected Relic(Properties properties) {
         super(properties);
     }
 

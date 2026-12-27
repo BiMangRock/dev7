@@ -1,8 +1,14 @@
 package levelzombies.myth;
 
 import levelzombies.ModSounds;
+import levelzombies.net.Network;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import levelzombies.net.Vision;
+import levelzombies.reward.DawnRelic;
+import levelzombies.reward.DawnWings;
+import levelzombies.reward.Powers;
+import levelzombies.reward.Rewards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -10,20 +16,23 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 
 /** 모루가 하고 있는 일. 끝나면 결과를 시킨 사람에게 준다. */
 public final class GodsAnvilEntity extends BlockEntity {
@@ -35,7 +44,8 @@ public final class GodsAnvilEntity extends BlockEntity {
         CRAFT(75, 44),
         STAR(84, 20, 36, 56),
         CUBE(76),
-        REPAIR(75, 44);
+        REPAIR(75, 44),
+        DAWN(75, 44);
 
         private final int end;
         private final int[] hits;
@@ -116,6 +126,22 @@ public final class GodsAnvilEntity extends BlockEntity {
         if (recipe == null || !recipe.payRepair(player.getInventory())) return;
         begin(Work.REPAIR, player, slot, made);
         show(Scene.ANVIL_REPAIR, player, 0, made);
+    }
+
+    /** 여명의 유물을 한 단계 강화한다. 늘 성공하고 끝이 없다. shards면 여신의 조각으로, 아니면 에메랄드로 낸다. */
+    public void upgrade(Player player, int slot, boolean shards) {
+        ItemStack relic = take(player, slot, stack -> stack.getItem() instanceof DawnRelic);
+        if (relic.isEmpty() || DawnRelic.level(relic) == Integer.MAX_VALUE) return;
+        int before = DawnRelic.level(relic);
+        long cost = Powers.cost(before) * (shards ? 1 : Powers.EMERALDS);
+        Item material = shards ? Rewards.SHARD.get() : Items.EMERALD;
+        if (cost > Integer.MAX_VALUE || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(material), (int) cost)) return;
+        ItemStack made = relic.copy();
+        DawnRelic.setLevel(made, before + 1);
+        int kind = relic.is(Rewards.WINGS.get()) ? 0 : relic.is(Rewards.CANDLES.get()) ? 1 : relic.is(Rewards.HEART.get()) ? 2 : 3;
+        begin(Work.DAWN, player, slot, made);
+        ending = ModSounds.ANVIL_STAR_SUCCESS;
+        Network.vision((Entity) player, new Vision(Vision.Kind.FORGE, player.getId(), -1, top(), shards ? cost : 0, List.of(new Vec3(kind, DawnWings.saved(relic), before))));
     }
 
     /** 일할 수 있을 때 그 칸의 것. 아직 가져가지는 않는다. */

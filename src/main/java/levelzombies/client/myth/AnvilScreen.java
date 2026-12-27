@@ -12,26 +12,33 @@ import levelzombies.myth.Potential;
 import levelzombies.myth.StarForce;
 import levelzombies.net.MythAction;
 import levelzombies.net.Network;
+import levelzombies.reward.Boons;
+import levelzombies.reward.CrackedSword;
+import levelzombies.reward.DawnRelic;
+import levelzombies.reward.Powers;
+import levelzombies.reward.Rewards;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextComponent;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
-import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
+import javax.annotation.Nullable;
 
 /** [신들의 모루]의 창. 재료는 가방에서 바로 가져간다. */
 public final class AnvilScreen extends Screen {
     private enum Tab {
-        CRAFT, STAR, POTENTIAL, REPAIR;
+        CRAFT, STAR, POTENTIAL, REPAIR, DAWN;
 
         private final ResourceLocation texture = LevelZombies.id("textures/gui/gods_anvil_" + id() + ".png");
 
@@ -46,12 +53,15 @@ public final class AnvilScreen extends Screen {
 
     private static final int WIDTH = 272;
     private static final int HEIGHT = 186;
-    private static final int TAB_WIDTH = 68;
     private static final int TAB_HEIGHT = 26;
     private static final Area CRAFT_BUTTON = new Area(148, 150, 70, 22);
     private static final Area STAR_BUTTON = new Area(150, 148, 80, 22);
     private static final Area CUBE_BUTTON = new Area(140, 150, 90, 22);
     private static final Area REPAIR_BUTTON = new Area(150, 150, 80, 22);
+    private static final Area SHARD_BUTTON = new Area(19, 149, 78, 21);
+    private static final Area EMERALD_BUTTON = new Area(105, 149, 78, 21);
+    private static final Area CRUSH_BUTTON = new Area(191, 149, 64, 21);
+    private static final Area RELIC = new Area(18, 44, 70, 70);
     private static final Area STAR_GEAR = new Area(18, 62, 70, 70);
     private static final Area CUBE_GEAR = new Area(18, 44, 70, 70);
     private static final Area BROKEN = new Area(18, 46, 54, 54);
@@ -119,7 +129,7 @@ public final class AnvilScreen extends Screen {
     // ---- 가방에서 고르기 ----
 
     private boolean fits(ItemStack stack) {
-        return tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.isForged(stack);
+        return tab == Tab.DAWN ? stack.getItem() instanceof DawnRelic : tab == Tab.REPAIR ? !BrokenWeapon.repaired(stack).isEmpty() : MythGear.isForged(stack);
     }
 
     private ItemStack gear() {
@@ -149,6 +159,7 @@ public final class AnvilScreen extends Screen {
             case CRAFT -> chosen.canMake(bag());
             case STAR -> !gear.isEmpty() && StarForce.stars(gear) < StarForce.MAX && (free || AnvilRecipe.essenceIn(bag()) >= StarForce.cost(gear));
             case POTENTIAL -> !gear.isEmpty() && (free || AnvilRecipe.cubesIn(bag()) > 0);
+            case DAWN -> !gear.isEmpty();
             case REPAIR -> !gear.isEmpty() && (free || repairRecipe(gear).fragmentsIn(bag()) >= BrokenWeapon.FRAGMENTS);
         };
     }
@@ -166,13 +177,17 @@ public final class AnvilScreen extends Screen {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         blit(pose, left, top, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
         for (Tab one : Tab.values()) {
-            middle(pose, new TranslatableComponent("levelzombies.anvil." + one.id()), 34 + one.ordinal() * TAB_WIDTH, one == tab ? 10 : 12, one == tab ? TITLE : DIM);
+            Component name = new TranslatableComponent("levelzombies.anvil." + one.id());
+            Area area = tabArea(one);
+            int wide = Math.min(area.wide - 8, font.width(name));
+            fitted(pose, name, area.x + (area.wide - wide) / 2, one == tab ? 10 : 12, wide, one == tab ? TITLE : DIM);
         }
         switch (tab) {
             case CRAFT -> drawCraft(pose);
             case STAR -> drawStar(pose);
             case POTENTIAL -> drawPotential(pose);
             case REPAIR -> drawRepair(pose);
+            case DAWN -> drawDawn(pose);
         }
         super.render(pose, mouseX, mouseY, partial);
         tooltips(pose, mouseX, mouseY);
@@ -244,6 +259,53 @@ public final class AnvilScreen extends Screen {
         for (int i = 0; i < lines.size(); i++) fitted(pose, lines.get(i).text(), 106, 72 + i * 22, 121, lines.get(i).tier().color);
     }
 
+    // ---- 여명의 유물 ----
+
+    private long price(boolean shards) {
+        return Powers.cost(DawnRelic.level(gear())) * (shards ? 1 : Powers.EMERALDS);
+    }
+
+    private int material(boolean shards) {
+        return AnvilRecipe.count(bag(), stack -> stack.is(shards ? Rewards.SHARD.get() : Items.EMERALD));
+    }
+
+    private boolean canUpgrade(boolean shards) {
+        return isReady() && (minecraft.player.isCreative() || material(shards) >= price(shards));
+    }
+
+    private boolean canCrush() {
+        return isReady() && Boons.canBreak(minecraft.player, slot);
+    }
+
+    /** 올리기 전에 "지금 → 다음" 숫자를 보여 준다. */
+    private void drawDawn(PoseStack pose) {
+        ItemStack relic = gear();
+        button(pose, SHARD_BUTTON, "levelzombies.anvil.do_dawn_shard", canUpgrade(true));
+        button(pose, EMERALD_BUTTON, "levelzombies.anvil.do_dawn_emerald", canUpgrade(false));
+        button(pose, CRUSH_BUTTON, "levelzombies.anvil.do_dawn_crush", canCrush());
+        item(pose, new ItemStack(Rewards.SHARD.get()), 21, 125, 1);
+        item(pose, new ItemStack(Items.EMERALD), 107, 125, 1);
+        if (relic.isEmpty()) {
+            nothing(pose, "levelzombies.anvil.no_dawn");
+            return;
+        }
+        item(pose, relic, 21, 47, 4);
+        int level = DawnRelic.level(relic);
+        write(pose, new TranslatableComponent("levelzombies.anvil.dawn_level", level, level + 1), 98, 40, TITLE);
+        DawnRelic item = (DawnRelic) relic.getItem();
+        List<DawnRelic.Stat> now = item.stats(relic, level), next = item.stats(relic, level + 1);
+        int y = 53;
+        for (int i = 0; i < now.size(); i++, y += 10) fitted(pose, now.get(i).to(next.get(i)), 98, y, 158, PLAIN);
+        if (item instanceof CrackedSword) {
+            fitted(pose, CrackedSword.rank(level + 1), 98, y, 158, PLAIN);
+            y += 10;
+        }
+        if (Powers.look(level + 1) != Powers.look(level)) fitted(pose, new TranslatableComponent("levelzombies.anvil.dawn_look"), 98, y, 158, GOLD);
+        long shards = price(true), emeralds = price(false);
+        write(pose, new TextComponent(Math.min(material(true), 9999) + "/" + shards), 44, 129, isEnough(material(true), (int) Math.min(Integer.MAX_VALUE, shards)));
+        write(pose, new TextComponent(Math.min(material(false), 9999) + "/" + emeralds), 130, 129, isEnough(material(false), (int) Math.min(Integer.MAX_VALUE, emeralds)));
+    }
+
     private void drawRepair(PoseStack pose) {
         ItemStack broken = gear();
         button(pose, REPAIR_BUTTON, "levelzombies.anvil.do_repair");
@@ -278,6 +340,12 @@ public final class AnvilScreen extends Screen {
             }
             case POTENTIAL -> pickTooltip(pose, gear, CUBE_GEAR, mouseX, mouseY);
             case REPAIR -> pickTooltip(pose, gear, BROKEN, mouseX, mouseY);
+            case DAWN -> {
+                pickTooltip(pose, gear, RELIC, mouseX, mouseY);
+                if (isOver(mouseX, mouseY, new Area(18, 122, 22, 22))) renderTooltip(pose, new ItemStack(Rewards.SHARD.get()), mouseX, mouseY);
+                if (isOver(mouseX, mouseY, CRUSH_BUTTON)) renderComponentTooltip(pose, List.of(new TranslatableComponent("levelzombies.anvil.dawn_crush.hint1", Powers.BROKEN),
+                        new TranslatableComponent("levelzombies.anvil.dawn_crush.hint2").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            }
         }
     }
 
@@ -306,7 +374,10 @@ public final class AnvilScreen extends Screen {
     }
 
     private void button(PoseStack pose, Area area, String key) {
-        boolean ready = isReady();
+        button(pose, area, key, isReady());
+    }
+
+    private void button(PoseStack pose, Area area, String key, boolean ready) {
         if (!ready) box(pose, area.x + 1, area.y + 1, area.wide - 2, area.high - 2, 0x90101010);
         middle(pose, new TranslatableComponent(key), area.x + area.wide / 2, area.y + 7, ready ? 0xFFFFFF : 0x9A92A8);
     }
@@ -364,6 +435,11 @@ public final class AnvilScreen extends Screen {
 
     // ---- 누르기 ----
 
+    private static Area tabArea(Tab tab) {
+        int count = Tab.values().length, from = Math.round(tab.ordinal() * WIDTH / (float) count);
+        return new Area(from, 0, Math.round((tab.ordinal() + 1) * WIDTH / (float) count) - from, TAB_HEIGHT);
+    }
+
     private boolean isOver(double mouseX, double mouseY, Area area) {
         return mouseX >= left + area.x && mouseX < left + area.x + area.wide && mouseY >= top + area.y && mouseY < top + area.y + area.high;
     }
@@ -371,19 +447,32 @@ public final class AnvilScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (Tab one : Tab.values()) {
-            if (!isOver(mouseX, mouseY, new Area(one.ordinal() * TAB_WIDTH, 0, TAB_WIDTH, TAB_HEIGHT))) continue;
+            if (!isOver(mouseX, mouseY, tabArea(one))) continue;
             tab = one;
             pick(false);
             click();
             return true;
+        }
+        if (tab == Tab.DAWN) {
+            MythAction.Kind kind = isOver(mouseX, mouseY, SHARD_BUTTON) && canUpgrade(true) ? MythAction.Kind.DAWN_SHARDS
+                    : isOver(mouseX, mouseY, EMERALD_BUTTON) && canUpgrade(false) ? MythAction.Kind.DAWN_EMERALDS : isOver(mouseX, mouseY, CRUSH_BUTTON) && canCrush() ? MythAction.Kind.DAWN_CRUSH : null;
+            if (kind != null) {
+                click();
+                Network.act(new MythAction(kind, pos, slot));
+                if (kind == MythAction.Kind.DAWN_CRUSH) return true;
+                onClose();
+                MythView.waitFor(pos, tab.ordinal(), slot);
+                return true;
+            }
         }
         Area start = switch (tab) {
             case CRAFT -> CRAFT_BUTTON;
             case STAR -> STAR_BUTTON;
             case POTENTIAL -> CUBE_BUTTON;
             case REPAIR -> REPAIR_BUTTON;
+            case DAWN -> null;
         };
-        if (isOver(mouseX, mouseY, start) && isReady()) {
+        if (start != null && isOver(mouseX, mouseY, start) && isReady()) {
             click();
             begin();
             return true;
@@ -395,7 +484,7 @@ public final class AnvilScreen extends Screen {
                 click();
                 return true;
             }
-        } else if (isOver(mouseX, mouseY, tab == Tab.STAR ? STAR_GEAR : tab == Tab.POTENTIAL ? CUBE_GEAR : BROKEN)) {
+        } else if (isOver(mouseX, mouseY, tab == Tab.DAWN ? RELIC : tab == Tab.STAR ? STAR_GEAR : tab == Tab.POTENTIAL ? CUBE_GEAR : BROKEN)) {
             pick(true);
             click();
             return true;
@@ -410,6 +499,7 @@ public final class AnvilScreen extends Screen {
             case STAR -> MythAction.Kind.STAR;
             case POTENTIAL -> MythAction.Kind.CUBE;
             case REPAIR -> MythAction.Kind.REPAIR;
+            case DAWN -> MythAction.Kind.DAWN_SHARDS;
         };
         Network.act(new MythAction(kind, pos, tab == Tab.CRAFT ? chosen.ordinal() : slot));
         onClose();

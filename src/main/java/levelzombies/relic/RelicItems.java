@@ -62,7 +62,7 @@ public final class RelicItems {
     }
 
     /** 손에 든 것과 입고 있던 것을 바꾼다. */
-    static InteractionResultHolder<ItemStack> wear(Level level, Player player, InteractionHand hand, EquipmentSlot slot) {
+    public static InteractionResultHolder<ItemStack> wear(Level level, Player player, InteractionHand hand, EquipmentSlot slot) {
         ItemStack stack = player.getItemInHand(hand), worn = player.getItemBySlot(slot);
         if (net.minecraft.world.item.enchantment.EnchantmentHelper.hasBindingCurse(worn)) return InteractionResultHolder.fail(stack);
         player.setItemSlot(slot, stack.copy());

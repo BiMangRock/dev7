@@ -20,7 +20,9 @@ public record RelicAction(Kind kind, UUID id, int number) {
         /** 분신을 부르거나 자리를 바꾼다. */
         SHOW,
         MIMIC,
-        EXCHANGE
+        EXCHANGE,
+        /** 여명의 날개와 변신의 스킬 셋 */
+        DAWN_PUSH, DAWN_STRIKE, DAWN_FLOOR
     }
 
     public static void send(Kind kind) {

@@ -86,6 +86,34 @@ public record Vision(Kind kind, int boss, int subject, Vec3 origin, float number
         /** 하늘에서 떨어지는 프리즘. number는 크기, places의 x는 예고 시간(초) */
         PRISMFALL,
 
+        // ---- 여명의 유물. boss와 subject는 쓰는 사람 ----
+        /** 날개로 밀쳐낸다. number는 미는 칸, places는 (구한 수, 강화) */
+        WING_GUST,
+        /** 솟았다가 내려찍는다. origin은 찍을 자리, number는 반지름, places는 (구한 수, 강화, 프리즘 수), (솟기, 떠 있기, 내려오기 초) */
+        WING_SLAM,
+        /** 신도가 나타난다. subject는 그 신도, number는 종류 */
+        CALLED,
+        /** 신도가 돕는다. boss는 돕는 신도, subject는 주인, number는 종류 */
+        AID,
+        /** 붉은 여명으로 변신했다. number는 남은 틱이고 0이면 풀린다. places는 (지난 틱, 강화) */
+        FORM,
+        /** 심장을 깨우는 동안. number는 걸리는 초 */
+        WAKING,
+        /** 여섯 날개로 밀쳐낸다. number는 미는 칸 */
+        BEAT,
+        /** 프리즘 단두대. number는 한 변의 칸, places는 (줄 수, 바라보는 각도, 예고 초) */
+        RAIN,
+        /** 프리즘 장판. number는 반지름, places는 (강화, 예고 초, 이어지는 초) */
+        ROSE,
+        /** 검의 천지개벽. number는 반지름, places는 (강화, 걸리는 초) */
+        RAPTURE,
+        /** 모루에서 강화한다. number는 여신의 조각 수이고 에메랄드면 0, places는 (유물의 차례, 구한 수, 강화하기 전) */
+        FORGE,
+        /** 유물이나 프리즘이 조각난다. */
+        SHATTERED,
+        /** 스킬을 다시 쓰기까지. number는 스킬의 차례, places의 x는 틱 */
+        REST,
+
         // ---- 몸의 상태. number는 남은 시간(틱) ----
         /** 몸이 무겁다. places의 x가 걸음의 빠르기다. */
         WEIGHED, BOUND,
