@@ -109,11 +109,11 @@ public final class Petrify {
             state.amount = 0;
             setStage(victim, state, 0);
             LongStone.freeze(victim, by);
-        } else if (state.amount >= 100) turn(victim, state);
+        } else if (state.amount >= 100) turn(victim, state, true);
         else setStage(victim, state, state.amount >= 60 ? 2 : state.amount >= 30 ? 1 : 0);
     }
 
-    private static void turn(LivingEntity victim, State state) {
+    private static void turn(LivingEntity victim, State state, boolean shown) {
         state.amount = 100;
         state.statueLeft = STATUE_TICKS;
         state.statueAge = 0;
@@ -123,14 +123,19 @@ public final class Petrify {
         CrowdControl.hold(victim, STATUE_TICKS);
         if (victim instanceof ServerPlayer player) Network.stun(player, STATUE_TICKS);
         dust(victim, 30);
-        Stage.show(Scene.PETRIFIED, victim);
+        if (shown) Stage.show(Scene.PETRIFIED, victim);
     }
 
     /** 쌓인 양과 면역에 상관없이 ticks 동안 바로 굳힌다. broken은 그동안 깨지거나 죽으면 할 일 */
     public static void freeze(LivingEntity victim, int ticks, @Nullable Runnable broken) {
+        freeze(victim, ticks, broken, true);
+    }
+
+    /** shown이 거짓이면 굳는 장면을 보이지 않는다. 제 장면이 따로 있는 기술이 쓴다. */
+    public static void freeze(LivingEntity victim, int ticks, @Nullable Runnable broken, boolean shown) {
         if (!victim.isAlive() || isStatue(victim) || LongStone.is(victim)) return;
         State state = STATES.computeIfAbsent(victim, key -> new State());
-        turn(victim, state);
+        turn(victim, state, shown);
         state.hard = null;
         state.broken = broken;
         state.statueLeft = ticks;

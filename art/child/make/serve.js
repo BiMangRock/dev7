@@ -1,0 +1,2 @@
+const http=require('http'),fs=require('fs'),path=require('path'),R=process.argv[2],T={js:'text/javascript',json:'application/json',png:'image/png',html:'text/html'};
+http.createServer((q,s)=>{const f=path.join(R,decodeURI(q.url.split(/[?#]/)[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':T[f.split('.').pop()]||'text/plain','cache-control':'no-store'});s.end(b)})}).listen(+process.argv[3]);

@@ -10,6 +10,7 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import levelzombies.child.ChildCommand;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnCommand;
@@ -47,6 +48,7 @@ import java.util.Arrays;
  * /levelzombies clear 대상
  * /levelzombies myth level 레벨, /levelzombies myth gauge: 손에 든 신화 아이템
  * /levelzombies scroll carve 보스 확률 [강화], /levelzombies scroll sign 보스: 보스 주문서
+ * /levelzombies child begin|grow|form|points|learn|ready|cast|merchant: 아기 클로리스
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ZombieCommand {
@@ -75,7 +77,7 @@ public final class ZombieCommand {
                                                         Arrays.stream(Kind.values()).map(Kind::id), builder))
                                                 .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"),
                                                         Kind.byId(StringArgumentType.getString(context, "kind"))))))))
-                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree())
+                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree()).then(ChildCommand.tree())
                 .then(Commands.literal("levelup")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))

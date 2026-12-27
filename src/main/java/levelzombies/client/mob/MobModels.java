@@ -3,6 +3,7 @@ package levelzombies.client.mob;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import levelzombies.LevelZombies;
+import levelzombies.child.ChildItems;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.StoneBlocks;
@@ -158,6 +159,8 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.DAWN_PILGRIM.get(), PilgrimRenderer::new);
             event.registerEntityRenderer(ModMobs.HOSTAGE.get(), HostageRenderer::new);
             event.registerEntityRenderer(ModMobs.DAWN_PROP.get(), DawnPropRenderer::new);
+            event.registerEntityRenderer(ChildItems.CHILD.get(), ChildRenderer::new);
+            event.registerEntityRenderer(ChildItems.MERCHANT.get(), FlowerMerchantRenderer::new);
         }
     }
 }

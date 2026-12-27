@@ -1,0 +1,4 @@
+// 얼굴만 크게: node faces_sheet.js 결과.jpg '[["모델","동작",초,"그림",도는 각도,얼굴 높이],...]' [열]
+const {chromium}=require('playwright');(async()=>{const[,,out,l,c=4]=process.argv,L=JSON.parse(l),b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:420,height:360}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8123/look.html');const I=[];
+for(const[n,k,t,s,y,cy]of L){await p.evaluate(([q,o])=>look(q,o),[[[n,k,t,s,y]],{w:420,h:360,vh:9.5,cy,e:4}]);I.push((await p.screenshot({type:'jpeg',quality:92})).toString('base64'))}
+const q=await b.newPage({viewport:{width:420*Math.min(c,I.length),height:360*Math.ceil(I.length/c)}});await q.setContent('<body style="margin:0;display:flex;flex-wrap:wrap">'+I.map(i=>`<img src="data:image/jpeg;base64,${i}">`).join(''));await q.screenshot({path:out,type:'jpeg',quality:90});await b.close()})()

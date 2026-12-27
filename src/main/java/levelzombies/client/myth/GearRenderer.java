@@ -2,6 +2,7 @@ package levelzombies.client.myth;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
+import levelzombies.child.ChildItems;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Models;
@@ -45,6 +46,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
 
     private static final Grip SCROLL = new Grip(0.22F, 80, -40, 0.065F, 0, -30, new double[]{0, 60, 0});
     private static final Grip FLOWER = new Grip(0.24F, 80, -10, 0.07F, 0, -26, new double[]{0, 60, 0});
+    private static final Grip SPROUT = new Grip(0.4F, 80, -10, 0.13F, 0, -14, new double[]{0, 28, 0});
     private static final Grip ASH = new Grip(0.3F, 80, -8, 0.1F, 0, -8, new double[]{0, 16, 0});
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
@@ -66,6 +68,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("red_heart_0", HEART), Map.entry("red_heart_1", HEART), Map.entry("red_heart_2", HEART), Map.entry("red_heart_3", HEART),
             Map.entry("cracked_sword_0", SWORD), Map.entry("cracked_sword_1", SWORD), Map.entry("cracked_sword_2", SWORD), Map.entry("cracked_sword_3", SWORD),
             Map.entry("scroll_ash", ASH), Map.entry("flower_blood", FLOWER), Map.entry("flower_mercy", FLOWER),
+            Map.entry("child_tot", SPROUT), Map.entry("child_totfire", SPROUT), Map.entry("child_flower_left", new Grip(0.16F, 80, -8, 0.055F, 0, -44, new double[]{0, 60, 0})), Map.entry("child_scroll_memory", SCROLL),
             Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
             Map.entry("soul_healer", SOUL), Map.entry("soul_killer", SOUL), Map.entry("soul_trident", SOUL), Map.entry("soul_horse", SOUL), Map.entry("soul_chief", SOUL));
 
@@ -118,7 +121,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         BoneModel model = Models.get(name);
         model.reset();
         animate(model, stack, using);
-        Models.render(name, pose, ScrollGlint.cover(stack, buffers), light);
+        Models.render(name, stack.is(ChildItems.FLOWER_LEFT.get()) ? ChildItems.skinOf(stack) : name, pose, ScrollGlint.cover(stack, buffers), light);
         pose.popPose();
     }
 

@@ -124,11 +124,11 @@ public abstract class Friend extends PathfinderMob {
     }
 
     /** 잡으면 주인이 잡은 것으로 친다. */
-    boolean strike(LivingEntity victim, float damage) {
+    protected boolean strike(LivingEntity victim, float damage) {
         return strike(victim, damage, DamageSource.mobAttack(this));
     }
 
-    boolean strike(LivingEntity victim, float damage, DamageSource source) {
+    protected boolean strike(LivingEntity victim, float damage, DamageSource source) {
         if (!victim.isAlive()) return false;
         if (owner() != null) victim.setLastHurtByPlayer(owner());
         // 여럿이 함께 때려도 모두 들어가게 한다.

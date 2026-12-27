@@ -49,7 +49,13 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
 
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-            bones.render(pose, buffer, light, renderer.overlay(shown, overlay), red * shade, green * shade * (1 - warmth), blue * shade * (1 - warmth), alpha);
+            draw(pose, buffer, light, renderer.overlay(shown, overlay), red * shade, green * shade * (1 - warmth), blue * shade * (1 - warmth), alpha);
+        }
+
+        private void draw(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            float gone = renderer.gone(shown, partial);
+            if (gone > 0) bones.renderFading(gone, true, pose, buffer, light, overlay, red, green, blue, alpha);
+            else bones.render(pose, buffer, light, overlay, red, green, blue, alpha);
         }
     }
 
@@ -62,7 +68,7 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
                                float age, float headYaw, float headPitch) {
                 String glow = entity.isInvisible() ? null : glow(entity);
                 if (glow != null) {
-                    model.bones.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(glow))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                    model.draw(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(glow))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
                 }
             }
         });
@@ -84,6 +90,11 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
 
     /** 몸이 붉게 달아오른 정도, 0에서 1 */
     float warmth(T entity) {
+        return 0;
+    }
+
+    /** 위에서부터 흩어져 사라진 정도, 0에서 1 */
+    float gone(T entity, float partial) {
         return 0;
     }
 
