@@ -13,6 +13,7 @@ import levelzombies.myth.MythItems;
 import levelzombies.net.Network;
 import levelzombies.relic.RelicItems;
 import levelzombies.reward.Rewards;
+import levelzombies.scroll.ScrollItems;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -49,6 +50,7 @@ public class LevelZombies {
         DawnItems.register(bus);
         Rewards.register(bus);
         Grove.register(bus);
+        ScrollItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);

@@ -8,9 +8,11 @@ import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Detail;
 import levelzombies.client.mob.Models;
 import levelzombies.grove.RootHammer;
+import levelzombies.client.scroll.ScrollGlint;
 import levelzombies.myth.MedusaShield;
 import levelzombies.myth.MythGear;
 import levelzombies.relic.RelicItems;
+import levelzombies.scroll.ScrollItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -45,6 +47,9 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     private static final Grip SWORD = new Grip(0.5F, 35, 0, 0.24F, -8, 0, new double[]{0, 68, 0});
 
     private static final Grip POUCH = new Grip(0.25F, 80, -14, 0.085F, 0, -14, new double[]{0, 20, 0});
+    private static final Grip SCROLL = new Grip(0.22F, 80, -40, 0.065F, 0, -30, new double[]{0, 60, 0});
+    private static final Grip FLOWER = new Grip(0.24F, 80, -10, 0.07F, 0, -26, new double[]{0, 60, 0});
+    private static final Grip ASH = new Grip(0.3F, 80, -8, 0.1F, 0, -8, new double[]{0, 16, 0});
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
             Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),
@@ -68,6 +73,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("grove/staff_wilt", new Grip(0.18F, 65, 24, 0.06F, -4, 0, new double[]{0, 60, 0})),
             Map.entry("grove/pouch_sleep", POUCH), Map.entry("grove/pouch_sneeze", POUCH), Map.entry("grove/pouch_spark", POUCH),
             Map.entry("grove/hammer", new Grip(0.19F, 65, 20, 0.06F, -4, 0, new double[]{0, 48, 0})),
+            Map.entry("scroll_ash", ASH), Map.entry("flower_blood", FLOWER), Map.entry("flower_mercy", FLOWER),
             Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
             Map.entry("soul_healer", SOUL), Map.entry("soul_killer", SOUL), Map.entry("soul_trident", SOUL), Map.entry("soul_horse", SOUL), Map.entry("soul_chief", SOUL));
 
@@ -91,7 +97,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             wear(name, stack, pose, buffers, light);
             return;
         }
-        Grip grip = GRIPS.get(name);
+        Grip grip = stack.getItem() instanceof ScrollItem ? SCROLL : GRIPS.get(name);
         boolean left = type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.THIRD_PERSON_LEFT_HAND;
         boolean first = type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.FIRST_PERSON_RIGHT_HAND;
         boolean shield = stack.getItem() instanceof MedusaShield;
@@ -124,7 +130,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         animate(model, stack, using);
         // 숲의 무기는 조각이 많아 굳혀 둔 모양으로 그린다.
         if (name.startsWith("grove/")) drawGrove(name, stack, pose, buffers, light, overlay);
-        else Models.render(name, pose, buffers, light);
+        else Models.render(name, pose, ScrollGlint.cover(stack, buffers), light);
         pose.popPose();
     }
 
@@ -145,12 +151,18 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         BoneModel model = Models.get(name);
         model.reset();
         animate(model, stack, false);
-        Models.render(name, pose, buffers, light);
+        Models.render(name, pose, ScrollGlint.cover(stack, buffers), light);
         pose.popPose();
     }
 
     private static void animate(BoneModel model, ItemStack stack, boolean using) {
         float now = (float) (EffectScreen.now() % 3600);
+        // 두루마리와 꽃은 활짝 연 채로 흔들린다.
+        if (model.has("open")) {
+            model.play("open", 1, false, 1);
+            model.add("idle", now, true, 1);
+            return;
+        }
         var level = Minecraft.getInstance().level;
         boolean gazing = level != null && stack.getItem() instanceof MedusaShield && MedusaShield.isGazing(stack, level);
         // 가면은 가끔 낄낄 웃는다.

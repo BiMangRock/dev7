@@ -671,6 +671,24 @@ public final class BoneModel {
         });
     }
 
+    /** 지금 자세를 바꾸지 않고 그 위에 weight만큼 동작을 더한다. */
+    public void add(String name, float seconds, boolean loop, float weight) {
+        Clip clip = clips.get(name);
+        float time = loop ? seconds % clip.length : Math.min(seconds, clip.length);
+        clip.tracks.forEach((bone, track) -> {
+            Bone target = bones.get(bone);
+            float[] turned = new float[3], moved = new float[3], grown = {1, 1, 1};
+            blend(turned, track.rotation, track.rotationSpeed, time, weight, clip.linear);
+            blend(moved, track.position, track.positionSpeed, time, weight, clip.linear);
+            blend(grown, track.scale, track.scaleSpeed, time, weight, clip.linear);
+            for (int axis = 0; axis < 3; axis++) {
+                target.rotation[axis] += turned[axis];
+                target.position[axis] += moved[axis];
+                target.scale[axis] *= grown[axis];
+            }
+        });
+    }
+
     private static void blend(float[] now, float[][] keys, @Nullable float[][] speeds, float time, float weight, boolean linear) {
         if (keys == null) return;
         if (speeds != null) {

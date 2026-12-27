@@ -11,6 +11,7 @@ import levelzombies.relic.Breed;
 import levelzombies.relic.Crown;
 import levelzombies.relic.JackMask;
 import levelzombies.relic.RelicItems;
+import levelzombies.scroll.ScrollItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -124,6 +125,7 @@ public final class RelicClient {
         public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(RelicItems.FOLLOWER.get(), FollowerRenderer::new);
             event.registerEntityRenderer(RelicItems.JACK_CLONE.get(), JackCloneRenderer::new);
+            event.registerEntityRenderer(ScrollItems.GHOST.get(), GhostView::new);
         }
 
         @SubscribeEvent

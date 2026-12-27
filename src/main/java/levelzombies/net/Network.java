@@ -34,7 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "16";
+    private static final String VERSION = "19";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -109,6 +109,11 @@ public final class Network {
 
     static void show(Entity source, Show show) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> source), show);
+    }
+
+    /** 접속한 모두에게 알린다. */
+    static void showAll(Show show) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), show);
     }
 
     public static void stun(ServerPlayer player, int ticks) {

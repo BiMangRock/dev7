@@ -557,6 +557,11 @@ public class Chloris extends Monster {
         return temper() == Temper.RAGING;
     }
 
+    /** 광폭화한 것을 꽃을 심어 잠재웠고, 그 뒤로 다시 광폭화하지 않았는가 */
+    public boolean wasCalmed() {
+        return !isRaging() && rage.isCalmed();
+    }
+
     /** 화면 쪽에서 화난 정도가 바뀐 때 */
     public int temperAt() {
         return temperAt;

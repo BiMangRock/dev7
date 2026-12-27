@@ -71,6 +71,9 @@ public enum Scene {
     /** 망자의 군주의 스킬과 순간들. number가 어떤 장면인지 정한다. */
     LORD,
 
+    /** 보스 주문서와 특별한 꽃. number가 어떤 장면인지 정한다. */
+    SCROLL,
+
     /** 숲의 신수와 클로리스 무기. number가 어떤 장면인지 정한다. */
     GROVE
 }
