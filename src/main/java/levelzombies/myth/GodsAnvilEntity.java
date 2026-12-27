@@ -128,12 +128,12 @@ public final class GodsAnvilEntity extends BlockEntity {
         show(Scene.ANVIL_REPAIR, player, 0, made);
     }
 
-    /** 여명의 유물을 한 단계 강화한다. 늘 성공하고 끝이 없다. shards면 여신의 조각으로, 아니면 에메랄드로 낸다. */
+    /** 여명의 유물이나 숲의 무기를 한 단계 강화한다. 늘 성공한다. shards면 여신의 조각으로, 아니면 에메랄드로 낸다. */
     public void upgrade(Player player, int slot, boolean shards) {
         ItemStack relic = take(player, slot, stack -> stack.getItem() instanceof DawnRelic);
-        if (relic.isEmpty() || DawnRelic.level(relic) == Integer.MAX_VALUE) return;
+        if (relic.isEmpty() || DawnRelic.level(relic) >= ((DawnRelic) relic.getItem()).most()) return;
         int before = DawnRelic.level(relic);
-        long cost = Powers.cost(before) * (shards ? 1 : Powers.EMERALDS);
+        long cost = ((DawnRelic) relic.getItem()).cost(before) * (shards ? 1 : Powers.EMERALDS);
         Item material = shards ? Rewards.SHARD.get() : Items.EMERALD;
         if (cost > Integer.MAX_VALUE || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(material), (int) cost)) return;
         ItemStack made = relic.copy();

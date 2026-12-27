@@ -5,6 +5,7 @@ import levelzombies.ability.GhostHorse;
 import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnItems;
 import levelzombies.enchant.GearEnchantments;
+import levelzombies.grove.Grove;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.StoneBlocks;
 import levelzombies.myth.MythConfig;
@@ -47,6 +48,7 @@ public class LevelZombies {
         RelicItems.register(bus);
         DawnItems.register(bus);
         Rewards.register(bus);
+        Grove.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);
