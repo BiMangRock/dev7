@@ -369,13 +369,14 @@ public class ChlorisTests {
     @GameTest(template = FLOOR, batch = "levelzombies_chloris_water", timeoutTicks = 200)
     public static void pouchBurstsOnWater(GameTestHelper helper) {
         Chloris chloris = chloris(helper);
-        // 깊이 두 칸짜리 우물
-        for (int x = 2; x <= 4; x++) {
-            for (int z = 3; z <= 5; z++) {
-                for (int y = 2; y <= 3; y++) helper.setBlock(new BlockPos(x, y, z), x == 3 && z == 4 ? Blocks.WATER : Blocks.STONE);
+        // 깊이 두 칸짜리 우물. 바람은 시각마다 방향이 달라서, 구름이 떠밀려도 물 위에 있게 세 칸 너비로 판다.
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 2; z <= 6; z++) {
+                boolean water = x >= 2 && x <= 4 && z >= 3 && z <= 5;
+                for (int y = 2; y <= 3; y++) helper.setBlock(new BlockPos(x, y, z), water ? Blocks.WATER : Blocks.STONE);
             }
         }
-        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(3, 4, 5));
+        LivingEntity golem = dummy(helper, EntityType.IRON_GOLEM, new BlockPos(3, 4, 6));
         LivingEntity chicken = dummy(helper, EntityType.CHICKEN, new BlockPos(3, 2, 4));
         chloris.setTarget(chicken);
         chloris.start(Chloris.Action.POWDER);
@@ -384,14 +385,20 @@ public class ChlorisTests {
             // 주머니가 닭이 아니라 물에 닿게 한다.
             chicken.discard();
         });
+        // 어느 쪽으로 떠밀렸든 구름 곁에 세운다.
+        helper.runAfterDelay(55, () -> {
+            golem.setNoGravity(true);
+            helper.getLevel().getEntitiesOfClass(PollenCloud.class, area(helper).inflate(4)).forEach(cloud -> golem.moveTo(cloud.position()));
+        });
         double surface = helper.absolutePos(new BlockPos(3, 3, 4)).getY() + 0.8;
         helper.runAfterDelay(75, () -> {
             List<PollenCloud> clouds = helper.getLevel().getEntitiesOfClass(PollenCloud.class, area(helper).inflate(4));
             near(clouds.size(), 1, "물 위의 구름");
             check(clouds.get(0).getY() > surface, "수면에 떠 있음");
-            check(Drowsiness.amount(golem) > 0, "물가에 있으면 졸음이 쌓임");
+            check(Drowsiness.amount(golem) > 0, "곁에 있으면 졸음이 쌓임");
             // 물을 부으면 씻긴다.
-            helper.setBlock(new BlockPos(3, 4, 4), Blocks.WATER);
+            BlockPos over = new BlockPos(clouds.get(0).getX(), helper.absolutePos(new BlockPos(3, 4, 4)).getY(), clouds.get(0).getZ());
+            helper.getLevel().setBlockAndUpdate(over, Blocks.WATER.defaultBlockState());
         });
         helper.runAfterDelay(80, () -> {
             check(helper.getLevel().getEntitiesOfClass(PollenCloud.class, area(helper).inflate(4)).isEmpty(), "물을 부으면 없어짐");
