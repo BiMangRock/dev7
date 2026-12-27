@@ -2,7 +2,7 @@ package levelzombies.gametest;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
-import levelzombies.gametest.MedusaTests.Tester;
+import levelzombies.gametest.MythGearTests.Tester;
 import levelzombies.mob.ModMobs;
 import levelzombies.myth.Foes;
 import levelzombies.myth.GodsAnvilEntity;
