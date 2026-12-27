@@ -182,7 +182,7 @@ public final class BoneModel {
             move(pose);
             if (!bare) {
                 if (gone <= 0) (most < EVERY ? simple.computeIfAbsent(most, this::kept) : part).render(pose, buffer, light, overlay, red, green, blue, alpha);
-                else for (int i = 0; i < single.length; i++) if (order[i] < most && (fromTop ? byHeight[i] : byChance[i]) > gone) single[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
+                else for (int i = 0; i < single.length; i++) if ((most == EVERY || order[i] < most) && (fromTop ? byHeight[i] : byChance[i]) > gone) single[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
             }
             for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
             pose.popPose();
@@ -278,7 +278,10 @@ public final class BoneModel {
         }
         Map<Pick, Set<Long>> cells = new HashMap<>();
         PriorityQueue<Pick> queue = new PriorityQueue<>(Comparator.comparingInt(pick -> -pick.gain));
-        for (Bone bone : bones.values()) {
+        // 이름이 같은 뼈가 있으면 bones에는 하나만 있으므로 뼈대를 따라가며 모두 센다.
+        List<Bone> all = new ArrayList<>(roots);
+        for (int i = 0; i < all.size(); i++) all.addAll(all.get(i).children);
+        for (Bone bone : all) {
             bone.order = new int[bone.single.length];
             Arrays.fill(bone.order, EVERY - 1);
             if (bone.single.length == 0 || bone.isHidden()) continue;

@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public enum Quality {
-    HIGH(160, 1, 1, 1), NORMAL(100, 0.6, 0.5, 0.75), LOW(50, 0.25, 0.15, 0.5);
+    HIGH(160, 45_000, 1, 1, 1), NORMAL(100, 20_000, 0.6, 0.5, 0.75), LOW(50, 9_000, 0.25, 0.15, 0.5);
 
     /** 황금비. 번호가 이어진 것 가운데 고르게 골라 남긴다. */
     private static final double SPREAD = 0.6180339887;
@@ -26,6 +26,8 @@ public enum Quality {
 
     /** 한꺼번에 재생하는 장면의 수 */
     public final int scenes;
+    /** 효과의 모델을 한 화면에 그리는 면의 수. 넘으면 멀고 작은 면부터 뺀다. */
+    public final double faces;
     /** 꽃잎, 흙, 불티를 남기는 몫과 겹친 빛과 연기를 남기는 몫 */
     private final double bits;
     private final double haze;
@@ -38,8 +40,9 @@ public enum Quality {
             .defineEnum("effectQuality", NORMAL);
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
-    Quality(int scenes, double bits, double haze, double reach) {
+    Quality(int scenes, double faces, double bits, double haze, double reach) {
         this.scenes = scenes;
+        this.faces = faces;
         this.bits = bits;
         this.haze = haze;
         this.reach = reach;

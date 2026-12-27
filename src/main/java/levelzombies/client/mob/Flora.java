@@ -81,14 +81,12 @@ public final class Flora {
     /** 지금까지 그린 면의 수. 렉을 잴 때 본다. */
     public static int drawn;
 
-    /** 한 화면에 이만큼까지는 다 그린다. 넘으면 멀고 작은 면부터 뺀다. */
-    private static final double BUDGET = 45_000;
     private static int drawnBefore;
     private static float strain = 1;
 
     /** 화면을 한 번 그릴 때마다 부른다. 지난번에 너무 많이 그렸으면 작은 면을 더 많이 빼고, 한가해지면 되돌린다. */
     public static void frame() {
-        double load = (drawn - drawnBefore) / BUDGET;
+        double load = (drawn - drawnBefore) / Quality.get().faces;
         drawnBefore = drawn;
         strain = (float) Math.max(1, Math.min(6, strain * Math.max(0.9, Math.min(1.5, Math.sqrt(load)))));
     }
