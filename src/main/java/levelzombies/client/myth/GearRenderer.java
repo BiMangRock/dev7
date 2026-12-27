@@ -2,6 +2,7 @@ package levelzombies.client.myth;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
+import levelzombies.child.ChildItems;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.client.mob.Baked;
 import levelzombies.client.mob.BoneModel;
@@ -49,6 +50,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     private static final Grip POUCH = new Grip(0.25F, 80, -14, 0.085F, 0, -14, new double[]{0, 20, 0});
     private static final Grip SCROLL = new Grip(0.22F, 80, -40, 0.065F, 0, -30, new double[]{0, 60, 0});
     private static final Grip FLOWER = new Grip(0.24F, 80, -10, 0.07F, 0, -26, new double[]{0, 60, 0});
+    private static final Grip SPROUT = new Grip(0.4F, 80, -10, 0.13F, 0, -14, new double[]{0, 28, 0});
     private static final Grip ASH = new Grip(0.3F, 80, -8, 0.1F, 0, -8, new double[]{0, 16, 0});
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
@@ -74,6 +76,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("grove/pouch_sleep", POUCH), Map.entry("grove/pouch_sneeze", POUCH), Map.entry("grove/pouch_spark", POUCH),
             Map.entry("grove/hammer", new Grip(0.19F, 65, 20, 0.06F, -4, 0, new double[]{0, 48, 0})),
             Map.entry("scroll_ash", ASH), Map.entry("flower_blood", FLOWER), Map.entry("flower_mercy", FLOWER),
+            Map.entry("child_tot", SPROUT), Map.entry("child_totfire", SPROUT), Map.entry("child_flower_left", new Grip(0.16F, 80, -8, 0.055F, 0, -44, new double[]{0, 60, 0})), Map.entry("child_scroll_memory", SCROLL),
             Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
             Map.entry("soul_healer", SOUL), Map.entry("soul_killer", SOUL), Map.entry("soul_trident", SOUL), Map.entry("soul_horse", SOUL), Map.entry("soul_chief", SOUL));
 
@@ -130,7 +133,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         animate(model, stack, using);
         // 숲의 무기는 조각이 많아 굳혀 둔 모양으로 그린다.
         if (name.startsWith("grove/")) drawGrove(name, stack, pose, buffers, light, overlay);
-        else Models.render(name, pose, ScrollGlint.cover(stack, buffers), light);
+        else Models.render(name, stack.is(ChildItems.FLOWER_LEFT.get()) ? ChildItems.skinOf(stack) : name, pose, ScrollGlint.cover(stack, buffers), light);
         pose.popPose();
     }
 

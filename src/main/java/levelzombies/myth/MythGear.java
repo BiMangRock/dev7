@@ -1,12 +1,13 @@
 package levelzombies.myth;
 
 import levelzombies.ModSounds;
+import levelzombies.child.ChildItems;
 import levelzombies.client.myth.GearRenderer;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import levelzombies.relic.RelicItems;
-import levelzombies.reward.DawnRelic;
 import levelzombies.relic.Soul;
+import levelzombies.reward.DawnRelic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -183,6 +184,7 @@ public interface MythGear {
 
     static String modelName(ItemStack stack) {
         if (stack.getItem() instanceof DawnRelic relic) return relic.model(stack);
+        if (ChildItems.has(stack.getItem())) return ChildItems.modelOf(stack);
         String name = stack.getItem().getRegistryName().getPath();
         if (stack.is(RelicItems.CROWN.get())) return level(stack) >= MAX_LEVEL ? "crown_25" : level(stack) >= SKILL_LEVEL ? "crown_10" : "crown_1";
         if (stack.is(RelicItems.MASK.get())) return level(stack) >= MAX_LEVEL ? "mask_25" : "mask_1";

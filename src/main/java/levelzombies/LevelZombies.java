@@ -2,6 +2,7 @@ package levelzombies;
 
 import levelzombies.ability.Abilities;
 import levelzombies.ability.GhostHorse;
+import levelzombies.child.ChildItems;
 import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnItems;
 import levelzombies.enchant.GearEnchantments;
@@ -51,6 +52,7 @@ public class LevelZombies {
         Rewards.register(bus);
         Grove.register(bus);
         ScrollItems.register(bus);
+        ChildItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         bus.addGenericListener(Enchantment.class, GearEnchantments::register);

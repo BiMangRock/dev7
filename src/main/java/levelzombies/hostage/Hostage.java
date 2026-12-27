@@ -1,6 +1,7 @@
 package levelzombies.hostage;
 
 import levelzombies.ModSounds;
+import levelzombies.child.ChildActions;
 import levelzombies.dawn.Chapel;
 import levelzombies.dawn.DawnPriest;
 import levelzombies.dawn.Follower;
@@ -16,6 +17,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -568,6 +570,7 @@ public class Hostage extends PathfinderMob {
         rescuer = by != null ? by : level.getNearestPlayer(this, TELL_RANGE);
         // 보스가 쓰러져 저절로 풀려난 사람은 구한 수에 넣지 않는다.
         if (by != null) family().forEach(other -> other.rescued++);
+        if (by instanceof ServerPlayer player) ChildActions.rescued(player);
         getNavigation().stop();
         start(State.FREED);
         switch (captor()) {

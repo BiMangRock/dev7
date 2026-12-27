@@ -57,6 +57,11 @@ public enum Quality {
         return index * SPREAD % 1 < get().bits;
     }
 
+    /** 한꺼번에 흩날리는 꽃잎의 수를 품질에 맞춰 줄인다. */
+    public static int few(int count) {
+        return Math.max(Math.min(count, 4), (int) Math.round(count * get().bits));
+    }
+
     /** 이 번호의 연기나 떠도는 빛을 그리는가 */
     public static boolean keepsHaze(int index) {
         return index * SPREAD % 1 < get().haze;

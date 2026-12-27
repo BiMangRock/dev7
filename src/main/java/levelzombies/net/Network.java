@@ -11,6 +11,7 @@ import levelzombies.client.PetrifyView;
 import levelzombies.client.StoneView;
 import levelzombies.client.SleepView;
 import levelzombies.client.StunView;
+import levelzombies.client.relic.ChildScreen;
 import levelzombies.client.dawn.DawnView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
@@ -34,7 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "20";
+    private static final String VERSION = "21";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -97,6 +98,23 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> message.run(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(30, ChildAction.class, ChildAction::write, ChildAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(31, ChildSheet.class, ChildSheet::write, ChildSheet::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ChildScreen.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void act(ChildAction action) {
+        CHANNEL.sendToServer(action);
+    }
+
+    public static void sheet(ServerPlayer player, ChildSheet sheet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sheet);
     }
 
     public static void act(RelicAction action) {

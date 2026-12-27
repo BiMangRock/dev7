@@ -77,5 +77,8 @@ public enum Scene {
     SCROLL,
 
     /** 숲의 신수와 클로리스 무기. number가 어떤 장면인지 정한다. */
-    GROVE
+    GROVE,
+
+    /** 아기 클로리스. number가 어떤 장면인지 정하고, seconds에 아이의 겉모습이 담긴다. */
+    CHILD
 }

@@ -23,7 +23,7 @@ import java.util.function.DoubleFunction;
 import java.util.function.DoubleUnaryOperator;
 
 /** 그림과 함께 꽃, 가시, 흙 블록을 매 순간 새로 놓는 이펙트. 클로리스의 도안은 모두 이것으로 그린다. */
-final class Garden extends Strokes {
+class Garden extends Strokes {
     interface Planting {
         void draw(Garden garden, double time);
     }

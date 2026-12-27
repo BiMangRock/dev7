@@ -2,6 +2,7 @@ package levelzombies.client.relic;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import levelzombies.LevelZombies;
+import levelzombies.child.ChildItems;
 import levelzombies.data.Kind;
 import levelzombies.client.ClientZombies;
 import levelzombies.myth.MythGear;
@@ -18,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 import net.minecraft.world.entity.EntityType;
@@ -118,6 +120,7 @@ public final class RelicClient {
         public static void onSetup(FMLClientSetupEvent event) {
             event.enqueueWork(() -> {
                 for (KeyMapping key : new KeyMapping[]{SHOW, MIMIC, CROWN}) ClientRegistry.registerKeyBinding(key);
+                ItemProperties.register(ChildItems.FLOWER_LEFT.get(), LevelZombies.id("form"), (stack, level, holder, seed) -> ChildItems.formOf(stack).ordinal() / 10F + 0.001F);
             });
         }
 

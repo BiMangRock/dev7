@@ -1,0 +1,3 @@
+// 단추가 눌리는지 확인: node click.js
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:390,height:800}});p.on('pageerror',e=>console.log('ERR '+e));await p.goto('http://localhost:8123/index.html#still');await p.waitForFunction(()=>window.shot,null,{timeout:40000});
+for(const s of ['[data-k=hide]','[data-w=tree]','[data-s=baby]','[data-s=grown]','#flame','#play','#slow','#near','#words','[data-v="180"]','[data-k=fire]'])await p.click(s,{timeout:5000}).then(async()=>console.log(s,'ok',await p.textContent('#title'),await p.getAttribute(s,'aria-pressed')),e=>console.log(s,String(e).slice(0,300)));await b.close()})()
