@@ -4,6 +4,7 @@ import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.dawn.Follower.Kind;
 import levelzombies.myth.MythGear;
+import levelzombies.net.Vision;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -157,6 +158,6 @@ public final class Boons {
         player.getInventory().setItem(slot, ItemStack.EMPTY);
         player.getInventory().placeItemBackInInventory(new ItemStack(Rewards.SHARD.get(), Powers.BROKEN));
         player.level.playSound(null, player, ModSounds.DAWN_MIRROR_BREAK, SoundSource.PLAYERS, 1, 1.2F);
-        Deed.show(player, levelzombies.net.Vision.Kind.SHATTERED, player.position().add(0, 1, 0), 1);
+        Deed.show(player, Vision.Kind.SHATTERED, player.position().add(0, 1, 0), 1);
     }
 }
