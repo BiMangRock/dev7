@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/** 환각가루가 보여 주는 가짜 클로리스. 진짜를 흉내 내지만 그림자가 없고 아무도 다치게 하지 않는다. 때리면 무작위 가루가 터진다. */
+/** 환각가루가 보여 주는 가짜 클로리스. 진짜를 흉내 내지만 그림자가 없고 아무도 다치게 하지 않는다. 때리면 나비로 흩어지며 무작위 가루가 터진다. */
 public class ChlorisMirage extends HardChloris {
     private static final int LIFE_TICKS = 200;
     private static final int PUFF_TICKS = 50;
@@ -98,6 +98,7 @@ public class ChlorisMirage extends HardChloris {
         if (!source.isBypassInvul() && (!(source.getEntity() instanceof LivingEntity) || source.getEntity() instanceof Enemy)) return false;
         Entity real = owner == null ? null : ((ServerLevel) level).getEntity(owner);
         if (!source.isBypassInvul()) PollenCloud.release(level, position(), powder(), real);
+        if (isWithered()) ChlorisCue.MOTHS.showAt(real == null ? this : real, position());
         vanish();
         return true;
     }

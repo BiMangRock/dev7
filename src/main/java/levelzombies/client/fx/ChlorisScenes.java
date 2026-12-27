@@ -66,7 +66,7 @@ final class ChlorisScenes {
         view.add(new Strokes(0, to, drawing));
     }
 
-    private boolean is(Chloris.Action action) {
+    boolean is(Chloris.Action action) {
         return chloris != null && chloris.isAlive() && chloris.action() == action;
     }
 
@@ -75,12 +75,18 @@ final class ChlorisScenes {
         switch (cue) {
             case CUT -> cut();
             case SLAM -> slam();
-            case GUARD -> guard(Chloris.Action.GUARD, GUARD_SECONDS);
+            case GUARD -> {
+                if (withered) new BudScene(this).fill();
+                else guard(Chloris.Action.GUARD, GUARD_SECONDS);
+            }
             case LEAF_SHIELD -> guard(Chloris.Action.WRAP, WRAP_SECONDS);
-            case BURST -> strokes(1.5, (strokes, time) -> {
-                strokes.bloom(new Vec3(0, 24, 0), time, 40, colors[0], 60, leaf, true);
-                strokes.groundLight("bloom_ring", 3 + time * 6, Vec3.ZERO, (chloris == null ? 5 : chloris.burstRange()) * 32 * ramp(-0.1, 0.5, time)).tint(colors[2]).alpha(1 - ramp(0.3, 0.8, time));
-            });
+            case BURST -> {
+                if (withered) BudScene.burst(this);
+                else strokes(1.5, (strokes, time) -> {
+                    strokes.bloom(new Vec3(0, 24, 0), time, 40, colors[0], 60, leaf, true);
+                    strokes.groundLight("bloom_ring", 3 + time * 6, Vec3.ZERO, (chloris == null ? 5 : chloris.burstRange()) * 32 * ramp(-0.1, 0.5, time)).tint(colors[2]).alpha(1 - ramp(0.3, 0.8, time));
+                });
+            }
             case LANDING -> landing();
             case OPENED -> opened();
             case SCATTER -> strokes(1.5, (strokes, time) -> strokes.bloom(new Vec3(0, 16, 0), time, 26, colors[0], 40, leaf, true));
@@ -230,7 +236,7 @@ final class ChlorisScenes {
         });
     }
 
-    private double sinceTorn(int petal) {
+    double sinceTorn(int petal) {
         return (chloris.tickCount - chloris.tornAt(petal) + net.minecraft.client.Minecraft.getInstance().getFrameTime()) / 20.0;
     }
 

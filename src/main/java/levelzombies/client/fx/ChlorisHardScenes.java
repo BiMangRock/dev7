@@ -91,15 +91,32 @@ final class ChlorisHardScenes {
                 if (i % 2 == 0) strokes.bloom(places.get(i).add(0, 7, 0), age - 0.15, 10, i % 4 == 0 ? colors[0] : light, 9, leaf, false);
             }
         });
+        if (scene.withered) {
+            thorns();
+            return;
+        }
         for (int i = 0; i < places.size(); i++) {
             Vec3 place = places.get(i);
-            double born = ringBorn(place), end = born + 2.4 + 0.5 * dice(i, 3), size = (scene.withered ? 0.62 : 0.33) + 0.05 * dice(i, 4);
-            ModelEffect model = new ModelEffect(scene.withered ? "chloris_thorns" : "chloris_slam_flower").play(born, "grow", false).play(born + 1, "idle", true);
-            if (scene.withered) model.scale(new double[]{end, size}, new double[]{end + 0.5, 0});
-            else model.play(end, "wither", false).scale(new double[]{0, size});
+            double born = ringBorn(place), end = born + 2.4 + 0.5 * dice(i, 3), size = 0.33 + 0.05 * dice(i, 4);
+            ModelEffect model = new ModelEffect("chloris_slam_flower").play(born, "grow", false).play(born + 1, "idle", true);
+            model.play(end, "wither", false).scale(new double[]{0, size});
             int index = i;
-            view.add(model.time(born, end + (scene.withered ? 0.5 : 0.98)).at(time -> place).turn(time -> new Vec3(0, index * 97, 0)));
+            view.add(model.time(born, end + 0.98).at(time -> place).turn(time -> new Vec3(0, index * 97, 0)));
         }
+    }
+
+    /** 시든 몸의 것은 가시와 장미가 솟는다. */
+    private void thorns() {
+        scene.garden(5, (garden, time) -> {
+            for (int i = 0; i < places.size(); i++) {
+                Vec3 place = places.get(i);
+                double age = time - ringBorn(place), left = 1 - ramp(2.4, 3, age);
+                if (age <= 0 || left <= 0) continue;
+                garden.plant("spikes", "grow", age * 1.8, place, 0, i * 1.7, 0, (0.5 + 0.03 * (i % 4)) * left);
+                if (i % 2 == 1) garden.rose(age - 0.15, place.add(around(i, 7, 0)), 0, i, 0, 0.46 * left);
+                garden.glow(place.add(0, 8, 0), 24, Garden.PINK, 0.3 * left);
+            }
+        });
     }
 
     /** 바깥 줄일수록 늦게 솟는다. */

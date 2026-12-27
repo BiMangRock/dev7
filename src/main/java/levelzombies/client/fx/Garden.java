@@ -98,13 +98,27 @@ final class Garden extends Strokes {
 
     /** 이미 게임에 있던 모델도 놓을 수 있다. 이름을 그대로 받는다. */
     void place(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep) {
+        place(model, skin, clip, seconds, loop, rate, at, tilt, turn, lean, wide, high, deep, Flora.Change.NONE);
+    }
+
+    void place(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep, Flora.Change change) {
         if (Math.min(wide, Math.min(high, deep)) < 0.012) return;
         PoseStack pose = painter.poseAt(at);
         pose.mulPose(Vector3f.YP.rotation((float) turn));
         pose.mulPose(Vector3f.XP.rotation((float) tilt));
         pose.mulPose(Vector3f.ZP.rotation((float) lean));
         pose.scale((float) wide, (float) high, (float) deep);
-        Flora.put(model, skin, clip, seconds, loop, rate, pose, painter.lightAt(at));
+        Flora.put(model, skin, clip, seconds, loop, rate, pose, painter.lightAt(at), 0xFFFFFF, change);
+    }
+
+    /** 몇 조각을 빼거나 바꾼 도안 모델 */
+    void prop(String model, @Nullable String clip, double seconds, boolean loop, Vec3 at, double tilt, double turn, double lean, double size, Flora.Change change) {
+        place(Flora.name(model), Flora.name(model), clip, seconds, loop, 20, at, tilt, turn, lean, size, size, size, change);
+    }
+
+    /** 클로리스의 가시 하나. 끝이 아래를 본다. */
+    void thorn(Vec3 at, double size) {
+        place("chloris_thorn", "chloris_thorn", null, 0, false, 1, at, -Math.PI / 2, 0, 0, size, size, size);
     }
 
     /** 흙 블록과 조각. 좌표는 블록이고 장면과 같은 쪽을 본다. */

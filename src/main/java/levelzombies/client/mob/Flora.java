@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * 꽃과 가시처럼 한꺼번에 수백 송이를 놓는 모델. 동작을 잘게 나눈 자세마다 모양을 한 번만 굳혀 두고 돌려쓴다.
@@ -43,7 +44,18 @@ public final class Flora {
     /** 여섯 면이 모두 막힌 상자의 면. 뒤를 보고 있으면 그리지 않아도 된다. */
     private static final byte CLOSED = 2;
 
-    private record Key(String model, String skin, String clip, int frame) {
+    /** 뜯긴 꽃잎을 빼는 것처럼 뼈를 따로 바꾼 모습. 이름이 같으면 같은 모습이어야 한다. */
+    public record Change(String name, Consumer<BoneModel> bones) {
+        public static final Change NONE = new Change("", bones -> {
+        });
+
+        /** 그 뼈와 거기에 달린 것을 모두 감춘다. */
+        public static Change hiding(List<String> hidden) {
+            return hidden.isEmpty() ? NONE : new Change("-" + hidden, bones -> hidden.forEach(name -> Arrays.fill(bones.bone(name).scale, 0)));
+        }
+    }
+
+    private record Key(String model, String skin, String clip, int frame, String change) {
     }
 
     /** 굳힌 모양. 큰 면이 앞에 있어서 멀수록 뒤를 잘라 낸다. */
@@ -56,10 +68,13 @@ public final class Flora {
     private record Item(Shape shape, float[] matrix, float[] normal, int light, int tint) {
     }
 
-    private static final Map<Key, Shape> SHAPES = new HashMap<>();
+    /** 굳힌 모양을 이만큼(숫자의 개수)까지만 들고 있다. 넘으면 오래 안 쓴 것부터 버린다. */
+    private static final int MOST_KEPT = 24_000_000;
+    private static int kept;
+    private static final LinkedHashMap<Key, Shape> SHAPES = new LinkedHashMap<>(256, 0.75F, true);
     private static final Map<String, NativeImage> IMAGES = new HashMap<>();
     private static final Map<String, List<Item>> QUEUE = new LinkedHashMap<>();
-    /** 마지막 flush에서 그린 면의 수. 렉을 잴 때 본다. */
+    /** 지금까지 그린 면의 수. 렉을 잴 때 본다. */
     public static int drawn;
 
     private Flora() {
@@ -67,6 +82,7 @@ public final class Flora {
 
     static void clear() {
         SHAPES.clear();
+        kept = 0;
         IMAGES.values().forEach(NativeImage::close);
         IMAGES.clear();
         QUEUE.clear();
@@ -84,7 +100,13 @@ public final class Flora {
     // ---- 놓기 ----
 
     public static void put(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, PoseStack pose, int light) {
-        put(model, skin, clip, seconds, loop, rate, pose, light, 0xFFFFFF);
+        put(model, skin, clip, seconds, loop, rate, pose, light, 0xFFFFFF, Change.NONE);
+    }
+
+    /** 모으지 않고 바로 그린다. 엔티티를 그리는 곳에서 쓴다. */
+    public static void draw(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, PoseStack pose, MultiBufferSource buffers, int light, Change change) {
+        put(model, skin, clip, seconds, loop, rate, pose, light, 0xFFFFFF, change);
+        flush(buffers);
     }
 
     /**
@@ -93,7 +115,7 @@ public final class Flora {
      * @param clip 없으면 가만히 있는 모습
      * @param rate 1초를 몇 자세로 나누는가
      */
-    public static void put(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, PoseStack pose, int light, int tint) {
+    public static void put(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, PoseStack pose, int light, int tint, Change change) {
         Matrix4f matrix = pose.last().pose();
         float[] m = new float[16];
         matrix.store(FloatBuffer.wrap(m));
@@ -102,7 +124,7 @@ public final class Flora {
         float[] n = new float[9];
         Matrix3f normal = pose.last().normal();
         store(normal, n);
-        QUEUE.computeIfAbsent(skin, key -> new ArrayList<>()).add(new Item(shape(model, skin, clip, seconds, loop, rate), m, n, light, tint));
+        QUEUE.computeIfAbsent(skin, key -> new ArrayList<>()).add(new Item(shape(model, skin, clip, seconds, loop, rate, change), m, n, light, tint));
     }
 
     private static void store(Matrix3f matrix, float[] into) {
@@ -118,7 +140,6 @@ public final class Flora {
     // ---- 그리기 ----
 
     public static void flush(MultiBufferSource buffers) {
-        drawn = 0;
         QUEUE.forEach((skin, items) -> {
             if (items.isEmpty()) return;
             VertexConsumer solid = buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(skin)));
@@ -174,7 +195,7 @@ public final class Flora {
 
     // ---- 굳히기 ----
 
-    private static Shape shape(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate) {
+    private static Shape shape(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, Change change) {
         BoneModel bones = Models.get(model);
         boolean moves = clip != null && bones.has(clip);
         int frame = 0;
@@ -183,13 +204,16 @@ public final class Flora {
             frame = (int) Math.round(at * rate);
             if (loop && frame >= Math.round(length * rate)) frame = 0;
         }
-        Key key = new Key(model, skin, moves ? clip + rate : "", frame);
+        Key key = new Key(model, skin, moves ? clip + rate : "", frame, change.name);
         Shape shape = SHAPES.get(key);
         if (shape == null) {
             bones.reset();
             if (moves) bones.play(clip, Math.min(frame / (float) rate, bones.length(clip) - 1e-4F), false, 1);
+            change.bones.accept(bones);
             shape = freeze(bones, skin);
             SHAPES.put(key, shape);
+            kept += shape.faces.length;
+            for (var old = SHAPES.values().iterator(); kept > MOST_KEPT && SHAPES.size() > 1; old.remove()) kept -= old.next().faces.length;
         }
         return shape;
     }
@@ -266,7 +290,7 @@ public final class Flora {
         NativeImage image = image(skin), glow = image(skin + "_glow");
         float[] f = recorder.values;
         int faces = recorder.corners / 4;
-        List<Integer> kept = new ArrayList<>();
+        List<Integer> seen = new ArrayList<>();
         byte[] flags = new byte[faces];
         for (int cube = 0; cube < faces; cube += 6) {
             boolean closed = true;
@@ -278,19 +302,19 @@ public final class Flora {
                 int filled = flat ? 0 : filled(image, f, o);
                 closed &= flat || filled == 2;
                 if (filled == 0) continue;
-                kept.add(i);
+                seen.add(i);
                 if (filled(glow, f, o) > 0) flags[i] |= GLOWS;
             }
             if (closed) for (int i = cube; i < cube + 6; i++) flags[i] |= CLOSED;
         }
-        kept.sort((a, b) -> Float.compare(f[b * STRIDE + SIZE], f[a * STRIDE + SIZE]));
+        seen.sort((a, b) -> Float.compare(f[b * STRIDE + SIZE], f[a * STRIDE + SIZE]));
         Shape shape = new Shape();
-        shape.count = kept.size();
+        shape.count = seen.size();
         shape.faces = new float[shape.count * STRIDE];
         shape.flags = new byte[shape.count];
         for (int i = 0; i < shape.count; i++) {
-            System.arraycopy(f, kept.get(i) * STRIDE, shape.faces, i * STRIDE, STRIDE);
-            shape.flags[i] = flags[kept.get(i)];
+            System.arraycopy(f, seen.get(i) * STRIDE, shape.faces, i * STRIDE, STRIDE);
+            shape.flags[i] = flags[seen.get(i)];
         }
         return shape;
     }

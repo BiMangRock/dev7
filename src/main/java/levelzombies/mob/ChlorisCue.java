@@ -92,7 +92,21 @@ public enum ChlorisCue {
     ASH_CLOUD,
     ASH_PUDDLE,
     /** 해바라기가 띄운 검은 해가 클로리스에게 간다. */
-    ECLIPSE;
+    ECLIPSE,
+    /** 가시 비행: 도는 몸의 날개 끝에서 끌리는 꼬리와 꽃잎 */
+    FLIGHT,
+    /** 가시 비행의 울타리가 닫혔다. places는 가시가 있는 자리 */
+    RINGED,
+    /** 연속 돌진: 몸을 감싼 꽃잎 창 */
+    RUSH,
+    /** 지쳐서 쉬는 동안의 별과 금빛 꽃 */
+    REST,
+    /** 검은 하늘 꽃 밑의 위험한 땅과 내려오는 빛 */
+    GLOOM,
+    /** 환각 무도회의 바닥과 도는 리본 */
+    HALL,
+    /** 가짜가 나비로 흩어진다. */
+    MOTHS;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};
@@ -208,6 +222,10 @@ public enum ChlorisCue {
 
     public void showAt(Entity source, Vec3 place) {
         Stage.showAt(Scene.CHLORIS, source, place, 0, ordinal());
+    }
+
+    void showAt(Entity source, Vec3 place, List<Vec3> places) {
+        Stage.showFrom(Scene.CHLORIS, source, place, places.isEmpty() ? place : places.get(0), 0, ordinal(), places);
     }
 
     void showFrom(Entity source, List<Vec3> places) {

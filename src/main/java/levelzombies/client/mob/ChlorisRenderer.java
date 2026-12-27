@@ -52,7 +52,6 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
         addLayer(new Glow(this));
         addLayer(new Wings(this));
         addLayer(new Gown(this));
-        addLayer(new BudThorns(this));
         flower = new BoneModel(context.getResourceManager(), "chloris_bloom");
     }
 
@@ -474,6 +473,11 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
 
         /** 뜯긴 꽃잎은 바깥으로 젖혀지며 떨어진다. */
         private void tearPetals(Chloris chloris, float partial) {
+            if (chloris.isWithered() && !chloris.isAshen()) {
+                // 시든 몸은 따로 그리는 장미 봉오리가 감싼다.
+                for (int i = 0; i < Chloris.PETALS; i++) now.bone("bud" + i).scale[0] = 0;
+                return;
+            }
             for (int i = 0; i < Chloris.PETALS; i++) {
                 if (!chloris.isTorn(i)) continue;
                 float part = Mth.clamp((chloris.tickCount - chloris.tornAt(i) + partial) / TEAR_TICKS, 0, 1);
@@ -566,40 +570,6 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             gown.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, LivingEntityRenderer.getOverlayCoords(chloris, 0), 1, 1, 1, 1);
             gown.render(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             pose.popPose();
-        }
-    }
-
-    /** 시든 꽃봉오리의 꽃잎마다 돋은 가시 */
-    private static final class BudThorns extends RenderLayer<Chloris, Model> {
-        /** {꽃잎의 마디, 옆으로, 위로, 앞으로} (픽셀) */
-        private static final float[][] PLACES = {{1, -6, 9, -4}, {1, 6, 16, -4}, {1, 0, 22, -4}, {2, -6, 9, -7}, {2, 6, 16, -7}, {2, 0, 22, -8}, {3, -4, 7, -9}, {3, 4, 15, -9}};
-
-        private BudThorns(ChlorisRenderer parent) {
-            super(parent);
-        }
-
-        @Override
-        public void render(PoseStack pose, MultiBufferSource buffers, int light, Chloris chloris, float walk, float walkAmount, float partial,
-                           float age, float headYaw, float headPitch) {
-            if (chloris.action() != Chloris.Action.GUARD || !chloris.isWithered() || chloris.isAshen()) return;
-            float size = (float) ChlorisCue.ease(0.3, 0.9, actionTime(chloris, partial));
-            if (size < 0.02F) return;
-            BoneModel body = getParentModel().now, thorn = Models.get("chloris_thorn");
-            thorn.reset();
-            VertexConsumer base = buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture("chloris_thorn")));
-            for (int petal = 0; petal < Chloris.PETALS; petal++) {
-                for (float[] place : PLACES) {
-                    String name = "bud" + petal + (place[0] > 1 ? "_" + (int) place[0] : "");
-                    BoneModel.Bone bone = body.bone(name);
-                    pose.pushPose();
-                    body.follow(name, pose);
-                    pose.translate(-(bone.pivot(0) + place[1]) / 16, 1.5 - (bone.pivot(1) + place[2]) / 16, (bone.pivot(2) + place[3]) / 16);
-                    pose.scale(size, size, size);
-                    pose.translate(0, -1.5, 0);
-                    thorn.render(pose, base, light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-                    pose.popPose();
-                }
-            }
         }
     }
 

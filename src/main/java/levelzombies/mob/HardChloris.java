@@ -414,6 +414,12 @@ public class HardChloris extends Chloris {
         if (!isWithered() || !(isAshen() ? ashen.choose(target) : withered.choose(target))) super.choose(target);
     }
 
+    @Override
+    public void start(Action action) {
+        super.start(action);
+        if (isWithered() && action == Action.STAGGER && !level.isClientSide) ChlorisCue.REST.show(this);
+    }
+
     /** 시든 클로리스나 각성한 클로리스의 스킬을 쓴다. */
     public void use(Action action, LivingEntity target) {
         start(action);

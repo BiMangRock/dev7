@@ -7,6 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -173,7 +174,9 @@ final class WitheredSkills {
                 middle = target.position();
                 Vec3 gap = chloris.position().subtract(middle);
                 angle = Math.atan2(gap.z, gap.x);
+                ChlorisCue.FLIGHT.show(chloris);
             }
+            case CHARGE -> ChlorisCue.RUSH.show(chloris);
             case DRAIN -> {
                 healed = 0;
                 links = linkable();
@@ -187,6 +190,8 @@ final class WitheredSkills {
                 dancers.add(chloris);
                 Collections.shuffle(dancers, chloris.getRandom());
                 for (int i = 0; i < dancers.size(); i++) dancers.get(i).withered.turn = i;
+                Vec3 sum = dancers.stream().map(Entity::position).reduce(Vec3.ZERO, Vec3::add);
+                ChlorisCue.HALL.showAt(chloris, sum.scale(1.0 / dancers.size()));
             }
             case GUST -> {
                 gustYaw = chloris.yBodyRot;
@@ -229,6 +234,7 @@ final class WitheredSkills {
 
     /** 상대가 있던 자리를 낮게 한 바퀴 돌며 가시를 떨어뜨린다. */
     private void circle(int age) {
+        if (age == ChlorisCue.CIRCLE_TO) close();
         if (age < ChlorisCue.CIRCLE_FROM || age >= ChlorisCue.CIRCLE_TO) return;
         if (age == ChlorisCue.CIRCLE_FROM) ChlorisCue.SCATTER.show(chloris);
         double now = angle + Math.PI * 2.1 * (age - ChlorisCue.CIRCLE_FROM) / (ChlorisCue.CIRCLE_TO - ChlorisCue.CIRCLE_FROM);
@@ -237,6 +243,13 @@ final class WitheredSkills {
         chloris.setDeltaMovement(gap.length() > CIRCLE_SPEED ? gap.normalize().scale(CIRCLE_SPEED) : gap);
         if (age % 12 == 0) chloris.playSound(ModSounds.CHLORIS_FLAP, 1.2F, 0.8F);
         if (chloris.position().subtract(middle).horizontalDistance() > CIRCLE_AWAY - 1.5) leaveThorn(CIRCLE_GAP);
+    }
+
+    /** 울타리가 닫히는 순간을 알린다. */
+    private void close() {
+        Vec3 ground = chloris.groundBelow(middle.add(0, 1, 0));
+        List<Vec3> thorns = ChlorisBriar.of(chloris, ChlorisBriar.Form.PATCH).stream().map(Entity::position).toList();
+        if (ground != null && !thorns.isEmpty()) ChlorisCue.RINGED.showAt(chloris, ground, thorns);
     }
 
     /** 지난번 가시에서 그만큼 떨어졌으면 발밑에 하나 더 남긴다. 하나 걸러 하나가 크게 자란다. */

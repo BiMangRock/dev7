@@ -62,6 +62,12 @@ public class ChlorisBriar extends Entity {
     private static final EntityDataAccessor<Boolean> OVER = SynchedEntityData.defineId(ChlorisBriar.class, EntityDataSerializers.BOOLEAN);
     /** 가둔 상대의 엔티티 번호, 없으면 -1 */
     private static final EntityDataAccessor<Integer> HELD = SynchedEntityData.defineId(ChlorisBriar.class, EntityDataSerializers.INT);
+    /** 바로 앞에 떨어져 덩굴로 이어진 가시, 없으면 -1 */
+    private static final EntityDataAccessor<Integer> BEFORE = SynchedEntityData.defineId(ChlorisBriar.class, EntityDataSerializers.INT);
+    /** 감옥이 맞은 횟수 */
+    private static final EntityDataAccessor<Integer> HITS = SynchedEntityData.defineId(ChlorisBriar.class, EntityDataSerializers.INT);
+    /** 검은 하늘 꽃의 반지름 (블록) */
+    private static final EntityDataAccessor<Float> WIDE = SynchedEntityData.defineId(ChlorisBriar.class, EntityDataSerializers.FLOAT);
 
     /** 땅이 갈라지기 시작하는 때, 큰 가시가 솟기 시작하는 때, 다 자란 때 */
     public static final int CRACK_AT = 30;
@@ -69,6 +75,9 @@ public class ChlorisBriar extends Entity {
     private static final int GROWN_AT = REGROW_AT + 10;
     public static final int MAX_PATCHES = 24;
     private static final int PRICK_FROM = 8;
+    /** 이 안에 이만큼 가까이 떨어진 가시끼리 덩굴로 이어진다. */
+    private static final int LINK_TICKS = 30;
+    private static final double LINK_RANGE = 3.5;
     private static final float SMALL_DAMAGE = 2;
     private static final float GROWN_DAMAGE = 3;
     private static final double SMALL_RANGE = 0.8;
@@ -77,7 +86,7 @@ public class ChlorisBriar extends Entity {
     public static final int CAGE_AT = 20;
     private static final double CAGE_RANGE = 1.2;
     private static final float CAGE_DAMAGE = 2;
-    private static final int CAGE_HITS = 3;
+    public static final int CAGE_HITS = 3;
     /** 아무도 못 가둔 감옥이 서 있는 시간 */
     private static final int EMPTY_TICKS = 16;
 
@@ -85,7 +94,7 @@ public class ChlorisBriar extends Entity {
     public static final int RAIN_FROM = 24;
     public static final int RAIN_TO = 104;
     public static final double SKY_ABOVE = 9;
-    private static final double SKY_RANGE = 7;
+    public static final double SKY_RANGE = 7;
     private static final double LAND_RANGE = 1.2;
     private static final float VENOM_DAMAGE = 3;
     static final int VENOM_TICKS = 60;
@@ -105,7 +114,6 @@ public class ChlorisBriar extends Entity {
     private int overAt = -1;
     private int holdTicks;
     private int holdUntil;
-    private int hits;
 
     public ChlorisBriar(EntityType<? extends ChlorisBriar> type, Level level) {
         super(type, level);
@@ -133,6 +141,8 @@ public class ChlorisBriar extends Entity {
         ChlorisBriar patch = create(chloris, Form.PATCH, ground);
         if (patch == null) return;
         patch.entityData.set(GROWS, grows);
+        old.stream().filter(before -> before.tickCount < LINK_TICKS && before.distanceToSqr(ground) < LINK_RANGE * LINK_RANGE)
+                .min(Comparator.comparingInt(before -> before.tickCount)).ifPresent(before -> patch.entityData.set(BEFORE, before.getId()));
         chloris.level.addFreshEntity(patch);
         ChlorisCue.PRICKLE.showAt(patch, ground);
         patch.playSound(ModSounds.PATH_FLOWER, 0.7F, 0.7F + 0.2F * chloris.getRandom().nextFloat());
@@ -143,13 +153,15 @@ public class ChlorisBriar extends Entity {
         if (cage == null) return;
         cage.holdTicks = holdTicks;
         chloris.level.addFreshEntity(cage);
-        ChlorisCue.CAGE.showAt(cage, ground);
+        ChlorisCue.CAGE.showAt(cage, ground, List.of(chloris.position()));
         cage.playSound(ModSounds.CHLORIS_STOMP, 1.2F, 1.5F);
     }
 
     static void openSky(HardChloris chloris, Vec3 ground) {
         ChlorisBriar flower = create(chloris, Form.SKY, ground.add(0, SKY_ABOVE, 0));
-        if (flower != null) chloris.level.addFreshEntity(flower);
+        if (flower == null) return;
+        chloris.level.addFreshEntity(flower);
+        ChlorisCue.GLOOM.showAt(flower, ground);
     }
 
     static void burn(HardChloris chloris, Vec3 ground) {
@@ -182,6 +194,19 @@ public class ChlorisBriar extends Entity {
     /** 무너지기 시작한 뒤의 틱. 아직이면 -1 */
     public float overAge(float partial) {
         return isOver() ? tickCount - overAt + partial : -1;
+    }
+
+    @Nullable
+    public ChlorisBriar before() {
+        return entityData.get(BEFORE) >= 0 && level.getEntity(entityData.get(BEFORE)) instanceof ChlorisBriar before && !before.isOver() ? before : null;
+    }
+
+    public float wide() {
+        return entityData.get(WIDE);
+    }
+
+    public int hits() {
+        return entityData.get(HITS);
     }
 
     private boolean isGrown() {
@@ -313,9 +338,9 @@ public class ChlorisBriar extends Entity {
     /** 셋 중 하나는 상대의 곁을 노린다. 지붕이 있으면 지붕 위에 떨어진다. */
     private void drop(HardChloris chloris, Form form) {
         LivingEntity target = chloris.getTarget();
-        boolean aims = random.nextInt(3) == 0 && target != null && target.position().subtract(position()).horizontalDistance() < SKY_RANGE + 2;
+        boolean aims = random.nextInt(3) == 0 && target != null && target.position().subtract(position()).horizontalDistance() < wide() + 2;
         Vec3 middle = aims ? target.position() : position();
-        Vec3 place = middle.add(Vec3.directionFromRotation(0, random.nextFloat() * 360).scale((aims ? 1.2 : SKY_RANGE) * Math.sqrt(random.nextFloat())));
+        Vec3 place = middle.add(Vec3.directionFromRotation(0, random.nextFloat() * 360).scale((aims ? 1.2 : wide()) * Math.sqrt(random.nextFloat())));
         double top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(place.x), Mth.floor(place.z));
         if (top > getY() - 2 || top < getY() - 2.5 * SKY_ABOVE) return;
         Vec3 ground = new Vec3(place.x, top, place.z);
@@ -382,7 +407,10 @@ public class ChlorisBriar extends Entity {
         splinters(form() == Form.PATCH ? 16 : 24);
         playSound(ModSounds.PETAL_HIT, 1, 0.6F);
         if (form() == Form.PATCH) discard();
-        else if (++hits >= CAGE_HITS) finish();
+        else {
+            entityData.set(HITS, hits() + 1);
+            if (hits() >= CAGE_HITS) finish();
+        }
         return true;
     }
 
@@ -408,6 +436,9 @@ public class ChlorisBriar extends Entity {
         entityData.define(GROWS, false);
         entityData.define(OVER, false);
         entityData.define(HELD, -1);
+        entityData.define(BEFORE, -1);
+        entityData.define(HITS, 0);
+        entityData.define(WIDE, (float) SKY_RANGE);
     }
 
     @Override

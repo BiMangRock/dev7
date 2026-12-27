@@ -225,6 +225,13 @@ public final class BoneModel {
         return bones.get(name);
     }
 
+    /** 이름이 맞는 뼈와 거기에 달린 것을 모두 감춘다. */
+    public void hide(Predicate<String> names) {
+        bones.forEach((name, bone) -> {
+            if (names.test(name)) bone.scale[0] = 0;
+        });
+    }
+
     Map<String, Bone> bones() {
         return bones;
     }
