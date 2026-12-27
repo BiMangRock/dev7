@@ -761,7 +761,7 @@ public class ChlorisSeed extends Mob implements Enemy {
     private double strideLength() {
         return switch (plant()) {
             case VINE -> isGrim() ? 3.2 : 1.9;
-            case POISON -> isGrim() ? 1.1 : 0.85;
+            case POISON -> 1.1;
             case CHARM -> isGrim() ? 1.7 : 1.45;
             case MELON -> isGrim() ? 2.9 : 1.16;
             case TREE -> isGrim() ? 1.6 : 2.15;

@@ -335,6 +335,10 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
             float spread = chloris.spread(partial);
             if (spread > 0.02F) fly(chloris, seconds, spread, partial);
             else now.play("walk", walk * 0.11F, true, walkAmount);
+            if (action == Chloris.Action.FULL_BLOOM) {
+                summon(actionTime(chloris, partial));
+                return;
+            }
             if (action.clip.isEmpty()) {
                 look(headYaw, headPitch);
                 if (chloris instanceof HardChloris hard) twirl(hard, partial);
@@ -358,8 +362,6 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
                 case GUARD, WRAP -> time = Math.min(time, CLOSED);
                 case BURST, UNFOLD -> time += OPENING;
                 case STAGGER, TIRED, DIZZY, DAZED, FALLEN -> time += STAGGER;
-                // 재를 분 뒤로는 꽃이 다 터질 때까지 두 팔을 들고 있다.
-                case FULL_BLOOM -> time = time < 2 ? time * 1.1F : 2.2F + 0.4F * Mth.sin((time - 2) * 1.6F);
                 // 검은 꽃이 비를 뿌리는 동안 두 팔을 들고 버틴다.
                 case GLOOM -> time = time < 1 ? time : time < GLOOM_DOWN ? 1 + 0.12F * Mth.sin((time - 1) * 5) : time - GLOOM_DOWN + 1.2F;
                 default -> {
@@ -415,6 +417,13 @@ class ChlorisRenderer extends MobRenderer<Chloris, ChlorisRenderer.Model> {
                 reach(now.bone(side + "_arm"), opens, 34, side.equals("right") ? 34 : -34);
                 reach(now.bone(side + "_fore"), opens, 22, 0);
             }
+        }
+
+        /** 손바닥의 재를 불고, 떠올라 꽃이 다 터질 때까지 하늘로 두 팔을 들고 있다. */
+        private void summon(float time) {
+            if (time < 1.9F) now.play("throw", time * 0.85F, false, (float) (ChlorisCue.ease(0, 0.3, time) * (1 - ChlorisCue.ease(1.5, 1.9, time))));
+            raise(ChlorisCue.ease(1.9, 2.6, time) * (1 + 0.03 * Math.sin(time * 1.6)));
+            now.bone("fig").position[1] += (float) (20 * ChlorisCue.ease(2, 3.5, time));
         }
 
         /** 두 팔을 높이 든다. */

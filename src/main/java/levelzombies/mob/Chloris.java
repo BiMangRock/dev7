@@ -463,6 +463,11 @@ public class Chloris extends Monster {
         return action() != Action.DISGUISE && action() != Action.HIDE;
     }
 
+    /** 뜯어야 할 꽃잎의 수 */
+    public int petals() {
+        return PETALS;
+    }
+
     public boolean isTorn(int petal) {
         return (entityData.get(TORN) & 1 << petal) != 0;
     }
@@ -966,8 +971,8 @@ public class Chloris extends Monster {
     }
 
     /** 몸이 보는 쪽에서 잰 꽃잎의 방향. 모델의 꽃잎 자리와 같다. */
-    private static float petalAngle(int petal) {
-        return -(72 * petal + 36);
+    public float petalAngle(int petal) {
+        return -(360F / petals() * petal + 36);
     }
 
     // ---- 땅에 따른 세기 ----

@@ -2,6 +2,7 @@ package levelzombies.client.fx;
 
 import levelzombies.LevelZombies;
 import levelzombies.client.look.Acts;
+import levelzombies.client.mob.Flora;
 import levelzombies.client.myth.MythView;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
@@ -71,6 +72,7 @@ public final class EffectScreen {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         Minecraft game = Minecraft.getInstance();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) Flora.frame();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() || game.level == null) return;
         Map<BlockPos, Double> floors = Painter.newFloors();
         Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);

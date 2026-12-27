@@ -290,13 +290,13 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
                 if (rolls) now.bone("ball").rotation[0] = spun;
             }
             if (plant == ChlorisSeed.Plant.VINE) slither(seed, partial);
-            if (!seed.isGrim()) look(seed, doing, partial);
+            // 독버섯은 눈을 돌리지 않는 예전 모델 그대로다.
+            if (!seed.isGrim() && plant != ChlorisSeed.Plant.POISON) look(seed, doing, partial);
         }
 
         /** 고개를 나누어 돌리는 뼈와 그 몫 */
         private static final Map<ChlorisSeed.Plant, Map<String, Float>> NECKS = Map.of(
                 ChlorisSeed.Plant.MELON, Map.of("ball", 0.6F),
-                ChlorisSeed.Plant.POISON, Map.of("bod", 0.5F, "cap", 0.12F),
                 ChlorisSeed.Plant.TRAP, Map.of("nk", 0.35F, "nk2", 0.3F, "hd", 0.35F),
                 ChlorisSeed.Plant.VINE, Map.of("n1", 0.2F, "n2", 0.2F, "n3", 0.2F, "n4", 0.2F, "head", 0.2F),
                 ChlorisSeed.Plant.SUN, Map.of("hd", 0.75F, "hip", 0.12F),
@@ -306,7 +306,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
         /** 스킬 중에도 쳐다보는 정도. 이쁜 꽃과 해바라기는 빙글 도는 동안 앞만 본다. */
         private static float kept(ChlorisSeed.Plant plant) {
             return switch (plant) {
-                case MELON, POISON -> 1;
+                case MELON -> 1;
                 case TRAP, VINE -> 0.8F;
                 case TREE -> 0.6F;
                 default -> 0;
@@ -329,7 +329,7 @@ class ChlorisSeedRenderer extends MobRenderer<ChlorisSeed, ChlorisSeedRenderer.M
             float sees = seed.alert(partial) * Mth.lerp(doing, 1, kept(plant)), turn = -Mth.clamp(seed.gaze(partial), -72, 72) * sees;
             Vec3 gap = seed.watched().getPosition(partial).subtract(seed.getPosition(partial));
             float tilt = (float) Mth.clamp(Math.toDegrees(Math.atan2(gap.y * 16 + 24 - eye(plant), gap.horizontalDistance() * 16)), -29, 23) * sees * 0.7F;
-            boolean nods = plant != ChlorisSeed.Plant.MELON && plant != ChlorisSeed.Plant.POISON && plant != ChlorisSeed.Plant.VINE;
+            boolean nods = plant != ChlorisSeed.Plant.MELON && plant != ChlorisSeed.Plant.VINE;
             NECKS.get(plant).forEach((name, part) -> {
                 BoneModel.Bone bone = now.bone(name);
                 bone.rotation[1] += turn * part;

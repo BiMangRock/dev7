@@ -97,7 +97,7 @@ public class ChlorisAsh extends Entity {
     private static final double SPARK_RANGE = 1.5;
     private static final double SPARK_ARC = 1.1;
 
-    private static final int LEAVES_GONE = 34;
+    private static final int LEAVES_GONE = 48;
 
     private static final int MINE_ARMED = 14;
     private static final double MINE_RANGE = 1.8;
@@ -185,7 +185,6 @@ public class ChlorisAsh extends Entity {
         if (leaves == null) return null;
         leaves.entityData.set(NUMBER, closeTicks);
         ChlorisCue.LEAVES.show(leaves);
-        ChlorisCue.LEAF_SHIELD.show(chloris);
         leaves.playSound(ModSounds.TREE_RISE, 3, 0.6F);
         return leaves;
     }

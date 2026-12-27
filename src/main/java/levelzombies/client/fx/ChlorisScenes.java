@@ -27,9 +27,6 @@ final class ChlorisScenes {
     private static final int SHIELD_ROWS = 7;
     private static final double GUARD_SECONDS = Chloris.Action.GUARD.ticks / 20.0;
 
-    /** 감싸는 잎이 가장 늦게 닫히는 때 */
-    private static final double WRAP_SECONDS = 16;
-
     final SceneView view;
     final Show show;
     @Nullable
@@ -77,9 +74,8 @@ final class ChlorisScenes {
             case SLAM -> slam();
             case GUARD -> {
                 if (withered) new BudScene(this).fill();
-                else guard(Chloris.Action.GUARD, GUARD_SECONDS);
+                else guard();
             }
-            case LEAF_SHIELD -> guard(Chloris.Action.WRAP, WRAP_SECONDS);
             case BURST -> {
                 if (withered) BudScene.burst(this);
                 else strokes(1.5, (strokes, time) -> {
@@ -206,20 +202,17 @@ final class ChlorisScenes {
     // ---- 꽃봉오리 방어막 ----
 
     /** 꽃잎 비늘로 두른 방어막. 꽃잎 하나를 뜯을 때마다 다섯 조각 가운데 하나가 비고, 바닥의 원이 다 차면 터진다. */
-    private void guard(Chloris.Action action, double seconds) {
-        boolean bursts = action == Chloris.Action.GUARD;
+    private void guard() {
         double[] over = {-1};
-        strokes(seconds + 0.6, (strokes, time) -> {
-            if (over[0] < 0 && time > 0.3 && !is(action)) over[0] = time;
+        strokes(GUARD_SECONDS + 0.6, (strokes, time) -> {
+            if (over[0] < 0 && time > 0.3 && !is(Chloris.Action.GUARD)) over[0] = time;
             double gone = over[0] < 0 ? 1 : 1 - ramp(0, 0.3, time - over[0]);
             if (gone <= 0 || chloris == null) return;
-            double full = bursts ? clamp(time / seconds) : 0, shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
+            double full = clamp(time / GUARD_SECONDS), shown = ramp(0.2, 0.7, time) * gone, blink = full > 0.75 ? 0.7 + 0.3 * Math.sin(time * 22) : 1;
             int warm = blend(colors[0], WARNING, full);
             double wide = (chloris == null ? 5 : chloris.burstRange()) * 32;
-            if (bursts) {
-                strokes.ground("bloom_zone", 1, Vec3.ZERO, wide * full).tint(warm).alpha(0.5 * shown * blink);
-                strokes.ground("bloom_zone", 0, Vec3.ZERO, wide * ramp(0.1, 0.7, time)).tint(warm).alpha(0.95 * shown * blink).turn(time * 0.15);
-            }
+            strokes.ground("bloom_zone", 1, Vec3.ZERO, wide * full).tint(warm).alpha(0.5 * shown * blink);
+            strokes.ground("bloom_zone", 0, Vec3.ZERO, wide * ramp(0.1, 0.7, time)).tint(warm).alpha(0.95 * shown * blink).turn(time * 0.15);
             double flash = 0;
             for (int i = 0; i < Chloris.PETALS; i++) if (chloris.isTorn(i)) flash = Math.max(flash, 1 - sinceTorn(i) / 0.4);
             Vec3 middle = new Vec3(0, SHIELD_HIGH, 0);
@@ -237,6 +230,10 @@ final class ChlorisScenes {
     }
 
     double sinceTorn(int petal) {
+        return sinceTorn(chloris, petal);
+    }
+
+    static double sinceTorn(Chloris chloris, int petal) {
         return (chloris.tickCount - chloris.tornAt(petal) + net.minecraft.client.Minecraft.getInstance().getFrameTime()) / 20.0;
     }
 

@@ -19,6 +19,7 @@ import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,9 +74,23 @@ public final class Flora {
     private static int kept;
     private static final LinkedHashMap<Key, Shape> SHAPES = new LinkedHashMap<>(256, 0.75F, true);
     private static final Map<String, NativeImage> IMAGES = new HashMap<>();
+    /** 그림의 자리마다 얼마나 차 있는지. 자세가 달라도 같으므로 한 번만 센다. */
+    private static final Map<NativeImage, Map<Long, Integer>> FILLED = new IdentityHashMap<>();
     private static final Map<String, List<Item>> QUEUE = new LinkedHashMap<>();
     /** 지금까지 그린 면의 수. 렉을 잴 때 본다. */
     public static int drawn;
+
+    /** 한 화면에 이만큼까지는 다 그린다. 넘으면 멀고 작은 면부터 뺀다. */
+    private static final double BUDGET = 45_000;
+    private static int drawnBefore;
+    private static float strain = 1;
+
+    /** 화면을 한 번 그릴 때마다 부른다. 지난번에 너무 많이 그렸으면 작은 면을 더 많이 빼고, 한가해지면 되돌린다. */
+    public static void frame() {
+        double load = (drawn - drawnBefore) / BUDGET;
+        drawnBefore = drawn;
+        strain = (float) Math.max(1, Math.min(6, strain * Math.max(0.9, Math.min(1.5, Math.sqrt(load)))));
+    }
 
     private Flora() {
     }
@@ -85,6 +100,7 @@ public final class Flora {
         kept = 0;
         IMAGES.values().forEach(NativeImage::close);
         IMAGES.clear();
+        FILLED.clear();
         QUEUE.clear();
     }
 
@@ -155,7 +171,7 @@ public final class Flora {
         float[] m = item.matrix, n = item.normal, f = shape.faces;
         float scale = (float) Math.sqrt(Math.max(square(m, 0), Math.max(square(m, 4), square(m, 8))));
         float far = (float) Math.sqrt(m[12] * m[12] + m[13] * m[13] + m[14] * m[14]);
-        float smallest = Math.max(0, far - 1.5F) * SMALLEST / Math.max(scale, 1e-4F);
+        float smallest = Math.max(0, far - 1.5F) * SMALLEST * strain / Math.max(scale, 1e-4F);
         // 모델 좌표에서 본 눈의 자리. 뒤를 보는 면을 가려낸다.
         float[] eye = eye(m);
         if (eye == null) return;
@@ -341,6 +357,11 @@ public final class Flora {
         }
         int x0 = Math.round(u0 * image.getWidth()), x1 = Math.max(x0 + 1, Math.round(u1 * image.getWidth()));
         int y0 = Math.round(v0 * image.getHeight()), y1 = Math.max(y0 + 1, Math.round(v1 * image.getHeight()));
+        long place = (long) x0 << 48 | (long) x1 << 32 | (long) y0 << 16 | y1;
+        return FILLED.computeIfAbsent(image, key -> new HashMap<>()).computeIfAbsent(place, key -> filled(image, x0, x1, y0, y1));
+    }
+
+    private static int filled(NativeImage image, int x0, int x1, int y0, int y1) {
         int full = 0, all = 0;
         for (int y = y0; y < Math.min(y1, image.getHeight()); y++) {
             for (int x = x0; x < Math.min(x1, image.getWidth()); x++) {

@@ -74,8 +74,6 @@ public enum ChlorisCue {
     EMBER_BURST,
     /** 감싸는 잎이 일어나고 닫히는 땅과 하늘 */
     LEAVES,
-    /** 감싸는 잎 안의 꽃잎 보호막 */
-    LEAF_SHIELD,
     /** 앞을 가리는 재를 분다. */
     ASH_BREATH,
     /** 시든 꽃이 돋는다. */
@@ -200,8 +198,8 @@ public enum ChlorisCue {
     public static final int LEAF_SWALLOW = 24;
     public static final double LEAF_RANGE = 6;
     /** 시든 만개: 재를 불고, 뿌리를 잇기 시작하고, 다 이어지고, 벌어지는 동안 (틱) */
-    static final int BREATH_AT = 22;
-    static final int ROOTS_AT = 40;
+    public static final int BREATH_AT = 22;
+    public static final int ROOTS_AT = 40;
     public static final int ROOT_TICKS = 30;
     static final int BLOOM_OPEN = 160;
     static final int BLOOM_OPEN_ALONE = 240;

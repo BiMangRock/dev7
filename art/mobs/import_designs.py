@@ -1,6 +1,6 @@
 """도안 페이지의 모델과 그림을 게임 리소스로 옮긴다. 도안 페이지는 모델마다 json 하나에 모양, 동작, 그림을 함께 담고 있다.
 쓰는 법: python3 -I art/mobs/import_designs.py <도안이 모인 폴더>
-옮긴 것은 mob_models/bloom, textures/entity/bloom, textures/fx에 놓인다. 걷는 식물은 지금 있던 walker_* 모델을 갈아 끼운다."""
+옮긴 것은 mob_models/bloom, textures/entity/bloom, textures/fx에 놓인다. 걷는 식물은 지금 있던 walker_* 모델을 갈아 끼운다. 독버섯만 예전 모델 그대로다."""
 import base64, io, json, os, random, sys
 from PIL import Image
 
@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
 
 SKILLS, GOWNS, ROOTED, WALKERS = '클로리스_스킬_도안', '클로리스_드레스_나비_도안', '이지_클로리스_식물_도안', '걷는_식물_도안'
+ULTIMATES = '클로리스_궁극기_도안'
 PLANTS = ['vine', 'poison', 'charm', 'melon', 'tree', 'sun', 'trap']
 # 폴더 -> {도안의 이름: 게임에서의 이름}
 MODELS = {
@@ -16,6 +17,7 @@ MODELS = {
              'sp_dark', 'sp_hot', 'sp_venom', 'sp_ember', 'sp_gold', 'sp_teal', 'sp_green', 'st_hot', 'st_dark'],
     GOWNS: ['arrow_petal', 'peony', 'rose_dark', 'lily_pink', 'lily_mint', 'daisy_white', 'daisy_gold', 'daisy_iris', 'daisy_snow', 'cup_violet', 'cup_rosy',
             'cocoon_dark', 'cocoon_hot', 'gown_peony', 'gown_thorn', 'moth_flower', 'petal', 'wilt_moth'],
+    ULTIMATES: ['ash_root', 'bud_guard', 'sky_bloom', 'white_flower', 'wilt_petal_a', 'wilt_petal_b', 'wilt_petal_c', 'wilt_rose', 'wrap_leaf', 'zone_petal'],
 }
 SPRITES = {SKILLS: ['w_burst', 'w_drip', 'w_icon', 'w_moth', 'w_petal', 'w_slash', 'w_star', 'w_vine'],
            GOWNS: ['w_rose', 'w_shard', 'w_wilt', 'w_gift']}
@@ -69,6 +71,16 @@ def strands():
     save(os.path.join(ASSETS, 'textures/entity/bloom/puff.png'), puff)
 
 
+def shaft():
+    """새어 드는 빛줄기의 가로 단면. 가운데가 밝고 가장자리로 갈수록 흐리다."""
+    image = Image.new('RGBA', (4, 24))
+    for y in range(24):
+        edge = 1 - abs(y - 11.5) / 12
+        for x in range(4): image.putpixel((x, y), (255, 255, 255, round(255 * edge ** 1.4)))
+    save(os.path.join(ASSETS, 'textures/fx/w_shaft.png'), image)
+    return [4, 24, 1]
+
+
 def convert(name, model, folder='bloom/', dries=False):
     """줄여 쓴 도안 파일을 BoneModel이 읽는 모양으로 편다. dries면 마른 그림도 만든다."""
     names = [group[0] for group in model['groups']]
@@ -114,8 +126,11 @@ def main(designs):
     for plant in PLANTS: convert('live_' + plant, found['live_' + plant], dries=True)
     convert('live_link', found['live_link'])
     found = load(os.path.join(designs, WALKERS, '도안_페이지/m'))
-    for plant in PLANTS: convert('walker_' + plant, found['new_' + plant], folder='')
+    # 걷는 독버섯은 예전 모델을 그대로 쓴다.
+    for plant in PLANTS:
+        if plant != 'poison': convert('walker_' + plant, found['new_' + plant], folder='')
     strands()
+    sprites['w_shaft'] = shaft()
     for folder, wanted in SPRITES.items():
         page = os.path.join(designs, folder, '도안_페이지')
         with open(os.path.join(page, 'fx.json')) as file: places = json.load(file)

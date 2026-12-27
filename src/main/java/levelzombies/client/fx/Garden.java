@@ -57,6 +57,10 @@ final class Garden extends Strokes {
         return ramp(a, b, now) * (1 - ramp(c, d, now));
     }
 
+    static double mixed(double from, double to, double part) {
+        return from + (to - from) * part;
+    }
+
     static double line(double from, double to, double now) {
         return clamp((now - from) / (to - from));
     }
@@ -118,13 +122,22 @@ final class Garden extends Strokes {
     }
 
     void place(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep, Flora.Change change) {
+        place(model, skin, clip, seconds, loop, rate, at, tilt, turn, lean, wide, high, deep, change, 0xFFFFFF);
+    }
+
+    private void place(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep, Flora.Change change, int tint) {
         if (Math.min(wide, Math.min(high, deep)) < 0.012) return;
         PoseStack pose = painter.poseAt(at);
         pose.mulPose(Vector3f.YP.rotation((float) turn));
         pose.mulPose(Vector3f.XP.rotation((float) tilt));
         pose.mulPose(Vector3f.ZP.rotation((float) lean));
         pose.scale((float) wide, (float) high, (float) deep);
-        Flora.put(model, skin, clip, seconds, loop, rate, pose, painter.lightAt(at), 0xFFFFFF, change);
+        Flora.put(model, skin, clip, seconds, loop, rate, pose, painter.lightAt(at), tint, change);
+    }
+
+    /** 움직이지 않는 작은 조각 하나에 색을 입혀 놓는다. */
+    void piece(String model, String skin, Vec3 at, double tilt, double turn, double lean, double wide, double high, double deep, int tint) {
+        place(Flora.name(model), Flora.name(skin), null, 0, false, 1, at, tilt, turn, lean, wide, high, deep, Flora.Change.NONE, tint);
     }
 
     /** 몇 조각을 빼거나 바꾼 도안 모델 */

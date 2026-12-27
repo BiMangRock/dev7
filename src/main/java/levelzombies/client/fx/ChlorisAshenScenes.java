@@ -49,16 +49,10 @@ final class ChlorisAshenScenes {
             case BLOSSOM -> blossom();
             case FURROW -> furrow();
             case EMBER_BURST -> emberBurst();
-            case LEAVES -> leaves();
-            case ASH_BREATH -> breath();
-            case DEAD_BLOOM -> deadBloom();
-            case OPENING -> opening();
-            case BLAST -> blast();
-            case BROKEN -> scene.strokes(1.6, (strokes, time) -> {
-                strokes.groundLight("bloom_ring", time * 10, NONE, 60 * ramp(-0.1, 0.7, time)).tint(DUST).alpha(0.8 * (1 - ramp(0.2, 0.8, time)));
-                leaves(strokes, new Vec3(0, 14, 0), time, 26, 24, 1);
-            });
-            case CLEARED -> cleared();
+            case LEAVES -> {
+                if (scene.source instanceof ChlorisAsh ash) new LeafScenes(scene, ash).fill();
+            }
+            case ASH_BREATH, DEAD_BLOOM, OPENING, BLAST, BROKEN, CLEARED -> new BloomScenes(scene).fill(cue);
             case ASH_CLOUD -> ashCloud();
             case ASH_PUDDLE -> puddle();
             case ECLIPSE -> eclipse();
@@ -182,148 +176,6 @@ final class ChlorisAshenScenes {
             dust(strokes, NONE, time, 1.1, 30, 20, 0.6);
             sparks(strokes, middle, time, 26, 62);
             leaves(strokes, middle, time, 26, 44, 5);
-        });
-    }
-
-    // ---- 감싸는 잎 ----
-
-    /** 잎이 솟을 때 흙이 튀고, 닫힐수록 바닥의 원이 좁아지며 하늘의 빛이 가늘어진다. */
-    private void leaves() {
-        double wide = ChlorisCue.LEAF_RANGE * 32, risen = ChlorisCue.LEAF_RISE / 20.0;
-        double[] over = {-1};
-        scene.strokes(20, (strokes, time) -> {
-            ChlorisAsh ash = scene.source instanceof ChlorisAsh found && found.isAlive() ? found : null;
-            if (over[0] < 0 && time > 0.3 && (ash == null || ash.state() != ChlorisAsh.CLOSING)) over[0] = time;
-            double after = over[0] < 0 ? -1 : time - over[0], close = ash == null || ash.number() == 0 ? 0 : Effect.clamp((time - risen) * 20 / ash.number());
-            for (int i = 0; i < 8 && time < 3; i++) {
-                Vec3 place = around(i * CIRCLE / 8 + 0.39, 97, 0);
-                strokes.erupt(place, time - 0.2 - i * 0.07, 20, WARM);
-                dust(strokes, place, time - 0.3 - i * 0.07, 1.4, 24, 24, 0.5);
-            }
-            double shown = ramp(0.4, 1, time) * (after < 0 ? 1 : 1 - ramp(0, 0.3, after));
-            strokes.ground("bloom_zone", 0, NONE, wide - 0.55 * wide * close).turn(time * 0.1).tint(ChlorisScenes.blend(0xFF9040, WARNING, close)).alpha(0.85 * shown);
-            strokes.plain("bloom_beam", 0, new Vec3(0, 96, 0), 1).lay(strokes.across(NONE).scale(10 + 62 * (1 - close)), new Vec3(0, 92, 0)).tint(0xFFD9A0).alpha(0.22 * shown * (1 - 0.6 * close)).bright();
-            // 닫히는 잎에서 마른 부스러기가 떨어진다.
-            for (int i = 0; i < 34; i++) {
-                double part = (time * 0.42 + dice(i, 1)) % 1;
-                strokes.plain("bloom_dry_leaf", (time * 6 + i) % 6, around(i * 2.4 + part, (86 - 46 * close) * Math.sqrt(dice(i, 2)), 104 * (1 - part)), 4).turn(time * 2 + i).alpha(0.9 * shown * Math.sin(part * Math.PI));
-            }
-            if (after < 0 || ash == null) return;
-            boolean torn = ash.state() == ChlorisAsh.TORN;
-            if (torn) {
-                strokes.light("bloom_glow", 0, new Vec3(0, 60, 0), 240).tint(0xFFE9B8).alpha(0.6 * (1 - ramp(0.1, 1.2, after)));
-                for (int i = 0; i < 8; i++) leaves(strokes, around(i * CIRCLE / 8, 70, 60), after, 12, 44, i);
-            } else if (ash.state() == ChlorisAsh.SPAT) {
-                double spat = ash.stateAge(partial()) / 20;
-                dust(strokes, NONE, spat, 1.3, 110, 36, 0.7);
-                strokes.groundLight("bloom_ring", spat * 10, NONE, 220 * ramp(-0.1, 0.7, spat)).tint(WARM).alpha(1 - ramp(0.3, 0.9, spat));
-                // 삼킨 생기가 클로리스에게 모인다.
-                double heal = ramp(0.2, 0.5, spat) * (1 - ramp(1.2, 1.7, spat));
-                for (int i = 0; i < 60; i++) {
-                    double part = (spat * 0.8 + dice(i, 12)) % 1;
-                    strokes.light("bloom_mote", 0, around(i * 2.4 + part * 2.4, 84 * Math.pow(1 - part, 1.2) + 4, 4 + 34 * part), 4.2).tint(i % 3 == 0 ? 0xFFE08A : 0xA8E070).alpha(heal * Math.min(1, part * 6));
-                }
-            }
-        });
-    }
-
-    // ---- 재 불기 ----
-
-    /** 손바닥에서 불어 낸 재가 사방으로 밀려가 앞을 가린다. */
-    private void breath() {
-        double blown = 1;
-        scene.strokes(blown + 3, (strokes, time) -> {
-            double drawn = ramp(0.2, 0.8, time) * (1 - ramp(blown, blown + 0.2, time));
-            for (int i = 0; i < 16 && drawn > 0.01; i++) {
-                double part = (time * 1.6 + i / 16.0) % 1, angle = i * 2.4 + time * 3;
-                strokes.plain("bloom_mote", 1, new Vec3(-8 + 16 * (1 - part) * Math.sin(angle), 27 + 12 * (1 - part) * Math.cos(angle), -10), 3).tint(0xD0B8B0).alpha(drawn * part);
-            }
-            double age = time - blown;
-            if (age < 0) return;
-            for (int i = 0; i < 110; i++) {
-                double begun = age - i * 0.008, part = begun / (1.5 + dice(i, 6));
-                if (part <= 0 || part >= 1) continue;
-                double angle = i * 2.4 + 0.5 * part, far = 8 + 150 * (0.35 + 0.65 * dice(i, 3)) * (1 - Math.pow(1 - part, 2.2)), high = 10 + 26 * dice(i, 4) + 7 * part;
-                strokes.plain("bloom_smoke" + i % 3, 1 + 7.5 * part, around(angle, far, high), 26 + 26 * part).turn(i).tint(SMOKE[i % 3]).alpha(0.85 * (1 - ramp(0.55, 1, part)));
-                if (i % 3 == 0) strokes.plain("bloom_dry_leaf", (time * 10 + i) % 6, around(angle + 0.2, far * 1.05, high), 4.4).turn(time * 5 + i).tint(0xB0A8A8).alpha(1 - part);
-                if (i % 5 == 0) strokes.light("bloom_mote", 0, around(angle - 0.2, far, high), 3).tint(0xFF9030).alpha(1 - part);
-            }
-        });
-    }
-
-    // ---- 시든 꽃 ----
-
-    /** 피어 있는 동안 해치는 범위를 고리로 보여 주고, 마른 홀씨가 떠오른다. */
-    private void deadBloom() {
-        double seed = dice(scene.show.origin().x, scene.show.origin().z) * 9, grown = DeadBloom.GROW_TICKS / 20.0;
-        scene.strokes(FOREVER, (strokes, time) -> {
-            if (!(scene.source instanceof DeadBloom bloom) || !bloom.isAlive() && time > 0.3) return;
-            double shown = ramp(0.4, grown, time) * (bloom.isWilting() ? 1 - ramp(0, 20, bloom.wiltedAge(partial())) : 1), hot = bloom.opened(partial());
-            strokes.erupt(NONE, time, 9, DUST);
-            strokes.ground("bloom_scorch", 0, NONE, 40 * ramp(0, grown, time)).turn(seed).alpha(0.6 * shown);
-            strokes.ground("bloom_zone", 0, NONE, WILT * 2).turn(time * 0.25).tint(hot > 0 ? 0xFF7030 : 0xC05A40).alpha((0.55 + 0.12 * Math.sin(time * 3 + seed)) * shown);
-            for (int i = 0; i < 9; i++) {
-                double part = (time * 0.3 + dice(i, seed)) % 1, angle = i * 2.4 + time * 0.7, far = 7 + 20 * dice(i, seed + 4);
-                if (i % 3 == 0) strokes.plain("bloom_dust" + i % 3, 3 + 4 * part, around(angle, far, 3 + 9 * part), 14).tint(0xB08C80).alpha(0.35 * shown * Math.sin(part * Math.PI));
-                else strokes.plain("bloom_mote", i % 4, around(angle, far, 2 + 26 * part), 2.4).tint(i % 2 == 0 ? 0xC08A68 : 0x7A4438).alpha(shown * Math.sin(part * Math.PI));
-            }
-        });
-    }
-
-    /** 뿌리로 이어져 달아오르는 동안 불티가 오르고, 터지기 전에 꽃잎 그늘이 폭발할 범위까지 퍼진다. */
-    private void opening() {
-        scene.strokes(20, (strokes, time) -> {
-            if (!(scene.source instanceof DeadBloom bloom) || !bloom.isAlive() || bloom.openTicks() == 0) return;
-            double opened = bloom.opened(partial()), left = (ChlorisCue.ROOT_TICKS + bloom.openTicks() - bloom.rootedAge(partial())) / 20;
-            strokes.light("bloom_glow", 0, new Vec3(0, 24, 0), 54 * opened).tint(0xFF7828).alpha(0.6 * opened * (0.8 + 0.2 * Math.sin(time * 9)));
-            for (int i = 0; i < 10; i++) {
-                double part = (time * 0.6 + i / 10.0) % 1;
-                strokes.light("bloom_mote", 0, around(i * 2.4 + time * 2, 4 + 14 * part, 22 + 32 * part), 2.6 * (1 - part) + 0.5).tint(i % 2 == 0 ? WARM : EMBER).alpha(opened * (1 - part));
-            }
-            double swell = 1 - Effect.clamp(left * 20 / ChlorisCue.SWELL_TICKS);
-            if (swell <= 0) return;
-            double reach = BLAST * ramp(0, 0.7, swell);
-            strokes.ground("bloom_zone", 1, NONE, 2 * BLAST * swell).tint(WARNING).alpha(0.4);
-            strokes.ground("bloom_zone", 0, NONE, 2 * reach).turn(time * 0.4).tint(0xFF5A28).alpha(0.9);
-            for (int i = 0; i < 8; i++) {
-                double angle = i * CIRCLE / 8 + time * 0.3;
-                strokes.ground("bloom_petal", 0, around(angle, reach * 0.6, 0), reach * 0.6).turn(angle).tint(0x3A1A18).alpha(0.6 * swell);
-            }
-        });
-    }
-
-    /** 땅이 들썩이고, 터져 나온 꽃잎이 바람을 타고 맴돌며 넓게 내려앉는다. */
-    private void blast() {
-        double seed = dice(scene.show.origin().x, scene.show.origin().z) * 40;
-        scene.strokes(4.6, (strokes, time) -> {
-            strokes.light("bloom_glow", 0, new Vec3(0, 26, 0), 130 * ramp(-0.08, 0.15, time)).tint(0xFFB060).alpha(0.9 * (1 - ramp(0.05, 0.45, time)));
-            for (int i = 0; i < 2; i++) {
-                double age = time - i * 0.12;
-                if (age > 0 && age < 0.9) strokes.groundLight("bloom_ring", age * 9, NONE, 2 * BLAST * (1 - Math.pow(1 - Math.min(1, age / 0.5), 3))).tint(i == 0 ? 0xFFE0B0 : EMBER).alpha(1 - ramp(0.3, 0.9, age));
-            }
-            strokes.ground("bloom_scorch", 0, NONE, 80).turn(seed).alpha(0.8 * ramp(0, 0.1, time) * (1 - ramp(3.2, 4.4, time)));
-            strokes.erupt(NONE, time, 24, 0xFFC890);
-            dust(strokes, NONE, time, 1.4, 48, 30, 0.6);
-            sparks(strokes, new Vec3(0, 24, 0), time, 14, 60);
-            double fall = Math.max(0, time - 0.5), shown = 1 - ramp(3.6, 4.5, time);
-            for (int i = 0; i < 54; i++) {
-                double h = dice(i, seed), g = dice(i, seed + 1), angle = i * 2.4 + seed + 1.1 * h * time, far = BLAST * (0.35 + 0.95 * h) * (1 - Math.exp(-time * 3.4)) + 5 * time;
-                double high = Math.max(0.6, (14 + 46 * g) * (1 - Math.exp(-time * 5)) - (6 + 8 * h) * fall - 1.6 * fall * fall + 2.6 * Math.sin(time * 3 + i));
-                strokes.plain(i % 3 == 0 ? "bloom_dry_petal" : "bloom_dry_leaf", high > 0.6 ? (time * 7 + i) % 6 : 1, around(angle, far, high), 5 + 3.4 * g).turn(high > 0.6 ? time * 2 + i : i).alpha(shown);
-            }
-        });
-    }
-
-    /** 하얀 꽃가루가 눈앞의 재를 밀어낸다. */
-    private void cleared() {
-        follow();
-        scene.strokes(1.3, (strokes, time) -> {
-            Vec3 head = new Vec3(0, 26, 0);
-            strokes.bloom(head, time, 20, 0xFFFFFF, 0, "bloom_petal", true);
-            for (int i = 0; i < 26; i++) {
-                double away = 26 * (1 - Math.pow(1 - time / 1.3, 2));
-                strokes.plain("bloom_petal", (time * 12 + i) % 6, around(i * 2.4, away, 26 + 10 * (dice(i, 2) - 0.3) + 6 * time), 4).turn(time * 4 + i).tint(0xFFFFFF).alpha(1 - time / 1.3).bright();
-            }
         });
     }
 

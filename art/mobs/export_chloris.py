@@ -54,7 +54,6 @@ def slim(m):
     return m
 # 하드의 꽃의 여신, 꽃잎 드레스. 뿌리박힌 식물과 걷는 식물은 import_designs.py가 옮긴다.
 model('hard_goddess','chloris_goddess',lambda m:slim(fight(m))); shine('hard_goddess','chloris_goddess',SHINE)
-for name,to in(('gown_goddess','chloris_gown'),('gown_dark','chloris_gown_dark')): model(name,to,slim); shine(name,to,SHINE)
 for name,to in(('vinecoil','vine_coil'),('rootlift','root_pillar'),('heart','chloris_heart'),('thornpatch2','chloris_thorns')): model(name,to,slim); shine(name,to,.5 if name=='heart' else 0)
 def flat(m):
     """크게 그리는 꽃잎의 옆면이 선으로 보이지 않게 얇게 편다"""

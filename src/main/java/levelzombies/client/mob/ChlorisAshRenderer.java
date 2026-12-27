@@ -24,12 +24,7 @@ class ChlorisAshRenderer extends EntityRenderer<ChlorisAsh> {
     private static final float QUILL = 0.52F;
     /** 가시 모델의 길이 (블록) */
     private static final double QUILL_LONG = QUILL * 65 / 16;
-    private static final int LEAVES = 8;
-    private static final double LEAF_AWAY = 97 / 16.0;
-    private static final float LEAF_HIGH = 190 / 16F;
-    /** 잎이 덜컥거리며 닫히는 횟수 */
-    private static final int JOLTS = 6;
-    private static final float LEAF_LENGTH = 9.99F;
+    private static final float WHITE = 0.7F;
     private static final int CLODS = 9;
     private static final float GOLD = 1.25F;
 
@@ -56,14 +51,12 @@ class ChlorisAshRenderer extends EntityRenderer<ChlorisAsh> {
                 draw("chloris_ash_fly", "chloris_ash_fly", "fly", age / 20 + ash.number() * 0.13F, 0.7F * Mth.clamp(age / 8, 0.1F, 1), pose, buffers, light);
             }
             case SPARK -> spark(ash, age, partial, pose, buffers);
-            case LEAVES -> leaves(ash, age, partial, pose, buffers, light);
+            case LEAVES -> WrapLeaves.draw(ash, partial, pose, buffers, light);
             case WHITE -> {
                 pose.mulPose(Vector3f.YP.rotationDegrees(ash.getYRot()));
-                BoneModel flower = Models.get("chloris_white_flower");
-                flower.reset();
-                if (age < 24) flower.play("grow", age / 12, false, 1);
-                else flower.play("idle", age / 20, true, 1);
-                render("chloris_white_flower", "chloris_white_flower", 0.5F, pose, buffers, light);
+                float grown = Mth.clamp(age / 12, 0.1F, 1) * WHITE;
+                pose.scale(grown, grown, grown);
+                Flora.draw(Flora.name("white_flower"), Flora.name("white_flower_lit"), age < 20 ? "grow" : "idle", age < 20 ? age / 10 : age / 20, age >= 20, 24, pose, buffers, LightTexture.FULL_BRIGHT, Flora.Change.NONE);
             }
             case MINE -> {
                 // 튀어나온 씨앗이 바닥에 박혀 두근거린다.
@@ -201,41 +194,5 @@ class ChlorisAshRenderer extends EntityRenderer<ChlorisAsh> {
         pose.mulPose(Vector3f.XP.rotation(age * 0.7F));
         pose.translate(0, -0.22, 0);
         draw("chloris_twin_seed_ash", "chloris_twin_seed_ash", "idle", age / 20, 0.6F, pose, buffers, LightTexture.FULL_BRIGHT);
-    }
-
-    // ---- 감싸는 잎 ----
-
-    /** 잎 여덟 장이 땅에서 일어나 여섯 번 덜컥거리며 닫힌다. 하늘이 닫힌 만큼 시간이 지난 것이다. */
-    private static void leaves(ChlorisAsh ash, float age, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        float close = closed(ash, partial), over = ash.state() == ChlorisAsh.CLOSING ? 0 : ash.stateAge(partial) / 20;
-        boolean torn = ash.state() == ChlorisAsh.TORN, spat = ash.state() == ChlorisAsh.SPAT;
-        float gone = torn ? (float) ChlorisCue.ease(0.75, 1.65, over) : spat ? (float) ChlorisCue.ease(0.6, 1.65, over) : 0;
-        float chew = ash.state() == ChlorisAsh.SHUT ? Math.max(0, Mth.sin(over * 9)) : 0;
-        int bright = Math.max(light, LightTexture.pack(5, 5));
-        BoneModel leaf = Models.get("chloris_big_leaf");
-        for (int i = 0; i < LEAVES; i++) {
-            float angle = i * Mth.TWO_PI / LEAVES + 0.39F, risen = (float) ChlorisCue.ease(4 + i * 1.4, 32 + i, age);
-            if (risen <= 0 || gone >= 1) continue;
-            leaf.reset();
-            leaf.play("close", close * LEAF_LENGTH, false, 1);
-            // 찢기면 바깥으로 젖혀지며 시든다.
-            if (torn) leaf.bone("w0").rotation[0] -= 43 * (float) ChlorisCue.ease(0, 1, over);
-            pose.pushPose();
-            pose.translate(Mth.sin(angle) * LEAF_AWAY, -LEAF_HIGH * (1 - risen) - 5 * gone, -Mth.cos(angle) * LEAF_AWAY);
-            pose.mulPose(Vector3f.YP.rotation(-angle));
-            pose.scale(1 - 0.1F * chew, 1 - 0.13F * chew, 1 - 0.1F * chew);
-            Models.render("chloris_big_leaf", pose, buffers, bright);
-            pose.popPose();
-        }
-    }
-
-    private static float closed(ChlorisAsh ash, float partial) {
-        if (ash.state() == ChlorisAsh.SHUT) return 1;
-        if (ash.state() == ChlorisAsh.SPAT) return 1 - (float) ChlorisCue.ease(0, 9, ash.stateAge(partial));
-        float whole = Mth.clamp((ash.tickCount - (ash.state() == ChlorisAsh.TORN ? ash.stateAge(0) : 0) + partial - ChlorisCue.LEAF_RISE) / Math.max(1, ash.number()), 0, 1);
-        float steps = whole * JOLTS, step = (float) Math.floor(steps), part = steps - step;
-        float jolt = whole > 0 && whole < 1 ? 0.012F * (float) (Math.exp(-part * 7) * Math.sin(part * 50)) : 0;
-        float close = 0.95F * Math.min(1, (step + (step < JOLTS ? 0.55F * (float) ChlorisCue.ease(0, 0.3, part) + 0.45F * part : 0)) / JOLTS) + jolt;
-        return Mth.clamp(ash.state() == ChlorisAsh.TORN ? close * (1 - (float) ChlorisCue.ease(0, 10, ash.stateAge(partial))) : close, 0, 1);
     }
 }
