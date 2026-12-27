@@ -35,21 +35,24 @@ public final class Baked {
 
     private final String name;
     final BoneModel bones;
+    private final Set<BoneModel.Bone> moving;
+    private final boolean[] baked = new boolean[BOXES.length];
     private final List<Lump> lumps = new ArrayList<>();
 
     private Baked(String name) {
         this.name = name;
         bones = Models.get(name);
         // 망치의 lv2~lv5처럼 통째로 감추는 뼈도 따로 굳힌다.
-        Set<BoneModel.Bone> moving = bones.moving(bone -> bone.matches("lv\\d"));
-        for (BoneModel.Bone bone : moving) {
-            Flora.Shape[] shapes = new Flora.Shape[BOXES.length];
-            for (int i = 0; i < BOXES.length; i++) {
-                int count = BOXES[i];
-                shapes[i] = Flora.freeze(buffer -> bones.renderStill(bone, moving, count, buffer), name);
-            }
-            lumps.add(new Lump(bone, shapes));
-        }
+        moving = bones.moving(bone -> bone.matches("lv\\d"));
+        for (BoneModel.Bone bone : moving) lumps.add(new Lump(bone, new Flora.Shape[BOXES.length]));
+    }
+
+    /** 그 단계의 모양을 처음 그릴 때 굳힌다. 한꺼번에 굳히면 신수를 처음 부를 때 화면이 멈칫한다. */
+    private void bake(int step) {
+        bones.keepingPose(() -> {
+            for (Lump lump : lumps) lump.shapes[step] = Flora.freeze(buffer -> bones.renderStill(lump.bone, moving, BOXES[step], buffer), name);
+        });
+        baked[step] = true;
     }
 
     public static Baked get(String name) {
@@ -69,6 +72,7 @@ public final class Baked {
 
     /** 뼈의 지금 자세대로 그린다. pose는 Y가 위이고 앞이 -Z인 좌표여야 한다. */
     public void draw(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int step) {
+        if (!baked[step]) bake(step);
         pose.pushPose();
         pose.scale(-1, -1, 1);
         List<Placed> placed = new ArrayList<>();

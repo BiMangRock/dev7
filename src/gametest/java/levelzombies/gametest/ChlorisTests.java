@@ -101,6 +101,8 @@ public class ChlorisTests {
     @GameTest(template = FLOOR, batch = "levelzombies_chloris_seeds", timeoutTicks = 200)
     public static void seedsNeedSoilAndGrowAfterTwoSeconds(GameTestHelper helper) {
         Chloris chloris = chloris(helper);
+        // 메마른 땅에서는 보상이 줄어 큐브가 안 나올 때가 있다.
+        chloris.settle(Chloris.Soil.PLAIN);
         helper.setBlock(new BlockPos(6, 1, 6), Blocks.STONE);
         check(chloris.dropSeed(at(helper, new BlockPos(6, 2, 6))) == null, "돌 위에는 안 떨어짐");
         chloris.setHealth(chloris.getMaxHealth() / 2);
