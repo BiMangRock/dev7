@@ -2,6 +2,10 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -42,6 +46,16 @@ public class HeadSnake extends Monster {
     }
 
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(HeadSnake.class, EntityDataSerializers.INT);
+    /** 떨어뜨린 메두사의 모습. 색이 그 메두사를 따라간다. */
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(HeadSnake.class, EntityDataSerializers.INT);
+    /** 알이나 독 웅덩이에서 나온 새끼인가 */
+    private static final EntityDataAccessor<Boolean> SMALL = SynchedEntityData.defineId(HeadSnake.class, EntityDataSerializers.BOOLEAN);
+    /** 에메랄드 메두사는 여덟 마리씩 떨어뜨려서 한 마리는 약하다. */
+    private static final double MANY_HEALTH = 16, MANY_DAMAGE = 3;
+    private static final double SMALL_HEALTH = 6, SMALL_DAMAGE = 2;
+    private static final int SMALL_LIFE = 500;
+    private static final double SMALL_RANGE = 40;
+    public static final float SMALL_SIZE = 0.68F;
     private static final int BITE_AT = 9;
     private static final double REACH = 2.4;
     /** 뒤집혀 늘어지는 동작이 끝난 뒤에 사라진다. */
@@ -66,6 +80,8 @@ public class HeadSnake extends Monster {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(ACTION, 0);
+        entityData.define(LOOK, 0);
+        entityData.define(SMALL, false);
     }
 
     @Override
@@ -78,10 +94,57 @@ public class HeadSnake extends Monster {
     }
 
     void fallFrom(HardMedusa medusa) {
+        serve(medusa);
+        if (medusa.form() == MedusaForm.EMERALD) weaken(MANY_HEALTH, MANY_DAMAGE);
+        start(Action.DROP);
+    }
+
+    private void serve(HardMedusa medusa) {
         owner = medusa.getUUID();
+        entityData.set(LOOK, medusa.form().ordinal());
         setTarget(medusa.getTarget());
         setPersistenceRequired();
-        start(Action.DROP);
+    }
+
+    private void weaken(double health, double damage) {
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(damage);
+        setHealth(getMaxHealth());
+    }
+
+    /** 알이나 독 웅덩이에서 새끼가 나온다. 메두사의 머리 뱀으로는 세지 않는다. 둘레에 너무 많으면 나오지 않는다. */
+    static void hatch(HardMedusa medusa, Vec3 place) {
+        if (medusa.level.getEntitiesOfClass(HeadSnake.class, medusa.getBoundingBox().inflate(SMALL_RANGE), snake -> snake.isAlive() && snake.isSmall()).size() >= HardMedusa.MAX_SMALL) return;
+        HeadSnake snake = ModMobs.HEAD_SNAKE.get().create(medusa.level);
+        if (snake == null) return;
+        snake.serve(medusa);
+        snake.entityData.set(LOOK, MedusaForm.EMERALD.ordinal());
+        snake.entityData.set(SMALL, true);
+        snake.weaken(SMALL_HEALTH, SMALL_DAMAGE);
+        snake.xpReward = 0;
+        snake.refreshDimensions();
+        snake.moveTo(place.x, place.y + 0.05, place.z, medusa.getRandom().nextFloat() * 360, 0);
+        snake.setDeltaMovement(0, 0.28, 0);
+        medusa.level.addFreshEntity(snake);
+    }
+
+    public MedusaForm look() {
+        return MedusaForm.values()[entityData.get(LOOK)];
+    }
+
+    public boolean isSmall() {
+        return entityData.get(SMALL);
+    }
+
+    /** 허물을 벗을 때 껍질만 남기고 사라진다. */
+    void wither() {
+        ((ServerLevel) level).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STRIPPED_BIRCH_LOG.defaultBlockState()), getX(), getY(0.5), getZ(), isSmall() ? 6 : 14, 0.3, 0.2, 0.3, 0.05);
+        discard();
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return isSmall() ? super.getDimensions(pose).scale(SMALL_SIZE) : super.getDimensions(pose);
     }
 
     @Nullable
@@ -106,6 +169,7 @@ public class HeadSnake extends Monster {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (level.isClientSide && ACTION.equals(key)) actionStart = tickCount;
+        if (SMALL.equals(key)) refreshDimensions();
     }
 
     /** 바닥에 떨어져 꿈틀거리는 동안은 싸우지 못한다. */
@@ -121,6 +185,10 @@ public class HeadSnake extends Monster {
         // 메두사가 쓰러지면 함께 시든다.
         if (owner != null && tickCount % 20 == 0 && !(((ServerLevel) level).getEntity(owner) instanceof HardMedusa medusa && medusa.isAlive())) {
             hurt(DamageSource.OUT_OF_WORLD, Float.MAX_VALUE);
+            return;
+        }
+        if (isSmall() && tickCount > SMALL_LIFE) {
+            wither();
             return;
         }
         Action action = action();
@@ -148,7 +216,7 @@ public class HeadSnake extends Monster {
     /** 쓰러지면 가까이 있는 뱀들의 동료애가 깨어난다. */
     @Override
     public void die(DamageSource source) {
-        if (!level.isClientSide && !dead) SmallSnake.mourn(this);
+        if (!level.isClientSide && !dead && !isSmall()) SmallSnake.mourn(this);
         super.die(source);
     }
 
@@ -161,7 +229,7 @@ public class HeadSnake extends Monster {
 
     @Override
     protected float getStandingEyeHeight(Pose pose, EntityDimensions size) {
-        return 0.7F;
+        return isSmall() ? 0.45F : 0.7F;
     }
 
     @Override
@@ -173,12 +241,16 @@ public class HeadSnake extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (owner != null) tag.putUUID("Owner", owner);
+        tag.putInt("Look", entityData.get(LOOK));
+        tag.putBoolean("Small", isSmall());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
+        entityData.set(LOOK, Math.floorMod(tag.getInt("Look"), MedusaForm.values().length));
+        entityData.set(SMALL, tag.getBoolean("Small"));
     }
 
     @Override

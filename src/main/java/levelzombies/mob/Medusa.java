@@ -87,7 +87,30 @@ public class Medusa extends Monster {
         /** 뱀을 모두 잃고 머리를 감싸 쥔다. */
         BALD(100, ""),
         /** 마주친 주민을 바라보아 돌로 만든다. 아무도 다치지 않는다. */
-        STARE(Hostage.State.SEIZED.ticks, "gaze");
+        STARE(Hostage.State.SEIZED.ticks, "gaze"),
+        /** 허물을 벗고 다음 모습이 된다. */
+        SLOUGH(108, "slough"),
+        /** 가짜 둘이 갈라져 나온다. */
+        SPLIT(48, "split"),
+        /** 그림자로 녹아들었다가 다른 곳에서 솟는다. */
+        STEP(MedusaCue.STEP_TICKS, ""),
+        /** 눈에서 쏜 광선으로 땅을 훑는다. */
+        BEAM(80, "beam"),
+        /** 가짜를 모두 잃고 가슴을 움켜쥔다. */
+        DAZE(60, "daze"),
+        /** 등 뒤를 노리다 막혀 비틀거린다. */
+        FOILED(40, "daze"),
+        EGGS(44, "release"),
+        RAIN(64, "rain"),
+        /** 머리 뱀이 거대한 뱀이 되어 땅속에서 솟는다. 돌아올 때까지 머리가 비어 있다. */
+        GIANT(MedusaCue.GIANT_GONE + 14, "release"),
+        GARDEN(52, "raise"),
+        /** 일어나라 */
+        ARISE(72, "arise"),
+        /** 돌가루로 무너졌다가 기둥에서 다시 나온다. */
+        REVIVE(MedusaCue.REVIVE_TICKS, ""),
+        /** 돌아갈 기둥이 없어 비틀거린다. */
+        DENIED(90, "");
 
         public final int ticks;
         public final String clip;
@@ -196,6 +219,8 @@ public class Medusa extends Monster {
         if (action == Action.GAZE_READY) playSound(ModSounds.WARN_GAZE, 2, 1);
         else if (action == Action.GAZE) playSound(ModSounds.GAZE, 2, 1);
         else if (action == Action.MOLT) playSound(ModSounds.MEDUSA_MOLT, 2, 1);
+        if (action == Action.GAZE_READY || action == Action.SHUT) MedusaCue.GAZE_READY.show(this);
+        else if (action == Action.GAZE) MedusaCue.GAZE.show(this);
     }
 
     @Override
@@ -221,7 +246,7 @@ public class Medusa extends Monster {
         Action action = action();
         int age = tickCount - actionStart;
         if (action != Action.NONE) act(action, age);
-        else if (!molted && getHealth() <= getMaxHealth() * 0.3F) startMolt();
+        else if (molts() && !molted && getHealth() <= getMaxHealth() * 0.3F) startMolt();
         else if (getTarget() != null && getTarget().isAlive()) choose(getTarget());
     }
 
@@ -249,9 +274,14 @@ public class Medusa extends Monster {
             default -> {
             }
         }
-        if (action() != action || age < action.ticks) return;
+        if (action() != action || age < ticks(action)) return;
         if (action == Action.STONED) showStone(0);
         start(next(action));
+    }
+
+    /** 동작이 이어지는 시간 */
+    int ticks(Action action) {
+        return action.ticks;
     }
 
     Action next(Action action) {
@@ -267,12 +297,11 @@ public class Medusa extends Monster {
         start(Action.GAZE_READY);
     }
 
-    private void choose(LivingEntity target) {
+    /** 지금 할 동작을 고른다. */
+    void choose(LivingEntity target) {
         double distance = distanceTo(target);
-        if (gazeCooldown <= 0 && distance <= GAZE_RANGE - 2 && getSensing().hasLineOfSight(target)) {
-            gazeCooldown = GAZE_COOLDOWN;
-            shielded.clear();
-            startGaze();
+        if (canGaze(target)) {
+            beginGaze();
         } else if (releaseCooldown <= 0 && distance <= 16 && snakes().size() < MOST_SNAKES && getSensing().hasLineOfSight(target)) {
             releaseCooldown = RELEASE_COOLDOWN;
             start(Action.RELEASE);
@@ -284,6 +313,21 @@ public class Medusa extends Monster {
     }
 
     // ---- 석화의 시선 ----
+
+    boolean canGaze(LivingEntity target) {
+        return gazeCooldown <= 0 && distanceTo(target) <= GAZE_RANGE - 2 && getSensing().hasLineOfSight(target);
+    }
+
+    void beginGaze() {
+        gazeCooldown = GAZE_COOLDOWN;
+        shielded.clear();
+        startGaze();
+    }
+
+    /** 시선이 한 틱에 굳히는 정도 */
+    float gazePower() {
+        return GAZE_PER_TICK;
+    }
 
     private void gaze() {
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(GAZE_RANGE), LongStone::canFreeze)) {
@@ -299,9 +343,9 @@ public class Medusa extends Monster {
                     reflect(player);
                     return;
                 }
-                Petrify.gain(player, GAZE_PER_TICK / 2, this);
+                Petrify.gain(player, gazePower() / 2, this);
             } else if (victim.getViewVector(1).dot(getEyePosition().subtract(victim.getEyePosition()).normalize()) > LOOK_COS) {
-                Petrify.gain(victim, GAZE_PER_TICK, this);
+                Petrify.gain(victim, gazePower(), this);
             }
         }
     }
@@ -319,7 +363,7 @@ public class Medusa extends Monster {
     }
 
     /** 주민은 다치지 않고 석상이 되어 구해 줄 사람을 기다린다. */
-    private boolean canPetrify(LivingEntity entity) {
+    boolean canPetrify(LivingEntity entity) {
         return entity.isAlive() && !(entity instanceof AbstractVillager villager && Hostages.canTake(villager)) && !(entity instanceof Enemy) && (Sides.isFoe(entity) || entity instanceof Animal || entity == getTarget());
     }
 
@@ -327,11 +371,11 @@ public class Medusa extends Monster {
         return Vec3.directionFromRotation(0, yBodyRot);
     }
 
-    private static Vec3 flat(Vec3 vector) {
+    static Vec3 flat(Vec3 vector) {
         return vector.multiply(1, 0, 1).normalize();
     }
 
-    private void reflect(Player player) {
+    void reflect(Player player) {
         reflectReadyAt = level.getGameTime() + REFLECT_COOLDOWN;
         finishGaze();
         start(Action.STONED);
@@ -385,6 +429,22 @@ public class Medusa extends Monster {
         return hit;
     }
 
+    /** 눈빛 광선에 다칠 수 있는가 */
+    boolean canBurn(LivingEntity entity) {
+        return MedusaBeam.isPerson(entity) && canPetrify(entity);
+    }
+
+    /** 스킬로 할퀸다. */
+    void strike(LivingEntity target) {
+        target.invulnerableTime = 0;
+        super.doHurtTarget(target);
+        Petrify.gain(target, HIT_PETRIFY, this);
+    }
+
+    /** 할퀴는 동작을 보여 준다. */
+    void showClaw() {
+    }
+
     // ---- 뱀 풀기 ----
 
     private List<Vec3> snakePlaces() {
@@ -407,6 +467,11 @@ public class Medusa extends Monster {
     }
 
     // ---- 허물벗기 ----
+
+    /** 체력이 30%가 되면 허물을 벗고 물러나는가 */
+    boolean molts() {
+        return true;
+    }
 
     private void startMolt() {
         molted = true;
@@ -449,6 +514,19 @@ public class Medusa extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         if (action() == Action.MOLT && !source.isBypassInvul()) return false;
         return super.hurt(source, amount);
+    }
+
+    /** 스킬을 쓰는 동안 한 틱에 몸을 돌리는 각도 */
+    float turnSpeed(Action action) {
+        return action == Action.GAZE ? 1.5F : 12;
+    }
+
+    /** 상대를 쳐다보지 못하는 동작인가 */
+    public boolean isLimp(Action action) {
+        return switch (action) {
+            case STONED, MOLT, SLOUGH, DAZE, FOILED, REVIVE, DENIED, BALD -> true;
+            default -> false;
+        };
     }
 
     // ---- 석상 정원 ----
@@ -642,10 +720,10 @@ public class Medusa extends Monster {
         public void tick() {
             LivingEntity target = getTarget();
             Action action = action();
-            if (target == null && action != Action.STARE || action == Action.STONED || action == Action.MOLT) return;
+            if (target == null && action != Action.STARE || isLimp(action)) return;
             Vec3 gap = (action == Action.STARE ? staredAt : target.position()).subtract(position());
             float wanted = (float) Math.toDegrees(Math.atan2(-gap.x, gap.z));
-            float yaw = rotlerp(getYRot(), wanted, action == Action.GAZE ? 1.5F : 12);
+            float yaw = rotlerp(getYRot(), wanted, turnSpeed(action));
             setYRot(yaw);
             yBodyRot = yaw;
             yHeadRot = yaw;

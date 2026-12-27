@@ -1,85 +1,86 @@
 package levelzombies.client.mob;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Vector3f;
-import levelzombies.LevelZombies;
+import levelzombies.client.look.Grips;
 import levelzombies.mob.Medusa;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import levelzombies.mob.Medusa.Action;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-class MedusaRenderer extends MobRenderer<Medusa, MobModels.MedusaModel> {
-    private static final RenderType CONE = RenderType.entityTranslucent(LevelZombies.id("textures/effect/cone_gaze.png"));
-    private static final RenderType CIRCLE = RenderType.entityTranslucent(LevelZombies.id("textures/effect/circle_gaze.png"));
-    private static final RenderType WAVE = RenderType.entityTranslucent(LevelZombies.id("textures/effect/gaze_wave.png"));
-    /** 눈빛 고리 사이의 거리 */
-    private static final float WAVE_STEP = 0.7F;
+/** 메두사. 체력이 줄수록 머리의 뱀이 더 많이 고개를 든다. */
+class MedusaRenderer extends FineRenderer<Medusa> {
+    /** 걷는 동작 한 번에 나아가는 거리 (블록) */
+    private static final float STRIDE = 37 / 16F;
+    /** 게임이 세는 걸음은 한 블록에 넷이다. */
+    static final float STEPS_PER_BLOCK = 4;
+    /** 이보다 멀면 윤곽만 그린다. */
+    private static final double FAR = 28;
+    private static final int FAR_BOXES = 150;
+
+    private final BoneModel bones;
 
     MedusaRenderer(EntityRendererProvider.Context context) {
-        super(context, new MobModels.MedusaModel(context.getResourceManager()), 0.6F);
-        addLayer(new MobModels.Glow<>(this, "medusa_glow"));
+        super(context, 0.6F);
+        bones = new BoneModel(context.getResourceManager(), "medusa");
+        bones.light(context.getResourceManager(), MobModels.texture("medusa_glow"));
     }
 
     @Override
-    public ResourceLocation getTextureLocation(Medusa medusa) {
-        return MobModels.texture("medusa");
+    BoneModel model(Medusa medusa) {
+        return bones;
     }
 
     @Override
-    public void render(Medusa medusa, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        super.render(medusa, yaw, partial, pose, buffers, light);
-        gaze(medusa, partial, pose, buffers, 1.75F);
+    String texture(Medusa medusa) {
+        return "medusa";
     }
 
-    /** 바닥의 부채꼴과 눈에서 나오는 빛. 하드가 눈을 감고 속일 때도 바닥은 똑같이 빛난다. */
-    static void gaze(Medusa medusa, float partial, PoseStack pose, MultiBufferSource buffers, float eyes) {
-        Medusa.Action action = medusa.action();
-        if (action != Medusa.Action.GAZE && action != Medusa.Action.GAZE_READY && action != Medusa.Action.SHUT) return;
-        float age = medusa.tickCount - medusa.actionStart() + partial;
-        boolean firing = action == Medusa.Action.GAZE;
-        float alpha = firing ? Mth.clamp((46 - age) / 4, 0, 1) : Mth.clamp(age / 8, 0, 1) * (0.55F + 0.25F * Mth.sin(age * 0.7F));
-        if (alpha <= 0) return;
-
-        pose.pushPose();
-        // 앞쪽이 -Z가 되게 돌린다.
-        pose.mulPose(Vector3f.YP.rotationDegrees(180 - Mth.rotLerp(partial, medusa.yBodyRotO, medusa.yBodyRot)));
-        floor(pose, buffers.getBuffer(CIRCLE), -1.5F, -1.5F, 1.5F, 1.5F, 0.03F, alpha);
-        float range = (float) Medusa.GAZE_RANGE;
-        // 부채꼴 그림은 꼭짓점이 아래 가운데에 있다.
-        floor(pose, buffers.getBuffer(CONE), -range * 0.62F, -range, range * 0.62F, 0, 0.05F, alpha);
-        if (firing) waves(pose, buffers.getBuffer(WAVE), age, range, eyes, alpha);
-        pose.popPose();
+    @Override
+    String glow(Medusa medusa) {
+        return "medusa_glow";
     }
 
-    private static void floor(PoseStack pose, VertexConsumer buffer, float x0, float z0, float x1, float z1, float y, float alpha) {
-        vertex(pose, buffer, x0, y, z0, 0, 0, alpha);
-        vertex(pose, buffer, x0, y, z1, 0, 1, alpha);
-        vertex(pose, buffer, x1, y, z1, 1, 1, alpha);
-        vertex(pose, buffer, x1, y, z0, 1, 0, alpha);
+    @Override
+    boolean isLitOnly(Medusa medusa) {
+        return true;
     }
 
-    /** 눈에서 앞으로 퍼져 나가는 빛 */
-    private static void waves(PoseStack pose, VertexConsumer buffer, float age, float range, float eyes, float alpha) {
-        for (float at = 0.6F + age * 0.35F % WAVE_STEP; at < range; at += WAVE_STEP) {
-            float half = 0.25F + at * 0.1F;
-            float y = eyes - at * 0.03F;
-            float fade = alpha * (1 - at / range);
-            vertex(pose, buffer, -half, y + 0.1F, -at, 0, 0, fade);
-            vertex(pose, buffer, -half, y - 0.1F, -at, 0, 1, fade);
-            vertex(pose, buffer, half, y - 0.1F, -at, 1, 1, fade);
-            vertex(pose, buffer, half, y + 0.1F, -at, 1, 0, fade);
+    @Override
+    int boxes(Medusa medusa) {
+        return Detail.step(medusa, away(medusa), FAR) > 0 ? FAR_BOXES : BoneModel.EVERY;
+    }
+
+    @Override
+    void animate(Medusa medusa, BoneModel bones, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
+        Action action = medusa.action();
+        // 굳으면 동작이 멈춘다.
+        float seconds = action == Action.STONED ? medusa.actionStart() / 20F : age / 20;
+        String snakes = "snakes_" + medusa.awakeSnakes();
+        String clip = action.clip.equals("bite") ? "bite_" + medusa.awakeSnakes() : action.clip;
+        float time = (medusa.tickCount - medusa.actionStart() + partial) / 20;
+        bones.play("idle", seconds, true, 1);
+        bones.play(snakes, seconds, true, 1);
+        float cast = 0;
+        if (!clip.isEmpty() && action != Action.STONED) {
+            // 시선은 준비 자세에서 그대로 이어지므로 섞지 않는다.
+            float length = bones.length(clip), into = action == Action.GAZE ? 1 : time * 8, out = action == Action.GAZE_READY ? 1 : (length - time) * 6;
+            cast = Mth.clamp(Math.min(into, out), 0, 1);
         }
+        if (action != Action.STONED) bones.play("walk", walk / STEPS_PER_BLOCK / STRIDE * bones.length("walk"), true, walkAmount * (1 - cast));
+        if (cast > 0) bones.play(clip, time, false, cast);
+        if (action == Action.STONED || action == Action.MOLT) return;
+        look(bones, headYaw, headPitch, 1 - 0.7F * cast);
+        Grips.fill(medusa.getId(), bones);
     }
 
-    private static void vertex(PoseStack pose, VertexConsumer buffer, float x, float y, float z, float u, float v, float alpha) {
-        PoseStack.Pose last = pose.last();
-        buffer.vertex(last.pose(), x, y, z).color(1, 1, 1, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
-                .uv2(LightTexture.FULL_BRIGHT).normal(last.normal(), 0, 1, 0).endVertex();
+    /** 가슴과 목과 머리가 나누어 돈다. */
+    static void look(BoneModel bones, float yaw, float pitch, float weight) {
+        turn(bones.bone("chest"), 0.22F * weight, yaw, pitch);
+        turn(bones.bone("neck"), 0.23F * weight, yaw, pitch);
+        turn(bones.bone("head"), 0.55F * weight, yaw, pitch);
+    }
+
+    static void turn(BoneModel.Bone bone, float share, float yaw, float pitch) {
+        bone.rotation[0] -= pitch * share;
+        bone.rotation[1] -= yaw * share;
     }
 }
