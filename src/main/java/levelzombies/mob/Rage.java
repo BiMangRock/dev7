@@ -297,9 +297,11 @@ final class Rage {
         BlockState state = event.getPlacedBlock();
         if (!(event.getEntity() instanceof Player player) || !(event.getWorld() instanceof ServerLevel level) || !state.is(BlockTags.SMALL_FLOWERS)) return;
         Vec3 place = Vec3.atBottomCenterOf(event.getPos());
-        level.getEntitiesOfClass(Chloris.class, new AABB(event.getPos()).inflate(PLANT_RANGE), chloris -> chloris.isAlive() && chloris.isAwake() && !(chloris instanceof ChlorisMirage)
-                        && chloris.position().subtract(place).horizontalDistance() < PLANT_RANGE)
-                .stream().min(Comparator.comparingDouble(chloris -> chloris.distanceToSqr(place))).ifPresent(chloris -> chloris.rage.plant(event.getPos().immutable(), state, player));
+        level.getEntitiesOfClass(Chloris.class, new AABB(event.getPos()).inflate(CROWD_RANGE), chloris -> chloris.isAlive() && chloris.isAwake() && !(chloris instanceof ChlorisMirage))
+                .stream().min(Comparator.comparingDouble(chloris -> chloris.distanceToSqr(place))).ifPresent(chloris -> {
+                    if (chloris.position().subtract(place).horizontalDistance() < PLANT_RANGE) chloris.rage.plant(event.getPos().immutable(), state, player);
+                    else if (chloris.isRaging()) tell(player, new TranslatableComponent("levelzombies.chloris.plant.far", (int) PLANT_RANGE));
+                });
     }
 
     private void plant(BlockPos pos, BlockState state, Player player) {

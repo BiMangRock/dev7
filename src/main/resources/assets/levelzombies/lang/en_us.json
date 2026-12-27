@@ -1111,6 +1111,7 @@
   "levelzombies.chloris.say.hear": "Can you not hear them screaming?",
   "levelzombies.chloris.say.murderer": "MURDERER!!!",
   "levelzombies.chloris.say.returned": "...My children... have come back...",
+  "levelzombies.chloris.plant.far": "Plant the flowers within %s blocks of Chloris",
   "levelzombies.chloris.plant.near": "Plant the flowers more than %s blocks apart",
   "levelzombies.chloris.plant.rooted": "Flowers rooted: %s/%s",
   "levelzombies.quality": "Effects",

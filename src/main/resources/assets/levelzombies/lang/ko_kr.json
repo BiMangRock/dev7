@@ -1111,6 +1111,7 @@
   "levelzombies.chloris.say.hear": "그 아이들의 비명이 들리지 않느냐?",
   "levelzombies.chloris.say.murderer": "살인자!!!",
   "levelzombies.chloris.say.returned": "...아이들이... 돌아왔구나...",
+  "levelzombies.chloris.plant.far": "클로리스의 %s칸 안에 심어야 해요",
   "levelzombies.chloris.plant.near": "꽃끼리 %s칸 넘게 떨어뜨려 심어야 해요",
   "levelzombies.chloris.plant.rooted": "뿌리내린 꽃 %s/%s송이",
   "levelzombies.quality": "효과 품질",
