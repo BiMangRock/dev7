@@ -66,8 +66,8 @@ public final class Minions {
 
     // ---- 분열 ----
 
-    static void split(Zombie parent, int count) {
-        ZombieData data = ZombieData.get(parent);
+    /** 몸이 먼저 치워졌으면 정보를 다시 꺼낼 수 없으므로 data는 죽을 때 꺼내 둔 것이다. */
+    static void split(Zombie parent, ZombieData data, int count) {
         parent.playSound(ModSounds.SPLIT, 1, 1);
         double health = Math.max(4, Math.min(20, parent.getMaxHealth() * data.healthScale() * 0.1));
         Stage.showAt(Scene.SPLIT, parent, parent.position(), 0, 0);

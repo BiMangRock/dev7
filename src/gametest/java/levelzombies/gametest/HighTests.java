@@ -4,6 +4,7 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
+import levelzombies.ability.MidAbilities;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Gear;
 import levelzombies.growth.Growth;
@@ -105,6 +106,29 @@ public class HighTests {
             check(zombies(helper).isEmpty(), "다시 분열하지 않음");
             check(helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area(helper)).stream()
                     .mapToInt(ExperienceOrb::getValue).sum() <= 7, "아기는 경험치를 안 줌");
+            helper.succeed();
+        });
+    }
+
+    /** 죽자마자 몸이 치워져도(석상이 되거나 명령어로 지워짐) 월드가 닫히지 않고 갈라진다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_split_gone")
+    public static void splitsEvenIfBodyIsGone(GameTestHelper helper) {
+        Zombie zombie = plain(helper, 0);
+        give(zombie, HighAbilities.SPLITTING, 2);
+        zombie.kill();
+        zombie.discard();
+        helper.runAfterDelay(3, () -> {
+            near(zombies(helper).size(), 3, "바로 갈라짐");
+            zombies(helper).forEach(Zombie::discard);
+            Zombie bomb = plain(helper, 0);
+            give(bomb, HighAbilities.SPLITTING, 1);
+            give(bomb, MidAbilities.EXPLOSIVE, 1);
+            bomb.kill();
+            helper.runAfterDelay(3, bomb::discard);
+        });
+        helper.runAfterDelay(25, () -> {
+            near(zombies(helper).size(), 2, "터진 뒤 갈라짐");
+            zombies(helper).forEach(Zombie::discard);
             helper.succeed();
         });
     }
