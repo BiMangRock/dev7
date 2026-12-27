@@ -43,6 +43,11 @@ public final class Stage {
         send(scene, source, null, from, yawTo(from, toward), seconds, number, places);
     }
 
+    /** 좀비들이 place로 모여 합쳐지는 장면. places에는 자리 대신 모이는 좀비의 번호를 X에 적는다. */
+    public static void gather(Entity source, @Nullable Entity owner, Vec3 place, double seconds, int rise, List<? extends Entity> crew) {
+        send(Scene.OVERLORD_READY, source, owner, place, 180, seconds, rise, crew.stream().map(one -> new Vec3(one.getId(), 0, 0)).toList());
+    }
+
     private static void send(Scene scene, Entity source, @Nullable Entity target, Vec3 origin, float yaw, double seconds, double number, List<Vec3> places) {
         if (source.level.isClientSide) return;
         Network.show(source, new Show(scene, source.getId(), target == null ? -1 : target.getId(), origin, yaw, (float) seconds, (float) number, places));

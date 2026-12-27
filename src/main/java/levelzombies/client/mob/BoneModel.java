@@ -3,6 +3,7 @@ package levelzombies.client.mob;
 import com.google.gson.Gson;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Matrix3f;
 import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import com.mojang.math.Vector4f;
@@ -29,6 +30,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** art/mobs가 만든 모델 파일을 읽어 뼈대와 동작을 그린다. 파일의 좌표는 Y가 위, 앞이 -Z, +X가 몸의 오른쪽이다. */
 public final class BoneModel {
@@ -103,9 +105,21 @@ public final class BoneModel {
         public final float[] rotation = new float[3];
         public final float[] position = new float[3];
         public final float[] scale = {1, 1, 1};
+        /** 있으면 각도 대신 쓰는 회전 */
+        @Nullable
+        Frame.Turn turn;
+        /** 있으면 부모를 따르지 않고 모델 좌표에서 바로 이 자리에 놓는다. 몸에서 떨어져 나간 조각에 쓴다. */
+        @Nullable
+        Frame place;
+        /** solve가 구한, 지금 자세에서 이 뼈가 옮겨 가는 자리 */
+        Frame frame = Frame.STILL;
         /** 흩어져 사라질 때 하나씩 빼는 상자와 그 차례 */
         private ModelPart[] single;
         private List<ModelPart.Cube> cubes = List.of();
+        /** 살이 벗겨져 가늘어진 상자들. 처음 쓸 때 만든다. */
+        @Nullable
+        private ModelPart[] thin;
+        private final List<Supplier<ModelPart.Cube>> thinner = new ArrayList<>();
         private float[] byHeight;
         private float[] byChance;
         /** 상자마다 모델 전체에서 몇 번째로 남길 것인가. 멀리서는 앞의 것만 그린다. */
@@ -138,11 +152,23 @@ public final class BoneModel {
         }
 
         private void move(PoseStack pose) {
+            if (place != null) {
+                pose.last().pose().load(STAGE);
+                pose.last().normal().load(STAGE_NORMAL);
+                pose.mulPoseMatrix(place.inGame());
+                pose.last().normal().mul(place.turn().inGame());
+                pose.translate(-pivot[0] / 16, -pivot[1] / 16, pivot[2] / 16);
+                return;
+            }
             // 게임의 모델 좌표는 X와 Y가 뒤집혀 있다.
             pose.translate(-(offset[0] + position[0]) / 16, -(offset[1] + position[1]) / 16, (offset[2] + position[2]) / 16);
-            pose.mulPose(Vector3f.ZP.rotation((rest[2] + rotation[2]) * RAD));
-            pose.mulPose(Vector3f.YP.rotation(-(rest[1] + rotation[1]) * RAD));
-            pose.mulPose(Vector3f.XP.rotation(-(rest[0] + rotation[0]) * RAD));
+            if (turn != null) {
+                pose.mulPose(turn.inGame());
+            } else {
+                pose.mulPose(Vector3f.ZP.rotation((rest[2] + rotation[2]) * RAD));
+                pose.mulPose(Vector3f.YP.rotation(-(rest[1] + rotation[1]) * RAD));
+                pose.mulPose(Vector3f.XP.rotation(-(rest[0] + rotation[0]) * RAD));
+            }
             pose.scale(scale[0], scale[1], scale[2]);
         }
 
@@ -150,6 +176,35 @@ public final class BoneModel {
         private void follow(PoseStack pose) {
             if (parent != null) parent.follow(pose);
             move(pose);
+        }
+
+        /** 부모의 자리는 먼저 구해 두어야 한다. */
+        private void solve() {
+            if (place != null) {
+                frame = place;
+                return;
+            }
+            Vec3 at = new Vec3(pivot[0] + position[0], pivot[1] + position[1], pivot[2] + position[2]);
+            Frame own = Frame.at(at, turn != null ? turn : angles(), scale[0], scale[1], scale[2], pivot[0], pivot[1], pivot[2]);
+            frame = parent == null ? own : parent.frame.then(own);
+        }
+
+        Frame.Turn angles() {
+            return Frame.Turn.degrees(rest[0] + rotation[0], rest[1] + rotation[1], rest[2] + rotation[2]);
+        }
+
+        /** 지금 이 뼈가 도는 자리 */
+        Vec3 spot() {
+            return frame.spot(pivot[0], pivot[1], pivot[2]);
+        }
+
+        /** 부모만 따라 움직였을 때 이 뼈가 도는 자리 */
+        Vec3 socket() {
+            return base().spot(pivot[0], pivot[1], pivot[2]);
+        }
+
+        Frame base() {
+            return parent == null ? Frame.STILL : parent.frame;
         }
 
         private boolean isHidden() {
@@ -176,18 +231,31 @@ public final class BoneModel {
             pose.popPose();
         }
 
+        /** 위에서부터 gone만큼 살이 벗겨진 상자를 뼈의 굵기로 그린다. */
+        private void drawBones(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            if (thin == null) thin = thinner.stream().map(make -> new ModelPart(List.of(make.get()), Map.of())).toArray(ModelPart[]::new);
+            for (int i = 0; i < thin.length; i++) if ((most == EVERY || order[i] < most) && byHeight[i] <= gone) thin[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
+        }
+
         private void render(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
             if (isGone()) return;
             pose.pushPose();
             move(pose);
             if (!bare) {
-                if (gone <= 0) (most < EVERY ? simple.computeIfAbsent(most, this::kept) : part).render(pose, buffer, light, overlay, red, green, blue, alpha);
+                if (skinned) drawBones(pose, buffer, light, overlay, red, green, blue, alpha);
+                else if (gone <= 0) (most < EVERY ? simple.computeIfAbsent(most, this::kept) : part).render(pose, buffer, light, overlay, red, green, blue, alpha);
                 else for (int i = 0; i < single.length; i++) if ((most == EVERY || order[i] < most) && (fromTop ? byHeight[i] : byChance[i]) > gone) single[i].render(pose, buffer, light, overlay, red, green, blue, alpha);
             }
             for (Bone child : children) child.render(pose, buffer, light, overlay, red, green, blue, alpha);
             pose.popPose();
         }
     }
+
+    /** 부모가 없는 뼈가 놓이는 자리. place가 있는 뼈가 쓴다. */
+    private static final Matrix4f STAGE = new Matrix4f();
+    private static final Matrix3f STAGE_NORMAL = new Matrix3f();
+    /** 사라진 상자 대신 그 안의 뼈를 그리는 중인가 */
+    private static boolean skinned;
 
     static final int EVERY = Integer.MAX_VALUE;
     /** 지금 그리는 모델에서 윤곽을 이루는 상자부터 이만큼만 그린다. */
@@ -245,6 +313,7 @@ public final class BoneModel {
                 bone.boxes.add(new float[]{left, above, front, left + box.size[0], above + box.size[1], front + box.size[2]});
                 for (int axis = 0; axis < 3; axis++) reach = Math.max(reach, Math.max(Math.abs(box.org[axis]), Math.abs(box.org[axis] + box.size[axis])));
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
+                bone.thinner.add(() -> thin(box, group.pivot, data.tw, data.th));
                 Vec3 middle = new Vec3(box.org[0] + box.size[0] / 2, box.org[1] + box.size[1] / 2, box.org[2] + box.size[2] / 2);
                 middles.add(middle);
                 float chance = chance(middles.size());
@@ -272,6 +341,12 @@ public final class BoneModel {
     private void rank() {
         ranked = true;
         float[] before = save(null);
+        Map<Bone, Frame.Turn> turns = new HashMap<>();
+        Map<Bone, Frame> places = new HashMap<>();
+        for (Bone bone : bones.values()) {
+            if (bone.turn != null) turns.put(bone, bone.turn);
+            if (bone.place != null) places.put(bone, bone.place);
+        }
         reset();
         if (has("idle")) play("idle", 0, true, 1);
         record Pick(Bone bone, int index, int gain) {
@@ -311,6 +386,8 @@ public final class BoneModel {
         }
         reset();
         pullBack(before, 1);
+        turns.forEach((bone, turn) -> bone.turn = turn);
+        places.forEach((bone, place) -> bone.place = place);
     }
 
     /** 상자 하나가 차지하는 칸 */
@@ -352,6 +429,15 @@ public final class BoneModel {
                 box.size[0], box.size[1], box.size[2], thicken(box.size[0], grow), thicken(box.size[1], grow), thicken(box.size[2], grow), false, width, height);
     }
 
+    /** 가장 긴 쪽은 두고 나머지를 뼈의 굵기까지 줄인 상자 */
+    private static ModelPart.Cube thin(BoxData box, float[] pivot, int width, int height) {
+        float longest = Math.max(box.size[0], Math.max(box.size[1], box.size[2]));
+        float[] less = new float[3];
+        for (int i = 0; i < 3; i++) less[i] = -box.size[i] / 2 * (box.size[i] == longest ? 0.06F : box.size[i] > 3 ? 0.52F : 0.2F);
+        return new ModelPart.Cube(box.uv[0], box.uv[1], -(box.org[0] + box.size[0] - pivot[0]), -(box.org[1] + box.size[1] - pivot[1]), box.org[2] - pivot[2],
+                box.size[0], box.size[1], box.size[2], less[0], less[1], less[2], false, width, height);
+    }
+
     private static float thicken(float size, float grow) {
         if (size != 0) return grow;
         return grow == FLAT ? 0.004F : Math.max(grow, SHEET);
@@ -359,6 +445,11 @@ public final class BoneModel {
 
     public Bone bone(String name) {
         return bones.get(name);
+    }
+
+    /** 어디에도 달리지 않은 뼈. 움직여도 보이지 않는다. */
+    static Bone emptyBone() {
+        return new Bone(null, new float[3], new float[3], new float[3]);
     }
 
     /** 같은 몸을 다르게 꾸민 모델이 base에 있는 동작을 그대로 쓰게 한다. 없는 뼈는 상자 없이 채운다. */
@@ -431,14 +522,27 @@ public final class BoneModel {
                 bone.position[i] = 0;
                 bone.scale[i] = 1;
             }
+            bone.turn = null;
+            bone.place = null;
         }
+    }
+
+    /** 모든 뼈가 지금 자세에서 놓이는 자리를 구한다. */
+    void solve() {
+        for (Bone bone : bones.values()) bone.solve();
     }
 
     /** 동작을 지금 자세 위에 weight(0~1)만큼 덮는다. 그 동작이 움직이지 않는 뼈는 그대로 둔다. */
     public void play(String name, float seconds, boolean loop, float weight) {
+        play(name, seconds, loop, weight, bone -> true);
+    }
+
+    /** only가 고른 이름의 뼈만 움직인다. */
+    void play(String name, float seconds, boolean loop, float weight, Predicate<String> only) {
         Clip clip = clips.get(name);
         float time = loop ? seconds % clip.length : Math.min(seconds, clip.length);
         clip.tracks.forEach((bone, track) -> {
+            if (!only.test(bone)) return;
             Bone target = bones.get(bone);
             blend(target.rotation, track.rotation, track.rotationSpeed, time, weight, clip.linear);
             blend(target.position, track.position, track.positionSpeed, time, weight, clip.linear);
@@ -544,6 +648,8 @@ public final class BoneModel {
         if (most < EVERY && !ranked) rank();
         pose.pushPose();
         pose.translate(0, 1.5, 0);
+        STAGE.load(pose.last().pose());
+        STAGE_NORMAL.load(pose.last().normal());
         for (Bone root : roots) root.render(pose, buffer, light, overlay, red, green, blue, alpha);
         pose.popPose();
     }
@@ -559,6 +665,16 @@ public final class BoneModel {
         gone = part;
         fromTop = top;
         render(pose, buffer, light, overlay, red, green, blue, alpha);
+        gone = 0;
+    }
+
+    /** 살이 part(0~1)만큼 위에서부터 벗겨진 자리에 드러난 뼈만 그린다. */
+    void renderBones(float part, PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+        if (part <= 0) return;
+        gone = part;
+        skinned = true;
+        render(pose, buffer, light, overlay, red, green, blue, alpha);
+        skinned = false;
         gone = 0;
     }
 

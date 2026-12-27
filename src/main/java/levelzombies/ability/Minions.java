@@ -7,6 +7,7 @@ import levelzombies.data.ZombieData;
 import levelzombies.growth.Growth;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.growth.ZombieStats;
+import levelzombies.lord.Gathering;
 import levelzombies.lord.Lords;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
@@ -31,8 +32,6 @@ import java.util.function.BiConsumer;
 /** 소환수, 분열로 나온 아기, 쌍둥이의 짝 */
 public final class Minions {
     private static final DamageSource SACRIFICE = new DamageSource("levelzombies.sacrifice").bypassArmor().bypassMagic().bypassInvul();
-    /** 합쳐지는 순간 이만큼 가까이 있어야 한다. */
-    private static final double GATHER_RANGE = 5;
     private static final int DOOM_TICKS = 200;
     private static final int MAX_EXTRA_ABILITIES = 5;
     /** 희생과 영혼 수확이 닿는 거리 */
@@ -163,29 +162,28 @@ public final class Minions {
         return place == null ? owner.position() : place;
     }
 
-    /** 합쳐지는 3초 동안 소환수가 한곳으로 끌려간다. */
-    static void pull(Zombie owner, ZombieData ownerData) {
-        for (Zombie zombie : mergeable(owner)) {
-            Vec3 gap = ownerData.lordPlace.subtract(zombie.position()).multiply(1, 0, 1);
-            zombie.getNavigation().stop();
-            if (gap.length() < 0.8) continue;
-            Entity body = zombie.getVehicle() == null ? zombie : zombie.getVehicle();
-            double left = Math.max(5, ownerData.castUntil - owner.level.getGameTime());
-            Vec3 speed = gap.scale(Math.min(1 / left, 0.4 / gap.length()) * 1.6);
-            body.setDeltaMovement(speed.x, body.horizontalCollision ? 0.35 : body.getDeltaMovement().y, speed.z);
-            body.hasImpulse = true;
-        }
+    /** 합쳐지려고 끌려가는 동안에는 하던 스킬을 멈추고 새로 쓰지도, 다른 좀비를 부르지도 않는다. */
+    public static void hush(Zombie zombie, int ticks) {
+        ZombieData data = ZombieData.get(zombie);
+        data.gatheredUntil = zombie.level.getGameTime() + ticks;
+        if (data.casting == null) return;
+        Active.cancel(data);
+        Stage.show(Scene.STOP, zombie);
+    }
+
+    static boolean isGathered(Zombie zombie, ZombieData data) {
+        return zombie.level.getGameTime() < data.gatheredUntil;
     }
 
     /** 끝까지 살아서 모인 소환수만 합쳐진다. */
     static void merge(Zombie owner, ZombieData ownerData, int lv) {
-        List<Zombie> minions = mergeable(owner).stream()
-                .filter(zombie -> zombie.position().distanceToSqr(ownerData.lordPlace) <= GATHER_RANGE * GATHER_RANGE).toList();
-        if (Lords.merge(owner, minions, ownerData.lordPlace, lv) == null) {
+        Gathering gathering = ownerData.lordGathering;
+        ownerData.lordGathering = null;
+        if (gathering == null || Lords.merge(owner, gathering, lv) == null) {
             owner.playSound(ModSounds.MERGE_FAIL, 1.2F, 1);
             return;
         }
-        Stage.show(Scene.OVERLORD, owner, null, 0, 0, List.of(ownerData.lordPlace));
+        Stage.show(Scene.OVERLORD, owner);
     }
 
     /** 부른 쪽이 레벨업하면 소환수도 능력을 하나씩 얻는다. */
