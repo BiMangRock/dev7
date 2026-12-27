@@ -32,6 +32,30 @@ def purple(image):
     return out
 
 
+def bone(image):
+    """이빨을 뼈 색으로. 붉은 잇몸과 피는 그대로 둔다"""
+    steps = [(122, 88, 78), (170, 136, 116), (200, 168, 144), (232, 216, 192), (255, 248, 234)]
+    out = image.copy()
+    for y in range(image.height):
+        for x in range(image.width):
+            r, g, b, a = image.getpixel((x, y))
+            if not a or r - g >= 70: continue
+            v = min(3.999, max(0, (0.3 * r + 0.55 * g + 0.15 * b - 30) / 130 * 4))
+            i = int(v)
+            out.putpixel((x, y), tuple(round(steps[i][k] + (steps[i + 1][k] - steps[i][k]) * (v - i)) for k in range(3)) + (a,))
+    return out
+
+
+def deep(image):
+    """핏줄기를 웅덩이처럼 검붉게"""
+    r, g, b, a = image.split()
+    return Image.merge('RGBA', (r.point(lambda v: round(v * 0.64)), g.point(lambda v: round(v * 0.51)), b.point(lambda v: round(v * 0.61)), a))
+
+
+# 살인자의 피의 축제는 특수 좀비 도안의 색에 맞춘다
+TINTED = {'fang': (bone, None), 'tongue_a': (deep, deep), 'tongue_b': (deep, deep)}
+
+
 def save(name, image):
     path = os.path.join(ASSETS, 'textures', name + '.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -44,9 +68,9 @@ def main(page):
     for name in list(MODELS) + list(RECOLORED):
         with open(os.path.join(page, 'm', RECOLORED.get(name, name) + '.json')) as file: model = json.load(file)
         (tex, glow), = model.pop('skins').values()
-        change = purple if name in RECOLORED else lambda image: image
-        save('sculpture/' + name, change(picture(tex)))
-        save('sculpture/' + name + '_glow', change(picture(glow)))
+        skin, light = (purple, purple) if name in RECOLORED else TINTED.get(name, (None, None))
+        save('sculpture/' + name, skin(picture(tex)) if skin else picture(tex))
+        save('sculpture/' + name + '_glow', light(picture(glow)) if light else picture(glow))
         with open(os.path.join(folder, name + '.json'), 'w') as file: json.dump(model, file, separators=(',', ':'))
     listed = os.path.join(ASSETS, 'fx/sprites.json')
     with open(listed) as file: text = file.read()

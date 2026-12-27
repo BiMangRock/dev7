@@ -26,8 +26,9 @@ final class SkillSculptures {
 
     // ---- 피의 축제 ----
 
-    private static final double POOL = 76;
-    private static final double[][] FANGS = {{0.35, 1}, {0.95, 0.7}, {1.75, 0.92}, {2.3, 0.62}, {3.05, 1.02}, {3.75, 0.72}, {4.35, 0.95}, {5, 0.64}, {5.65, 0.9}};
+    private static final double POOL = 86;
+    private static final double[][] FANGS = {{0.35, 1}, {0.95, 0.7}, {1.75, 0.92}, {2.3, 0.62}, {3.05, 1.02}, {3.75, 0.72}, {4.35, 0.95}, {5, 0.64}, {5.65, 0.9},
+            {1.36, 0.56}, {2.02, 0.5}, {2.68, 0.6}, {3.4, 0.52}, {4.05, 0.58}, {4.68, 0.5}, {5.32, 0.6}};
 
     /** 피 웅덩이가 넓게 퍼져 end까지 출렁인다. */
     static Effect feast(double end) {
@@ -55,8 +56,8 @@ final class SkillSculptures {
 
     private static void feast(Sculptor stage, double t, double end) {
         double out = ramp(end - 1.1, end - 0.1, t), k = ease(0.15, 1.2, t) * (1 - out), beat = Math.pow(Math.max(0, Math.sin(t * 4.4)), 6) * k;
-        stage.pool(270 * k, 0xFF1830, 0.5 + 0.3 * beat);
-        if (k > 0.03) stage.pond(56, 4, t, (x, z) -> puddle(x, z, t, k));
+        stage.pool(270 * k, 0xFF1830, 0.12 + 0.1 * beat);
+        if (k > 0.03) stage.pond(60, 4, t, (x, z) -> puddle(x, z, t, k));
         bubbles(stage, t, k);
         for (int i = 0; i < 30; i++) {
             double angle = i * CIRCLE / 30 + (dice(i, 1) - 0.5) * 0.16, wait = dice(i, 4) * 0.5, size = (0.55 + 0.5 * dice(i, 3)) * 0.62;
@@ -65,19 +66,18 @@ final class SkillSculptures {
             stage.put(i % 3 > 0 ? "tongue_a" : "tongue_b", "rise", grown * (0.71 + 0.29 * Math.sin(t * (1.6 + dice(i, 4)) + i * 2.2)) + burst, stage.land(around(angle, (86 + 12 * dice(i, 2)) * k, 1)), 0, -angle, 0, size, size, size);
         }
         for (int i = 0; i < FANGS.length; i++) {
-            double grown = pop(0.75 + i * 0.07, 1.35 + i * 0.07, t) * (1 - ramp(end - 1.1 + i * 0.03, end - 0.6 + i * 0.03, t)), angle = FANGS[i][0], size = FANGS[i][1] * grown;
+            double grown = pop(0.75 + i % 9 * 0.07, 1.35 + i % 9 * 0.07, t) * (1 - ramp(end - 1.1 + i % 9 * 0.03, end - 0.6 + i % 9 * 0.03, t)), angle = FANGS[i][0], size = FANGS[i][1] * grown;
             Vec3 foot = stage.land(around(angle, 101 + 5 * Math.sin(i * 4), 0));
             stage.put("fang", "rise", grown, foot.add(0, -30 * (1 - Math.min(1, grown)), 0), 0, Math.PI - angle, 0, size, size, size);
-            stage.clods(foot, t - 0.75 - i * 0.07, 14, 7, i);
+            stage.clods(foot, t - 0.75 - i % 9 * 0.07, 14, 7, i);
         }
         for (int i = 0; i < 5; i++) chalice(stage, i, t, pop(1.3 + i * 0.12, 1.9 + i * 0.12, t) * (1 - ramp(end - 1.4, end - 0.9, t)));
         for (int i = 0; i < 12; i++) {
             double size = 0.62 * ramp(1.1 + i * 0.08, 2, t) * (1 - ramp(end - 1.5, end - 0.9, t)), angle = t * (1.1 + 0.4 * dice(i, 5)) + i * 1.7;
-            stage.put("bat", "flap", wrap(t * 3 + i * 0.37, 1), around(angle, 42 + 48 * dice(i, 6), 26 + 38 * dice(i, 7) + 6 * Math.sin(t * 2 + i)), 0, -angle - Math.PI / 2, 0.25, size, size, size);
+            stage.put("bat", "flap", wrap(t * 3 + i * 0.37, 1), around(angle, 74 + 30 * dice(i, 6), 26 + 38 * dice(i, 7) + 6 * Math.sin(t * 2 + i)), 0, -angle - Math.PI / 2, 0.25, size, size, size);
         }
         stage.shards(new Vec3(0, 14, 0), t - 0.2, 34, 60, 0xFF3040, 2.6, 5, 0.8);
         stage.motes(3, 82, 0xFF4058, k * 0.9, 50, t, 46, 4.4);
-        stage.glow(new Vec3(0, 26, 0), 90, 0xFF2038, 0.2 * k + 0.25 * beat);
     }
 
     /** 네모난 거품이 떠올랐다가 작은 조각으로 터진다. */
@@ -87,7 +87,7 @@ final class SkillSculptures {
         stage.soil(solid -> {
             for (int i = 0; i < 22; i++) {
                 double part = wrap(t * 0.5 + dice(i, 61), 1), angle = i * 2.4, out = 0.2 + 0.66 * dice(i, 62), size = (3 + 3 * Math.floor(2.4 * dice(i, 63))) * Math.min(1, k * 1.2);
-                double x = 4 * Math.round(Math.sin(angle) * POOL * out * k / 4), z = -4 * Math.round(Math.cos(angle) * POOL * out * k / 4), high = gore(out, angle, t) * k;
+                double x = 4 * Math.round(Math.sin(angle) * (POOL - 8) * out * k / 4), z = -4 * Math.round(Math.cos(angle) * (POOL - 8) * out * k / 4), high = gore(out, angle, t) * k;
                 if (part < 0.7) {
                     double wide = size * (0.4 + part), y = high - 1 + 2.5 * part;
                     bead(solid, x, y, z, wide, colors[i % 3]);
@@ -109,7 +109,7 @@ final class SkillSculptures {
     /** 떠서 도는 잔으로 피가 방울방울 올라간다. */
     private static void chalice(Sculptor stage, int index, double t, double grown) {
         double angle = index * CIRCLE / 5 + t * 0.35;
-        Vec3 at = around(angle, 47, 27 + 3 * Math.sin(t * 2 + index * 1.3));
+        Vec3 at = around(angle, 74, 27 + 3 * Math.sin(t * 2 + index * 1.3));
         stage.put("chalice", at, 0.12 * Math.sin(t * 1.7 + index), t * 0.7 + index, 0.14 * Math.cos(t * 1.4 + index), 0.66 * grown);
         if (grown < 0.8) return;
         stage.glow(at.add(0, 12, 0), 34, 0xFF3048, 0.35);
