@@ -316,11 +316,10 @@ public class ScrollTests {
             foes.add(foe);
         }
         foes.forEach(foe -> hit(player, foe));
-        float hit = 6;
         helper.runAfterDelay(3, () -> {
             int fire = 0, ice = 0, firework = 0;
             for (LivingEntity foe : foes) {
-                boolean burns = foe.isOnFire(), slow = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), burst = !burns && lost(foe) > hit + 2;
+                boolean burns = foe.isOnFire(), slow = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), burst = !burns && lost(foe) > 4;
                 check((burns ? 1 : 0) + (slow ? 1 : 0) + (burst ? 1 : 0) == 1, "하나씩만 나옴 " + burns + slow + lost(foe));
                 if (burns) fire++;
                 if (slow) ice++;

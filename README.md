@@ -132,12 +132,19 @@
   - 꽃의 날개(클로리스 하드): 겉날개처럼 날고, 공중에서 점프하면 날갯짓하고, 지나간 자리에 꽃 폭탄이 떨어진다.
 - 좀비 영혼 5종(힐러, 살인자, 폭풍 삼지창, 기마병, 지휘관): 5% 확률로 나온다. 보관함에서 집어 신화 무기에 우클릭하면 끼워지고,
   무기에 그 좀비의 힘이 붙는다. 다른 영혼을 끼우면 바뀐다.
+- 보스 주문서 6종(신성, 타락한 신성, 석화, 개화, 광기, 망령): 보관함에서 집어 무기에 우클릭하면 2초 뒤 결과가 나온다.
+  일반 무기, 신화 무기, 활, 쇠뇌, 삼지창에 하나씩 새길 수 있고 인챈트와 영혼은 그대로 둔다.
+  - 100%, 60%, 10%짜리가 있고 확률이 낮을수록 세다. 실패해도 무기는 그대로고 주문서의 재가 남는다. 재 10개는 신들의 모루에서 원하는 보스의 60% 주문서가 된다.
+  - 같은 보스의 주문서가 또 성공하면 1강씩 끝없이 오른다. 10%에 성공하면 온 서버에 알리고 하늘에 그 보스의 문양이 뜬다.
+  - 메두사, 클로리스, 잭은 이지 20%, 하드 50%, 망자의 군주는 50% 확률로 준다. 여명 교단은 늘 주는데, 신도를 한 명도 구하지 못했으면 타락한 신성이다.
+- 광폭화한 클로리스를 그대로 쓰러뜨리면 핏빛 꽃, 꽃을 심어 잠재우고 쓰러뜨리면 용서의 꽃이 나온다.
+  핏빛 꽃을 개화 주문서에 우클릭하면 핏빛 개화 주문서가 된다. 용서의 꽃은 아직 쓸 곳이 없다.
 
 날짜가 지날수록 높은 등급이 더 나오는 규칙(설계 1번의 제안)은 넣지 않았다.
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.35.0)
+**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.39.0)
 
 Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
@@ -152,6 +159,8 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 | `/levelzombies clear 대상` | 능력 모두 지우기 |
 | `/levelzombies myth level 레벨` | 손에 든 신화 무기나 도구의 레벨 정하기 (1~25) |
 | `/levelzombies myth gauge` | 손에 든 신화 무기의 게이지와 영혼 채우기 |
+| `/levelzombies scroll carve 보스 확률 [강화]` | 손에 든 무기에 보스 주문서의 힘을 새긴다. 보스는 holy, fallen, stone, bloom, jest, wraith, blood |
+| `/levelzombies scroll sign 보스` | 하늘에 그 보스의 문양을 띄운다 |
 | `/levelzombies lord summon 수 [종류+종류+종류] [돌연변이]` | 3~12마리가 뭉친 망자의 군주 소환. 앞에 쓴 종류가 많이 섞인다. 돌연변이는 mirror, flipped, rampage, ghost, jumbled |
 | `/levelzombies lord gather 수 장면 [돌연변이]` | 망자의 군주가 합쳐지는 장면을 처음부터 보기. 장면은 heap(시체 더미), grave(무덤), storm(뼈와 살의 폭풍)이고, 다른 말을 쓰면 무작위 |
 | `/levelzombies lord cast 스킬` | 가까이에서 싸우고 있는 망자의 군주가 그 스킬을 쓴다. 스킬 이름은 자동 완성으로 나온다 |
@@ -180,6 +189,7 @@ JDK 17로 실행한다.
 - `./gradlew runGameTestServer` : 게임 안 자동 시험
 - `python3 art/draw_icons.py` : 능력과 소환 알 그림 다시 그리기 (Pillow 필요)
 - `python3 art/mobs/gear.py 폴더` : 신화 무기, 도구, 모루, 저승문의 모델과 텍스처 다시 만들기
+- `python3 art/drops/export_scrolls.py 폴더`, `make_glints.py` : 보스 주문서, 재, 꽃, 하늘의 문양, 새긴 무기의 반짝임을 다시 만들어 모드에 넣기
 - `python3 art/mobs/medusa.py 폴더` : 메두사와 작은 뱀의 모델, 동작, 텍스처 다시 만들기
 - `python3 art/mobs/dawn.py 폴더`, `flock.py 폴더`, `rites.py 폴더`, `export_dawn.py 폴더` : 여명 교단의 교주, 신도, 소품, 예배당을 다시 만들어 모드에 넣기
 - `art/mobs`에서 `python3 export_rewards.py 모델폴더 도안페이지폴더` : 여명의 유물, 여신의 조각의 모델과 아이콘을 다시 만들어 모드에 넣기

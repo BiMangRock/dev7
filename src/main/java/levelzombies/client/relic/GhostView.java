@@ -67,7 +67,7 @@ public final class GhostView extends EntityRenderer<Ghost> {
 
     /** 색을 푸르게, 몸을 비치게 바꾼다. */
     private record Mist(VertexConsumer inner) implements VertexConsumer {
-        private static final float RED = 0.38F, GREEN = 0.85F, ALPHA = 0.55F;
+        private static final float RED = 0.3F, GREEN = 0.85F, ALPHA = 0.36F;
 
         @Override
         public VertexConsumer vertex(double x, double y, double z) {

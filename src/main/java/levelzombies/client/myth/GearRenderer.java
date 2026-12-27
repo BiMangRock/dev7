@@ -43,9 +43,9 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     private static final Grip HEART = new Grip(0.5F, 80, 0, 0.18F, 0, -6, new double[]{0, 10, 0});
     private static final Grip SWORD = new Grip(0.5F, 35, 0, 0.24F, -8, 0, new double[]{0, 68, 0});
 
-    private static final Grip SCROLL = new Grip(0.22F, 80, -40, 0.09F, 0, -40, new double[]{0, 60, 0});
-    private static final Grip FLOWER = new Grip(0.24F, 80, -10, 0.1F, 0, -34, new double[]{0, 60, 0});
-    private static final Grip ASH = new Grip(0.3F, 80, -8, 0.13F, 0, -10, new double[]{0, 16, 0});
+    private static final Grip SCROLL = new Grip(0.22F, 80, -40, 0.065F, 0, -30, new double[]{0, 60, 0});
+    private static final Grip FLOWER = new Grip(0.24F, 80, -10, 0.07F, 0, -26, new double[]{0, 60, 0});
+    private static final Grip ASH = new Grip(0.3F, 80, -8, 0.1F, 0, -8, new double[]{0, 16, 0});
 
     private static final Map<String, Grip> GRIPS = Map.ofEntries(
             Map.entry("zeus_sword", new Grip(35, 0, 0.5F, -8, 0, new double[]{0, 34, 0})),

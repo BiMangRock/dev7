@@ -27,6 +27,8 @@ final class ScrollScenes {
     private static final double CIRCLE = Math.PI * 2;
     /** 두 배로 촘촘한 도안을 게임의 크기로 */
     private static final double HALF = 0.5;
+    /** 적의 몸에 피는 꽃의 크기 */
+    private static final double MARK = 0.24;
 
     private static final Bits.Colors HOLY = new Bits.Colors(true, 0xFFE090, 0xFFFFFF, 0xFFC050);
     private static final Bits.Colors FALLEN = new Bits.Colors(true, 0xFF4030, 0x801020, 0xFFA060);
@@ -118,7 +120,7 @@ final class ScrollScenes {
             double angle = random(i) * CIRCLE, far = power * (0.3 + 0.9 * random(i + 50)) * (1 - Math.exp(-age * 2.6));
             double high = center.y + power * (0.25 + 0.8 * random(i + 90)) * (1 - Math.exp(-age * 4)) - (10 + 14 * random(i + 130)) * age * age;
             bits.put(at(center.x + Math.sin(angle + age * 0.5) * far, Math.max(1, high), center.z + Math.cos(angle + age * 0.5) * far),
-                    3 * (0.6 + 0.8 * random(i + 170)) * (1 - part(1.9, 2.6, age)), colors, i, age * 4 + i);
+                    1.8 * (0.6 + 0.8 * random(i + 170)) * (1 - part(1.9, 2.6, age)), colors, i, age * 4 + i);
         }
     }
 
@@ -140,14 +142,14 @@ final class ScrollScenes {
             case SIGN -> sign(Engraving.values()[(int) value]);
 
             case LIGHT -> light((int) value / 100, ScrollCue.kindOf((int) value % 100));
-            case HOLY_PILLAR -> pillarOf(HOLY, "gold", "circle_judge");
+            case HOLY_PILLAR -> pillarOf(HOLY, "gold");
             case BLOOD_PILLAR -> {
-                pillarOf(FALLEN, "red", "circle_blood");
+                pillarOf(FALLEN, "red");
                 add(decal("blood_pool").size(44).time(0.1, 3).grow(0.3));
             }
             case PRISM -> {
                 double wide = blocks(5);
-                add(decal("circle_judge").size(wide).time(0, value).grow(0.25).spin(30).alpha(0.7));
+                add(decal("ring_gold").size(wide).time(0, value).grow(0.25));
                 bits(0, value, (b, u) -> {
                     double shown = Math.min(1, Math.min(u * 4, (value - u) * 3));
                     b.ring(at(0, 1, 0), wide / 2, 30, 2 * shown, PRISM, u * 0.8);
@@ -225,8 +227,8 @@ final class ScrollScenes {
         Bits.Colors colors = colors(kind);
         add(scroll(kind, chance).open(time -> part(0.1, 0.9, time)).time(0, end)
                 .at(time -> at(Math.sin(time * 50) * 0.7 * part(0.8, end, time), 8, -26)).scale(new double[]{0, 0}, new double[]{0.25, 0.34}, new double[]{end, 0.34}));
-        add(decal("circle_forge").size(54).time(0, end).spin(80));
         bits(0, end, (b, u) -> {
+            b.ring(at(0, 2, 0), 22, 20, 2 * Math.min(1, Math.min(u * 4, (end - u) * 4)), colors, u * 2);
             double near = part(0.4, end, u), pulse = 1 + 0.5 * Math.pow(Math.max(0, Math.sin(u * 9)), 4);
             for (int i = 0; i < 30; i++) {
                 double k = (u * 0.9 + random(i)) % 1;
@@ -238,7 +240,7 @@ final class ScrollScenes {
     private void carved(Engraving kind) {
         view.face(show.source());
         Bits.Colors colors = colors(kind);
-        add(decal("circle_forge").size(64).time(0, 1.4).spin(120), decal("ring_white").size(90).time(0, 0.6).grow(0.2));
+        add(decal("ring_white").size(90).time(0, 0.6).grow(0.2));
         bits(0, 1.8, (b, u) -> {
             b.burst(at(0, 24, -14), u, 70, colors, 70, 1.4, 3.6, 30);
             dust(b, at(0, 20, 0), u, 1 - part(1, 1.8, u), 30, 22, 44, colors);
@@ -317,13 +319,13 @@ final class ScrollScenes {
         view.follow(show.source());
         Bits.Colors colors = colors(kind);
         bits(0, 1.6, (b, u) -> {
-            for (int i = 0; i < count; i++) b.put(around(i * CIRCLE / 5 + u * 3, width * 0.8 + 6, height * 0.75), 4.5 * Math.min(1, (1.6 - u) * 3), colors, i, u * 4);
+            for (int i = 0; i < count; i++) b.put(around(i * CIRCLE / 5 + u * 3, width * 0.8 + 6, height * 0.75), 2.4 * Math.min(1, (1.6 - u) * 3), colors, i, u * 4);
             b.burst(at(0, height * 0.7, 0), u, 10, colors, 30, 0.6, 2.4);
         });
     }
 
-    private void pillarOf(Bits.Colors colors, String beam, String circle) {
-        add(pillar(beam, Vec3.ZERO, 34, 260).time(0, 0.9), pillar(beam, Vec3.ZERO, 16, 260).time(0, 0.7), decal(circle).size(60).time(0, 1.4).grow(0.12).spin(60), decal("scorch").size(40).time(0.1, 3).grow(0.05));
+    private void pillarOf(Bits.Colors colors, String beam) {
+        add(pillar(beam, Vec3.ZERO, 34, 260).time(0, 0.9), pillar(beam, Vec3.ZERO, 16, 260).time(0, 0.7), decal("ring_" + beam).size(64).time(0, 0.6).grow(0.3), decal("scorch").size(40).time(0.1, 3).grow(0.05));
         bits(0, 1.3, (b, u) -> {
             b.burst(at(0, 4, 0), u, 56, colors, 90, 1.1, 4.4, 60);
             b.shock(Vec3.ZERO, 40 * part(0, 0.35, u) * (u < 0.35 ? 1 : 0));
@@ -343,8 +345,8 @@ final class ScrollScenes {
             add(new ModelEffect(mark).open(time -> (time - born) / 0.45).time(born, value).at(time -> {
                 if (!body.isAlive()) return at(0, -900, 0);
                 double facing = Math.toRadians(show.yaw() - body.yBodyRot) + angle + Math.PI;
-                return around(facing, width * 0.52, height * seat[1]);
-            }).turn(time -> at(-60, show.yaw() - body.yBodyRot + seat[2], 0)).scale(new double[]{born, 0}, new double[]{born + 0.3, HALF}, new double[]{value - 0.5, HALF}, new double[]{value, 0}));
+                return around(facing, width * 0.45, height * seat[1]);
+            }).turn(time -> at(-60, show.yaw() - body.yBodyRot + seat[2], 0)).scale(new double[]{born, 0}, new double[]{born + 0.3, MARK}, new double[]{value - 0.5, MARK}, new double[]{value, 0}));
         }
         bits(0, 1.4, (b, u) -> petals(b, at(0, height * 0.7, 0), u * 1.6, 10, 18, colors));
     }

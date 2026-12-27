@@ -5,6 +5,7 @@ import levelzombies.myth.Foes;
 import levelzombies.relic.Friend;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -107,6 +108,13 @@ public final class Ghost extends Friend {
     public EntityDimensions getDimensions(Pose pose) {
         // 몸을 만드는 도중에는 아직 종류가 없다.
         return entityData.get(BODY) == 0 ? super.getDimensions(pose) : body().getDimensions();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // 몸에서 혼불이 피어올라 진짜 적과 헷갈리지 않는다.
+        if (level.isClientSide && random.nextInt(4) == 0) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, getRandomX(0.6), getRandomY(), getRandomZ(0.6), 0, 0.03, 0);
     }
 
     @Override

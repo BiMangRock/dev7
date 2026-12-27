@@ -19,12 +19,12 @@ rng = np.random.default_rng(7)
 streaks = []
 for _ in range(2):
     light = np.zeros((64, 64))
-    for _ in range(4):
-        a, b, offset, sharp = rng.integers(1, 3), rng.integers(1, 3), rng.random(), rng.choice([4, 8, 14])
+    for _ in range(6):
+        a, b, offset, sharp = rng.integers(1, 5), rng.integers(1, 5), rng.random(), rng.choice([4, 8, 14])
         bend = 0.05 * np.sin(2 * np.pi * (x + rng.random()))
         light += (0.5 + 0.5 * np.cos(2 * np.pi * (a * x + b * y + offset + bend))) ** sharp
     streaks.append(np.clip(light / light.max(), 0, 1)[..., None])
 OUT.mkdir(parents=True, exist_ok=True)
 for name, (first, second) in COLORS.items():
-    image = np.clip(rgb(first) * (0.15 + 0.6 * streaks[0]) + rgb(second) * 0.7 * streaks[1], 0, 255).astype('uint8')
+    image = np.clip(rgb(first) * (0.45 + 0.45 * streaks[0]) + rgb(second) * 0.75 * streaks[1], 0, 255).astype('uint8')
     Image.fromarray(image).save(OUT / f'glint_{name}.png')
