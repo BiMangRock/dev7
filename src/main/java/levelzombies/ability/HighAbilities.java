@@ -27,8 +27,9 @@ public final class HighAbilities {
         @Override
         public void onDeath(Zombie zombie, int lv) {
             // 폭발이 있으면 터진 뒤에 나온다.
-            int delay = ZombieData.get(zombie).level(MidAbilities.EXPLOSIVE) > 0 ? MidAbilities.FUSE_TICKS + 1 : 0;
-            TickEndQueue.add(delay, () -> Minions.split(zombie, 1 + lv));
+            ZombieData data = ZombieData.get(zombie);
+            int delay = data.level(MidAbilities.EXPLOSIVE) > 0 ? MidAbilities.FUSE_TICKS + 1 : 0;
+            TickEndQueue.add(delay, () -> Minions.split(zombie, data, 1 + lv));
         }
     });
 

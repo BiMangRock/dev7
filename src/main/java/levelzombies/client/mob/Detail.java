@@ -6,6 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveWorldEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -50,6 +51,11 @@ public final class Detail {
         // 수가 갑자기 바뀌어도 모습이 한꺼번에 바뀌지 않게 천천히 따라간다.
         crowd += (Mth.clamp(CROWD / Math.max(1, seen), CROWDED, 1) - crowd) * 0.1;
         seen = 0;
+    }
+
+    @SubscribeEvent
+    public static void onLeave(EntityLeaveWorldEvent event) {
+        if (event.getWorld().isClientSide()) STEPS.remove(event.getEntity().getId());
     }
 
     @SubscribeEvent

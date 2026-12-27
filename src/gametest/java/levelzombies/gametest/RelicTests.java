@@ -109,6 +109,8 @@ public class RelicTests {
     public static void crownCatches(GameTestHelper helper) {
         near(Crown.chance(1, Breed.ZOMBIE, 0.15F, 0), 0.72, "체력 15%에서 담길 확률");
         near(Crown.chance(1, Breed.ZOMBIE, 0.9F, 0), 0.09, "체력 90%에서 담길 확률");
+        // 앞 시험이 남긴 좀비를 세지 않게 한다.
+        EvolvedTests.clean(helper);
         MythGearTests.Tester player = join(helper, RelicItems.CROWN.get(), 1);
         ItemStack crown = player.getMainHandItem();
         LivingEntity spider = foe(helper, THERE);

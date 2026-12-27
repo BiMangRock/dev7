@@ -21,6 +21,7 @@
     "HumanoidModelMixin",
     "ItemInHandRendererMixin",
     "ItemRendererMixin",
+    "LevelRendererMixin",
     "LivingEntityRendererMixin",
     "RenderBuffersAccess",
     "ZombieVillagerModelMixin"

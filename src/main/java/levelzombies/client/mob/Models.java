@@ -1,6 +1,7 @@
 package levelzombies.client.mob;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.logging.LogUtils;
 import levelzombies.LevelZombies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -8,24 +9,37 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.slf4j.Logger;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** 몹이 아닌 것의 모델: 신화 무기, 모루, 저승문, 이펙트로 나오는 뱀 */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class Models {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final String FOLDER = "mob_models", END = ".json";
     private static final Map<String, BoneModel> LOADED = new HashMap<>();
+
+    /** 미리 읽어 둔 모델. 리소스를 다시 읽을 때마다 새로 만든다. */
+    private static volatile Map<String, BoneModel> warm = new ConcurrentHashMap<>();
 
     private Models() {
     }
 
     public static BoneModel get(String name) {
-        return LOADED.computeIfAbsent(name, key -> new BoneModel(Minecraft.getInstance().getResourceManager(), key));
+        return LOADED.computeIfAbsent(name, key -> {
+            BoneModel ready = warm.remove(key);
+            return ready != null ? ready : new BoneModel(Minecraft.getInstance().getResourceManager(), key);
+        });
     }
 
     /** 리소스를 다시 읽으면 모델도 새로 읽는다. */
@@ -33,6 +47,37 @@ public final class Models {
     public static void onReload(EntityRenderersEvent.AddLayers event) {
         LOADED.clear();
         Flora.clear();
+    }
+
+    /** 큰 모델을 싸우는 도중에 읽으면 화면이 멈칫한다. 렌더러가 스스로 읽은 것을 뺀 나머지를 뒤에서 천천히 읽어 둔다. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void warmUp(EntityRenderersEvent.AddLayers event) {
+        Map<String, BoneModel> into = new ConcurrentHashMap<>();
+        warm = into;
+        Set<String> read = Set.copyOf(BoneModel.READ);
+        BoneModel.READ.clear();
+        ResourceManager resources = Minecraft.getInstance().getResourceManager();
+        Thread thread = new Thread(() -> warmUp(resources, read, into), "levelzombies models");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
+    }
+
+    private static void warmUp(ResourceManager resources, Set<String> read, Map<String, BoneModel> into) {
+        for (ResourceLocation file : resources.listResources(FOLDER, path -> path.endsWith(END))) {
+            if (warm != into) return;
+            if (!file.getNamespace().equals(LevelZombies.ID)) continue;
+            String name = file.getPath().substring(FOLDER.length() + 1, file.getPath().length() - END.length());
+            if (read.contains(name) || BoneModel.READ.contains(name)) continue;
+            try {
+                BoneModel model = new BoneModel(resources, name);
+                model.rank();
+                into.put(name, model);
+            } catch (RuntimeException e) {
+                // 읽지 못한 것은 쓸 때 다시 읽고, 그때 무엇이 잘못됐는지 알린다.
+                LOGGER.warn("Could not warm up model {}", name, e);
+            }
+        }
     }
 
     /** 빛나는 부분이 없는 모델을 다른 그림으로 그린다. */

@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -101,8 +102,8 @@ public final class BoneModel {
         private final float[] rest;
         private final float[] offset;
         private final List<Bone> children = new ArrayList<>();
-        /** 부풀린 상자. 무늬가 흐르는 빛을 이 위에 그린다. */
-        private List<ModelPart.Cube> shells = List.of();
+        /** 부풀린 상자. 무늬가 흐르는 빛을 이 위에 그린다. 그런 빛을 두르는 몹이 적어서 그릴 때 만든다. */
+        private List<Supplier<ModelPart.Cube>> shells = List.of();
         /** 빛을 입힌 상자마다 cubes에서의 번호 */
         private int[] shellOf = {};
         private float tall;
@@ -249,7 +250,7 @@ public final class BoneModel {
         private Drawn drawnShell() {
             return drawnShell.computeIfAbsent(most, count -> {
                 List<ModelPart.Cube> left = new ArrayList<>();
-                for (int i = 0; i < shells.size(); i++) if (isKept(shellOf[i])) left.add(shells.get(i));
+                for (int i = 0; i < shells.size(); i++) if (isKept(shellOf[i])) left.add(shells.get(i).get());
                 return new Drawn(new ModelPart(left, Map.of()), left.isEmpty(), children.stream().allMatch(child -> child.drawnShell().isNothing()));
             });
         }
@@ -326,8 +327,12 @@ public final class BoneModel {
         this(resources, name, box -> true);
     }
 
+    /** 읽어 본 모델의 이름. Models가 아직 안 읽은 것만 미리 읽으려고 본다. */
+    static final Set<String> READ = ConcurrentHashMap.newKeySet();
+
     /** boxes가 고른 이름의 상자만 그린다. */
     public BoneModel(ResourceManager resources, String name, Predicate<String> boxes) {
+        READ.add(name);
         Data data;
         try (Resource file = resources.getResource(LevelZombies.id("mob_models/" + name + ".json"));
              InputStreamReader reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
@@ -355,7 +360,7 @@ public final class BoneModel {
             pivots.put(group.name, group.pivot);
             bones.put(group.name, bone);
             List<ModelPart.Cube> cubes = new ArrayList<>();
-            List<ModelPart.Cube> shells = new ArrayList<>();
+            List<Supplier<ModelPart.Cube>> shells = new ArrayList<>();
             List<Integer> shellOf = new ArrayList<>();
             List<Float> heights = new ArrayList<>(), chances = new ArrayList<>();
             for (BoxData box : data.cubes) {
@@ -373,7 +378,7 @@ public final class BoneModel {
                 chances.add(chance);
                 heights.add(0.82F * (1 - (float) middle.y / top) + 0.18F * chance);
                 if (box.bare) continue;
-                shells.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
+                shells.add(() -> cube(box, group.pivot, box.uv[0], box.uv[1], box.infl + SHELL, SHELL_TEXTURE, SHELL_TEXTURE));
                 shellOf.add(cubes.size() - 1);
             }
             bone.single = cubes.stream().map(one -> new ModelPart(List.of(one), Map.of())).toArray(ModelPart[]::new);
@@ -422,11 +427,21 @@ public final class BoneModel {
     /** 겉모습을 재는 칸의 크기 (픽셀) */
     private static final float CELL = 2.5F;
 
+    /** 상자를 줄여 그리기 전에 부른다. 차례를 적지 않은 채로 줄이면 게임이 멈춘다. */
+    private void rankIfSimplified() {
+        if (most < EVERY && !ranked) rank();
+    }
+
     /**
      * 상자마다 남길 차례를 적는다. 가만히 선 자세에서 아직 안 채워진 칸을 가장 많이 채우는 상자부터 고르므로, 앞의 몇 개만 그려도 윤곽이 남는다.
      */
-    private void rank() {
+    void rank() {
         ranked = true;
+        keepingPose(this::rankAtRest);
+    }
+
+    /** 자세를 바꾸는 일을 한 뒤 지금 자세로 되돌린다. */
+    void keepingPose(Runnable work) {
         float[] before = save(null);
         Map<Bone, Frame.Turn> turns = new HashMap<>();
         Map<Bone, Frame> places = new HashMap<>();
@@ -434,6 +449,14 @@ public final class BoneModel {
             if (bone.turn != null) turns.put(bone, bone.turn);
             if (bone.place != null) places.put(bone, bone.place);
         }
+        work.run();
+        reset();
+        pullBack(before, 1);
+        turns.forEach((bone, turn) -> bone.turn = turn);
+        places.forEach((bone, place) -> bone.place = place);
+    }
+
+    private void rankAtRest() {
         reset();
         if (has("idle")) play("idle", 0, true, 1);
         record Pick(Bone bone, int index, int gain) {
@@ -468,10 +491,6 @@ public final class BoneModel {
             pick.bone.order[pick.index] = place++;
             seen.addAll(filled);
         }
-        reset();
-        pullBack(before, 1);
-        turns.forEach((bone, turn) -> bone.turn = turn);
-        places.forEach((bone, place) -> bone.place = place);
     }
 
     /** 상자 하나가 차지하는 칸 */
@@ -566,6 +585,7 @@ public final class BoneModel {
 
     /** 뼈 하나와 거기에 달린 것만, 달린 자리에서 세로축으로 turn도 돌려 그린다. */
     void renderBone(String name, float turn, PoseStack pose, VertexConsumer buffer, int light, int overlay) {
+        rankIfSimplified();
         Bone bone = bones.get(name);
         pose.pushPose();
         pose.translate(0, 1.5, 0);
@@ -784,7 +804,7 @@ public final class BoneModel {
 
     /** LivingEntityRenderer가 맞춰 놓은 자리에 그린다. 그 좌표에서 발밑은 1.5블록 아래다. */
     public void render(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-        if (most < EVERY && !ranked) rank();
+        rankIfSimplified();
         pose.pushPose();
         pose.translate(0, 1.5, 0);
         STAGE.load(pose.last().pose());
@@ -836,6 +856,7 @@ public final class BoneModel {
 
     /** 부모가 없는 뼈 하나와 거기에 달린 것만 그린다. 갑옷이나 장식을 몸의 뼈마다 따로 붙일 때 쓴다. */
     public void renderRoot(String root, PoseStack pose, VertexConsumer buffer, int light, int overlay) {
+        rankIfSimplified();
         pose.pushPose();
         pose.translate(0, 1.5, 0);
         bones.get(root).render(pose, buffer, light, overlay, 1, 1, 1, 1);
@@ -843,7 +864,7 @@ public final class BoneModel {
     }
 
     public void renderShell(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue) {
-        if (most < EVERY && !ranked) rank();
+        rankIfSimplified();
         pose.pushPose();
         pose.translate(0, 1.5, 0);
         for (Bone root : roots) root.renderShell(pose, buffer, light, overlay, red, green, blue);
