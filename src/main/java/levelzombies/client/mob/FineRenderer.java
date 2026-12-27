@@ -49,13 +49,15 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
 
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-            draw(pose, buffer, light, renderer.overlay(shown, overlay), red * shade, green * shade * (1 - warmth), blue * shade * (1 - warmth), alpha);
+            paint(pose, buffer, light, renderer.overlay(shown, overlay), red * shade, green * shade * (1 - warmth), blue * shade * (1 - warmth), alpha);
         }
 
-        private void draw(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
-            float gone = renderer.gone(shown, partial);
-            if (gone > 0) bones.renderFading(gone, true, pose, buffer, light, overlay, red, green, blue, alpha);
+        private void paint(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            float gone = renderer.gone(shown);
+            BoneModel.simplify(renderer.boxes(shown));
+            if (gone > 0) bones.renderFading(gone, renderer.isGoneFromTop(shown), pose, buffer, light, overlay, red, green, blue, alpha);
             else bones.render(pose, buffer, light, overlay, red, green, blue, alpha);
+            BoneModel.simplify(BoneModel.EVERY);
         }
     }
 
@@ -68,7 +70,9 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
                                float age, float headYaw, float headPitch) {
                 String glow = entity.isInvisible() ? null : glow(entity);
                 if (glow != null) {
-                    model.draw(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(glow))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                    BoneModel.onlyLit(isLitOnly(entity));
+                    model.paint(pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(glow))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                    BoneModel.onlyLit(false);
                 }
             }
         });
@@ -93,9 +97,28 @@ abstract class FineRenderer<T extends Mob> extends MobRenderer<T, FineRenderer.S
         return 0;
     }
 
-    /** 위에서부터 흩어져 사라진 정도, 0에서 1 */
-    float gone(T entity, float partial) {
+    /** 상자가 흩어져 사라진 정도, 0에서 1 */
+    float gone(T entity) {
         return 0;
+    }
+
+    /** 위에서부터 사라지는가 */
+    boolean isGoneFromTop(T entity) {
+        return false;
+    }
+
+    /** 그릴 상자의 수. 멀면 줄인다. */
+    int boxes(T entity) {
+        return BoneModel.EVERY;
+    }
+
+    /** 모델에 light로 알려 준 그림이라서 빛나는 무늬가 있는 상자만 덧그려도 되는가 */
+    boolean isLitOnly(T entity) {
+        return false;
+    }
+
+    double away(T entity) {
+        return Math.sqrt(entityRenderDispatcher.distanceToSqr(entity));
     }
 
     /** 다쳤을 때 몸에 덮이는 색. normal은 붉은색이다. */

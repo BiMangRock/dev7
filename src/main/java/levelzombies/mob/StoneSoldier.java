@@ -1,6 +1,11 @@
 package levelzombies.mob;
 
 import levelzombies.ModSounds;
+import java.util.EnumSet;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.util.Mth;
+import levelzombies.ability.Motion;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.hostage.Hostages;
 import net.minecraft.core.BlockPos;
@@ -75,7 +80,9 @@ public class StoneSoldier extends Monster {
     }
 
     public enum Action {
-        STATUE, WAKE, NONE, ATTACK
+        STATUE, WAKE, NONE, ATTACK,
+        /** 창을 메고 던진다. */
+        THROW
     }
 
     private static final EntityDataAccessor<Integer> SHAPE = SynchedEntityData.defineId(StoneSoldier.class, EntityDataSerializers.INT);
@@ -84,7 +91,18 @@ public class StoneSoldier extends Monster {
     private static final int MAX_RISEN = 6;
     private static final int DEATH_TICKS = 50;
 
+    // ---- 창 던지기 ----
+    /** 겨눈 자리를 정하는 때와 창이 손을 떠나는 때 */
+    private static final int AIM_AT = 13, THROW_AT = 19, THROW_TICKS = 56;
+    private static final int THROW_COOLDOWN = 160;
+    private static final double THROW_FROM = 5, THROW_TO = 12;
+    /** 여럿이 있으면 한 명씩 던진다. */
+    private static final double TURN_RANGE = 20;
+    private static final double HAND_HIGH = 1.8, HAND_OUT = 1.3;
+
     private int actionStart;
+    private int throwCooldown = 60;
+    private Vec3 aim = Vec3.ZERO;
     /** 이 병사가 된 주민의 원래 모습 */
     @Nullable
     private CompoundTag kept;
@@ -110,7 +128,8 @@ public class StoneSoldier extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new SwingGoal());
+        goalSelector.addGoal(1, new ThrowGoal());
+        goalSelector.addGoal(2, new SwingGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Enemy.class));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -120,9 +139,30 @@ public class StoneSoldier extends Monster {
 
     // ---- 태어나기 ----
 
+    /** 둘레에 most명까지 깨어 있게 할 때 더 깨울 수 있는 수 */
+    static int room(HardMedusa medusa, int most) {
+        return Math.max(0, most - medusa.level.getEntitiesOfClass(StoneSoldier.class, medusa.getBoundingBox().inflate(48), StoneSoldier::isAwake).size());
+    }
+
+    /** 대리석 메두사가 부르면 기둥 속에서 걸어 나온다. 기둥은 그대로 남는다. */
+    static void arise(HardMedusa medusa, StonePillar pillar) {
+        StoneSoldier soldier = create(medusa.level, Shape.SOLDIER, Action.NONE);
+        if (soldier == null) return;
+        LivingEntity target = medusa.getTarget();
+        Vec3 way = (target == null ? medusa.position() : target.position()).subtract(pillar.position()).multiply(1, 0, 1).normalize();
+        float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        Vec3 place = Motion.findFloor(soldier, pillar.getX() + way.x, pillar.getZ() + way.z);
+        soldier.moveTo(pillar.getX() + way.x, place == null ? pillar.getY() : place.y, pillar.getZ() + way.z, yaw, 0);
+        soldier.yBodyRot = soldier.yHeadRot = yaw;
+        soldier.start(Action.WAKE);
+        soldier.setTarget(target);
+        medusa.level.addFreshEntity(soldier);
+        soldier.dust(30);
+    }
+
     /** 죽은 자리에서 돌 병사로 일어난다. 이미 많으면 false */
     static boolean raise(LivingEntity victim, HardMedusa medusa) {
-        if (victim.level.getEntitiesOfClass(StoneSoldier.class, medusa.getBoundingBox().inflate(48), StoneSoldier::isAwake).size() >= MAX_RISEN) return false;
+        if (room(medusa, medusa.form() == MedusaForm.MARBLE ? HardMedusa.MARBLE_SOLDIERS : MAX_RISEN) == 0) return false;
         StoneSoldier soldier = create(victim.level, Shape.of(victim), Action.NONE);
         if (soldier == null) return false;
         soldier.moveTo(victim.getX(), victim.getY(), victim.getZ(), victim.yBodyRot, 0);
@@ -222,6 +262,7 @@ public class StoneSoldier extends Monster {
         super.tick();
         if (level.isClientSide || !isAlive()) return;
         int age = tickCount - actionStart;
+        throwCooldown--;
         switch (action()) {
             case WAKE -> {
                 if (age % 15 == 0) dust(12);
@@ -231,9 +272,34 @@ public class StoneSoldier extends Monster {
                 if (age == shape().hitAt) strike();
                 if (age >= shape().attackTicks) start(Action.NONE);
             }
+            case THROW -> {
+                if (age == AIM_AT) takeAim();
+                if (age == THROW_AT) release();
+                if (age >= THROW_TICKS) start(Action.NONE);
+            }
             default -> {
             }
         }
+    }
+
+    /** 창을 던질 만한 때인가. 멧돼지와 골렘은 창이 없다. */
+    private boolean canThrow(LivingEntity target) {
+        if (shape() != Shape.SOLDIER || action() != Action.NONE || throwCooldown > 0) return false;
+        double far = distanceTo(target);
+        if (far < THROW_FROM || far > THROW_TO || !hasLineOfSight(target)) return false;
+        if (StatueGarden.hides(level, getEyePosition(), target.getEyePosition())) return false;
+        return level.getEntitiesOfClass(StoneSoldier.class, getBoundingBox().inflate(TURN_RANGE), other -> other != this && other.action() == Action.THROW && other.tickCount - other.actionStart <= THROW_AT + 10).isEmpty();
+    }
+
+    /** 손을 떠나기 0.3초 전의 자리를 겨눈다. 그 뒤에 옆으로 비키면 빗나간다. */
+    private void takeAim() {
+        LivingEntity target = getTarget();
+        aim = target == null ? getEyePosition().add(Vec3.directionFromRotation(0, yBodyRot).scale(8)) : target.position().add(0, target.getBbHeight() * 0.6, 0);
+    }
+
+    private void release() {
+        playSound(SoundEvents.TRIDENT_THROW, 1.2F, 0.7F);
+        StoneSpear.launch(this, position().add(aim.subtract(position()).multiply(1, 0, 1).normalize().scale(HAND_OUT)).add(0, HAND_HIGH, 0), aim);
     }
 
     private double reach() {
@@ -343,5 +409,52 @@ public class StoneSoldier extends Monster {
         protected void checkAndPerformAttack(LivingEntity target, double distanceSquared) {
             if (action() == Action.NONE && distanceSquared <= reach() * reach()) StoneSoldier.this.start(Action.ATTACK);
         }
+    }
+
+    /** 멀리 있는 상대에게 멈춰 서서 창을 던진다. */
+    private class ThrowGoal extends Goal {
+        private ThrowGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return getTarget() != null && getTarget().isAlive() && canThrow(getTarget());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return action() == Action.THROW;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+            throwCooldown = THROW_COOLDOWN;
+            StoneSoldier.this.start(Action.THROW);
+            playSound(ModSounds.STONE_SWING, 0.8F, 0.7F);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            getNavigation().stop();
+            int age = tickCount - actionStart;
+            Vec3 toward = age < AIM_AT && getTarget() != null ? getTarget().position() : age <= THROW_AT ? aim : null;
+            if (toward == null) return;
+            Vec3 gap = toward.subtract(position());
+            float yaw = Mth.rotLerp(0.35F, getYRot(), (float) Math.toDegrees(Math.atan2(-gap.x, gap.z)));
+            setYRot(yaw);
+            yBodyRot = yHeadRot = yaw;
+        }
+    }
+
+    /** 시험에서 재사용 시간을 기다리지 않게 한다. */
+    public void readyThrow() {
+        throwCooldown = 0;
     }
 }

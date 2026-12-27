@@ -51,6 +51,11 @@ public final class Flora {
         public static final Change NONE = new Change("", bones -> {
         });
 
+        /** 윤곽을 이루는 상자 count개만 남긴다. 한꺼번에 여럿 서는 모델에 쓴다. */
+        public static Change simple(int count) {
+            return new Change("~" + count, bones -> BoneModel.simplify(count));
+        }
+
         /** 그 뼈와 거기에 달린 것을 모두 감춘다. */
         public static Change hiding(List<String> hidden) {
             return hidden.isEmpty() ? NONE : new Change("-" + hidden, bones -> hidden.forEach(name -> Arrays.fill(bones.bone(name).scale, 0)));
@@ -61,7 +66,7 @@ public final class Flora {
     }
 
     /** 굳힌 모양. 큰 면이 앞에 있어서 멀수록 뒤를 잘라 낸다. */
-    private static final class Shape {
+    static final class Shape {
         private float[] faces;
         private byte[] flags;
         private int count;
@@ -101,6 +106,7 @@ public final class Flora {
         IMAGES.clear();
         FILLED.clear();
         QUEUE.clear();
+        Baked.clear();
     }
 
     /** 도안 모델의 이름을 게임의 이름으로 바꾼다. */
@@ -132,17 +138,21 @@ public final class Flora {
      */
     public static void put(String model, String skin, @Nullable String clip, double seconds, boolean loop, int rate, PoseStack pose, int light, int tint, Change change) {
         Matrix4f matrix = pose.last().pose();
-        float[] m = new float[16];
-        matrix.store(FloatBuffer.wrap(m));
+        float[] m = store(matrix);
         // store는 세로줄부터 적는다.
         if (m[12] * m[12] + m[13] * m[13] + m[14] * m[14] > FAR * FAR) return;
-        float[] n = new float[9];
-        Matrix3f normal = pose.last().normal();
-        store(normal, n);
+        float[] n = store(pose.last().normal());
         QUEUE.computeIfAbsent(skin, key -> new ArrayList<>()).add(new Item(shape(model, skin, clip, seconds, loop, rate, change), m, n, light, tint));
     }
 
-    private static void store(Matrix3f matrix, float[] into) {
+    static float[] store(Matrix4f matrix) {
+        float[] into = new float[16];
+        matrix.store(FloatBuffer.wrap(into));
+        return into;
+    }
+
+    static float[] store(Matrix3f matrix) {
+        float[] into = new float[9];
         for (int column = 0; column < 3; column++) {
             com.mojang.math.Vector3f axis = new com.mojang.math.Vector3f(column == 0 ? 1 : 0, column == 1 ? 1 : 0, column == 2 ? 1 : 0);
             axis.transform(matrix);
@@ -150,6 +160,7 @@ public final class Flora {
             into[column * 3 + 1] = axis.y();
             into[column * 3 + 2] = axis.z();
         }
+        return into;
     }
 
     // ---- 그리기 ----
@@ -166,16 +177,20 @@ public final class Flora {
     }
 
     private static void draw(Item item, VertexConsumer buffer, boolean glow) {
-        Shape shape = item.shape;
-        float[] m = item.matrix, n = item.normal, f = shape.faces;
+        draw(item.shape, item.matrix, item.normal, item.light, item.tint, OverlayTexture.NO_OVERLAY, buffer, glow, 0);
+    }
+
+    /** 굳힌 모양 하나를 그린다. overlay는 다쳤을 때 덮는 색, lift는 옆면을 밝히는 정도 */
+    static void draw(Shape shape, float[] m, float[] n, int around, int tint, int overlay, VertexConsumer buffer, boolean glow, float lift) {
+        float[] f = shape.faces;
         float scale = (float) Math.sqrt(Math.max(square(m, 0), Math.max(square(m, 4), square(m, 8))));
         float far = (float) Math.sqrt(m[12] * m[12] + m[13] * m[13] + m[14] * m[14]);
         float smallest = Math.max(0, far - 1.5F) * SMALLEST * strain / (float) Quality.get().reach / Math.max(scale, 1e-4F);
         // 모델 좌표에서 본 눈의 자리. 뒤를 보는 면을 가려낸다.
         float[] eye = eye(m);
         if (eye == null) return;
-        int light = glow ? LightTexture.FULL_BRIGHT : item.light;
-        float red = (item.tint >> 16 & 255) / 255F, green = (item.tint >> 8 & 255) / 255F, blue = (item.tint & 255) / 255F;
+        int light = glow ? LightTexture.FULL_BRIGHT : around;
+        float red = (tint >> 16 & 255) / 255F, green = (tint >> 8 & 255) / 255F, blue = (tint & 255) / 255F;
         for (int i = 0, o = 0; i < shape.count; i++, o += STRIDE) {
             if (f[o + SIZE] < smallest) break;
             byte flags = shape.flags[i];
@@ -183,11 +198,16 @@ public final class Flora {
             float nx = f[o + NORMAL], ny = f[o + NORMAL + 1], nz = f[o + NORMAL + 2];
             boolean back = (f[o] - eye[0]) * nx + (f[o + 1] - eye[1]) * ny + (f[o + 2] - eye[2]) * nz > 0;
             if (back && (flags & CLOSED) != 0) continue;
-            float x = n[0] * nx + n[3] * ny + n[6] * nz, y = n[1] * nx + n[4] * ny + n[7] * nz, z = n[2] * nx + n[5] * ny + n[8] * nz;
+            float x = n[0] * nx + n[3] * ny + n[6] * nz, y = n[1] * nx + n[4] * ny + n[7] * nz + lift, z = n[2] * nx + n[5] * ny + n[8] * nz;
+            // 날개나 꽃잎처럼 얇은 면은 뒤쪽도 어둡지 않다.
+            if (lift > 0 && (flags & CLOSED) == 0) {
+                x = z = 0;
+                y = 1;
+            }
             for (int c = o; c < o + NORMAL; c += CORNER) {
                 float px = f[c], py = f[c + 1], pz = f[c + 2];
                 buffer.vertex(m[0] * px + m[4] * py + m[8] * pz + m[12], m[1] * px + m[5] * py + m[9] * pz + m[13], m[2] * px + m[6] * py + m[10] * pz + m[14],
-                        red, green, blue, 1, f[c + 3], f[c + 4], OverlayTexture.NO_OVERLAY, light, x, y, z);
+                        red, green, blue, 1, f[c + 3], f[c + 4], overlay, light, x, y, z);
             }
             drawn++;
         }
@@ -226,6 +246,7 @@ public final class Flora {
             if (moves) bones.play(clip, Math.min(frame / (float) rate, bones.length(clip) - 1e-4F), false, 1);
             change.bones.accept(bones);
             shape = freeze(bones, skin);
+            BoneModel.simplify(BoneModel.EVERY);
             SHAPES.put(key, shape);
             kept += shape.faces.length;
             for (var old = SHAPES.values().iterator(); kept > MOST_KEPT && SHAPES.size() > 1; old.remove()) kept -= old.next().faces.length;
@@ -302,6 +323,17 @@ public final class Flora {
         pose.scale(-1, -1, 1);
         pose.translate(0, -1.5, 0);
         bones.render(pose, recorder, 0, 0, 1, 1, 1, 1);
+        return freeze(recorder, skin);
+    }
+
+    /** drawing이 그린 것을 굳힌다. */
+    static Shape freeze(Consumer<VertexConsumer> drawing, String skin) {
+        Recorder recorder = new Recorder();
+        drawing.accept(recorder);
+        return freeze(recorder, skin);
+    }
+
+    private static Shape freeze(Recorder recorder, String skin) {
         NativeImage image = image(skin), glow = image(skin + "_glow");
         float[] f = recorder.values;
         int faces = recorder.corners / 4;

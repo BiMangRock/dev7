@@ -122,16 +122,17 @@ public final class StatueGarden {
 
     // ---- 엄폐 ----
 
-    /** 돌이 되어 서 있는가. 정원의 석상, 아직 눈을 안 뜬 돌 병사, 돌이 된 사람이다. */
+    /** 돌이 되어 서 있는가. 정원의 석상, 아직 눈을 안 뜬 돌 병사, 돌이 된 사람, 대리석 메두사의 기둥이다. */
     static boolean isStanding(Entity entity) {
-        return entity instanceof GardenStatue statue && statue.state() == GardenStatue.State.STANDING
+        return entity instanceof StonePillar pillar && pillar.isStanding()
+                || entity instanceof GardenStatue statue && statue.state() == GardenStatue.State.STANDING
                 || entity instanceof StoneSoldier soldier && soldier.action() == StoneSoldier.Action.STATUE
                 || entity instanceof Hostage hostage && hostage.isStatue();
     }
 
     /** 두 눈 사이를 서 있는 석상이 가리는가 */
     public static boolean hides(Level level, Vec3 from, Vec3 to) {
-        return !level.getEntitiesOfClass(Mob.class, new AABB(from, to).inflate(1),
+        return !level.getEntitiesOfClass(Entity.class, new AABB(from, to).inflate(1),
                 entity -> isStanding(entity) && entity.getBoundingBox().inflate(0.1).clip(from, to).isPresent()).isEmpty();
     }
 

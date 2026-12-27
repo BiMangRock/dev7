@@ -28,7 +28,7 @@ public final class Grips {
     }
 
     /** 방금 그린 자세에서 물어본 자리를 잰다. */
-    static void fill(int entity, BoneModel bones) {
+    public static void fill(int entity, BoneModel bones) {
         Map<Point, Vec3> places = PLACES.get(entity);
         if (places != null) places.replaceAll((point, old) -> bones.hasBone(point.bone) ? bones.place(point.bone, point.rest) : old);
     }

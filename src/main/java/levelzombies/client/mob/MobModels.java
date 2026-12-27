@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import levelzombies.LevelZombies;
 import levelzombies.child.ChildItems;
+import levelzombies.grove.Grove;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.StoneBlocks;
@@ -56,34 +57,6 @@ public final class MobModels {
         @Override
         public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
             bones.render(pose, buffer, light, overlay, red, green, blue, alpha);
-        }
-    }
-
-    static final class MedusaModel extends Animated<Medusa> {
-        MedusaModel(ResourceManager resources) {
-            super(resources, "medusa");
-        }
-
-        @Override
-        protected void animate(Medusa medusa, float walk, float walkAmount, float age, float partial, float headYaw, float headPitch) {
-            Medusa.Action action = medusa.action();
-            float seconds = age / 20;
-            boolean stoned = action == Medusa.Action.STONED;
-            // 굳으면 동작이 멈춘다.
-            if (stoned) seconds = medusa.actionStart() / 20F;
-            bones.play("snakes_" + medusa.awakeSnakes(), seconds, true, 1);
-            bones.play("idle", seconds, true, 1);
-            if (stoned) return;
-            bones.play("walk", walk * 0.09F, true, walkAmount);
-            if (!action.clip.isEmpty()) {
-                float time = (medusa.tickCount - medusa.actionStart() + partial) / 20;
-                // 시선은 준비 자세에서 그대로 이어지므로 섞지 않는다.
-                bones.play(action.clip, time, false, action == Medusa.Action.GAZE ? 1 : Mth.clamp(time * 8, 0, 1));
-            }
-            if (action == Medusa.Action.MOLT) return;
-            BoneModel.Bone head = bones.bone("head");
-            head.rotation[0] -= headPitch;
-            head.rotation[1] -= headYaw;
         }
     }
 
@@ -141,10 +114,16 @@ public final class MobModels {
             event.registerEntityRenderer(ModMobs.DEAD_BLOOM.get(), DeadBloomRenderer::new);
             event.registerEntityRenderer(ModMobs.POLLEN_POUCH.get(), PollenRenderers.Pouch::new);
             event.registerEntityRenderer(ModMobs.POLLEN_CLOUD.get(), PollenRenderers.Cloud::new);
+            event.registerEntityRenderer(Grove.BEAST.get(), BeastRenderer::new);
+            event.registerEntityRenderer(Grove.JADE_POUCH.get(), PouchRenderer::new);
             event.registerEntityRenderer(ModMobs.STATUE.get(), StatueRenderer::new);
             event.registerEntityRenderer(ModMobs.DEAD_LORD.get(), LordRenderer::new);
             event.registerEntityRenderer(ModMobs.LORD_PROP.get(), LordPropRenderer::new);
             event.registerEntityRenderer(ModMobs.HARD_MEDUSA.get(), HardMedusaRenderer::new);
+            event.registerEntityRenderer(ModMobs.SHADE_MEDUSA.get(), HardMedusaRenderer::new);
+            event.registerEntityRenderer(ModMobs.LAID_EGG.get(), MedusaPropRenderers.Egg::new);
+            event.registerEntityRenderer(ModMobs.STONE_PILLAR.get(), MedusaPropRenderers.Pillar::new);
+            event.registerEntityRenderer(ModMobs.STONE_SPEAR.get(), MedusaPropRenderers.Spear::new);
             event.registerEntityRenderer(ModMobs.HEAD_SNAKE.get(), HeadSnakeRenderer::new);
             event.registerEntityRenderer(ModMobs.STONE_SOLDIER.get(), StoneSoldierRenderer::new);
             event.registerEntityRenderer(ModMobs.OLD_STATUE.get(), OldStatueRenderer::new);

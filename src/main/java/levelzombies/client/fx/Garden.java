@@ -135,7 +135,9 @@ class Garden extends Strokes {
         pose.mulPose(Vector3f.XP.rotation((float) tilt));
         pose.mulPose(Vector3f.ZP.rotation((float) lean));
         pose.scale((float) wide, (float) high, (float) deep);
-        Flora.put(model, skin, clip, seconds, loop, rate, pose, painter.lightAt(at), tint, change);
+        // 땅속에 반쯤 묻힌 뿌리가 검게 보이지 않게 땅 위의 밝기를 쓴다.
+        Vec3 lit = new Vec3(at.x, Math.max(at.y, painter.floorHeight(flat(at)) + 1), at.z);
+        Flora.put(model, skin, clip, seconds, loop, rate, pose, painter.lightAt(lit), tint, change);
     }
 
     /** 움직이지 않는 작은 조각 하나에 색을 입혀 놓는다. */

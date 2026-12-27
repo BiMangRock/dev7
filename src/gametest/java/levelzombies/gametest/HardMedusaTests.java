@@ -230,7 +230,7 @@ public class HardMedusaTests {
     /** 동작이 없는 뼈를 움직이면 게임이 꺼진다. */
     @GameTest(template = FLOOR)
     public static void clipsMoveOnlyExistingBones(GameTestHelper helper) throws IOException {
-        for (String name : List.of("medusa_hard", "head_snake", "statue_hunter", "statue_bride", "statue_veteran", "statue_groom", "relic",
+        for (String name : List.of("medusa", "medusa_hard_a", "medusa_hard_b", "medusa_hard_c", "medusa_egg", "stone_pillar", "stone_spear", "head_snake", "statue_hunter", "statue_bride", "statue_veteran", "statue_groom", "relic",
                 "stone_soldier", "stone_golem", "stone_boar", "medusa_tear")) {
             try (InputStream file = LevelZombies.class.getResourceAsStream("/assets/levelzombies/mob_models/" + name + ".json")) {
                 JsonObject model = JsonParser.parseReader(new InputStreamReader(file, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -315,7 +315,7 @@ public class HardMedusaTests {
     public static void snakesFallOffAndHeadGoesBare(GameTestHelper helper) {
         HardMedusa medusa = medusa(helper);
         near(medusa.hairCount(), 12, "처음에는 열두 마리");
-        medusa.setHealth(medusa.getMaxHealth() * 0.84F);
+        medusa.setHealth(medusa.getMaxHealth() * 0.85F);
         helper.runAfterDelay(24, () -> {
             near(medusa.headSnakes().size(), 3, "세 마리가 떨어짐");
             near(medusa.hairCount(), 9, "머리에는 아홉");
@@ -341,7 +341,7 @@ public class HardMedusaTests {
     @GameTest(template = FLOOR, batch = "levelzombies_hard_owner", timeoutTicks = 200)
     public static void snakesDieWithMedusa(GameTestHelper helper) {
         HardMedusa medusa = medusa(helper);
-        medusa.setHealth(medusa.getMaxHealth() * 0.84F);
+        medusa.setHealth(medusa.getMaxHealth() * 0.85F);
         helper.runAfterDelay(24, () -> {
             check(!medusa.headSnakes().isEmpty(), "떨어짐");
             medusa.hurt(DamageSource.OUT_OF_WORLD, 100000);

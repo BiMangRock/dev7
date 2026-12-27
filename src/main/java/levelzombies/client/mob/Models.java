@@ -51,12 +51,17 @@ public final class Models {
 
     /** 위에서부터 part(0~1)만큼 조각나 사라진 모습 */
     public static void renderFading(String name, float part, PoseStack pose, MultiBufferSource buffers, int light) {
+        renderFading(name, name, part, pose, buffers, light);
+    }
+
+    /** 다른 그림을 입고 위에서부터 사라지는 모습 */
+    public static void renderFading(String name, String skin, float part, PoseStack pose, MultiBufferSource buffers, int light) {
         BoneModel model = get(name);
         pose.pushPose();
         pose.scale(-1, -1, 1);
         pose.translate(0, -1.5, 0);
-        model.renderFading(part, true, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(name))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-        model.renderFading(part, true, pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(name + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        model.renderFading(part, true, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(MobModels.texture(skin))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        model.renderFading(part, true, pose, buffers.getBuffer(RenderType.eyes(MobModels.texture(skin + "_glow"))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         pose.popPose();
     }
 

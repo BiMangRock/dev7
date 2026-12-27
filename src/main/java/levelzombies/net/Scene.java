@@ -64,6 +64,8 @@ public enum Scene {
 
     /** 클로리스. number가 어떤 장면인지 정한다. */
     CHLORIS,
+    /** 하드 메두사와 돌 병사. number는 MedusaCue의 번호 */
+    MEDUSA,
 
     /** 유물과 좀비 영혼. number가 어떤 장면인지 정한다. */
     RELIC,
@@ -73,6 +75,9 @@ public enum Scene {
 
     /** 보스 주문서와 특별한 꽃. number가 어떤 장면인지 정한다. */
     SCROLL,
+
+    /** 숲의 신수와 클로리스 무기. number가 어떤 장면인지 정한다. */
+    GROVE,
 
     /** 아기 클로리스. number가 어떤 장면인지 정하고, seconds에 아이의 겉모습이 담긴다. */
     CHILD

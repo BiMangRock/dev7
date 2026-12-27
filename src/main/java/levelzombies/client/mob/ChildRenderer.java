@@ -6,6 +6,7 @@ import levelzombies.child.Age;
 import levelzombies.child.Child;
 import levelzombies.child.ChildCue.Look;
 import levelzombies.child.Form;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -70,7 +71,7 @@ final class ChildRenderer extends FineRenderer<Child> {
         pose.scale(size, size, size);
         // 새싹은 쓰러지는 동작이 없어서 천천히 시든다.
         if (child.deathTime > 0 && child.look().age() == Age.SPROUT) {
-            float wilt = 1 - 0.35F * Mth.clamp((child.deathTime + partial) / 20 / SCATTER, 0, 1);
+            float wilt = 1 - 0.35F * Mth.clamp((child.deathTime + Minecraft.getInstance().getFrameTime()) / 20 / SCATTER, 0, 1);
             pose.translate(0, 1.5 * (1 - wilt), 0);
             pose.scale(1, wilt, 1);
         }
@@ -92,8 +93,13 @@ final class ChildRenderer extends FineRenderer<Child> {
     }
 
     @Override
-    float gone(Child child, float partial) {
-        return child.deathTime == 0 ? 0 : Mth.clamp(((child.deathTime + partial) / 20 - SCATTER) / (SCATTERED - SCATTER), 0, 1);
+    float gone(Child child) {
+        return child.deathTime == 0 ? 0 : Mth.clamp(((child.deathTime + Minecraft.getInstance().getFrameTime()) / 20 - SCATTER) / (SCATTERED - SCATTER), 0, 1);
+    }
+
+    @Override
+    boolean isGoneFromTop(Child child) {
+        return true;
     }
 
     @Override

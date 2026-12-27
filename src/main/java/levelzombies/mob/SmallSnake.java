@@ -153,7 +153,7 @@ public class SmallSnake extends Monster {
 
     /** 메두사와 한편인가 */
     static boolean isKin(@Nullable Entity entity) {
-        return entity instanceof Medusa || entity instanceof SmallSnake || entity instanceof HeadSnake || entity instanceof StoneSoldier
+        return entity instanceof Medusa || entity instanceof SmallSnake || entity instanceof HeadSnake || entity instanceof StoneSoldier || entity instanceof StonePillar || entity instanceof SnakeEgg
                 || entity instanceof GardenStatue || entity instanceof Statue || entity instanceof OldStatue;
     }
 

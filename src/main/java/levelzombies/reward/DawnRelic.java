@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** 여명의 유물. 신들의 모루에서 여신의 조각이나 에메랄드로 끝없이 강화한다. 강화 수는 별 강화와 따로 저장한다. */
+/** 여명의 유물과 숲의 무기. 신들의 모루에서 여신의 조각이나 에메랄드로 강화한다. 강화 수는 별 강화와 따로 저장한다. */
 public abstract class DawnRelic extends Relic {
     private static final String KEY = "DawnUpgrade";
 
@@ -37,7 +37,7 @@ public abstract class DawnRelic extends Relic {
         }
     }
 
-    DawnRelic(Properties properties) {
+    protected DawnRelic(Properties properties) {
         super(properties);
     }
 
@@ -51,6 +51,16 @@ public abstract class DawnRelic extends Relic {
 
     /** 이 유물의 숫자들. 창과 설명에 이 차례로 보인다. */
     public abstract List<Stat> stats(ItemStack stack, int level);
+
+    /** 여기까지만 강화한다. 여명의 유물은 끝이 없다. */
+    public int most() {
+        return Integer.MAX_VALUE;
+    }
+
+    /** level단계에서 한 번 더 올릴 때 드는 여신의 조각 */
+    public long cost(int level) {
+        return Powers.cost(level);
+    }
 
     /** 손에 들었을 때의 모델 */
     public abstract String model(ItemStack stack);

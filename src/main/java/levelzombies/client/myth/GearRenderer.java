@@ -4,8 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import levelzombies.child.ChildItems;
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.mob.Baked;
 import levelzombies.client.mob.BoneModel;
+import levelzombies.client.mob.Detail;
 import levelzombies.client.mob.Models;
+import levelzombies.grove.RootHammer;
 import levelzombies.client.scroll.ScrollGlint;
 import levelzombies.myth.MedusaShield;
 import levelzombies.myth.MythGear;
@@ -44,6 +47,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
     private static final Grip HEART = new Grip(0.5F, 80, 0, 0.18F, 0, -6, new double[]{0, 10, 0});
     private static final Grip SWORD = new Grip(0.5F, 35, 0, 0.24F, -8, 0, new double[]{0, 68, 0});
 
+    private static final Grip POUCH = new Grip(0.25F, 80, -14, 0.085F, 0, -14, new double[]{0, 20, 0});
     private static final Grip SCROLL = new Grip(0.22F, 80, -40, 0.065F, 0, -30, new double[]{0, 60, 0});
     private static final Grip FLOWER = new Grip(0.24F, 80, -10, 0.07F, 0, -26, new double[]{0, 60, 0});
     private static final Grip SPROUT = new Grip(0.4F, 80, -10, 0.13F, 0, -14, new double[]{0, 28, 0});
@@ -67,6 +71,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
             Map.entry("six_candles", new Grip(0.5F, 80, 0, 0.17F, 6, -6, new double[]{0, 30, 0})),
             Map.entry("red_heart_0", HEART), Map.entry("red_heart_1", HEART), Map.entry("red_heart_2", HEART), Map.entry("red_heart_3", HEART),
             Map.entry("cracked_sword_0", SWORD), Map.entry("cracked_sword_1", SWORD), Map.entry("cracked_sword_2", SWORD), Map.entry("cracked_sword_3", SWORD),
+            Map.entry("grove/staff_spring", new Grip(0.18F, 65, 24, 0.06F, -4, 0, new double[]{0, 60, 0})),
+            Map.entry("grove/staff_wilt", new Grip(0.18F, 65, 24, 0.06F, -4, 0, new double[]{0, 60, 0})),
+            Map.entry("grove/pouch_sleep", POUCH), Map.entry("grove/pouch_sneeze", POUCH), Map.entry("grove/pouch_spark", POUCH),
+            Map.entry("grove/hammer", new Grip(0.19F, 65, 20, 0.06F, -4, 0, new double[]{0, 48, 0})),
             Map.entry("scroll_ash", ASH), Map.entry("flower_blood", FLOWER), Map.entry("flower_mercy", FLOWER),
             Map.entry("child_tot", SPROUT), Map.entry("child_totfire", SPROUT), Map.entry("child_flower_left", new Grip(0.16F, 80, -8, 0.055F, 0, -44, new double[]{0, 60, 0})), Map.entry("child_scroll_memory", SCROLL),
             Map.entry("boss_token", new Grip(0.26F, 80, -4, 0.13F, 0, 0, new double[]{0, 16, 0})),
@@ -107,6 +115,8 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
                 pose.translate(0, 0.2, 0);
                 if (!using) pose.mulPose(Vector3f.YP.rotationDegrees(left ? 215 : 145));
             }
+            // 초롱꽃이 달린 고리는 옆에서 봐야 보인다.
+            if (name.equals("grove/staff_spring")) pose.mulPose(Vector3f.YP.rotationDegrees(left ? -70 : 70));
             pose.scale(grip.firstScale, grip.firstScale, grip.firstScale);
             pose.translate(0, grip.firstDrop / 16, 0);
         } else if (shield) {
@@ -121,8 +131,16 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         BoneModel model = Models.get(name);
         model.reset();
         animate(model, stack, using);
-        Models.render(name, stack.is(ChildItems.FLOWER_LEFT.get()) ? ChildItems.skinOf(stack) : name, pose, ScrollGlint.cover(stack, buffers), light);
+        // 숲의 무기는 조각이 많아 굳혀 둔 모양으로 그린다.
+        if (name.startsWith("grove/")) drawGrove(name, stack, pose, buffers, light, overlay);
+        else Models.render(name, stack.is(ChildItems.FLOWER_LEFT.get()) ? ChildItems.skinOf(stack) : name, pose, ScrollGlint.cover(stack, buffers), light);
         pose.popPose();
+    }
+
+    private static void drawGrove(String name, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        int step = Held.holder == null || Held.holder == Minecraft.getInstance().player ? 0 : Detail.step(Held.holder, Math.sqrt(Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(Held.holder)), Baked.AWAY);
+        if (stack.getItem() instanceof RootHammer) Baked.showStage(Models.get(name), RootHammer.stage(stack));
+        Baked.get(name).draw(pose, buffers, light, overlay, step);
     }
 
     /** 머리에 쓴 왕관과 가면. 게임은 머리의 가운데에 0.625배로 놓아 준다. */
