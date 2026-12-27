@@ -67,11 +67,16 @@ public final class Archery {
         return angles;
     }
 
+    /** 이번에 던지면 [폭풍의 눈]이 생기는가 */
+    private static boolean bringsStorm(Zombie zombie, ZombieData data) {
+        return data.level(EvolvedAbilities.STORM_EYE) > 0 && !data.isOnCooldown(EvolvedAbilities.STORM_EYE, zombie.level.getGameTime());
+    }
+
     /** 던지기 전에 삼지창이 떨어질 자리들을 바닥에 표시한다. */
     static void warnThrow(Zombie zombie, ZombieData data, Vec3 place, int ticks) {
         Vec3 gap = place.subtract(zombie.position());
         List<Vec3> places = Arrays.stream(throwAngles(data)).mapToObj(angle -> zombie.position().add(gap.yRot((float) Math.toRadians(angle)))).toList();
-        Stage.show(data.kind() == Kind.STORM_TRIDENT ? Scene.STORM_READY : Scene.THROW_READY, zombie, null, ticks / 20.0,
+        Stage.show(bringsStorm(zombie, data) ? Scene.EYE_READY : data.kind() == Kind.STORM_TRIDENT ? Scene.STORM_READY : Scene.THROW_READY, zombie, null, ticks / 20.0,
                 gap.length() / tridentSpeed(data) / 20, places);
         // 소리는 0.8초라서 준비가 끝날 때 함께 끝나도록 빠르기를 맞춘다.
         zombie.playSound(ModSounds.WARN_THROW, 1.2F, Math.max(0.5F, Math.min(2, 16F / ticks)));
@@ -79,7 +84,7 @@ public final class Archery {
 
     /** 표시한 자리로 던진다. 그사이 비켰으면 맞지 않는다. */
     static void throwAt(Zombie zombie, ZombieData data, Vec3 place) {
-        Stage.show(data.kind() == Kind.STORM_TRIDENT ? Scene.STORM : Scene.THROW, zombie, null, 0, 0, List.of(place));
+        Stage.show(bringsStorm(zombie, data) ? Scene.EYE : data.kind() == Kind.STORM_TRIDENT ? Scene.STORM : Scene.THROW, zombie, null, 0, 0, List.of(place));
         throwTridents(zombie, data, place.add(0, 0.5, 0));
     }
 

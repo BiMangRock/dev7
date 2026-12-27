@@ -282,6 +282,47 @@ public class SpecialTests {
         });
     }
 
+    @GameTest(template = FLOOR, batch = "levelzombies_offering_flees", timeoutTicks = 200)
+    public static void offeringRunsFromKiller(GameTestHelper helper) {
+        clean(helper);
+        Zombie killer = born(helper, Kind.KILLER, 3, CORNER);
+        killer.setNoAi(true);
+        ZombieData data = ZombieData.get(killer);
+        data.castPlaces = List.of(killer.position().add(1.5, 0, 1.5));
+        data.casting = SpecialAbilities.OFFERING;
+        killer.setNoAi(false);
+        helper.runAfterDelay(2, () -> {
+            killer.setNoAi(true);
+            offerings(helper).get(0).setInvulnerable(true);
+        });
+        helper.runAfterDelay(80, () -> {
+            check(offerings(helper).get(0).distanceTo(killer) > 3.2, "제물이 달아남: " + offerings(helper).get(0).distanceTo(killer));
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_hook", timeoutTicks = 900)
+    public static void hookDragsOffering(GameTestHelper helper) {
+        clean(helper);
+        Zombie killer = born(helper, Kind.KILLER, 3, CORNER);
+        killer.setNoAi(false);
+        killer.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ZombieData data = ZombieData.get(killer);
+        data.castPlaces = List.of(killer.position().add(4, 0, 4));
+        data.casting = SpecialAbilities.OFFERING;
+        // 빗나갈 수도 있으므로 한 번 끌려올 때까지 기다린다.
+        helper.succeedWhen(() -> {
+            List<Villager> villagers = offerings(helper);
+            check(!villagers.isEmpty(), "제물");
+            villagers.get(0).setInvulnerable(true);
+            check(villagers.get(0).distanceTo(killer) < 2, "갈고리에 끌려옴: " + villagers.get(0).distanceTo(killer));
+        });
+    }
+
+    private static List<Villager> offerings(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Villager.class, area(helper).inflate(12));
+    }
+
     @GameTest(template = FLOOR, batch = "levelzombies_banner", timeoutTicks = 500)
     public static void commanderStrengthensPack(GameTestHelper helper) {
         clean(helper);

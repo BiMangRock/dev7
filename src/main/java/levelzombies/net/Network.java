@@ -34,7 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "17";
+    private static final String VERSION = "18";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -177,7 +177,7 @@ public final class Network {
         Map<Ability, Integer> abilities = new HashMap<>(data.abilities());
         // 중첩은 레벨이 없으므로 대신 마법부여 수를 보여 준다.
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
-        return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.grade(), data.level(), data.healthScale(),
+        return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
                 data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
                 abilities, data.night().keySet());
     }

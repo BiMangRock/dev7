@@ -1,19 +1,29 @@
 package levelzombies.client.fx;
 
 import levelzombies.ability.BodySize;
+import levelzombies.client.ClientZombies;
 import levelzombies.client.Lift;
 import levelzombies.client.look.Acts;
+import levelzombies.client.look.Grips;
+import levelzombies.client.look.Looks;
+import levelzombies.client.mob.OfferingRenderer;
+import levelzombies.data.Kind;
 import levelzombies.lord.Skill;
 import levelzombies.mob.SnakeCue;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
+import levelzombies.net.ZombieSync;
 import levelzombies.relic.RelicCue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 
 import static levelzombies.client.fx.Effect.beam;
 import static levelzombies.client.fx.Effect.clamp;
@@ -33,6 +43,13 @@ final class Scenes {
     static final double CIRCLE = Math.PI * 2;
     /** 갈라진 땅과 그을린 자국이 남는 시간 */
     static final double MARK = 5;
+    /** 살인자의 동작에서 갈고리가 손을 떠나는 순간 */
+    private static final double THROWN = 1.02;
+    /** 냄새를 찾아 고개를 돌리는 순간과, 붉은 눈이 가장 오래 남는 시간 */
+    private static final double SNAP = 0.6;
+    private static final double SCENTED = 12;
+    /** 말을 잃은 기마병이 일어나 포효하는 순간 */
+    private static final double ROAR = 1.5;
 
     final SceneView view;
     final Show show;
@@ -97,6 +114,45 @@ final class Scenes {
         return time -> place;
     }
 
+    /** 특수 좀비의 몸에 있는 한 점. rest는 가만히 선 모델에서의 자리다. */
+    private Effect.Place grip(String bone, double x, double y, double z) {
+        Vec3 rest = new Vec3(x, y, z);
+        if (!(source instanceof LivingEntity body)) return time -> new Vec3(x, y, z);
+        return time -> {
+            float part = Minecraft.getInstance().getFrameTime();
+            Vec3 at = Grips.of(body.getId(), bone, rest, rest);
+            return view.local(new Spot(SceneView.position(body, part), Mth.rotLerp(part, body.yBodyRotO, body.yBodyRot), BodySize.scale(body)).toWorld(at));
+        };
+    }
+
+    private Effect.Place halo() {
+        return grip("head", 0, 38, 6);
+    }
+
+    /** 뛰는 빠르기, 0에서 1을 x에 적는다. */
+    static Effect.Place running(LivingEntity body) {
+        return time -> new Vec3(Math.min(1, body.animationSpeed * 1.8), 0, 0);
+    }
+
+    @Nullable
+    static ZombieSync info(@Nullable Entity zombie) {
+        return zombie == null ? null : ClientZombies.get(zombie);
+    }
+
+    @Nullable
+    private Kind kind() {
+        ZombieSync info = info(source);
+        return info == null ? null : info.kind();
+    }
+
+    /** 죽어 가는 몸 대신 마지막 동작을 그린다. 그 종류가 아니면 거짓이다. */
+    private boolean lastStand(Kind kind, String clip, double fade, double gone) {
+        if (kind() != kind || ((LivingEntity) source).isBaby()) return false;
+        Looks.hide(show.source());
+        add(new ModelEffect(kind.id()).play(0, clip, false).crumble(fade, gone).time(0, gone));
+        return true;
+    }
+
     private void fill() {
         int id = show.source();
         switch (show.scene()) {
@@ -108,122 +164,141 @@ final class Scenes {
             case SCROLL -> new ScrollScenes(view, show, source, target).fill();
 
             case RAISE_READY -> {
-                Acts.ready(id, "summon", end);
+                Acts.ready(id, "summon", 1.25, end);
                 raiseReady();
             }
             case RAISE -> {
-                Acts.play(id, "summon", 0.7);
+                Acts.play(id, "summon", 1.25);
                 raise();
             }
             case SACRIFICE -> sacrifice();
             case HARVEST -> harvest();
             case OVERLORD_READY -> {
-                if (target != null) Acts.ready(target.getId(), "summon", end);
+                // 자리에는 모이는 좀비의 번호가 들어 있고, 부르는 쪽은 대상이다.
+                if (target != null) Acts.ready(target.getId(), "overlord", 3, end);
                 add(new MergeScene(view, show));
             }
-            case OVERLORD -> Acts.play(id, "summon", 0.7);
+            case OVERLORD -> Acts.play(id, "overlord", 3);
 
             case HEAL_READY -> {
-                Acts.ready(id, "heal", end);
+                Acts.ready(id, "heal", 1.33, end);
                 healReady();
             }
             case HEAL -> {
-                Acts.play(id, "heal", 0.7);
+                Acts.play(id, "heal", 1.33);
                 heal();
             }
             case HEALED -> healed();
             case PRAYER -> prayer();
             case REVIVE_READY -> {
-                Acts.ready(id, "heal", end);
+                Acts.ready(id, "revive", 2, end);
                 reviveReady();
             }
             case REVIVE -> {
-                Acts.play(id, "heal", 0.7);
+                Acts.play(id, "revive", 2);
                 revive();
             }
 
             case SLASH_READY -> {
-                Acts.ready(id, "slash", end);
+                Acts.ready(id, "slash", 0.93, end);
                 add(decal("cone_slash").at(new Vec3(0, 0, -28)).size(56).time(0, end + 0.1).grow(0.15), warning("warn_red", 46));
             }
             case SLASH -> {
-                Acts.play(id, "slash", 0.8);
+                Acts.play(id, "slash", 0.93);
                 slash();
             }
             case OFFERING_READY -> {
-                Acts.ready(id, "offering", end);
-                for (Vec3 place : places) {
-                    add(decal("circle_blood").at(place).size(60).time(0.1, end + 0.05).spin(-45),
-                            parts("blood_drop", 14).at(place.add(0, 2, 0)).spread(22, 0, 22).speed(0, 40, 0).gravity(90).size(6).life(0.6).time(0.2, end + 0.4));
-                }
+                Acts.ready(id, "call", 1, end);
+                for (Vec3 place : places) add(decal("circle_blood").at(place).size(60).time(0.1, end + 0.05).spin(-45), KindSculptures.rumble(place, end));
             }
             case OFFERING -> {
-                Acts.play(id, "offering", 0.9);
-                for (Vec3 place : places) offering(place);
+                boolean feasting = Acts.is(id, "feast") || info(source) != null && info(source).feasting();
+                if (!feasting) Acts.play(id, "call", 1);
+                for (Vec3 place : places) offering(place, feasting);
+            }
+            case HOOK_READY -> Acts.ready(id, "offering", THROWN, end);
+            case HOOK -> {
+                Acts.play(id, "offering", THROWN);
+                boolean hit = show.number() > 0;
+                if (hit && target instanceof LivingEntity prey) OfferingRenderer.hooked(prey, 0.16);
+                add(KindSculptures.hook(grip("left_hand", -7.6, 7.2, 0), targetPlace(0.35), place(0), hit));
             }
             case FEAST_READY -> {
-                Acts.ready(id, "offering", end);
+                Acts.ready(id, "feast", 1.5, end);
                 add(SkillSculptures.feast(end + 15));
             }
-            case FEAST -> {
-                Acts.play(id, "offering", 0.9);
-                add(pillar("red", Vec3.ZERO, 40, 130).time(0, 1.2));
-            }
-            case FEAST_KILL -> add(blood(new Vec3(0, 18, 0), 0), decal("blood_pool").size(40).time(0.2, MARK).grow(0.3));
+            case FEAST -> Acts.play(id, "feast", 1.5);
+            case FEAST_KILL -> add(KindSculptures.drink(grip("head", 0, 27.4, -6)), decal("blood_pool").size(40).time(0.2, MARK).grow(0.3));
 
             case RALLY_READY -> {
-                Acts.ready(id, "rally", end);
+                Acts.ready(id, "rally", 0.65, end);
                 add(decal("circle_command").size(blocks(show.number() * 2)).time(0, end + 3).spin(12).grow(0.9));
             }
             case RALLY -> {
-                Acts.play(id, "rally", 0.6);
+                Acts.play(id, "rally", 0.65);
+                add(KindSculptures.horn(grip("wh3", 7, 10.6, -9)));
                 for (int i = 0; i < 3; i++) add(decal("ring_gold").size(blocks(show.number() * 2.6)).time(i * 0.3, i * 0.3 + 0.8).grow(0));
-                for (int i = 0; i < 4; i++) {
-                    double from = i * 0.2;
-                    add(sheet("ring_gold").at(time -> new Vec3(0, 34, -14 - (time - from) * 60)).size(34).time(from, from + 0.5));
-                }
             }
             case RALLIED -> {
                 view.follow(id);
+                if (show.number() > 0 && source instanceof LivingEntity body) {
+                    Acts.pose(id, "rush", 5);
+                    add(KindSculptures.blaze(running(body), body.getBbHeight() * 16 / BodySize.scale(body), 5).on(body));
+                    return;
+                }
                 add(parts("arrow_up", 9).at(0, 10, 0).spread(9, 5, 9).speed(0, 30, 0).size(10).time(0, 2.4), decal("ring_red").size(44).time(0, 0.6).grow(0));
             }
-            case REVENGE -> add(decal("ring_red").size(blocks(show.number() * 2.4)).time(0.3, 1.1).grow(0),
-                    decal("ring_red").size(blocks(show.number() * 2.4)).time(0.5, 1.3).grow(0), pillar("red", Vec3.ZERO, 46, 130).time(0.25, 1.3));
+            case REVENGE -> {
+                boolean stays = lastStand(Kind.COMMANDER, "avenge", 1.9, 2.75);
+                if (stays) add(new ModelEffect("war_banner").at(time -> new Vec3(0, 14 * (1 - Sculptor.ease(0.5, 0.68, time)) - 14, -18.2)).play(0, "idle", true).time(0.5, 3.2),
+                        KindSculptures.avenge(1.35, blocks(show.number())));
+                else add(pillar("red", Vec3.ZERO, 46, 130).time(0.25, 1.3));
+                add(decal("ring_red").size(blocks(show.number() * 2.4)).time(0.3, 1.1).grow(0),
+                    decal("ring_red").size(blocks(show.number() * 2.4)).time(0.5, 1.3).grow(0));
+            }
             case ASSAULT_READY -> {
-                Acts.ready(id, "rally", end);
+                Acts.ready(id, "assault", 1.5, end);
                 assaultReady();
             }
             case ASSAULT -> {
-                Acts.play(id, "rally", 0.6);
+                Acts.play(id, "assault", 1.5);
                 assault();
             }
 
             case THROW_READY -> {
-                Acts.ready(id, "throw", end);
+                Acts.ready(id, "throw", 0.81, end);
                 throwReady("teal");
             }
-            case THROW -> Acts.play(id, "throw", 0.8);
+            case THROW -> Acts.play(id, "throw", 0.81);
             case STORM_READY -> {
-                Acts.ready(id, "storm", end);
+                Acts.ready(id, "storm", 0.85, end);
                 throwReady("yellow");
             }
             case STORM -> Acts.play(id, "storm", 0.85);
+            case EYE_READY -> {
+                boolean storm = kind() == Kind.STORM_TRIDENT;
+                Acts.ready(id, "eye", storm ? 0.95 : 0.92, end);
+                throwReady(storm ? "yellow" : "teal");
+            }
+            case EYE -> Acts.play(id, "eye", kind() == Kind.STORM_TRIDENT ? 0.95 : 0.92);
             case TRIDENT_LANDED -> landed(show.number() > 0);
             case BOLT -> bolt(40, 46);
             case STORM_EYE -> stormEye();
 
             case VOLLEY_READY -> {
-                Acts.ready(id, "volley", end);
+                Acts.ready(id, "volley", 0.49, end);
                 add(decal("target_red").at(targetPlace(0)).size(30).time(0, end + 0.12));
                 if (!places.isEmpty()) add(lane("aim_red", place(0).normalize().scale(14), place(0), 3).time(0, end + 0.3).speed(1.4));
             }
-            case VOLLEY -> Acts.play(id, "volley", 0.4);
+            case VOLLEY -> Acts.play(id, "volley", 0.49);
             case CHARGE_READY -> {
-                Acts.ready(id, "charge", end);
+                Acts.ready(id, "charge", 1.1, end);
                 add(lane("lane_red", new Vec3(0, 0, -10), place(0), 46).time(0, end + 0.9), warning("warn_red", 40));
             }
             case CHARGE -> {
-                Acts.play(id, "charge", 1.1);
+                // 유령 기마대의 돌격이면 그 동작을 이어 간다.
+                if (Acts.is(id, "cavalry")) Acts.play(id, "cavalry", 1.5);
+                else Acts.play(id, "charge", 1.1);
                 view.follow(id);
                 add(decal("crack").size(44).time(0, 0.3).grow(0.05),
                         parts("dust", 30).at(0, -14, 8).spread(8, 1, 6).speed(0, 14, 10).size(15).life(0.6).time(0, show.seconds() + 0.6),
@@ -231,11 +306,12 @@ final class Scenes {
             }
             case TRAMPLE -> add(impact(20, 38, 0));
             case BERSERK -> {
-                Acts.play(id, "stand", 0);
+                Acts.play(id, "fall", 0);
                 berserk();
             }
             case CAVALRY_READY -> {
-                Acts.ready(id, "charge", end);
+                Acts.ready(id, "cavalry", 1.5, end);
+                add(KindSculptures.gather(IntStream.range(1, places.size() / 2).mapToObj(i -> places.get(i * 2)).toList()));
                 for (int i = 0; i + 1 < places.size(); i += 2) {
                     boolean own = i == 0;
                     add(lane(own ? "lane_red" : "lane_ghost", places.get(i), places.get(i + 1), 30).time(own ? 0.1 : 0.2 + i * 0.05, end + 1.1));
@@ -319,9 +395,7 @@ final class Scenes {
     }
 
     private void bolt(double size, double scorch) {
-        add(sheet("bolt").at(0, size * 1.48, 0).size(size).standing().time(0, 0.32), sheet("impact").at(0, 8, 0).size(46).time(0, 0.25),
-                decal("scorch").size(scorch).time(0, MARK).grow(0.05), decal("ring_yellow").size(80).time(0, 0.5).grow(0),
-                parts("spark_yellow", 16).at(0, 6, 0).jitter(70, 50, 70).size(10).life(0.5).burst(0));
+        add(KindSculptures.bolt(size * 3.6, 3), decal("scorch").size(scorch).time(0, MARK).grow(0.05), decal("ring_yellow").size(80).time(0, 0.5).grow(0));
     }
 
     static Effect blood(Vec3 place, double from) {
@@ -340,12 +414,11 @@ final class Scenes {
     // ---- 네크로맨서 ----
 
     private void raiseReady() {
-        add(decal("circle_necro").size(72).time(0, end + 1).spin(25),
+        add(KindSculptures.wisps(places, end * 0.55, end + 0.5), decal("circle_necro").size(72).time(0, end + 1).spin(25),
                 parts("soul_flame", 26).path((index, age) -> around(index * 2.4 + age * 1.5, 33, 4 + age * 16)).size(9).time(0, end + 0.4));
         for (int i = 0; i < places.size(); i++) {
             double from = Math.min(end / 2, 0.3 + i * 0.2);
-            add(decal("circle_soul").solid("grave").at(places.get(i)).size(36).time(from, end + 1.2),
-                    parts("soul", 6).at(places.get(i).add(0, 2, 0)).spread(10, 0, 10).speed(0, 22, 0).size(9).life(0.9).animate(8).time(from + 0.3, end + 0.4));
+            add(decal("circle_soul").solid("grave").at(places.get(i)).size(36).time(from, end + 1.2));
         }
     }
 
@@ -353,28 +426,22 @@ final class Scenes {
         for (int i = 0; i < places.size(); i++) {
             Vec3 place = places.get(i);
             double from = i * 0.1;
-            add(pillar("cyan", place, 34, 110).time(from, from + 1), decal("ring_cyan").at(place).size(60).time(from, from + 0.6).grow(0),
+            add(KindSculptures.erupt(place, from, new int[]{0x3AD0F0, 0x90F2FF}, i), decal("ring_cyan").at(place).size(60).time(from, from + 0.6).grow(0),
                     parts("dust", 8).at(place.add(0, 2, 0)).spread(9, 0, 9).speed(0, 14, 0).jitter(14, 6, 14).size(12).life(0.7).time(from, from + 1.2));
         }
     }
 
-    /** 소환수에게 사슬이 이어진다. */
+    /** 넋의 고리에 붙들린 소환수가 대신 맞는다. */
     private void sacrifice() {
         if (source == null) return;
-        add(beam("chain", view.on(source, 0.55), targetPlace(0.55), 6).time(0, 0.7).wave(0.6),
-                sheet("impact").at(targetPlace(0.6)).size(22).time(0.1, 0.35),
-                parts("blood_drop", 12).at(targetPlace(0.5)).jitter(26, 20, 26).speed(0, 20, 0).gravity(130).size(6).life(0.7).burst(0.1));
+        Acts.playIfFree(show.source(), "shield", 2.8);
+        add(KindSculptures.shield(targetPlace(0.55)));
     }
 
     /** 죽은 소환수의 영혼이 부른 좀비에게 빨려 간다. 장면은 소환수의 자리에 있다. */
     private void harvest() {
-        Effect.Place owner = targetPlace(0.6);
-        add(parts("soul", 9).path((index, age) -> {
-            Vec3 goal = owner.at(0);
-            double wave = Math.sin(age * Math.PI) * 11;
-            return new Vec3(goal.x * age * age, lerp(5, goal.y, age) + Math.sin(age * Math.PI) * 12, goal.z * age * age)
-                    .add(around(index * 2.1 + age * 5, wave, 0));
-        }).size(10).life(1).animate(8).time(0, 1.7), parts("plus_heal", 8).at(targetPlace(0.4)).spread(10, 8, 8).speed(0, 20, 0).time(0.9, 2.2));
+        Effect.Place owner = targetPlace(0.85);
+        add(KindSculptures.harvest(owner));
     }
 
     // ---- 힐러 ----
@@ -386,54 +453,74 @@ final class Scenes {
     }
 
     private void heal() {
-        if (target != source) add(beam("plus_heal", time -> new Vec3(-4, 44, -8), targetPlace(0.65), 16).time(0, 1.4));
+        if (target != source) add(KindSculptures.heal(grip("plus", -5.4, 5, -3), targetPlace(0.65)));
         if (show.number() > 0) add(decal("ring_green").at(targetPlace(0)).size(blocks(show.number() * 2.4)).time(0.1, 0.8).grow(0));
     }
 
     /** 치유받은 좀비마다 */
     private void healed() {
         view.follow(show.source());
-        add(pillar("green", Vec3.ZERO, 40, 100).time(0, 1.4), decal("ring_green").size(76).time(0, 0.6).grow(0),
-                parts("plus_heal", 18).at(0, 4, 0).spread(13, 6, 13).speed(0, 30, 0).size(10).life(0.9).time(0, 1.8));
+        add(KindSculptures.healed(source == null ? 32 : source.getBbHeight() * 16 / scale), decal("ring_green").size(76).time(0, 0.6).grow(0));
     }
 
     private void prayer() {
-        add(decal("circle_heal").size(80).time(0.1, 2.3).spin(60), pillar("green", Vec3.ZERO, 46, 150).time(0.3, 1.7),
+        if (lastStand(Kind.HEALER, "prayer", 2.1, 2.9)) add(KindSculptures.prayer(1.25, blocks(show.number())));
+        else add(pillar("green", Vec3.ZERO, 46, 150).time(0.3, 1.7));
+        add(decal("circle_heal").size(80).time(0.1, 2.3).spin(60),
                 decal("ring_green").size(blocks(show.number() * 2.4)).time(0.3, 1.1).grow(0), decal("ring_gold").size(blocks(show.number() * 2)).time(0.55, 1.4).grow(0));
     }
 
     private void reviveReady() {
         Vec3 place = place(0);
         add(decal("circle_heal").size(50).time(0, end + 1).spin(30), decal("circle_revive").at(place).size(72).time(0.3, end + 1).spin(35),
-                parts("spark_gold", 20).at(place.add(0, 2, 0)).spread(26, 2, 26).speed(0, 36, 0).size(9).life(1).time(0.4, end + 0.8),
-                beam("spark_gold", time -> new Vec3(-4, 44, -8), time -> place.add(0, 14, 0), 14).time(end / 2, end + 0.5));
+                KindSculptures.halo(halo(), place, 0.45 * end, end, 0, end));
     }
 
     private void revive() {
         Vec3 place = place(0);
-        add(decal("circle_revive").at(place).size(72).time(0, 1.6).grow(0).spin(35), pillar("gold", place, 52, 190).time(0, 1.7),
+        add(decal("circle_revive").at(place).size(72).time(0, 1.6).grow(0).spin(35), KindSculptures.halo(halo(), place, -1.1, 0, 0, 1.2),
                 decal("ring_gold").at(place).size(110).time(0.1, 0.8).grow(0),
                 parts("plus_gold", 12).at(place.add(0, 16, 0)).jitter(44, 36, 44).size(10).life(0.9).burst(0.1));
+        // 빛에 끌려 떠올랐다가 땅을 딛는다.
+        Lift.put(show.target(), 0.65, time -> new Lift.Move(new Vec3(0, 0.95 * (1 - Sculptor.ease(0.4, 0.65, time)), 0), 0));
     }
 
     // ---- 살인자 ----
 
     private void slash() {
-        add(SkillFigures.slashed(56));
-        if (target != null) add(sheet("impact").at(targetPlace(0.6)).size(26).time(0.05, 0.3),
-                parts("blood_drop", 16).at(targetPlace(0.6)).jitter(34, 24, 26).speed(0, 24, -20).gravity(150).size(7).life(0.7).burst(0.05));
+        add(SkillFigures.slashed(56), KindSculptures.slash(target != null));
     }
 
-    private void offering(Vec3 place) {
-        add(decal("circle_blood").at(place).size(60).time(0, 1.4).grow(0).spin(-45), pillar("red", place, 40, 90).time(0, 1),
+    /** 피의 축제 때는 피 기둥 속에서, 보통 때는 땅을 뚫고 나온다. */
+    private void offering(Vec3 place, boolean feasting) {
+        if (feasting) {
+            add(KindSculptures.spout(place));
+            return;
+        }
+        add(KindSculptures.erupt(place, 0, KindSculptures.BLOOD, 0), decal("circle_blood").at(place).size(60).time(0, 1.4).grow(0).spin(-45),
                 decal("ring_red").at(place).size(80).time(0.05, 0.65).grow(0));
+    }
+
+    /** 상처에서 난 피 냄새를 들이마시고 눈이 붉게 켜진다. 냄새를 맡는 동안 눈과 대상의 표시가 남는다. */
+    void scent() {
+        Acts.playIfFree(show.source(), "scent", 1.5);
+        add(KindSculptures.scent(targetPlace(0.55), grip("head", 0, 27.4, -6)));
+        if (!(source instanceof LivingEntity body)) return;
+        BooleanSupplier lasts = () -> body.isAlive() && info(body) != null && info(body).scenting();
+        double tall = body.getBbHeight() * 16 / BodySize.scale(body);
+        add(KindSculptures.gaze(eye(body, 2.3, tall), eye(body, -2.3, tall), running(body), lasts, SNAP, SNAP + SCENTED).on(body),
+                KindSculptures.mark(time -> targetPlace(1).at(time).add(0, 10, 0), () -> lasts.getAsBoolean() && target != null && target.isAlive(), SNAP, SNAP + SCENTED));
+    }
+
+    private static Effect.Place eye(LivingEntity body, double side, double tall) {
+        Vec3 rest = new Vec3(side, 29.6, -5.2), plain = new Vec3(side * 0.85, tall * 0.86, -4.8);
+        return time -> Grips.of(body.getId(), "head", rest, plain);
     }
 
     // ---- 지휘관 ----
 
     private void assaultReady() {
-        add(decal("circle_assault").at(targetPlace(0)).size(60).time(0, end + 0.7),
-                sheet("warn_red").at(targetPlace(1.3)).size(14).time(0, end).loop(8));
+        add(decal("circle_assault").at(targetPlace(0)).size(60).time(0, end + 0.7), KindSculptures.doom(targetPlace(1), end, end + 1.6));
         Vec3 goal = targetPlace(0).at(0);
         for (int i = 0; i < places.size(); i++) {
             Vec3 from = places.get(i);
@@ -477,18 +564,15 @@ final class Scenes {
 
     private void stormEye() {
         double reach = show.number() * 16;
-        add(decal("circle_storm").size(reach * 2.4).time(0.1, end).spin(30), parts("cloud", 90).path((index, age) ->
-                around(index * 2.4 + age * 1.6, 6 + reach * Math.sqrt(Effect.random(index)), 68 + Effect.random(index + 0.5) * 12)).size(34).life(1.6).time(0, end));
+        add(decal("circle_storm").size(reach * 2.4).time(0.1, end).spin(30), KindSculptures.storm(reach, end));
     }
 
     // ---- 기마병 ----
 
     private void berserk() {
-        view.follow(show.source());
-        add(sheet("impact").at(0, 22, 0).size(34).time(0, 0.3),
-                parts("dust", 16).at(0, 8, 0).spread(10, 4, 16).jitter(34, 20, 34).size(17).burst(0),
-                parts("soul", 6).at(0, 10, 0).spread(8, 4, 12).speed(0, 34, 0).size(12).life(1.2).animate(8).time(0, 1.6),
-                decal("ring_red").size(170).time(0.4, 1.1).grow(0), decal("ring_red").size(130).time(0.7, 1.4).grow(0));
+        add(KindSculptures.berserk(ROAR), parts("dust", 16).at(0, 8, 0).spread(10, 4, 16).jitter(34, 20, 34).size(17).burst(0.7),
+                decal("ring_red").size(170).time(ROAR, ROAR + 0.7).grow(0));
+        if (source instanceof LivingEntity body) add(KindSculptures.fury(() -> info(source) != null && info(source).raging(), ROAR, 20).on(body));
     }
 
     // ---- 신화 ----

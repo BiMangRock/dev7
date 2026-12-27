@@ -31,6 +31,9 @@
 
 - 직접 만든 3D 모습: 특수 좀비 7종과 기마병의 말, 던진 삼지창과 화살, 등급마다 다른 갑옷, 신화 능력의 장식
   (여러 개면 레벨이 가장 높은 하나만 보인다)
+- 특수 좀비의 궁극기 장면: 후광이 날아가 죽은 좀비를 되살리는 힐러, 불타는 해골로 표적을 찍는 지휘관, 넋이 모여 이루는
+  유령 기마대, 소용돌이 구름이 뜨는 폭풍의 눈, 핏물 속에서 제물이 솟는 피의 축제
+- 살인자의 제물은 느리게 달아난다. 살인자는 갈고리 사슬을 던져 맞으면 끌어오고, 빗나가면 뛰어서 쫓는다.
 - 스킬마다의 준비 자세, 떨어질 자리 표시, 이펙트. 분노, 방어막, 과치유, 무적은 몸을 감싸는 빛으로 보인다.
 - 바닥에 뜨는 표시는 납작한 그림이 아니라 스킬에 어울리는 블록으로 선다(제단, 시계판, 무덤, 구덩이, 뱀, 촛대 길).
   땅은 무언가 부딪히거나 파고들 때만 파이고, 진짜 블록은 바뀌지 않는다.
@@ -197,4 +200,5 @@ JDK 17로 실행한다.
 - `art/mobs/serpents` 폴더에서 `python3 export_serpents.py 폴더` : 자라는 뱀 넷, 종유석, 독니와 바위 표시를 다시 만들기
 - `python3 art/mobs/gorgon.py 폴더`, `statues.py 폴더`, `export.py 폴더` : 하드 메두사, 머리 뱀, 석상, 돌 병사를 다시 만들어 모드에 넣기
 - `art/mobs`에서 `python3 chloris.py 폴더`, `plants.py 폴더`, `powders.py 폴더`, `sky.py 폴더`, `withered.py 폴더`, `easy_plants.py 폴더`, `fxtree.py 폴더`, `fxflower.py 폴더`, `sprout.py 폴더 husk`, `sprout.py 폴더 stalk`, `fxmodels.py 폴더`, `gown.py 폴더`, `vine2.py 폴더`, `charm.py 폴더`, `spirit.py 폴더`, `walkers.py 폴더 poison melon sun trap`, `export_chloris.py 폴더` 차례로 : 클로리스, 식물, 꽃가루, 줄기를 다시 만들어 모드에 넣기
-- `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `lords_alive.py 폴더`, `export.py 폴더` : 특수 좀비, 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기
+- `art/mobs/specials`의 파일을 하나씩 실행한 뒤 `python3 art/mobs/export_specials.py /tmp/specials` : 특수 좀비 7종, 기마병의 말, 던진 삼지창을 다시 만들어 모드에 넣기
+- `python3 art/mobs/necromancer.py 폴더`, `mobs.py 폴더`, `myth.py 폴더`, `lords.py 폴더`, `lords_alive.py 폴더`, `export.py 폴더` : 장식, 갑옷, 망자의 군주를 다시 만들어 모드에 넣기

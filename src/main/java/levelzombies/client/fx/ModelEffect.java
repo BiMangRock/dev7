@@ -47,6 +47,9 @@ final class ModelEffect extends Effect {
     /** 하늘 멀리 있는 것. 안개에 묻히거나 어두워지지 않는다. */
     private boolean aloft;
 
+    /** 이때부터 이때까지 위에서부터 조각나 사라진다. */
+    private double crumbleFrom = Double.POSITIVE_INFINITY, crumbleTo = Double.POSITIVE_INFINITY;
+
     ModelEffect(String model) {
         this.model = model;
     }
@@ -94,6 +97,12 @@ final class ModelEffect extends Effect {
         return this;
     }
 
+    ModelEffect crumble(double from, double to) {
+        crumbleFrom = from;
+        crumbleTo = to;
+        return this;
+    }
+
     /** at초부터 이 동작을 한다. 시각이 빠른 것부터 넣는다. */
     ModelEffect play(double at, String clip, boolean loop) {
         clips.add(new Clip(at, clip, loop));
@@ -135,7 +144,8 @@ final class ModelEffect extends Effect {
         float fog = RenderSystem.getShaderFogStart();
         if (aloft) RenderSystem.setShaderFogStart(Float.MAX_VALUE);
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
+        if (time > crumbleFrom) Models.renderFading(model, (float) clamp((time - crumbleFrom) / (crumbleTo - crumbleFrom)), pose, buffers, light);
+        else if (skin == null) Models.render(model, look == null ? model : look, pose, buffers, light);
         else Models.render(model, skin, pose, buffers, light);
         buffers.endBatch();
         RenderSystem.setShaderFogStart(fog);

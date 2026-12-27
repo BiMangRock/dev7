@@ -134,6 +134,10 @@ public class ZombieData {
     public float shareHeal;
     /** [피 냄새]를 맡고 있는가 */
     public boolean smellsBlood;
+    /** 달아나는 자기 제물에게 뛰어가고 있는가 */
+    public boolean huntsOffering;
+    /** 끌어온 제물을 바로 베어야 하는가 */
+    public boolean slashNow;
     /** 받고 있는 [철벽 대형]의 레벨과, 이번 1초 동안 새로 받은 레벨 */
     public int formation;
     public int nextFormation;
