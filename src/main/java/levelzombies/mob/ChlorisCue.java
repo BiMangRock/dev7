@@ -118,7 +118,16 @@ public enum ChlorisCue {
     /** 꿈이 유리처럼 깨진다. */
     AWAKEN,
     /** 각성한 클로리스가 쓰러져 나비로 흩어지고 꽃밭이 돌아온다. */
-    LAST;
+    LAST,
+    /** 이지의 뿌리박힌 식물: 흙을 밀고 자란다. */
+    SPROUT,
+    /** 스킬을 예고하는 몸짓과, 스킬 */
+    PLANT_WARN,
+    PLANT_ACT,
+    /** 말라서 바스러진다. */
+    CRUMBLE,
+    /** 부서져 꽃잎으로 흩어진다. */
+    PLUCKED;
 
     /** 꽃잎 베기가 닿는 때 (틱) */
     static final int[] CUT_AT = {15, 27, 50};

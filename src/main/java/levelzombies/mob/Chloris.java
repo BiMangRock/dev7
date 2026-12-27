@@ -678,9 +678,9 @@ public class Chloris extends Monster {
 
     // ---- 씨앗 ----
 
-    /** 자기가 떨어뜨린 씨앗과 식물들 */
+    /** 자기가 떨어뜨린 씨앗과 식물들. 말라 가는 것은 세지 않는다. */
     public List<ChlorisSeed> seeds() {
-        return level.getEntitiesOfClass(ChlorisSeed.class, getBoundingBox().inflate(SEED_RANGE), seed -> seed.isAlive() && getUUID().equals(seed.owner()));
+        return level.getEntitiesOfClass(ChlorisSeed.class, getBoundingBox().inflate(SEED_RANGE), seed -> seed.isAlive() && seed.stage() != ChlorisSeed.Stage.WILTING && getUUID().equals(seed.owner()));
     }
 
     private List<ChlorisSeed> sleepingSeeds(double range) {

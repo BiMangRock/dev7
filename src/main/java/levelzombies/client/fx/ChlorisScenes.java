@@ -90,7 +90,7 @@ final class ChlorisScenes {
             case LANDING -> landing();
             case OPENED -> opened();
             case SCATTER -> strokes(1.5, (strokes, time) -> strokes.bloom(new Vec3(0, 16, 0), time, 26, colors[0], 40, leaf, true));
-            case MELON -> view.add(new ModelEffect("easy_melon").scale(new double[]{0, 0.5}).play(0, "act", false).time(0, 3.2));
+            case MELON, FUSE, HEART, CHARMED, SPROUT, PLANT_WARN, PLANT_ACT, CRUMBLE, PLUCKED -> new PlantScenes(this).fill(cue);
             default -> new ChlorisHardScenes(this).fill(cue);
         }
     }

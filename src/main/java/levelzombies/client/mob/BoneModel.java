@@ -273,6 +273,10 @@ public final class BoneModel {
         return bones;
     }
 
+    public boolean hasBone(String name) {
+        return bones.containsKey(name);
+    }
+
     public boolean has(String clip) {
         return clips.containsKey(clip);
     }

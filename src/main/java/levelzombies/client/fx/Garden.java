@@ -1,10 +1,15 @@
 package levelzombies.client.fx;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Vector3f;
 import levelzombies.client.mob.Flora;
+import levelzombies.client.mob.MobModels;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,7 +33,18 @@ final class Garden extends Strokes {
     private static final double BIG_SEAL = 84;
     private static final int PART_FRAMES = 14;
 
+    /** 덩굴 관의 무늬 한 번이 차지하는 길이 */
+    private static final double TUBE_REPEAT = 24;
+
+    private record Tube(String skin, List<Vec3> points, double[] wide, double flow, double twist) {
+    }
+
+    private record Puff(Vec3 at, double size, double turn, int color) {
+    }
+
     private final List<Consumer<Solid>> soils = new ArrayList<>();
+    private final List<Tube> tubes = new ArrayList<>();
+    private final List<Puff> puffs = new ArrayList<>();
 
     Garden(double from, double to, Planting planting) {
         super(from, to, (strokes, time) -> planting.draw((Garden) strokes, time));
@@ -149,9 +165,87 @@ final class Garden extends Strokes {
         Painter.solid();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         Flora.flush(buffers);
+        for (Tube tube : tubes) draw(tube, painter, buffers);
+        tubes.clear();
+        for (Puff puff : puffs) draw(puff, painter, buffers);
+        puffs.clear();
         buffers.endBatch();
         // 모델을 그리면 이펙트용 그리기 상태가 풀린다.
         Painter.setUp();
+    }
+
+    // ---- 이어진 관과 안개 ----
+
+    /** 점을 따라 끊기지 않고 이어진 네모난 관. wide는 0에서 1까지의 굵기, flow는 무늬가 흐른 거리, twist는 도는 바퀴 */
+    void tube(String skin, List<Vec3> points, DoubleUnaryOperator wide, double flow, double twist) {
+        int last = points.size() - 1;
+        if (last < 1) return;
+        double[] sizes = new double[last + 1];
+        for (int i = 0; i <= last; i++) sizes[i] = wide.applyAsDouble(i / (double) last);
+        tubes.add(new Tube(skin, points, sizes, flow, twist));
+    }
+
+    /** 비치는 안개 덩어리 하나 */
+    void puff(Vec3 at, double size, double turn, int color) {
+        if (size > 0.2) puffs.add(new Puff(at, size, turn, color));
+    }
+
+    private static void corner(VertexConsumer buffer, PoseStack.Pose pose, Vec3 at, double u, double v, int color, int alpha, int light, Vec3 normal) {
+        buffer.vertex(pose.pose(), (float) at.x / 16, (float) at.y / 16, (float) at.z / 16).color(color >> 16 & 255, color >> 8 & 255, color & 255, alpha)
+                .uv((float) u, (float) v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+    }
+
+    private static void draw(Tube tube, Painter painter, MultiBufferSource buffers) {
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(texture("tube_" + tube.skin)));
+        PoseStack.Pose pose = painter.poseAt(NONE).last();
+        List<Vec3> points = tube.points;
+        int last = points.size() - 1, light = painter.lightAt(points.get(last / 2));
+        Vec3 up = new Vec3(0, 1, 0), side = new Vec3(1, 0, 0);
+        Vec3[] old = null;
+        double passed = 0;
+        for (int i = 0; i <= last; i++) {
+            Vec3 at = points.get(i), way = points.get(Math.min(last, i + 1)).subtract(points.get(Math.max(0, i - 1))).normalize(), across = way.cross(up);
+            // 앞 마디의 위쪽을 이어받아 관이 꼬이지 않게 한다.
+            if (across.length() > 0.05) side = across.normalize();
+            up = side.cross(way);
+            Vec3[] ring = new Vec3[4], normals = new Vec3[4];
+            for (int j = 0; j < 4; j++) {
+                double angle = tube.twist * i / last * CIRCLE + j * CIRCLE / 4 + CIRCLE / 8, face = angle + CIRCLE / 8;
+                ring[j] = at.add(side.scale(Math.cos(angle) * tube.wide[i] * 1.414)).add(up.scale(Math.sin(angle) * tube.wide[i] * 1.414));
+                normals[j] = side.scale(Math.cos(face)).add(up.scale(Math.sin(face)));
+            }
+            double length = i == 0 ? 0 : at.distanceTo(points.get(i - 1)), v0 = (passed - tube.flow) / TUBE_REPEAT, v1 = (passed + length - tube.flow) / TUBE_REPEAT;
+            for (int j = 0; j < 4 && old != null; j++) {
+                int next = (j + 1) % 4;
+                corner(buffer, pose, old[j], 0, v0, 0xFFFFFF, 255, light, normals[j]);
+                corner(buffer, pose, old[next], 1, v0, 0xFFFFFF, 255, light, normals[j]);
+                corner(buffer, pose, ring[next], 1, v1, 0xFFFFFF, 255, light, normals[j]);
+                corner(buffer, pose, ring[j], 0, v1, 0xFFFFFF, 255, light, normals[j]);
+            }
+            Flora.drawn += 4;
+            passed += length;
+            old = ring;
+        }
+    }
+
+    private static final Vec3[] SIDES = {new Vec3(0, 1, 0), new Vec3(0, -1, 0), new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(0, 0, 1), new Vec3(0, 0, -1)};
+
+    private static void draw(Puff puff, Painter painter, MultiBufferSource buffers) {
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityTranslucentCull(texture("puff")));
+        PoseStack.Pose pose = painter.poseAt(NONE).last();
+        int light = painter.lightAt(puff.at);
+        for (Vec3 out : SIDES) {
+            Vec3 a = out.y == 0 ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1), b = out.cross(a);
+            for (int i = 0; i < 4; i++) {
+                Vec3 at = out.add(b.scale(i == 0 || i == 3 ? -1 : 1)).add(a.scale(i < 2 ? 1 : -1)).multiply(puff.size / 2, puff.size * 0.4, puff.size / 2).yRot((float) puff.turn);
+                corner(buffer, pose, puff.at.add(at), i == 0 || i == 3 ? 0 : 1, i < 2 ? 0 : 1, puff.color, 117, light, out);
+            }
+        }
+        Flora.drawn += 6;
+    }
+
+    private static ResourceLocation texture(String name) {
+        return MobModels.texture(Flora.name(name));
     }
 
     // ---- 예고와 충격 ----
