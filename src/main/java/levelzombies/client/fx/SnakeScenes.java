@@ -164,7 +164,7 @@ final class SnakeScenes {
         // 가장 높은 곳에서 갈라진다.
         double split = many ? 0.42 : 1;
         Vec3[] from = {mouth()};
-        for (Vec3 place : places) mark("shade", place, many ? 19 : 24, 0, land);
+        for (Vec3 place : places) mark("stone", place, many ? 19 : 24, 0, land);
         Effect.Place whole = time -> {
             if (time < out + 0.02) from[0] = mouth();
             return fly(from[0], places.get(0).add(0, 5, 0), clamp((time - out) / (land - out)), 21);

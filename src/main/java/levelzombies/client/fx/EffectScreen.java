@@ -81,14 +81,16 @@ public final class EffectScreen {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         Minecraft game = Minecraft.getInstance();
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) Flora.frame();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            Flora.frame();
+            Sculptor.startFrame();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() || game.level == null) return;
         Map<BlockPos, Double> floors = Painter.newFloors();
         Sight.look(event.getPoseStack().last().pose());
         Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);
         double now = now();
         List<SceneView> near = SCENES.stream().filter(scene -> scene.isNear(event.getCamera().getPosition(), RANGE)).toList();
-        Sculptor.startFrame();
         Painter.setUp();
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), true);
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), false);

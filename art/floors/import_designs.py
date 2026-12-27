@@ -12,7 +12,19 @@ MODELS = ('gfeather eagle storm0 storm1 storm2 volt '  # 제우스
           'tongue_a tongue_b fang chalice bat '  # 피의 축제
           'shell foam0 foam1 foam2 pearl heart '  # 아프로디테
           'star_big star_s wing crown '  # 승급
-          'fern_a fern_b fern_c ice_a ice_b ice_c flake').split() + ['num%d' % i for i in range(1, 13)]
+          'fern_a fern_b fern_c ice_a ice_b ice_c flake '
+          'rflame0 rflame1 rflame2 rflame3 gflame0 gflame1 gflame2 gflame3 pflame0 pflame1 pflame2 pflame3 '  # 불꽃
+          'dtree ifence tomb_a tomb_b grave_hand gskull skull_pillar coffin spawner '  # 네크로맨서와 소환
+          'potion cork hp lotus_gold lotus_pod lily_pad '  # 힐러
+          'cleaver cresc grass_t altar_sq ritual '  # 살인자
+          'ban_red kshield brazier lance_red lance_ghost arrow_red arrow_ghost corner_r arrow_big '  # 지휘관과 기마병
+          'trident void_orb void_ring bomb fuse_bit crust0 crust1 crust2 rock_a rock_b '
+          'tot_jag tot_man tot_bird tot_wings tot_crown tot_step0 tot_step1 tot_step2 tot_brazier '  # 토템
+          'scale judge_sword hell_gate gsnake_head gsnake_seg fern_g crustg0 crustg1 crustg2 tooth_s vblob shroom_a shroom_b '
+          'noteblk noteblk_on pipes note0 note1 note2 btree blos_a blos_b '  # 생활 도구
+          'farm wheat scare gscythe haybale crow pergola gbunch cask caskin crate goblet hammer '
+          'fhorse chariot scorch sunbit mcsun pane_b pane_o pane_r '  # 해
+          'toll_a toll_b').split() + ['num%d' % i for i in range(1, 13)]
 # 진화는 승급과 같은 별을 보랏빛으로 쓴다
 RECOLORED = {'star_big_purple': 'star_big', 'star_s_purple': 'star_s'}
 SPRITES = {'w_slash': 'sculpt_slash', 'w_drip': 'sculpt_drip'}

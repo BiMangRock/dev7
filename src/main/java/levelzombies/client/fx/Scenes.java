@@ -154,7 +154,7 @@ final class Scenes {
             case OFFERING_READY -> {
                 Acts.ready(id, "offering", end);
                 for (Vec3 place : places) {
-                    add(decal("circle_blood").at(place).size(60).time(0.1, end + 1).spin(-45),
+                    add(decal("circle_blood").at(place).size(60).time(0.1, end + 0.05).spin(-45),
                             parts("blood_drop", 14).at(place.add(0, 2, 0)).spread(22, 0, 22).speed(0, 40, 0).gravity(90).size(6).life(0.6).time(0.2, end + 0.4));
                 }
             }
@@ -215,8 +215,7 @@ final class Scenes {
 
             case VOLLEY_READY -> {
                 Acts.ready(id, "volley", end);
-                add(decal("target_red").at(targetPlace(0)).size(30).time(0, end + 1).pulse(0.03),
-                        decal("bracket_red").at(targetPlace(0)).size(34).time(0, end + 0.12).scale(new double[]{0, 2.6}, new double[]{end, 1}));
+                add(decal("target_red").at(targetPlace(0)).size(30).time(0, end + 0.12));
                 if (!places.isEmpty()) add(lane("aim_red", place(0).normalize().scale(14), place(0), 3).time(0, end + 0.3).speed(1.4));
             }
             case VOLLEY -> Acts.play(id, "volley", 0.4);
@@ -315,8 +314,9 @@ final class Scenes {
 
     /** 바깥 괄호가 줄어들다가 hit초에 안쪽 표적과 겹친다. */
     void target(String color, Vec3 place, double hit, double size) {
-        add(decal("target_" + color).at(place).size(size).time(0, hit + 0.12).pulse(0.03),
-                decal("bracket_" + color).at(place).size(size * 1.12).time(0, hit + 0.12).scale(new double[]{0, 2.6}, new double[]{hit, 1}));
+        add(decal("target_" + color).at(place).size(size).time(0, hit + 0.12).pulse(0.03));
+        // 붉은 조준틀과 물의 소용돌이는 스스로 조여 온다.
+        if (color.equals("yellow")) add(decal("bracket_" + color).at(place).size(size * 1.12).time(0, hit + 0.12).scale(new double[]{0, 2.6}, new double[]{hit, 1}));
     }
 
     private void bolt(double size, double scorch) {
@@ -444,7 +444,7 @@ final class Scenes {
     // ---- 살인자 ----
 
     private void slash() {
-        add(sheet("slash_red").at(4, 20, -22).size(58).facing(90).time(0, 0.3), decal("crack").at(new Vec3(0, 0, -34)).size(38).time(0.12, MARK).grow(0.06));
+        add(SkillFigures.slashed(56));
         if (target != null) add(sheet("impact").at(targetPlace(0.6)).size(26).time(0.05, 0.3),
                 parts("blood_drop", 16).at(targetPlace(0.6)).jitter(34, 24, 26).speed(0, 24, -20).gravity(150).size(7).life(0.7).burst(0.05));
     }
@@ -457,8 +457,7 @@ final class Scenes {
     // ---- 지휘관 ----
 
     private void assaultReady() {
-        add(decal("circle_assault").at(targetPlace(0)).size(60).time(0, end + 1).spin(60),
-                decal("bracket_red").at(targetPlace(0)).size(68).time(0, end + 0.7).scale(new double[]{0, 2.4}, new double[]{end + 0.7, 1}),
+        add(decal("circle_assault").at(targetPlace(0)).size(60).time(0, end + 0.7),
                 sheet("warn_red").at(targetPlace(1.3)).size(14).time(0, end).loop(8));
         Vec3 goal = targetPlace(0).at(0);
         for (int i = 0; i < places.size(); i++) {
@@ -496,7 +495,7 @@ final class Scenes {
                     parts("spark_yellow", 9).at(0, 5, 0).jitter(46, 34, 46).size(9).life(0.45).burst(0));
             return;
         }
-        add(decal("ring_teal").size(60).time(0, 0.5).grow(0), decal("puddle").size(34).time(0, MARK).grow(0.15),
+        add(SkillFigures.trident(), decal("puddle").size(34).time(0.4, MARK).grow(0.15),
                 parts("water_drop", 18).at(0, 5, 0).jitter(36, 26, 36).speed(0, 46, 0).gravity(150).size(8).life(0.7).burst(0),
                 parts("mist", 7).at(0, 6, 0).jitter(20, 14, 20).size(14).life(0.6).burst(0));
     }
