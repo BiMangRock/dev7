@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Vector4f;
 import levelzombies.LevelZombies;
 import levelzombies.ability.BodySize;
+import levelzombies.client.Quality;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -51,7 +52,13 @@ class Sculptor extends Strokes {
 
     /** 흐르는 것의 빛깔. 마지막 색이 거품이다. */
     enum Liquid {
-        STYX(0x062A32, 0x0C5058, 0x178880, 0x3CC8B0, 0x90F0DC, 0xF0FFFA);
+        STYX(0x062A32, 0x0C5058, 0x178880, 0x3CC8B0, 0x90F0DC, 0xF0FFFA),
+        // 여기부터는 네모 칸으로 그린다.
+        STORM(0x04243C, 0x0C4468, 0x187098, 0x38A4C8, 0x8CDCF0, 0xF4FEFF), WATER(0x083C50, 0x126880, 0x24A0B4, 0x5CD0D8, 0xB0F4F0, 0xFFFFFF),
+        GORE(0x200206, 0x4C0410, 0x840A1C, 0xB81428, 0xE84450, 0xFFC0B8), LAVA(0x3A0A04, 0x8C1C04, 0xE04808, 0xFF8C18, 0xFFD048, 0xFFFBE0),
+        VENOM(0x142C04, 0x2C5408, 0x549014, 0x8CCC28, 0xC8F45C, 0xFBFFD8), WINE(0x30041A, 0x5C0A28, 0x8A1238, 0xB41E4C, 0xDC4870, 0xFFD8E0),
+        GOLD(0x6C3C04, 0xA86810, 0xE0A028, 0xFFCC50, 0xFFE898, 0xFFFCE8), ABYSS(0x04100F, 0x0A2E2C, 0x14605A, 0x28A898, 0x7CF0DC, 0xF0FFFC),
+        WIND(0x5C90A8, 0x88B8C8, 0xB4DCE4, 0xD8F2F4, 0xF4FDFF, 0xFFFFFF);
 
         private final int[] hues;
         private ResourceLocation texture;
@@ -73,6 +80,10 @@ class Sculptor extends Strokes {
     private record Item(float[] faces, float[] matrix, int tint) {
     }
 
+    /** 네모 칸으로 그린 겉면. 면마다 꼭짓점 넷이다. */
+    private record Cells(Liquid liquid, float[] corners, int quads) {
+    }
+
     private record Sheet(Liquid liquid, int wide, int high, float[] corners) {
     }
 
@@ -83,8 +94,6 @@ class Sculptor extends Strokes {
     private static final double FAR = 64;
     /** 이 각도(라디안)보다 작게 보이는 면은 그리지 않는다. 1080p에서 세 점쯤이다. */
     private static final float SMALLEST = 0.0032F;
-    /** 한 화면에 그리는 면의 수. 넘으면 작은 면부터 뺀다. */
-    private static final int BUDGET = 18000;
     /** 구덩이가 나는 땅에서 이만큼 띄운다 (블록) */
     private static final double PIT_LIFT = 0.08;
     private static final float SUN_X = -0.464F, SUN_Y = 0.801F, SUN_Z = 0.38F;
@@ -103,6 +112,7 @@ class Sculptor extends Strokes {
     private final Map<Sculpture, List<Item>> items = new LinkedHashMap<>();
     private final Map<Sculpture, List<Item>> sunken = new LinkedHashMap<>();
     private final List<Sheet> sheets = new ArrayList<>();
+    private final List<Cells> cells = new ArrayList<>();
     /** 이번 화면의 웅덩이. 면마다 꼭짓점 넷이고, 배열은 다음 화면에서 다시 쓴다. */
     private float[] blocks = {};
     private int pond, pondFrame;
@@ -137,8 +147,9 @@ class Sculptor extends Strokes {
 
     /** 화면을 그리기 시작할 때마다 부른다. 지난 화면에 그린 양에 맞춰 얼마나 성기게 그릴지 정한다. */
     static void startFrame() {
-        if (drawn > BUDGET) coarse = Math.min(8, coarse * 1.2F);
-        else if (drawn < BUDGET * 0.55) coarse = Math.max(1, coarse * 0.97F);
+        double most = Quality.get().faces;
+        if (drawn > most) coarse = Math.min(8, coarse * 1.2F);
+        else if (drawn < most * 0.55) coarse = Math.max(1, coarse * 0.97F);
         drawn = 0;
         float[] m = new float[16];
         RenderSystem.getProjectionMatrix().store(FloatBuffer.wrap(m));
@@ -335,6 +346,37 @@ class Sculptor extends Strokes {
         sheets.add(new Sheet(liquid, wide, high, corners));
     }
 
+    /** 네모 칸의 면을 하나씩 모은다. */
+    final class Quads {
+        private final Vec3 center = painter.world(O).subtract(painter.camera());
+        private float[] corners = new float[36 * 256];
+        private int count;
+
+        /** 꼭짓점 넷의 자리(셋씩)와 그림 자리(둘씩). 방향은 바깥쪽 */
+        void add(double[] at, double[] uv, Vec3 out, double foam, double bright) {
+            if (corners.length < (count + 1) * 36) corners = java.util.Arrays.copyOf(corners, corners.length * 2);
+            Vec3 way = axisX.scale(out.x).add(axisY.scale(out.y)).add(axisZ.scale(out.z)).normalize();
+            float lit = light * shade((float) way.x, (float) way.y, (float) way.z);
+            for (int i = 0; i < 4; i++) {
+                int o = (count * 4 + i) * 9;
+                double x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2];
+                corners[o] = (float) (center.x + axisX.x * x + axisY.x * y + axisZ.x * z);
+                corners[o + 1] = (float) (center.y + axisX.y * x + axisY.y * y + axisZ.y * z);
+                corners[o + 2] = (float) (center.z + axisX.z * x + axisY.z * y + axisZ.z * z);
+                corners[o + 3] = (float) (uv[i * 2] / BLOOD_WIDE);
+                corners[o + 4] = (float) (uv[i * 2 + 1] / BLOOD_WIDE);
+                corners[o + 5] = lit;
+                corners[o + 6] = (float) clamp(bright / 1.3);
+                corners[o + 7] = (float) clamp(foam);
+            }
+            count++;
+        }
+
+        void pour(Liquid liquid) {
+            if (count > 0) cells.add(new Cells(liquid, corners, count));
+        }
+    }
+
     /** 네모 칸마다 높이가 계단지는 피 웅덩이. 한 변이 cells칸이고 한 칸은 size(1/16블록)이다. 한 장면에 하나만 쓴다. */
     void pond(int cells, double size, double time, Basin basin) {
         Level[] levels = new Level[cells * cells];
@@ -403,6 +445,7 @@ class Sculptor extends Strokes {
     /** 피 그림을 모두 만들어 둔다. 처음 쓰는 순간에 화면이 멈칫하지 않게 한다. */
     static void paintBlood() {
         for (int i = 0; i < BLOOD_FRAMES; i++) blood(i);
+        for (Liquid liquid : Liquid.values()) if (liquid != Liquid.STYX) patches(liquid);
     }
 
     private static ResourceLocation blood(int frame) {
@@ -419,6 +462,22 @@ class Sculptor extends Strokes {
             }
         }
         return bloods[frame] = Minecraft.getInstance().getTextureManager().register("levelzombies_blood", new DynamicTexture(image));
+    }
+
+    /** 덩어리진 단계 색. 투명도 자리에는 거품이 앉을 차례를 적는다. */
+    private static ResourceLocation patches(Liquid liquid) {
+        if (liquid.texture != null) return liquid.texture;
+        NativeImage image = new NativeImage(BLOOD_WIDE, BLOOD_WIDE, false);
+        for (int y = 0; y < BLOOD_WIDE; y++) {
+            for (int x = 0; x < BLOOD_WIDE; x++) {
+                double tone = 0.68 * noise(x, y, 0, 5, 1, 1) + 0.27 * noise(x, y, 0, 10, 1, 2) + 0.05 * dice(x, y);
+                int step = tone < 0.3 ? 0 : tone < 0.43 ? 1 : tone < 0.58 ? 2 : tone < 0.7 ? 3 : 4, hue = blend(liquid.hues[step], liquid.hues[2], 0.35);
+                if (step > 2 && dice(x, y + 77) > 0.985) hue = blend(hue, liquid.hues[5], 0.45);
+                int foam = (int) (255 * clamp(0.75 * noise(x, y, 0, 10, 1, 6) + 0.25 * dice(x / 2, y / 2 + 155)));
+                image.setPixelRGBA(x, y, foam << 24 | (hue & 255) << 16 | hue & 0xFF00 | hue >> 16 & 255);
+            }
+        }
+        return liquid.texture = Minecraft.getInstance().getTextureManager().register("levelzombies_cells", new DynamicTexture(image));
     }
 
     private static double grain(int x, int y, int size, int seed) {
@@ -498,6 +557,7 @@ class Sculptor extends Strokes {
         items.clear();
         sunken.clear();
         sheets.clear();
+        cells.clear();
         pond = 0;
         stack.popPose();
         RenderSystem.applyModelViewMatrix();
@@ -522,6 +582,15 @@ class Sculptor extends Strokes {
                 }
             }
             drawn += sheet.wide * sheet.high;
+            painter.end();
+        }
+        for (Cells sheet : cells) {
+            int foam = sheet.liquid.hues[5];
+            shader.safeGetUniform("Foam").set((foam >> 16 & 255) / 255F, (foam >> 8 & 255) / 255F, (foam & 255) / 255F, 1F);
+            RenderSystem.setShaderTexture(0, patches(sheet.liquid));
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (int i = 0; i < sheet.quads * 4; i++) corner(buffer, sheet.corners, i);
+            drawn += sheet.quads;
             painter.end();
         }
         if (pond > 0) {
@@ -593,7 +662,11 @@ class Sculptor extends Strokes {
 
     /** 둘레의 땅을 물들이는 빛 */
     void pool(double size, int color, double alpha) {
-        if (alpha > 0.01 && size > 1) groundLight(GLOW, 0, O, size).tint(color).alpha(alpha);
+        pool(O, size, color, alpha);
+    }
+
+    void pool(Vec3 at, double size, int color, double alpha) {
+        if (alpha > 0.01 && size > 1) groundLight(GLOW, 0, at, size).tint(color).alpha(alpha);
     }
 
     /** 떠 있는 것 아래의 그늘 */
@@ -631,19 +704,29 @@ class Sculptor extends Strokes {
 
     /** 떠오르는 빛 알갱이 */
     void motes(double high, double radius, int color, double alpha, int count, double time, double rise, double size) {
+        motes(new Vec3(0, high, 0), radius, color, alpha, count, time, rise, size);
+    }
+
+    void motes(Vec3 at, double radius, int color, double alpha, int count, double time, double rise, double size) {
         if (alpha < 0.02) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keepsHaze(i)) continue;
             double part = wrap(time * (0.3 + 0.3 * dice(i, 71)) + dice(i, 72), 1), angle = i * 2.4 + time * 0.4, far = radius * Math.sqrt(dice(i, 73));
-            light("bloom_mote", i % 4, new Vec3(Math.sin(angle) * far, high + 1 + rise * part, Math.cos(angle) * far), size).tint(color).alpha(alpha * Math.sin(part * Math.PI));
+            light("bloom_mote", i % 4, at.add(Math.sin(angle) * far, 1 + rise * part, Math.cos(angle) * far), size).tint(color).alpha(alpha * Math.sin(part * Math.PI));
         }
     }
 
     /** 먼지 */
     void puffs(double age, double radius, int count, int color, double size, double life) {
+        puffs(O, age, radius, count, color, size, life);
+    }
+
+    void puffs(Vec3 at, double age, double radius, int count, int color, double size, double life) {
         if (age < 0 || age > life) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keepsHaze(i)) continue;
             double angle = i * CIRCLE / count + dice(i, 41), far = radius * ease(0, life, age) * (0.7 + 0.5 * dice(i, 42));
-            plain("bloom_dust" + i % 3, 1 + age / life * 8.9, around(angle, far, 5 + 10 * age * dice(i, 43)), size).tint(color).alpha(0.75);
+            plain("bloom_dust" + i % 3, 1 + age / life * 8.9, at.add(around(angle, far, 5 + 10 * age * dice(i, 43))), size).tint(color).alpha(0.75);
         }
     }
 
@@ -652,6 +735,7 @@ class Sculptor extends Strokes {
         if (age < 0 || age > 1.5) return;
         soil(ground -> {
             for (int i = 0; i < count; i++) {
+                if (!Quality.keeps(i)) continue;
                 double angle = dice(i, seed + 1) * CIRCLE, speed = radius * (0.5 + 0.9 * dice(i, seed + 2)), size = (0.12 + 0.2 * dice(i, seed + 3)) * (1 - ramp(1, 1.5, age)), up = 50 + 70 * dice(i, seed + 4);
                 double high = Math.max(size * 7, up * age - 150 * age * age), flown = high > size * 7 + 0.1 ? age : up / 150;
                 block(ground, at.add(Math.sin(angle) * speed * flown * 1.6, high, Math.cos(angle) * speed * flown * 1.6), flown * 9 + i, i, flown * 7, size, 0xFFFFFF);
@@ -663,6 +747,7 @@ class Sculptor extends Strokes {
     void shards(Vec3 at, double age, int count, double speed, int color, double wide, int seed, double life) {
         if (age < 0 || age > life) return;
         for (int i = 0; i < count; i++) {
+            if (!Quality.keeps(i)) continue;
             double angle = CIRCLE * dice(i, seed + 5), up = dice(i, seed + 6) * 1.3 - 0.1, far = speed * (0.4 + 0.8 * dice(i, seed + 7)) * (1 - Math.pow(1 - age / life, 2));
             Vec3 way = new Vec3(Math.sin(angle) * Math.cos(up), Math.sin(up), Math.cos(angle) * Math.cos(up)), tip = at.add(way.scale(far));
             streak(tip.subtract(way.scale(9 * (1 - age / life) + 1)), tip, wide, color, 1 - ramp(0.4, life, age));

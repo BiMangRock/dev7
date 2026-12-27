@@ -88,6 +88,11 @@ final class Solids {
         if (name == null || decal.to - decal.from > ENDLESS) return false;
         Solid g = painter.solids();
         Span span = new Span(time - decal.from, decal.to - time, Math.toRadians(spin) * (time - decal.from), grow == 0);
+        if (Statue.has(name)) {
+            // 오므라드는 고리는 입체 도안에 이미 들어 있다.
+            if (scale >= 0 && Statue.isNear(painter, painter.world(place))) return true;
+            if (scale < 0 && Statue.stand(painter, name, place, turn, decal.size, span)) return true;
+        }
         if (name.startsWith("bracket_")) return g.begin(place, turn, decal.size, 0) && brackets(g, colors(name.substring(8)), Math.max(1, scale));
         if (name.startsWith("ring_")) {
             if (decal.size < BIG_RING || !g.begin(place, turn, decal.size, 0)) return false;
@@ -105,10 +110,15 @@ final class Solids {
 
     static boolean lane(Painter painter, String name, Effect.Lane lane, Vec3 start, double turn, double length, double shown, double time) {
         if (!ROADS.containsKey(name) || lane.to - lane.from > ENDLESS) return false;
+        if (Statue.lead(painter, name, start, turn, lane.size, length, new Span(time - lane.from, lane.to - time, 0, false))) return true;
         return road(painter, name, start, turn, lane.size, length * painter.unit(), shown * painter.unit(), new Span(time - lane.from, lane.to - time, 0, false));
     }
 
     static boolean disc(Painter painter, String name, Vec3 place, double size, Span span) {
+        if (Statue.has(name) && Statue.stand(painter, name, place, 0, size, span)) return true;
+        // 멀리서는 박혀 있는 해를 그리지 않고, 떨어진 자국만 잠깐 보인다.
+        if (name.endsWith("sun")) span = new Span(span.age(), span.left() - BossFigures.BURIED + 1.5, span.spin(), false);
+        if (span.left() <= 0) return true;
         Plan plan = PLANS.get(name);
         Solid g = painter.solids();
         if (!g.begin(place, 0, size, plan.radius)) return false;
@@ -118,6 +128,7 @@ final class Solids {
     }
 
     static boolean road(Painter painter, String name, Vec3 start, double turn, double wide, double length, double shown, Span span) {
+        if (Statue.lead(painter, name, start, turn, wide, length / painter.unit(), span)) return true;
         Solid g = painter.solids();
         if (!g.begin(start, turn, wide, 0)) return false;
         ROADS.get(name).draw(g, span, g.radius, length, shown);
