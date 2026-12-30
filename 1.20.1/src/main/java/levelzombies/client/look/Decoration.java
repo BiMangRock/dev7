@@ -32,6 +32,7 @@ final class Decoration {
         model = new BoneModel(resources, name, boxes);
         skin = RenderType.entityCutoutNoCull(MobModels.texture(name));
         glow = RenderType.eyes(MobModels.texture(name + "_glow"));
+        model.light(resources, MobModels.texture(name + "_glow"));
     }
 
     /** 레벨이 가장 높은 신화 능력. 여러 개를 함께 걸치면 겹쳐서 알아볼 수 없다. */
@@ -44,10 +45,19 @@ final class Decoration {
 
     /** attach는 뼈 이름을 받아 pose를 그 뼈로 옮긴다. */
     void render(PoseStack pose, MultiBufferSource buffers, int light, Consumer<String> attach) {
-        model.reset();
-        if (model.has("loop")) model.play("loop", (float) (EffectScreen.now() % 3600), true, 1);
-        draw(pose, buffers.getBuffer(skin), light, attach);
-        draw(pose, buffers.getBuffer(glow), LightTexture.FULL_BRIGHT, attach);
+        render(List.of(this), pose, buffers, light, attach);
+    }
+
+    /** 그림이 같은 것들을 함께 그린다. 겉을 모두 그린 뒤에 빛을 그려야 그림을 한 번씩만 바꾼다. */
+    static void render(List<Decoration> set, PoseStack pose, MultiBufferSource buffers, int light, Consumer<String> attach) {
+        for (Decoration one : set) {
+            one.model.reset();
+            if (one.model.has("loop")) one.model.play("loop", (float) (EffectScreen.now() % 3600), true, 1);
+            one.draw(pose, buffers.getBuffer(one.skin), light, attach);
+        }
+        BoneModel.onlyLit(true);
+        for (Decoration one : set) one.draw(pose, buffers.getBuffer(one.glow), LightTexture.FULL_BRIGHT, attach);
+        BoneModel.onlyLit(false);
     }
 
     private void draw(PoseStack pose, VertexConsumer buffer, int light, Consumer<String> attach) {

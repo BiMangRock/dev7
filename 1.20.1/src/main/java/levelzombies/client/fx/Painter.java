@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -251,6 +252,29 @@ final class Painter {
 
     void end() {
         Tesselator.getInstance().end();
+    }
+
+    // ---- 이어 그리기 ----
+
+    /** 아직 내보내지 않고 모으는 판의 그림. 모으는 중이 아니면 null */
+    @Nullable
+    private Sprite gathered;
+    private boolean gatheredOver;
+
+    /** 네모난 판을 그릴 준비를 한다. 바로 앞에서 그린 것과 그림이 같으면 끊지 않고 모아서 한꺼번에 내보낸다. 그리는 차례는 그대로다. */
+    void gather(Sprite sprite, boolean throughWalls) {
+        if (gathered == sprite && gatheredOver == throughWalls) return;
+        flush();
+        begin(sprite, false, throughWalls, VertexFormat.Mode.QUADS);
+        gathered = sprite;
+        gatheredOver = throughWalls;
+    }
+
+    /** 모은 것을 내보낸다. gather로 그리지 않는 것을 그리기 전과 다 그린 뒤에 부른다. */
+    void flush() {
+        if (gathered == null) return;
+        gathered = null;
+        end();
     }
 
     private void vertex(double x, double y, double z, double u, double v, double alpha) {
