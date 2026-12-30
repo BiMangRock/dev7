@@ -1,6 +1,7 @@
 package levelzombies.dawn;
 
 import levelzombies.ModSounds;
+import levelzombies.myth.MythEvents;
 import levelzombies.myth.MythItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,15 +38,18 @@ public class InnocenceShard extends Item {
         stack.shrink(1);
         player.setHealth(player.getMaxHealth());
         player.getActiveEffects().stream().map(effect -> effect.getEffect()).filter(effect -> !effect.isBeneficial()).toList().forEach(player::removeEffect);
-        give(player, new ItemStack(MythItems.ESSENCE.get(), ESSENCE + player.getRandom().nextInt(ESSENCE_MORE)));
-        give(player, new ItemStack(MythItems.CUBE.get(), CUBES));
+        give(player, MythItems.ESSENCE.get(), ESSENCE + player.getRandom().nextInt(ESSENCE_MORE));
+        give(player, MythItems.CUBE.get(), CUBES);
         world.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY(0.7), player.getZ(), 50, 0.3, 0.5, 0.3, 0.12);
         world.playSound(null, player, ModSounds.DAWN_SHARD, SoundSource.PLAYERS, 1.5F, 1.1F);
         return InteractionResultHolder.consume(player.getItemInHand(hand));
     }
 
-    private static void give(Player player, ItemStack stack) {
-        if (!player.getInventory().add(stack)) player.drop(stack, false);
+    private static void give(Player player, Item item, int count) {
+        for (int left = MythEvents.amount(item, count, player.getRandom()); left > 0; left -= item.getMaxStackSize()) {
+            ItemStack stack = new ItemStack(item, Math.min(left, item.getMaxStackSize()));
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
+        }
     }
 
     @Override

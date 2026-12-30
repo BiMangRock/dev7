@@ -1,7 +1,8 @@
 package levelzombies.data;
 
-import net.minecraft.network.chat.MutableComponent;
 import levelzombies.ability.Ability;
+import levelzombies.myth.MythConfig;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -26,8 +27,6 @@ public enum Kind {
     private static final String HARMLESS = "attack,hunter,venom,blazing,slam,infectious,berserk,vampiric,frost,cursed,wrecker,"
             + "last_stand,gluttony,soul_siphon,offering,blood_scent,magnet_pull,zeus,poseidon,midas,aphrodite,apollo";
 
-    /** 3등급 이상 중 특수한 종류가 나올 확률 % */
-    private static final int SPECIAL_CHANCE = 40;
 
     /** 특수한 종류끼리의 비율 % (3등급, 4등급 이상) */
     private final int weight3;
@@ -82,7 +81,7 @@ public enum Kind {
     }
 
     public static Kind roll(int grade, RandomSource random) {
-        if (grade < 3 || random.nextInt(100) >= SPECIAL_CHANCE) return NORMAL;
+        if (grade < 3 || random.nextDouble() * 100 >= MythConfig.SPECIAL_CHANCE.get()) return NORMAL;
         int roll = random.nextInt(100);
         for (Kind kind : values()) {
             roll -= grade == 3 ? kind.weight3 : kind.weight4;

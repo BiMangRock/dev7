@@ -8,6 +8,8 @@ import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.growth.Deeds;
 import levelzombies.mob.ModMobs;
+import levelzombies.myth.MythConfig;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -16,7 +18,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -84,8 +85,6 @@ public final class CircusTent extends SavedData {
     private static final int DOOR_Z = -13;
 
     private static final int CHECK_TICKS = 1200;
-    /** 밤에 1분마다 생길 확률 %. 평평한 평원이어야 해서 실제로는 더 드물다. */
-    private static final int CHANCE = 12;
     private static final int TRIES = 12;
     private static final int MIN_DISTANCE = 36;
     private static final int MAX_DISTANCE = 72;
@@ -400,7 +399,7 @@ public final class CircusTent extends SavedData {
         if (tent.stands() || level.getGameTime() % CHECK_TICKS != 900 || !isNight(level) || level.getDayTime() % 24000 > 20000) return;
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer player : List.copyOf(level.players())) {
-            if (!player.isSpectator() && level.getRandom().nextInt(100) < CHANCE && tent.buildNear(level, player.blockPosition(), MIN_DISTANCE, MAX_DISTANCE)) return;
+            if (!player.isSpectator() && level.getRandom().nextDouble() * 100 < MythConfig.CIRCUS_CHANCE.get() && tent.buildNear(level, player.blockPosition(), MIN_DISTANCE, MAX_DISTANCE)) return;
         }
     }
 

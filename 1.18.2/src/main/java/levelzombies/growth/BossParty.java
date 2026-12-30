@@ -8,6 +8,7 @@ import levelzombies.mob.Chloris;
 import levelzombies.mob.ChlorisMirage;
 import levelzombies.mob.Medusa;
 import levelzombies.mob.ShadeMedusa;
+import levelzombies.myth.MythConfig;
 import levelzombies.myth.MythItems;
 import levelzombies.relic.RelicItems;
 import levelzombies.reward.DawnRelic;
@@ -76,15 +77,16 @@ public final class BossParty {
         update(boss, Math.max(size(boss), near(boss).size()));
     }
 
-    /** 사람이 늘면 이미 깎은 만큼은 그대로 두고 체력만 더한다. 줄어드는 일은 없다. */
+    /** 사람이 늘면 이미 깎은 만큼은 그대로 두고 체력만 더한다. 사람이 줄어도 줄어들지 않는다. 설정의 체력 배율도 여기서 곱한다. */
     public static void update(LivingEntity boss, int size) {
         int before = size(boss);
-        if (size <= 1) return;
+        double times = size * MythConfig.BOSS_HEALTH.get();
         AttributeInstance attribute = boss.getAttribute(Attributes.MAX_HEALTH);
+        if (times == 1 && attribute.getModifier(ID) == null) return;
         float health = boss.getHealth(), most = boss.getMaxHealth(), oldLack = lack(boss);
         AttributeModifier old = attribute.getModifier(ID);
         double base = most / (old == null ? 1 : 1 + old.getAmount());
-        double wanted = base * size, real = Math.min(ZombieStats.GAME_HEALTH_LIMIT, wanted);
+        double wanted = base * times, real = Math.min(ZombieStats.GAME_HEALTH_LIMIT, wanted);
         float lack = (float) (wanted / real);
         if (size == before && Math.abs(real - most) < 0.5) return;
         attribute.removeModifier(ID);
@@ -93,7 +95,7 @@ public final class BossParty {
         data.putInt("Size", size);
         data.putFloat("Lack", lack);
         boss.getPersistentData().put(KEY, data);
-        // 보스가 모습을 바꿔 체력이 달라졌을 뿐이면 비율을 지킨다.
+        // 보스가 모습을 바꾸거나 설정이 바뀌었을 뿐이면 비율을 지킨다.
         double dealt = (most - health) * oldLack;
         boss.setHealth((float) (size == before ? health / most * real : Math.max(1, (wanted - dealt) / lack)));
     }

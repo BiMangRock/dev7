@@ -237,8 +237,17 @@ public final class MythEvents {
         return sure + (random.nextDouble() < average - sure ? 1 : 0);
     }
 
+    /** 설정의 배율을 곱한 개수 */
+    public static int amount(Item item, int count, RandomSource random) {
+        double times = item == MythItems.ESSENCE.get() ? MythConfig.ESSENCE.get() : item == MythItems.CUBE.get() ? MythConfig.CUBE.get()
+                : item == ModMobs.BLACK_SEED.get() ? 1 : MythConfig.FRAGMENT.get();
+        return times == 1 ? count : roll(random, count * times);
+    }
+
     private static void drop(Entity victim, Collection<ItemEntity> drops, Item item, int count) {
-        if (count > 0) drops.add(new ItemEntity(victim.level(), victim.getX(), victim.getY(0.4), victim.getZ(), new ItemStack(item, count)));
+        for (int left = amount(item, count, victim.level().random); left > 0; left -= item.getMaxStackSize()) {
+            drops.add(new ItemEntity(victim.level(), victim.getX(), victim.getY(0.4), victim.getZ(), new ItemStack(item, Math.min(left, item.getMaxStackSize()))));
+        }
     }
 
     // ---- 판의 낫이 부른 동물 ----

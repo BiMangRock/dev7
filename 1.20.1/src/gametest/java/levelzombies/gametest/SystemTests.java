@@ -15,6 +15,8 @@ import levelzombies.mob.Medusa;
 import levelzombies.mob.ModMobs;
 import levelzombies.mob.SnakeOffering;
 import levelzombies.myth.GodsAnvilEntity;
+import levelzombies.myth.MythConfig;
+import levelzombies.myth.MythEvents;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.MythItems;
 import levelzombies.myth.StarForce;
@@ -37,6 +39,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -250,5 +253,72 @@ public class SystemTests {
             medusa.discard();
             helper.succeed();
         });
+    }
+
+    // ---- 설정 ----
+
+    /** 바꾼 설정은 시험이 틀려도 되돌린다. 설정은 모든 시험이 같이 쓰므로 한 틱 안에 끝낸다. */
+    private static void with(ForgeConfigSpec.DoubleValue value, double set, Runnable run) {
+        double old = value.get();
+        value.set(set);
+        try {
+            run.run();
+        } finally {
+            value.set(old);
+        }
+    }
+
+    private static int essence(GameTestHelper helper, Medusa medusa) {
+        List<ItemEntity> drops = new ArrayList<>();
+        MythEvents.addDrops(medusa, drops, 0);
+        check(drops.stream().allMatch(item -> item.getItem().getCount() <= item.getItem().getMaxStackSize()), "한 칸에 담기는 만큼씩");
+        return drops.stream().filter(item -> item.getItem().is(MythItems.ESSENCE.get())).mapToInt(item -> item.getItem().getCount()).sum();
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_settings")
+    public static void settingsChangeNumbers(GameTestHelper helper) {
+        Medusa medusa = helper.spawnWithNoFreeWill(ModMobs.MEDUSA.get(), MIDDLE);
+        BossParty.update(medusa, 1);
+        near(medusa.getMaxHealth(), 200, "처음 값은 그대로");
+        medusa.setHealth(100);
+        with(MythConfig.BOSS_HEALTH, 2, () -> {
+            BossParty.update(medusa, 1);
+            near(medusa.getMaxHealth(), 400, "체력 두 배");
+            near(medusa.getHealth(), 200, "남은 비율은 그대로");
+            BossParty.update(medusa, 2);
+            near(medusa.getMaxHealth(), 800, "사람 수와 함께 곱함");
+        });
+        with(MythConfig.BOSS_HEALTH, 0.5, () -> {
+            Medusa weak = helper.spawnWithNoFreeWill(ModMobs.MEDUSA.get(), MIDDLE);
+            BossParty.update(weak, 1);
+            near(weak.getMaxHealth(), 100, "절반");
+            weak.discard();
+        });
+        int plain = essence(helper, medusa);
+        check(plain >= 5 && plain <= 8, "메두사의 정수 " + plain);
+        with(MythConfig.ESSENCE, 20, () -> check(essence(helper, medusa) >= 100, "정수 스무 배"));
+        with(MythConfig.ESSENCE, 0, () -> near(essence(helper, medusa), 0, "정수 없음"));
+        medusa.discard();
+        // 5등급만 남기면 5등급만 나오고, 그보다 낮은 것을 부르면 0등급이 된다.
+        Runnable five = () -> {
+            for (int i = 0; i < 50; i++) {
+                near(Growth.roll(helper.getLevel(), helper.getLevel().random), 5, "5등급만");
+                near(Growth.rollGradeBelow(5, helper.getLevel().random), 0, "낮은 등급이 없으면 0등급");
+            }
+        };
+        for (int grade = 0; grade < 5; grade++) {
+            Runnable next = five;
+            ForgeConfigSpec.DoubleValue value = MythConfig.gradeValue(grade);
+            five = () -> with(value, 0, next);
+        }
+        five.run();
+        Zombie zombie = ZombieTests.plain(helper, 0);
+        ZombieData data = ZombieData.ready(zombie);
+        with(MythConfig.ZOMBIE_EXPERIENCE, 0, () -> Growth.addExperience(zombie, data, 1000));
+        near(data.level(), 1, "경험치를 0으로 하면 그대로");
+        Growth.addExperience(zombie, data, 1000);
+        check(data.level() > 1, "원래 값이면 레벨업");
+        zombie.discard();
+        helper.succeed();
     }
 }

@@ -2,6 +2,7 @@ package levelzombies.mob;
 
 import levelzombies.ModSounds;
 import levelzombies.LevelZombies;
+import levelzombies.myth.MythConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,8 +23,6 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class MedusaSpawner {
     private static final int CHECK_TICKS = 1200;
-    /** 늪에서 1분을 보낼 때마다 나타날 확률 %. 밤새 있으면 5번 중 1번쯤이다. */
-    private static final int CHANCE = 2;
     private static final int MIN_DISTANCE = 20;
     private static final int MAX_DISTANCE = 40;
 
@@ -35,7 +34,7 @@ public final class MedusaSpawner {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.getGameTime() % CHECK_TICKS != 0) return;
         if (!level.isNight() || level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer player : List.copyOf(level.players())) {
-            if (!player.isSpectator() && level.getRandom().nextInt(100) < CHANCE && spawnNear(level, player.blockPosition())) return;
+            if (!player.isSpectator() && level.getRandom().nextDouble() * 100 < MythConfig.MEDUSA_CHANCE.get() && spawnNear(level, player.blockPosition())) return;
         }
     }
 

@@ -186,9 +186,27 @@
   - 보스에게서 상인을 구하면 가끔 꽃수레 상인이 찾아와 기억의 주문서를 판다. 32, 64, 128에메랄드이고 칸이 다섯, 여섯, 일곱 개로 는다.
   - 적의 공격에만 죽고, 죽으면 끝이다. 남긴 꽃을 다음 아이에게 주면 힘을 조금 물려받는다. 용서의 꽃을 준 아이는 한 번 다시 일어난다.
 
+## 설정
+
+`config/levelzombies-common.toml`을 메모장으로 열어 숫자를 고치고 게임이나 서버를 다시 켠다. 멀티플레이는 서버의 파일을 따른다. 파일은 게임을 한 번 켜면 생기고, 항목마다 설명이 적혀 있다.
+
+| 항목 | 처음 값 | 하는 일 |
+|---|---|---|
+| `strongerByDay` | true | 날이 갈수록 센 좀비가 많아진다 |
+| `highGradeFirstDay`, `highGradeDay30`, `highGradeDay100` | 5, 20, 50 | 첫날, 30일째, 100일째에 3등급 이상이 나올 확률(%) |
+| `[zombie]` `grade0` ~ `grade5` | 1 | 그 등급이 나오는 비율의 배율. 0이면 안 나온다 |
+| `[zombie]` `daySpeed` | 1 | 날이 갈수록 강해지는 빠르기 |
+| `[zombie]` `experience` | 1 | 좀비가 얻는 경험치의 배율 |
+| `[zombie]` `specialChance` | 40 | 3등급 이상이 특수 좀비일 확률(%) |
+| `[boss]` `health` | 1 | 모든 보스의 체력의 배율 |
+| `[boss]` `medusaChance`, `chlorisChance`, `circusChance` | 2, 4, 12 | 알맞은 곳에서 1분마다 보스나 서커스가 나타날 확률(%) |
+| `[material]` `essence`, `cube`, `fragment` | 1 | 좀비와 보스가 주는 정수, 큐브, 신화 조각의 배율. 현상금은 그대로다 |
+| `relicChance`, `soulChance`, `groveChance` | 10, 5, 10 | 유물, 좀비 영혼, 숲의 무기가 떨어질 확률(%) |
+| `mythExperience` | 1 | 신화 무기와 도구가 얻는 경험치의 배율 |
+
 ## 설치
 
-| 마인크래프트 | 필요한 Forge | 내려받기 (0.46.0) |
+| 마인크래프트 | 필요한 Forge | 내려받기 (0.47.0) |
 |---|---|---|
 | 1.20.1 | 47.1.0 이상 | **[levelzombies-1.20.1.jar](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies-1.20.1.jar)** |
 | 1.18.2 | 40.2.0 이상 | **[levelzombies-1.18.2.jar](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies-1.18.2.jar)** |

@@ -31,19 +31,19 @@ import net.minecraft.util.RandomSource;
 /** 태어나기, 경험치, 레벨업, 승급 */
 public final class Growth {
     /** 등급별 등장 확률 %. 날짜를 보지 않을 때도 이것을 쓴다. */
-    private static final int[] GRADE_CHANCES = {40, 25, 15, 10, 7, 3};
+    private static final double[] GRADE_CHANCES = {40, 25, 15, 10, 7, 3};
     /** 이 등급부터 센 좀비로 친다. */
     private static final int HIGH = 3;
     private static final int[] DAYS = {1, 30, 100};
     /** 그 날의 등급별 비율. 사이의 날은 고르게 이어진다. */
-    private static final int[][] BY_DAY = {{60, 25, 10, 4, 1, 0}, GRADE_CHANCES, {10, 25, 15, 20, 17, 13}};
+    private static final double[][] BY_DAY = {{60, 25, 10, 4, 1, 0}, GRADE_CHANCES, {10, 25, 15, 20, 17, 13}};
 
     private Growth() {
     }
 
     /** 처음 한 번만 등급, 장비, 시작 능력을 정한다. */
     public static void initialize(Zombie zombie, ZombieData data) {
-        int grade = data.forcedGrade() >= 0 ? data.forcedGrade() : rollGrade(zombie.level(), zombie.getRandom());
+        int grade = data.forcedGrade() >= 0 ? data.forcedGrade() : roll(zombie.level(), zombie.getRandom());
         data.start(grade, zombie.getMaxHealth());
         chooseKind(zombie, data, grade);
         Gear.equip(zombie, grade);
@@ -67,19 +67,27 @@ public final class Growth {
     }
 
     /** 그 세계의 날짜로 뽑는다. */
-    static int rollGrade(Level level, RandomSource random) {
+    public static int roll(Level level, RandomSource random) {
         if (!MythConfig.STRONGER_BY_DAY.get()) return rollGrade(random);
-        double[] odds = oddsOn(level.getDayTime() / 24000 + 1);
-        double roll = random.nextDouble() * 100;
-        for (int grade = 0; grade < odds.length; grade++) {
-            roll -= odds[grade];
+        return pick(oddsOn(1 + level.getDayTime() / 24000 * MythConfig.DAY_SPEED.get()), GRADE_CHANCES.length, random);
+    }
+
+    /** limit보다 낮은 등급 가운데 비율대로. 설정에서 모두 0으로 했으면 0등급 */
+    private static int pick(double[] odds, int limit, RandomSource random) {
+        double all = 0;
+        for (int grade = 0; grade < limit; grade++) all += odds[grade] * MythConfig.grade(grade);
+        // 첫날에는 5등급이 원래 없다. 설정에서 5등급만 남겼으면 날짜를 보지 않는 비율로 뽑는다.
+        if (all <= 0) return odds == GRADE_CHANCES ? 0 : pick(GRADE_CHANCES, limit, random);
+        double roll = random.nextDouble() * all;
+        for (int grade = 0; grade < limit; grade++) {
+            roll -= odds[grade] * MythConfig.grade(grade);
             if (roll < 0) return grade;
         }
         return 0;
     }
 
     /** day일째의 등급별 등장 확률 %. 3등급 이상의 합은 설정에 적힌 값을 따른다. */
-    public static double[] oddsOn(long day) {
+    public static double[] oddsOn(double day) {
         double at = Math.max(DAYS[0], Math.min(DAYS[2], day));
         int from = at < DAYS[1] ? 0 : 1;
         double k = (at - DAYS[from]) / (DAYS[from + 1] - DAYS[from]);
@@ -100,23 +108,17 @@ public final class Growth {
     }
 
     static int rollGrade(RandomSource random) {
-        int roll = random.nextInt(100);
-        for (int grade = 0; grade < GRADE_CHANCES.length; grade++) {
-            roll -= GRADE_CHANCES[grade];
-            if (roll < 0) return grade;
-        }
-        throw new IllegalStateException("등장 확률의 합이 100이 아님");
+        return pick(GRADE_CHANCES, GRADE_CHANCES.length, random);
     }
 
     /** 부르는 좀비보다 낮은 등급을 등장 확률의 비율대로 */
     public static int rollGradeBelow(int limit, RandomSource random) {
-        int grade = rollGrade(random);
-        while (grade > 0 && grade >= limit) grade = rollGrade(random);
-        return grade;
+        return pick(GRADE_CHANCES, Math.max(1, Math.min(limit, GRADE_CHANCES.length)), random);
     }
 
     /** 버프를 준 지휘관과 소환수를 부른 좀비도 일부를 받는다. 번 좀비의 몫은 줄지 않는다. */
     public static void addExperience(Zombie zombie, ZombieData data, float amount) {
+        amount *= MythConfig.ZOMBIE_EXPERIENCE.get().floatValue();
         if (amount <= 0 || !zombie.isAlive()) return;
         if (data.boostGiver(Boost.BANNER) != null
                 && ((ServerLevel) zombie.level()).getEntity(data.boostGiver(Boost.BANNER)) instanceof Zombie commander) {

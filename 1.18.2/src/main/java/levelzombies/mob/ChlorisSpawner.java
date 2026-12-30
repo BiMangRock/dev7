@@ -1,6 +1,7 @@
 package levelzombies.mob;
 
 import levelzombies.LevelZombies;
+import levelzombies.myth.MythConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -28,8 +29,6 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ChlorisSpawner {
     private static final int CHECK_TICKS = 1200;
-    /** 1분마다 나타날 확률 %. 근처에 꽃밭이 있어야 해서 실제로는 더 드물다. */
-    private static final int CHANCE = 4;
     private static final int TRIES = 30;
     private static final int MIN_DISTANCE = 20;
     private static final int MAX_DISTANCE = 40;
@@ -46,7 +45,7 @@ public final class ChlorisSpawner {
         if (event.phase != TickEvent.Phase.END || !(event.world instanceof ServerLevel level) || level.getGameTime() % CHECK_TICKS != CHECK_TICKS / 2) return;
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
         for (ServerPlayer player : List.copyOf(level.players())) {
-            if (!player.isSpectator() && level.getRandom().nextInt(100) < CHANCE && spawnNear(level, player.blockPosition())) return;
+            if (!player.isSpectator() && level.getRandom().nextDouble() * 100 < MythConfig.CHLORIS_CHANCE.get() && spawnNear(level, player.blockPosition())) return;
         }
     }
 
