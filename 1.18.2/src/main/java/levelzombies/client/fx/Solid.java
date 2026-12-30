@@ -81,6 +81,8 @@ final class Solid {
     private BlockState turf;
     private BlockState soil;
     private boolean anchored;
+    /** 땅에서 떨어져 있어서 바닥의 그늘이 지지 않는가 */
+    private boolean hovering;
     private double anchor;
     private Pit pit;
     /** 돌이 아닌 것의 빛깔을 바꾸는 방법 */
@@ -120,7 +122,50 @@ final class Solid {
         beams.clear();
         chunks.clear();
         anchored = false;
+        hovering = false;
         pit = null;
+        return true;
+    }
+
+    /** 공중에 놓을 상자를 모아 두는 곳. 길이는 장면의 것이다. */
+    static final class Batch {
+        private record Box(Kind kind, Vec3 at, double wide, double high, double deep, int color, double tilt, double turn, double lean) {
+        }
+
+        private final List<Box> boxes = new ArrayList<>();
+
+        void add(Kind kind, Vec3 at, double wide, double high, double deep, int color, double tilt, double turn, double lean) {
+            if (Math.min(wide, Math.min(high, deep)) > 0.02) boxes.add(new Box(kind, at, wide, high, deep, color, tilt, turn, lean));
+        }
+
+        void draw(Painter painter) {
+            Solid solid = painter.solids();
+            if (!boxes.isEmpty() && solid.hover()) {
+                for (Box box : boxes) solid.box(box.kind, box.at.x, box.at.y, box.at.z, box.wide, box.high, box.deep, box.color, box.tilt, box.turn, box.lean);
+                solid.end();
+            }
+            boxes.clear();
+        }
+    }
+
+    /** 땅이 없어도 되는, 장면의 가운데에 뜬 도안을 시작한다. 한 칸이 장면의 길이 1이다. */
+    private boolean hover() {
+        if (SolidShader.get() == null || used > BUDGET) return false;
+        center = painter.world(Vec3.ZERO);
+        if (center.distanceToSqr(painter.camera()) > FAR * FAR) return false;
+        right = painter.turned(new Vec3(1, 0, 0)).normalize();
+        back = painter.turned(new Vec3(0, 0, 1)).normalize();
+        unit = painter.unit();
+        light = painter.brightnessAt(center);
+        turf = soil = Blocks.DIRT.defaultBlockState();
+        boxes.clear();
+        beams.clear();
+        chunks.clear();
+        pit = null;
+        dye = IntUnaryOperator.identity();
+        anchor = 0;
+        anchored = true;
+        hovering = true;
         return true;
     }
 
@@ -221,7 +266,7 @@ final class Solid {
         s[i + 12] = (float) (sx * unit / 2);
         s[i + 13] = (float) (sy * unit / 2);
         s[i + 14] = (float) (sz * unit / 2);
-        s[i + 15] = (float) (y * unit);
+        s[i + 15] = (float) (hovering ? 4 : y * unit);
         list.paint[list.count * 2] = kind == Kind.GLOW || kind == Kind.SMOOTH || kind == Kind.BEAM ? dye.applyAsInt(color) : color;
         list.paint[list.count * 2 + 1] = kind.ordinal();
         list.count++;

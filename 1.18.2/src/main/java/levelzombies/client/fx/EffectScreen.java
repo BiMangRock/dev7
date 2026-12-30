@@ -8,6 +8,7 @@ import levelzombies.client.look.Acts;
 import levelzombies.client.mob.Flora;
 import levelzombies.client.myth.MythView;
 import levelzombies.net.Scene;
+import levelzombies.net.ShotLook;
 import levelzombies.net.Show;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,10 @@ public final class EffectScreen {
 
     public static void receive(Show show) {
         if (Minecraft.getInstance().level == null) return;
+        if (show.scene() == Scene.SHOT) {
+            ShotTrails.mark(show.source(), ShotLook.of((int) show.number()));
+            return;
+        }
         if (show.scene() == Scene.STOP) {
             Acts.stop(show.source());
             MergeScene.stop(show.source());
@@ -83,6 +88,7 @@ public final class EffectScreen {
         BeastLight.onTick();
         RageAura.onTick();
         TreeSteps.onTick();
+        ShotTrails.onTick();
         SCENES.removeIf(scene -> scene.isOver(ticks / 20.0));
     }
 
@@ -93,7 +99,7 @@ public final class EffectScreen {
             Flora.frame();
             Sculptor.startFrame();
         }
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() && States.all().isEmpty() || game.level == null) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() && ShotTrails.isEmpty() && States.all().isEmpty() || game.level == null) return;
         Map<BlockPos, Double> floors = Painter.newFloors();
         Sight.look(event.getPoseStack().last().pose());
         Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);
@@ -105,6 +111,7 @@ public final class EffectScreen {
         SceneView.drawBodies(States.all(), painter, now, event.getPartialTick());
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), false);
         painter.flush();
+        if (!ShotTrails.isEmpty()) ShotTrails.draw(painter, now);
         Painter.cleanUp();
     }
 
@@ -126,6 +133,7 @@ public final class EffectScreen {
         BeastLight.clear();
         RageAura.clear();
         TreeSteps.clear();
+        ShotTrails.clear();
         MythView.clear();
         Acts.clear();
         MergeScene.clear();

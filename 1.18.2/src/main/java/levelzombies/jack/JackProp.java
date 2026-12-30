@@ -3,6 +3,8 @@ package levelzombies.jack;
 import levelzombies.ModSounds;
 import levelzombies.ability.CrowdControl;
 import levelzombies.mob.ModMobs;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -388,8 +390,11 @@ public class JackProp extends Entity {
 
     private void explode(double range, float damage) {
         ServerLevel world = (ServerLevel) level;
-        world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.4, getZ(), 6, range / 3, 0.4, range / 3, 0);
-        world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4, getZ(), 24, 0.4, 0.3, 0.4, 0.12);
+        if (type() == Type.CARD) Stage.showAt(Scene.JOKER, this, position().add(0, 0.4, 0), 0, range);
+        else {
+            world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.4, getZ(), 6, range / 3, 0.4, range / 3, 0);
+            world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4, getZ(), 24, 0.4, 0.3, 0.4, 0.12);
+        }
         playSound(ModSounds.JACK_BOOM, 1.6F, 1);
         for (LivingEntity victim : owner.foes(position(), range)) {
             if (owner.strike(victim, damage, this)) {
