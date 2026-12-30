@@ -1,45 +1,71 @@
 package levelzombies.gametest;
 
+import com.mojang.authlib.GameProfile;
 import levelzombies.LevelZombies;
+import levelzombies.ability.HighAbilities;
 import levelzombies.data.ZombieData;
+import levelzombies.growth.Devouring;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.UUID;
 
 import static levelzombies.gametest.ZombieTests.FLOOR;
 import static levelzombies.gametest.ZombieTests.area;
 import static levelzombies.gametest.ZombieTests.check;
+import static levelzombies.gametest.ZombieTests.give;
 import static levelzombies.gametest.ZombieTests.near;
 import static levelzombies.gametest.ZombieTests.plain;
 
-/** 플레이어를 죽인 좀비가 땅에 떨어진 경험치를 빨아들이는지 */
+/** [흡수] 플레이어를 죽인 좀비가 단계에 맞게 복사하고 가져가고, 죽으면 돌려주는지. 흩어진 구슬이 옆 시험에 섞이지 않게 하나씩 따로 돌린다. */
 @GameTestHolder(LevelZombies.ID)
 @PrefixGameTestTemplate(false)
 public class FeastTests {
     /** 10레벨이 죽으면 70을 떨어뜨린다. */
     private static final int LEVEL = 10, DROPPED = 70;
 
-    private static Zombie eater(GameTestHelper helper) {
+    private static Zombie eater(GameTestHelper helper, int stage) {
         Zombie zombie = plain(helper, 0);
         zombie.setNoAi(true);
+        if (stage > 0) give(zombie, HighAbilities.ABSORPTION, stage);
         return zombie;
     }
 
-    private static Player victim(GameTestHelper helper, int level) {
-        Player player = helper.makeMockPlayer();
+    /** 핫바에 철 검, 인벤토리에 다이아몬드 5개, 몸에 철 흉갑, 왼손에 방패 */
+    private static Player victim(GameTestHelper helper) {
+        // makeMockPlayer는 아이템을 떨어뜨리지 않고 두 번 죽는다. 접속만 가짜인 진짜 서버 플레이어를 쓴다.
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "victim");
+        ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), profile);
+        player.connection = new FakePlayer(helper.getLevel(), profile).connection;
         Vec3 place = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 1)));
         player.moveTo(place.x, place.y, place.z, 0, 0);
-        player.experienceLevel = level;
+        player.experienceLevel = LEVEL;
+        player.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+        player.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 5));
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        // 가짜 플레이어는 틱이 돌지 않아서 장비의 수치를 직접 붙인다.
+        player.getAttributes().addTransientAttributeModifiers(player.getMainHandItem().getAttributeModifiers(EquipmentSlot.MAINHAND));
+        player.getAttributes().addTransientAttributeModifiers(player.getItemBySlot(EquipmentSlot.CHEST).getAttributeModifiers(EquipmentSlot.CHEST));
         return player;
     }
 
@@ -62,33 +88,138 @@ public class FeastTests {
         return helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area(helper));
     }
 
-    private static int onGround(GameTestHelper helper) {
+    private static int experience(GameTestHelper helper) {
         return orbs(helper).stream().mapToInt(orb -> orb.getValue() * orb.saveWithoutId(new CompoundTag()).getInt("Count")).sum();
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 200)
-    public static void killerEatsDroppedExperience(GameTestHelper helper) {
-        Zombie zombie = eater(helper);
-        kill(victim(helper, LEVEL), zombie);
-        near(onGround(helper), DROPPED, "먼저 땅에 떨어짐");
-        near(gained(zombie), 0, "아직 안 먹음");
-        // 곁에 선 다른 플레이어가 가로채지 못한다.
-        Player thief = victim(helper, 0);
+    private static int dropped(GameTestHelper helper, Item item) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper)).stream().map(ItemEntity::getItem)
+                .filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static void items(GameTestHelper helper, int hotbar, int others, String when) {
+        near(dropped(helper, Items.IRON_SWORD), hotbar, when + " 철 검");
+        near(dropped(helper, Items.DIAMOND), others * 5, when + " 다이아몬드");
+        near(dropped(helper, Items.IRON_CHESTPLATE), others, when + " 흉갑");
+        near(dropped(helper, Items.SHIELD), others, when + " 방패");
+    }
+
+    private static int stage(Zombie zombie) {
+        return ZombieData.get(zombie).level(HighAbilities.ABSORPTION);
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_1")
+    public static void lowStagesOnlyCopy(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 1);
+        ZombieData data = ZombieData.get(zombie);
+        double health = zombie.getMaxHealth(), attack = zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), armor = zombie.getAttributeValue(Attributes.ARMOR);
+        kill(victim(helper), zombie);
+        near(zombie.getMaxHealth(), health + 20, "1단계 체력");
+        near(zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), attack, "1단계 공격력은 그대로");
+        near(stage(zombie), 2, "한 단계 오름");
+        kill(victim(helper), zombie);
+        near(zombie.getMaxHealth(), health + 40, "2단계 체력");
+        near(zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), attack + 6, "2단계 공격력");
+        near(zombie.getAttributeValue(Attributes.ARMOR), armor + 6, "2단계 방어력");
+        near(gained(zombie), 0, "2단계까지 경험치 없음");
+        kill(victim(helper), zombie);
+        near(gained(zombie), DROPPED, "3단계는 경험치 복사");
+        near(experience(helper), 3 * DROPPED, "플레이어의 경험치도 떨어짐");
+        items(helper, 3, 3, "3단계까지");
+        near(stage(zombie), 4, "4단계가 됨");
+        check(data.stomach().isEmpty() && data.stomach().victims().values().stream().noneMatch(one -> one.robbed()), "빼앗은 것이 없음");
+        check(zombie.isPersistenceRequired(), "저절로 사라지지 않음");
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_2", timeoutTicks = 200)
+    public static void fourthStageTakesExperienceAndGivesItBack(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 4);
+        kill(victim(helper), zombie);
+        near(experience(helper), DROPPED, "먼저 땅에 떨어짐");
+        items(helper, 1, 1, "4단계");
+        Player thief = helper.makeMockPlayer();
         orbs(helper).forEach(orb -> orb.playerTouch(thief));
         near(thief.totalExperience, 0, "가로채지 못함");
         helper.runAfterDelay(110, () -> {
-            near(onGround(helper), 0, "땅에 남지 않음");
+            near(experience(helper), 0, "땅에 남지 않음");
             near(gained(zombie), DROPPED, "모두 먹음");
-            near(ZombieData.get(zombie).level(), 5, "70이면 5레벨");
+            near(ZombieData.get(zombie).stomach().experience(), DROPPED, "뱃속에 기억");
+            ZombieData.get(zombie).makeRewardless();
+            zombie.hurt(zombie.damageSources().fellOutOfWorld(), 10000);
+            near(experience(helper), DROPPED, "잡으면 되찾음");
             helper.succeed();
         });
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 200)
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_3")
+    public static void fifthTakesHotbarSixthTakesAll(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 5);
+        kill(victim(helper), zombie);
+        items(helper, 0, 1, "5단계는 핫바만");
+        near(stage(zombie), 6, "6단계가 됨");
+        kill(victim(helper), zombie);
+        items(helper, 0, 1, "6단계는 모두");
+        near(stage(zombie), 6, "6단계가 끝");
+        // 껐다 켜도 남는다.
+        ZombieData data = ZombieData.get(zombie), loaded = new ZombieData();
+        loaded.load(data.save());
+        near(loaded.stomach().items().size(), data.stomach().items().size(), "저장한 아이템");
+        near(loaded.stomach().health(), 40, "저장한 체력");
+        check(loaded.stomach().last().equals(data.stomach().last()) && !loaded.stomach().last().isEmpty(), "저장한 이름");
+        zombie.hurt(zombie.damageSources().fellOutOfWorld(), 10000);
+        items(helper, 2, 2, "잡으면 되찾음");
+        check(helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper)).stream().filter(item -> item.getItem().is(Items.IRON_SWORD))
+                .allMatch(item -> item.isInvulnerable()), "용암에 타지 않음");
+        helper.runAfterDelay(30, () -> {
+            // 흩어져서 세는 곳 밖으로 굴러가기도 한다.
+            check(dropped(helper, Items.IRON_SWORD) <= 2 && dropped(helper, Items.DIAMOND) <= 10, "두 번 나오지 않음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_4", timeoutTicks = 100)
+    public static void vanishingGivesBackAndTwinsHaveNothing(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 6);
+        kill(victim(helper), zombie);
+        items(helper, 0, 0, "모두 가져감");
+        give(zombie, HighAbilities.TWIN, 1);
+        HighAbilities.TWIN.onGain(zombie, ZombieData.get(zombie), 1);
+        helper.runAfterDelay(5, () -> {
+            Zombie twin = helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper)).stream().filter(other -> other != zombie).findAny().orElse(null);
+            check(twin != null, "쌍둥이가 나옴");
+            check(ZombieData.get(twin).stomach().isEmpty(), "쌍둥이는 아이템이 없음");
+            near(ZombieData.get(twin).stomach().health(), 20, "쌍둥이도 힘은 같음");
+            twin.discard();
+            zombie.discard();
+            helper.runAfterDelay(3, () -> {
+                items(helper, 1, 1, "사라져도 돌려줌");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_5", timeoutTicks = 100)
+    public static void drownedKeepsTheLoot(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 6);
+        kill(victim(helper), zombie);
+        Zombie drowned = zombie.convertTo(net.minecraft.world.entity.EntityType.DROWNED, true);
+        net.minecraftforge.event.ForgeEventFactory.onLivingConvert(zombie, drowned);
+        helper.runAfterDelay(5, () -> {
+            items(helper, 0, 0, "변할 때 흘리지 않음");
+            near(ZombieData.get(drowned).stomach().items().size(), 4, "새 몸이 넘겨받음");
+            drowned.hurt(drowned.damageSources().fellOutOfWorld(), 10000);
+            items(helper, 1, 1, "잡으면 되찾음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_6", timeoutTicks = 200)
     public static void summonerEatsForItsMinion(GameTestHelper helper) {
-        Zombie owner = eater(helper), minion = eater(helper);
+        Zombie owner = eater(helper, 4), minion = eater(helper, 0);
         ZombieData.get(minion).makeMinion(owner.getUUID(), Long.MAX_VALUE);
-        kill(victim(helper, LEVEL), minion);
+        check(!HighAbilities.ABSORPTION.canDraw(minion, ZombieData.get(minion)), "소환수는 뽑지 않음");
+        kill(victim(helper), minion);
         helper.runAfterDelay(110, () -> {
             near(gained(owner), DROPPED, "부른 좀비가 먹음");
             near(gained(minion), 0, "소환수는 안 먹음");
@@ -96,32 +227,64 @@ public class FeastTests {
         });
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 100)
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_7", timeoutTicks = 100)
     public static void orbsStayWhenTheEaterDies(GameTestHelper helper) {
-        Zombie zombie = eater(helper);
-        kill(victim(helper, LEVEL), zombie);
+        Zombie zombie = eater(helper, 4);
+        kill(victim(helper), zombie);
         helper.runAfterDelay(5, () -> {
             zombie.discard();
             helper.runAfterDelay(5, () -> {
-                near(onGround(helper), DROPPED, "땅에 남음");
-                Player finder = victim(helper, 0);
-                for (ExperienceOrb orb : orbs(helper)) {
-                    finder.takeXpDelay = 0;
-                    orb.playerTouch(finder);
-                }
-                near(finder.totalExperience, DROPPED, "누구나 주움");
+                near(experience(helper), DROPPED, "땅에 남음");
                 helper.succeed();
             });
         });
     }
 
-    @GameTest(template = FLOOR, timeoutTicks = 100)
-    public static void otherDeathsDropAsUsual(GameTestHelper helper) {
-        Zombie zombie = eater(helper);
-        kill(victim(helper, LEVEL), null);
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_8", timeoutTicks = 100)
+    public static void othersDoNotAbsorb(GameTestHelper helper) {
+        Zombie plain = eater(helper, 0), idle = eater(helper, 6);
+        kill(victim(helper), plain);
+        kill(victim(helper), null);
+        near(experience(helper), 2 * DROPPED, "그대로 떨어짐");
+        items(helper, 2, 2, "그대로 떨어진");
         helper.runAfterDelay(60, () -> {
-            near(onGround(helper), DROPPED, "그대로 떨어져 있음");
-            near(gained(zombie), 0, "안 먹음");
+            near(gained(plain) + gained(idle), 0, "안 먹음");
+            helper.succeed();
+        });
+    }
+
+    /** 게임 규칙은 모두에게 걸리므로 따로 돌린다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_keep_inventory")
+    public static void keepInventoryOnlyCopies(GameTestHelper helper) {
+        GameRules.BooleanValue rule = helper.getLevel().getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        rule.set(true, helper.getLevel().getServer());
+        try {
+            Zombie zombie = eater(helper, 6);
+            Player player = victim(helper);
+            kill(player, zombie);
+            near(gained(zombie), DROPPED, "경험치는 복사");
+            check(ZombieData.get(zombie).stomach().isEmpty(), "아무것도 안 가져감");
+            check(player.getInventory().getItem(0).is(Items.IRON_SWORD), "아이템은 그대로");
+        } finally {
+            rule.set(false, helper.getLevel().getServer());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_10")
+    public static void samePersonCountsOnceAndArrowPoints(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 6);
+        Player player = victim(helper);
+        kill(player, zombie);
+        check(Devouring.arrow(new Vec3(0, 0, 5), 0).equals("↑"), "앞");
+        check(Devouring.arrow(new Vec3(-5, 0, 0), 0).equals("→"), "오른쪽");
+        check(Devouring.arrow(new Vec3(5, 0, 0), 0).equals("←"), "왼쪽");
+        check(Devouring.arrow(new Vec3(0, 0, 5), 180).equals("↓"), "뒤");
+        helper.runAfterDelay(2, () -> {
+            player.setHealth(20);
+            player.invulnerableTime = 0;
+            kill(player, zombie);
+            near(ZombieData.get(zombie).stomach().health(), 20, "같은 사람은 한 번만 더함");
             helper.succeed();
         });
     }

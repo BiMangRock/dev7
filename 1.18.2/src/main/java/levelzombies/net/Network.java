@@ -197,6 +197,6 @@ public final class Network {
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
                 data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
-                abilities, data.night().keySet());
+                abilities, data.night().keySet(), data.stomach().last());
     }
 }

@@ -18,6 +18,8 @@ public class Stats {
     public double health;
     /** 마지막에 곱하는 체력 배수 */
     public double healthMultiplier = 1;
+    /** 다른 배수를 곱하지 않고 그대로 더하는 체력 */
+    public double copiedHealth;
     /** 보이는 크기와 맞는 범위의 배수 */
     public double bodyScale = 1;
 }

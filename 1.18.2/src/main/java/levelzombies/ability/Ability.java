@@ -13,8 +13,8 @@ import java.util.Set;
  * lv는 1부터 시작한다.
  */
 public abstract class Ability {
-    /** 소환수까지 좀비를 부르면 끝없이 늘어난다. */
-    private static final Set<String> NOT_FOR_MINIONS = Set.of("raise_dead", "summoner", "twin", "offering");
+    /** 소환수까지 좀비를 부르면 끝없이 늘어난다. 곧 사라지는 소환수는 플레이어를 삼키지 않는다. */
+    private static final Set<String> NOT_FOR_MINIONS = Set.of("raise_dead", "summoner", "twin", "offering", "absorption");
 
     public final String id;
     public final Tier tier;

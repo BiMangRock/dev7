@@ -255,6 +255,16 @@ public final class HighAbilities {
         }
     });
 
+    /** 플레이어를 죽일 때마다 한 단계 오른다. 삼키고 돌려주는 일은 Devouring에 있다. */
+    public static final Ability ABSORPTION = add(new Ability("absorption", Tier.HIGH, 6) {
+        @Override
+        public void addStats(Stats stats, ZombieData data, int lv) {
+            stats.copiedHealth += data.stomach().health();
+            stats.attack += data.stomach().attack();
+            stats.armor += data.stomach().armor();
+        }
+    });
+
     /** 투명한, 은신, 순간이동은 셋 중 두 개까지만 함께 붙는다. */
     private static class Evasive extends Ability {
         private Evasive(String id) {

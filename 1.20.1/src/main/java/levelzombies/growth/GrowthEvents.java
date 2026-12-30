@@ -83,6 +83,7 @@ public final class GrowthEvents {
             HighAbilities.updateCommand(zombie, data);
             Nyx.onSecond(zombie, data);
             if (data.expireBoosts(zombie.level().getGameTime())) ZombieStats.refresh(zombie, data);
+            Devouring.guide(zombie, data);
             Minions.onSecond(zombie, data);
         }
         Motion.onTick(zombie, data);
@@ -168,6 +169,7 @@ public final class GrowthEvents {
         ZombieData data = ZombieData.get(to);
         float ratio = event.getEntity().getHealth() / event.getEntity().getMaxHealth();
         data.load(from.save());
+        from.stomach().empty();
         ZombieStats.refresh(to, data);
         to.setHealth(to.getMaxHealth() * ratio);
         Minions.relinkTwin(to, data);

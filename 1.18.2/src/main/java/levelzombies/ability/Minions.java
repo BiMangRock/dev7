@@ -289,6 +289,7 @@ public final class Minions {
         Vec3 place = Motion.randomFloor(zombie, 1, 2);
         if (place != null) copy.moveTo(place.x, place.y, place.z, zombie.getYRot(), 0);
         ZombieData.get(copy).forgetHorse();
+        ZombieData.get(copy).stomach().empty();
         // 주워 입은 장비가 두 개로 늘어나지 않게 떨어지지 않게 한다.
         for (EquipmentSlot slot : EquipmentSlot.values()) copy.setDropChance(slot, 0);
         return copy;

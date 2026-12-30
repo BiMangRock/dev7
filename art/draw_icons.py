@@ -294,6 +294,11 @@ i.line('#ffffff', (3, 13), (13, 3), width=2).line('#ffffff', (3, 3), (13, 13), w
 i = icon('magnet_pull', '#33060c')
 i._mask(RED, False, lambda d: (d.ellipse((2, 4, 13, 14), fill=1), d.rectangle((2, 2, 13, 9), fill=1)))
 i.clear(*[(x, y) for x in range(6, 10) for y in range(0, 10)]).rect(IRON, 2, 1, 5, 4).rect(IRON, 10, 1, 13, 4)
+# 이빨 난 입이 금빛 구슬과 아이템을 삼킨다
+i = icon('absorption', '#1a0a26')
+i.disc(PURPLE, 0, 1, 15, 15).disc('#2a0b3a', 3, 4, 12, 13, flat=True)
+i.dots('#ffffff', (4, 5), (4, 6), (7, 4), (7, 5), (11, 5), (11, 6), (5, 11), (5, 10), (8, 13), (8, 12), (11, 11), (11, 10))
+i.rect(GOLD, 7, 7, 9, 9).dots('#fff6b0', (7, 7)).dots(LIME, (6, 9), (10, 7), (9, 10))
 i = icon('stacking', '#21104a')
 for y, color in ((9, BLUE), (6, PURPLE), (3, GOLD)):
     i.poly(color, (7, y - 2), (8, y - 2), (14, y + 1), (8, y + 4), (7, y + 4), (1, y + 1))

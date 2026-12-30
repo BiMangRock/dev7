@@ -56,7 +56,7 @@ public final class ZombieStats {
     /** 게임 상한과 상관없이 원래 되어야 할 최대 체력 */
     static double maxHealth(ZombieData data, Stats stats) {
         double health = data.birthHealth() * (1 + stats.healthPercent) + (data.level() - 1) + stats.health + data.absorbedHealth();
-        return Math.min(HEALTH_LIMIT, health * Math.pow(1.5, data.promotions()) * stats.healthMultiplier);
+        return Math.min(HEALTH_LIMIT, health * Math.pow(1.5, data.promotions()) * stats.healthMultiplier + stats.copiedHealth);
     }
 
     /** 현재 체력은 채우지 않고 최대 체력만 바꾼다. */

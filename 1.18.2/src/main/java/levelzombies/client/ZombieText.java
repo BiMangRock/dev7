@@ -41,6 +41,7 @@ final class ZombieText {
         Component name = zombie.hasCustomName() ? zombie.getCustomName()
                 : zombie.getType() == EntityType.ZOMBIE ? info.kind().displayName()
                 : zombie.getType().getDescription();
+        if (!info.swallowed().isEmpty() && !zombie.hasCustomName()) name = new TranslatableComponent("levelzombies.swallowed", info.swallowed(), name);
         return new TextComponent("").append(name).append(new TextComponent(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
     }
 

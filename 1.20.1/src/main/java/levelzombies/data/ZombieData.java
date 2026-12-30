@@ -84,6 +84,8 @@ public class ZombieData {
 
     /** 포식과 영혼 흡수로 얻은 최대 체력 */
     private double absorbedHealth;
+    /** [흡수]로 삼킨 것 */
+    private final Stomach stomach = new Stomach();
     private float bodyScale = 1;
     /** 방어막. 체력 위에 덧씌워져 먼저 깎인다. */
     private float barrier;
@@ -438,6 +440,10 @@ public class ZombieData {
         absorbedHealth = Math.min(3 * birthHealth, absorbedHealth + amount);
     }
 
+    public Stomach stomach() {
+        return stomach;
+    }
+
     public float bodyScale() {
         return bodyScale;
     }
@@ -649,6 +655,7 @@ public class ZombieData {
         tag.putFloat("HealthScale", healthScale);
         tag.putInt("ForcedGrade", forcedGrade);
         tag.putDouble("AbsorbedHealth", absorbedHealth);
+        tag.put("Stomach", stomach.save());
         tag.putFloat("BodyScale", bodyScale);
         tag.putFloat("Barrier", barrier);
         tag.putLong("BarrierUntil", barrierUntil);
@@ -701,6 +708,7 @@ public class ZombieData {
         healthScale = Math.max(1, tag.getFloat("HealthScale"));
         forcedGrade = tag.contains("ForcedGrade") ? tag.getInt("ForcedGrade") : -1;
         absorbedHealth = tag.getDouble("AbsorbedHealth");
+        stomach.load(tag.getCompound("Stomach"));
         bodyScale = Math.max(1, tag.getFloat("BodyScale"));
         barrier = tag.getFloat("Barrier");
         barrierUntil = tag.getLong("BarrierUntil");

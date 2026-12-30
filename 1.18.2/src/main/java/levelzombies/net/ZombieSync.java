@@ -15,9 +15,10 @@ import java.util.Set;
  *
  * @param scenting [피 냄새]로 강해져 있는가
  * @param hunting  제물에게 뛰어가고 있는가
+ * @param swallowed [흡수]로 마지막에 삼킨 플레이어의 이름. 없으면 빈 글
  */
 public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, boolean scenting, boolean hunting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
-                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night) {
+                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night, String swallowed) {
 
     public void write(FriendlyByteBuf buffer) {
         buffer.writeVarInt(entityId);
@@ -41,6 +42,7 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
             buffer.writeVarInt(lv);
             buffer.writeBoolean(night.contains(ability));
         });
+        buffer.writeUtf(swallowed);
     }
 
     public static ZombieSync read(FriendlyByteBuf buffer) {
@@ -70,6 +72,6 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
             abilities.put(ability, lv);
             if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night);
+        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, buffer.readUtf());
     }
 }
