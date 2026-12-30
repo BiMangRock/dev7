@@ -3,6 +3,7 @@ package levelzombies.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.client.PetrifyView;
 import levelzombies.client.StoneView;
+import levelzombies.client.look.Looks;
 import levelzombies.client.relic.GhostView;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -40,6 +41,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
     private void levelzombies$ghost(T entity, boolean visible, boolean ghost, boolean outline, CallbackInfoReturnable<RenderType> info) {
         RenderType type = info.getReturnValue(), shown = GhostView.body(type, ((EntityRenderer<T>) (Object) this).getTextureLocation(entity));
         if (shown != type) info.setReturnValue(shown);
+        else if (type != null && visible && Looks.skipBody(entity)) info.setReturnValue(null);
     }
 
     /** 석상은 갑옷이나 털 같은 겉모습을 그리지 않는다. */

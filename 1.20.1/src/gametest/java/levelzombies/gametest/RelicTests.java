@@ -152,6 +152,7 @@ public class RelicTests {
     @GameTest(template = FLOOR, batch = "levelzombies_relic_catch_devourer", timeoutTicks = 200)
     public static void escapedDevourerKeepsItsLootOnce(GameTestHelper helper) {
         EvolvedTests.clean(helper);
+        all(helper, ItemEntity.class).forEach(ItemEntity::discard);
         MythGearTests.Tester player = join(helper, RelicItems.CROWN.get(), 1);
         Zombie zombie = plain(helper, 0);
         zombie.setNoAi(true);
@@ -163,8 +164,9 @@ public class RelicTests {
         check(zombie.isRemoved(), "담는 동안에는 사라진다");
         helper.runAfterDelay(65, () -> {
             check(diamonds(helper) == 0, "땅에 흘리지 않는다: " + diamonds(helper));
-            Zombie back = all(helper, Zombie.class).get(0);
-            check(ZombieData.get(back).stomach().items().size() == 1, "되돌아온 좀비가 갖고 있다");
+            Zombie back = all(helper, Zombie.class).stream().filter(one -> one.position().distanceTo(place) < 1).findAny().orElse(null);
+            check(back != null, "제자리로 되돌아온다");
+            check(ZombieData.get(back).stomach().items().size() == 1, "되돌아온 좀비가 갖고 있다: " + ZombieData.get(back).stomach().items().size());
             back.discard();
             helper.runAfterDelay(3, () -> {
                 check(diamonds(helper) == 5, "한 번만 나온다: " + diamonds(helper));

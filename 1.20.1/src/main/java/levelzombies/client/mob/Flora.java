@@ -106,6 +106,7 @@ public final class Flora {
         FILLED.clear();
         QUEUE.clear();
         Baked.clear();
+        Costume.clear();
     }
 
     /** 도안 모델의 이름을 게임의 이름으로 바꾼다. */
@@ -144,13 +145,13 @@ public final class Flora {
         QUEUE.computeIfAbsent(skin, key -> new ArrayList<>()).add(new Item(shape(model, skin, clip, seconds, loop, rate, change), m, n, light, tint));
     }
 
-    static float[] store(Matrix4f matrix) {
+    public static float[] store(Matrix4f matrix) {
         float[] into = new float[16];
         matrix.get(into);
         return into;
     }
 
-    static float[] store(Matrix3f matrix) {
+    public static float[] store(Matrix3f matrix) {
         float[] into = new float[9];
         for (int column = 0; column < 3; column++) {
             org.joml.Vector3f axis = new org.joml.Vector3f(column == 0 ? 1 : 0, column == 1 ? 1 : 0, column == 2 ? 1 : 0);

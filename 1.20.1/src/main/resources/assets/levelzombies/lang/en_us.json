@@ -1131,6 +1131,8 @@
   "levelzombies.quality.normal": "Normal",
   "levelzombies.quality.low": "Low",
   "levelzombies.quality.about": "How many petals, smoke and lights are drawn, and how far detailed models are used. Attack warnings are never reduced, and damage and difficulty stay the same.",
+  "levelzombies.shake": "Screen Shake",
+  "levelzombies.shake.about": "Shakes the screen and throws rocks past its edges when a heavy attack hits the ground. Weaker with distance.",
   "item.levelzombies.scroll_ash": "Scroll Ash",
   "item.levelzombies.scroll_ash.hint1": "What is left of a scroll that burned away",
   "item.levelzombies.scroll_ash.hint2": "Trade 10 at the Anvil of the Gods for a 60% scroll of your choice",

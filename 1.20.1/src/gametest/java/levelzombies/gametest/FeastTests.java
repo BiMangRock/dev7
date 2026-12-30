@@ -104,6 +104,17 @@ public class FeastTests {
         near(dropped(helper, Items.SHIELD), others, when + " 방패");
     }
 
+    /** 사라지지 않는 좀비와 아이템이 뒤에 도는 시험에 섞이지 않게 치운다. */
+    private static void finish(GameTestHelper helper) {
+        for (Zombie zombie : helper.getLevel().getEntitiesOfClass(Zombie.class, area(helper).inflate(16))) {
+            if (ZombieData.ready(zombie) != null) ZombieData.ready(zombie).stomach().empty();
+            zombie.discard();
+        }
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper).inflate(16)).forEach(ItemEntity::discard);
+        helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area(helper).inflate(16)).forEach(ExperienceOrb::discard);
+        helper.succeed();
+    }
+
     private static int stage(Zombie zombie) {
         return ZombieData.get(zombie).level(HighAbilities.ABSORPTION);
     }
@@ -129,7 +140,7 @@ public class FeastTests {
         near(stage(zombie), 4, "4단계가 됨");
         check(data.stomach().isEmpty() && data.stomach().victims().values().stream().noneMatch(one -> one.robbed()), "빼앗은 것이 없음");
         check(zombie.isPersistenceRequired(), "저절로 사라지지 않음");
-        helper.succeed();
+        finish(helper);
     }
 
     @GameTest(template = FLOOR, batch = "levelzombies_feast_2", timeoutTicks = 200)
@@ -148,7 +159,7 @@ public class FeastTests {
             ZombieData.get(zombie).makeRewardless();
             zombie.hurt(zombie.damageSources().fellOutOfWorld(), 10000);
             near(experience(helper), DROPPED, "잡으면 되찾음");
-            helper.succeed();
+            finish(helper);
         });
     }
 
@@ -174,7 +185,7 @@ public class FeastTests {
         helper.runAfterDelay(30, () -> {
             // 흩어져서 세는 곳 밖으로 굴러가기도 한다.
             check(dropped(helper, Items.IRON_SWORD) <= 2 && dropped(helper, Items.DIAMOND) <= 10, "두 번 나오지 않음");
-            helper.succeed();
+            finish(helper);
         });
     }
 
@@ -194,7 +205,7 @@ public class FeastTests {
             zombie.discard();
             helper.runAfterDelay(3, () -> {
                 items(helper, 1, 1, "사라져도 돌려줌");
-                helper.succeed();
+                finish(helper);
             });
         });
     }
@@ -210,7 +221,7 @@ public class FeastTests {
             near(ZombieData.get(drowned).stomach().items().size(), 4, "새 몸이 넘겨받음");
             drowned.hurt(drowned.damageSources().fellOutOfWorld(), 10000);
             items(helper, 1, 1, "잡으면 되찾음");
-            helper.succeed();
+            finish(helper);
         });
     }
 
@@ -223,7 +234,7 @@ public class FeastTests {
         helper.runAfterDelay(110, () -> {
             near(gained(owner), DROPPED, "부른 좀비가 먹음");
             near(gained(minion), 0, "소환수는 안 먹음");
-            helper.succeed();
+            finish(helper);
         });
     }
 
@@ -235,7 +246,7 @@ public class FeastTests {
             zombie.discard();
             helper.runAfterDelay(5, () -> {
                 near(experience(helper), DROPPED, "땅에 남음");
-                helper.succeed();
+                finish(helper);
             });
         });
     }
@@ -249,7 +260,7 @@ public class FeastTests {
         items(helper, 2, 2, "그대로 떨어진");
         helper.runAfterDelay(60, () -> {
             near(gained(plain) + gained(idle), 0, "안 먹음");
-            helper.succeed();
+            finish(helper);
         });
     }
 
@@ -268,7 +279,7 @@ public class FeastTests {
         } finally {
             rule.set(false, helper.getLevel().getServer());
         }
-        helper.succeed();
+        finish(helper);
     }
 
     @GameTest(template = FLOOR, batch = "levelzombies_feast_10")
@@ -285,7 +296,7 @@ public class FeastTests {
             player.invulnerableTime = 0;
             kill(player, zombie);
             near(ZombieData.get(zombie).stomach().health(), 20, "같은 사람은 한 번만 더함");
-            helper.succeed();
+            finish(helper);
         });
     }
 }

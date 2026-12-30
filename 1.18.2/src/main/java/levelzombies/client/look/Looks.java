@@ -2,9 +2,12 @@ package levelzombies.client.look;
 
 import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
+import levelzombies.ability.Ability;
 import levelzombies.ability.HealingTotem;
 import levelzombies.ability.Tier;
 import levelzombies.client.ClientZombies;
+import levelzombies.client.PetrifyView;
+import levelzombies.client.StoneView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -28,6 +31,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -152,6 +156,60 @@ public final class Looks {
         return info == null ? null : info.kind();
     }
 
+    // ---- 능력과 등급이 드러나는 몸 ----
+
+    /** 몸의 모습이 따로 있는 능력 */
+    private static final Set<String> SHOWN = Set.of("venom", "blazing", "frost", "thorns", "cursed", "vampiric", "explosive", "infectious");
+    /** 게임의 몸을 그리지 않고 건너뛴 좀비. 바로 이어서 그리는 ZombieLayer가 새 몸을 그린다. */
+    @Nullable
+    private static Entity bare;
+
+    /** 몸의 모습을 정하는 능력. 모습이 있는 것 가운데 가장 먼저 얻은 것이고, 나중에 다른 능력을 얻어도 바뀌지 않는다. */
+    @Nullable
+    public static String body(ZombieSync info) {
+        if (info.kind() != Kind.NORMAL) return null;
+        for (Ability ability : info.abilities().keySet()) if (SHOWN.contains(ability.id)) return ability.id;
+        return null;
+    }
+
+    /** 작은 조각으로만 보이는 능력. 가장 나중에 얻은 둘까지다. */
+    public static List<String> hints(ZombieSync info) {
+        String body = body(info);
+        List<String> all = info.abilities().keySet().stream().map(ability -> ability.id).filter(id -> SHOWN.contains(id) && !id.equals(body)).toList();
+        return all.subList(Math.max(0, all.size() - 2), all.size());
+    }
+
+    /** 게임의 좀비 대신, 또는 그 위에 입힐 몸의 이름. 없으면 null */
+    @Nullable
+    static String costume(Zombie zombie) {
+        ZombieSync info = ZombieData.isTarget(zombie) ? ClientZombies.get(zombie) : null;
+        // 돌이 번지는 몸은 게임의 모델 위에 덮어 그린다.
+        if (info == null || info.kind() != Kind.NORMAL || StoneView.isStill(zombie) || PetrifyView.overlay(zombie) != null) return null;
+        String ability = body(info);
+        if (ability != null) return "zombie_" + ability;
+        int grade = Math.min(grade(info), MAX_GRADE);
+        return grade > 0 && zombie.getType() == EntityType.ZOMBIE ? "zombie_grade" + grade : null;
+    }
+
+    /** 드라운드와 주민 좀비는 제 몸을 그대로 두고 장식만 걸친다. */
+    static boolean replacesBody(Zombie zombie) {
+        return zombie.getType() == EntityType.ZOMBIE || zombie.getType() == EntityType.HUSK;
+    }
+
+    /** 게임의 몸을 그리지 말아야 하는가. 그렇다면 새 몸을 그릴 차례로 적어 둔다. */
+    public static boolean skipBody(Entity entity) {
+        bare = null;
+        if (!(entity instanceof Zombie zombie) || !replacesBody(zombie) || costume(zombie) == null) return false;
+        bare = entity;
+        return true;
+    }
+
+    static boolean takeBare(Entity entity) {
+        boolean mine = bare == entity;
+        bare = null;
+        return mine;
+    }
+
     // ---- 걸친 것 ----
 
     /** 화면에 보이는 등급. 승급 장면이 절정에 이르기 전에는 그 전 등급이다. */
@@ -169,7 +227,7 @@ public final class Looks {
         GONE.add(entity);
     }
 
-    static boolean isGone(int entity) {
+    public static boolean isGone(int entity) {
         return GONE.contains(entity);
     }
 
@@ -181,6 +239,19 @@ public final class Looks {
     @Nullable
     static Decoration mythic(ZombieSync info) {
         return MYTHICS.get(Decoration.mythic(info));
+    }
+
+    /** 이벤트는 게임의 버스로 오므로 따로 받는다. */
+    @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
+    static final class Hiding {
+        private Hiding() {
+        }
+
+        /** 죽는 모습을 장면이 대신 그리는 몸은 그리지 않는다. */
+        @SubscribeEvent
+        public static void onRender(RenderLivingEvent.Pre<?, ?> event) {
+            if (!GONE.isEmpty() && isGone(event.getEntity().getId())) event.setCanceled(true);
+        }
     }
 
     public static void forget(int entity) {

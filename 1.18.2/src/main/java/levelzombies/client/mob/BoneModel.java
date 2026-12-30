@@ -612,6 +612,15 @@ public final class BoneModel {
         return moving;
     }
 
+    Set<Bone> roots() {
+        return new LinkedHashSet<>(roots);
+    }
+
+    String nameOf(Bone bone) {
+        for (Map.Entry<String, Bone> entry : bones.entrySet()) if (entry.getValue() == bone) return entry.getKey();
+        throw new IllegalArgumentException();
+    }
+
     /** 뼈 하나와 함께 움직이는 상자를 그 뼈의 좌표로 그린다. 윤곽을 이루는 상자부터 count개까지만 고른다. */
     void renderStill(Bone bone, Set<Bone> moving, int count, VertexConsumer buffer) {
         if (count < EVERY && !ranked) rank();
