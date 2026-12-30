@@ -1,0 +1,20 @@
+{
+  "parent": "levelzombies:root",
+  "display": {
+    "icon": {
+      "item": "levelzombies:trick_box"
+    },
+    "title": {
+      "translate": "levelzombies.deed.circus_tent"
+    },
+    "description": {
+      "translate": "levelzombies.deed.circus_tent.how"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

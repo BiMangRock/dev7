@@ -1,0 +1,29 @@
+{
+  "parent": "levelzombies:gods_anvil",
+  "display": {
+    "icon": {
+      "item": "levelzombies:snake_offering"
+    },
+    "title": {
+      "translate": "levelzombies.deed.snake_offering"
+    },
+    "description": {
+      "translate": "levelzombies.deed.snake_offering.how"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "levelzombies:snake_offering"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

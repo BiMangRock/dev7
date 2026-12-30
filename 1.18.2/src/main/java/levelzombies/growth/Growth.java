@@ -12,13 +12,16 @@ import levelzombies.ability.Tier;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.myth.MythConfig;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -27,15 +30,20 @@ import java.util.Random;
 
 /** 태어나기, 경험치, 레벨업, 승급 */
 public final class Growth {
-    /** 등급별 등장 확률 % */
+    /** 등급별 등장 확률 %. 날짜를 보지 않을 때도 이것을 쓴다. */
     private static final int[] GRADE_CHANCES = {40, 25, 15, 10, 7, 3};
+    /** 이 등급부터 센 좀비로 친다. */
+    private static final int HIGH = 3;
+    private static final int[] DAYS = {1, 30, 100};
+    /** 그 날의 등급별 비율. 사이의 날은 고르게 이어진다. */
+    private static final int[][] BY_DAY = {{60, 25, 10, 4, 1, 0}, GRADE_CHANCES, {10, 25, 15, 20, 17, 13}};
 
     private Growth() {
     }
 
     /** 처음 한 번만 등급, 장비, 시작 능력을 정한다. */
     public static void initialize(Zombie zombie, ZombieData data) {
-        int grade = data.forcedGrade() >= 0 ? data.forcedGrade() : rollGrade(zombie.getRandom());
+        int grade = data.forcedGrade() >= 0 ? data.forcedGrade() : rollGrade(zombie.level, zombie.getRandom());
         data.start(grade, zombie.getMaxHealth());
         chooseKind(zombie, data, grade);
         Gear.equip(zombie, grade);
@@ -56,6 +64,39 @@ public final class Growth {
             // 불려 나온 살인자는 제물을 부르지 않는다.
             if (ability != SpecialAbilities.OFFERING || !data.isMinion()) data.setAbility(ability, 1);
         }
+    }
+
+    /** 그 세계의 날짜로 뽑는다. */
+    static int rollGrade(Level level, Random random) {
+        if (!MythConfig.STRONGER_BY_DAY.get()) return rollGrade(random);
+        double[] odds = oddsOn(level.getDayTime() / 24000 + 1);
+        double roll = random.nextDouble() * 100;
+        for (int grade = 0; grade < odds.length; grade++) {
+            roll -= odds[grade];
+            if (roll < 0) return grade;
+        }
+        return 0;
+    }
+
+    /** day일째의 등급별 등장 확률 %. 3등급 이상의 합은 설정에 적힌 값을 따른다. */
+    public static double[] oddsOn(long day) {
+        double at = Math.max(DAYS[0], Math.min(DAYS[2], day));
+        int from = at < DAYS[1] ? 0 : 1;
+        double k = (at - DAYS[from]) / (DAYS[from + 1] - DAYS[from]);
+        double[] odds = new double[GRADE_CHANCES.length];
+        double low = 0, high = 0;
+        for (int grade = 0; grade < odds.length; grade++) {
+            odds[grade] = Mth.lerp(k, BY_DAY[from][grade], BY_DAY[from + 1][grade]);
+            if (grade < HIGH) low += odds[grade];
+            else high += odds[grade];
+        }
+        double wanted = Mth.lerp(k, highOn(from), highOn(from + 1));
+        for (int grade = 0; grade < odds.length; grade++) odds[grade] *= grade < HIGH ? (100 - wanted) / low : wanted / high;
+        return odds;
+    }
+
+    private static double highOn(int index) {
+        return (index == 0 ? MythConfig.HIGH_FIRST_DAY : index == 1 ? MythConfig.HIGH_DAY_30 : MythConfig.HIGH_DAY_100).get();
     }
 
     static int rollGrade(Random random) {

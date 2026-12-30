@@ -396,12 +396,13 @@ public class MythGearTests {
     @GameTest(template = FLOOR, batch = "levelzombies_myth_stars")
     public static void starForce(GameTestHelper helper) {
         ItemStack sword = new ItemStack(MythItems.ZEUS_SWORD.get()), cup = new ItemStack(MythItems.DIONYSUS_CUP.get());
-        check(Arrays.equals(tryAll(sword, 0), new int[]{95, 5, 0, 0}), "1성은 95%, 실패해도 그대로");
-        check(Arrays.equals(tryAll(sword, 5), new int[]{70, 0, 30, 0}), "6성부터 내려감");
-        check(Arrays.equals(tryAll(sword, 14), new int[]{30, 0, 65, 5}), "11성부터 5% 파괴");
-        check(Arrays.equals(tryAll(cup, 14), new int[]{30, 0, 70, 0}), "도구는 안 부서짐");
+        check(Arrays.equals(tryAll(sword, 0), new int[]{95, 5, 0, 0, 0}), "1성은 95%, 실패해도 그대로");
+        check(Arrays.equals(tryAll(sword, 5), new int[]{70, 0, 30, 0, 0}), "6성부터 내려감");
+        check(Arrays.equals(tryAll(sword, 14), new int[]{30, 0, 65, 5, 0}), "11성부터 5% 파괴");
+        check(Arrays.equals(tryAll(sword, 10), new int[]{45, 50, 0, 5, 0}), "10성 아래로는 안 내려감");
+        check(Arrays.equals(tryAll(cup, 14), new int[]{30, 0, 70, 0, 0}), "도구는 안 부서짐");
         MythGear.edit(sword).putInt("Fails", 2);
-        check(Arrays.equals(tryAll(sword, 14), new int[]{100, 0, 0, 0}), "두 번 실패하면 반드시 성공");
+        check(Arrays.equals(tryAll(sword, 14), new int[]{100, 0, 0, 0, 0}), "두 번 실패하면 반드시 성공");
 
         float plain = MythWeapon.damage(sword);
         MythGear.edit(sword).putInt("Stars", 15);

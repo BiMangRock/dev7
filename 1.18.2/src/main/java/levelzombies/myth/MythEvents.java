@@ -56,6 +56,8 @@ public final class MythEvents {
     /** 좀비 등급마다 나오는 정수의 평균 개수 */
     private static final double[] ESSENCE = {0.2, 0.35, 0.6, 1, 1.5, 2.5};
 
+    private static final int BONUS_LEVEL = 25;
+
     private static final Map<Player, Float> STRENGTH = new WeakHashMap<>();
 
     private MythEvents() {
@@ -154,7 +156,7 @@ public final class MythEvents {
 
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
-        if (isKilledByPlayer(event.getSource())) addDrops(event.getEntityLiving(), event.getDrops(), event.getLootingLevel());
+        if (isKilledByPlayer(event.getEntityLiving(), event.getSource())) addDrops(event.getEntityLiving(), event.getDrops(), event.getLootingLevel());
     }
 
     public static void addDrops(LivingEntity victim, Collection<ItemEntity> drops, int looting) {
@@ -197,8 +199,9 @@ public final class MythEvents {
         }
         ZombieData data = ZombieData.ready(victim);
         if (data == null || data.isRewardless()) return;
-        drop(victim, drops, MythItems.ESSENCE.get(), roll(random, ESSENCE[data.grade()] * (1 + 0.15 * looting)));
-        drop(victim, drops, MythItems.CUBE.get(), roll(random, CUBE[data.grade()] * (1 + 0.15 * looting)));
+        double grown = levelBonus(data.level());
+        drop(victim, drops, MythItems.ESSENCE.get(), roll(random, ESSENCE[data.grade()] * grown * (1 + 0.15 * looting)));
+        drop(victim, drops, MythItems.CUBE.get(), roll(random, CUBE[data.grade()] * grown * (1 + 0.15 * looting)));
         for (God god : God.values()) {
             int level = god.ability() == null ? 0 : data.ownLevel(god.ability());
             // 신화 능력은 드물어서 하나는 반드시 준다.
@@ -211,6 +214,19 @@ public final class MythEvents {
         Entity killer = source.getEntity();
         return killer instanceof Player && !(killer instanceof FakePlayer) || killer instanceof Revenant revenant && revenant.owner() != null
                 || killer instanceof Friend friend && friend.owner() != null;
+    }
+
+    /** 마지막이 불이나 독이어도, 조금 전까지 플레이어와 싸우고 있었으면 플레이어가 잡은 것이다. 혼자 햇빛에 탄 것은 아니다. */
+    public static boolean isKilledByPlayer(LivingEntity victim, DamageSource source) {
+        if (isKilledByPlayer(source) || victim.getKillCredit() instanceof Player player && !(player instanceof FakePlayer)) return true;
+        // 불과 독은 게임이 때린 사람을 잊은 뒤까지 탈 수 있다.
+        ZombieData data = ZombieData.ready(victim);
+        return data != null && data.bounty.isHunted(victim.level.getGameTime());
+    }
+
+    /** 레벨이 오를수록 정수와 큐브가 4%씩 더 나온다. 25레벨이면 약 두 배이고 더는 늘지 않는다. */
+    public static double levelBonus(int level) {
+        return 1 + 0.04 * (Math.min(BONUS_LEVEL, level) - 1);
     }
 
     /** 평균이 average인 개수 */

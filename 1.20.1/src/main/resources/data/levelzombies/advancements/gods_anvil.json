@@ -1,0 +1,29 @@
+{
+  "parent": "levelzombies:essence",
+  "display": {
+    "icon": {
+      "item": "levelzombies:gods_anvil"
+    },
+    "title": {
+      "translate": "levelzombies.deed.gods_anvil"
+    },
+    "description": {
+      "translate": "levelzombies.deed.gods_anvil.how"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "levelzombies:gods_anvil"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

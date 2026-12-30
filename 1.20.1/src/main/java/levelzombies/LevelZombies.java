@@ -3,6 +3,7 @@ package levelzombies;
 import net.minecraft.core.registries.Registries;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.GhostHorse;
+import levelzombies.bounty.BountyItems;
 import levelzombies.child.ChildItems;
 import levelzombies.data.ZombieData;
 import levelzombies.dawn.DawnItems;
@@ -51,6 +52,7 @@ public class LevelZombies {
         Grove.register(bus);
         ScrollItems.register(bus);
         ChildItems.register(bus);
+        BountyItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         ItemTab.register(bus);

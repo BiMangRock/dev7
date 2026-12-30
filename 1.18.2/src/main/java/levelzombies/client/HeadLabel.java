@@ -12,6 +12,7 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Tier;
 import levelzombies.client.fx.Sprite;
 import levelzombies.client.look.Looks;
+import levelzombies.bounty.Rank;
 import levelzombies.data.Kind;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
@@ -46,6 +47,9 @@ public final class HeadLabel {
     private static final int BAR_TOP = 12;
     private static final int STAR_ROW = 12;
     private static final int MARK = 10;
+    private static final int BOUNTY = 10;
+    private static final int BOUNTY_TOP = BAR_TOP + BAR_HEIGHT + 4;
+    private static final ResourceLocation ESSENCE = LevelZombies.id("textures/item/essence.png");
 
     private HeadLabel() {
     }
@@ -112,6 +116,11 @@ public final class HeadLabel {
             pose.multiply(Matrix4f.createScaleMatrix(0.65F, 0.65F, 1));
             String health = ZombieText.health(label.entity, label.info);
             font.drawInBatch(health, -font.width(health) / 2F, 0, 0xFFFFFFFF, true, pose, buffers, false, 0, LightTexture.FULL_BRIGHT);
+            // 걸린 현상금은 체력바 아래에 정수 그림과 함께 쓴다.
+            if (label.info.badge().isWanted()) {
+                String amount = String.valueOf(label.info.badge().amount());
+                font.drawInBatch(amount, bountyLeft(label.info) + BOUNTY + 2, BOUNTY_TOP + 1, 0xFFFFE07A, false, label.pose, buffers, false, background, LightTexture.FULL_BRIGHT);
+            }
         }
 
         Map<ResourceLocation, List<Image>> images = new LinkedHashMap<>();
@@ -125,8 +134,18 @@ public final class HeadLabel {
         LABELS.clear();
     }
 
+    private static float bountyLeft(ZombieSync info) {
+        return -(BOUNTY + 2 + Minecraft.getInstance().font.width(String.valueOf(info.badge().amount()))) / 2F;
+    }
+
     /** 모자, 뿔, 머리 장식에 가리지 않게 더 띄운다. */
     private static double extraHeight(ZombieSync info) {
+        // 현상금 줄과 전설의 왕관이 들어갈 자리
+        double wanted = info.badge().rank() == Rank.LEGEND ? 0.55 : info.badge().isWanted() ? 0.25 : 0;
+        return wanted + decoration(info);
+    }
+
+    private static double decoration(ZombieSync info) {
         if (info.kind() != Kind.NORMAL) return 0.4;
         return info.abilities().keySet().stream().anyMatch(ability -> ability.tier == Tier.MYTHIC) ? 0.25 : 0;
     }
@@ -164,6 +183,7 @@ public final class HeadLabel {
         }
         int grade = Looks.grade(label.info);
         for (int i = 0; i < grade; i++) images.add(new Image(Sprite.of("star_" + grade).texture(), label.pose, i * 10 - grade * 5F, -STAR_ROW, 9));
+        if (label.info.badge().isWanted()) images.add(new Image(ESSENCE, label.pose, bountyLeft(label.info), BOUNTY_TOP, BOUNTY));
         List<ResourceLocation> icons = AbilityIcons.above(label.info);
         x = -icons.size() * (AbilityIcons.SIZE + 1) / 2F;
         for (ResourceLocation icon : icons) {

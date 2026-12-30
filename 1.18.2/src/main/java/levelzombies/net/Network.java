@@ -4,6 +4,9 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
+import levelzombies.client.bounty.BountyHud;
+import levelzombies.client.bounty.BountyScreen;
+import levelzombies.client.bounty.GuideView;
 import levelzombies.client.ChlorisView;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.JackView;
@@ -35,7 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "21";
+    private static final String VERSION = "22";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -107,6 +110,48 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ChildScreen.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(40, BountySheet.class, BountySheet::write, BountySheet::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BountyScreen.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(41, BountyNews.class, BountyNews::write, BountyNews::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BountyHud.news(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(42, BountyPayout.class, BountyPayout::write, BountyPayout::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> BountyHud.payout(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(43, BountyGuide.class, BountyGuide::write, BountyGuide::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> GuideView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(44, BountyAction.class, BountyAction::write, BountyAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    public static void act(BountyAction action) {
+        CHANNEL.sendToServer(action);
+    }
+
+    /** 받으면 게시판 창이 열린다. */
+    public static void sheet(ServerPlayer player, BountySheet sheet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sheet);
+    }
+
+    public static void news(ServerPlayer player, BountyNews news) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), news);
+    }
+
+    public static void payout(ServerPlayer player, BountyPayout payout) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payout);
+    }
+
+    public static void guide(ServerPlayer player, BountyGuide guide) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), guide);
     }
 
     public static void act(ChildAction action) {
@@ -197,6 +242,6 @@ public final class Network {
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
                 data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
-                abilities, data.night().keySet());
+                abilities, data.night().keySet(), data.bounty.badge(data.kind()));
     }
 }

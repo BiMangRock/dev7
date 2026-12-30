@@ -110,7 +110,7 @@ public class ScrollTests {
         check(new Rune(Engraving.STONE, 10, 2).equals(Rune.in(bow)), "실패해도 그대로 " + Rune.in(bow));
         near(count(player, ScrollItems.ASH.get()), 1, "실패하면 재 하나");
         Carving.settle(player, bow, new Rune(Engraving.JEST, 60, 0), true);
-        check(new Rune(Engraving.JEST, 60, 0).equals(Rune.in(bow)), "다른 보스면 새것으로 " + Rune.in(bow));
+        check(Rune.all(bow).equals(List.of(new Rune(Engraving.STONE, 10, 2), new Rune(Engraving.JEST, 60, 0))), "다른 보스면 새 줄로 더함 " + Rune.all(bow));
         near(count(player, ScrollItems.ASH.get()), 1, "성공하면 재가 없음");
         Rune bloom = new Rune(Engraving.BLOOM, 60, 3);
         check(bloom.raised(new Rune(Engraving.BLOOD, 60, 0)).equals(new Rune(Engraving.BLOOD, 60, 4)), "개화에 핏빛 개화를 바르면 1강이 오른 핏빛 개화");

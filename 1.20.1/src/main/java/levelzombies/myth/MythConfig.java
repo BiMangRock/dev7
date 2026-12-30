@@ -21,6 +21,17 @@ public final class MythConfig {
             .comment("클로리스가 숲의 무기를 떨어뜨릴 확률(%). 하드는 두 배다. / Grove weapon drop chance (%) of Chloris, doubled on hard.")
             .defineInRange("groveChance", 10.0, 0, 100);
 
+    public static final ForgeConfigSpec.BooleanValue STRONGER_BY_DAY = BUILDER
+            .comment("날짜에 따라 강해지기. 끄면 날짜와 상관없이 3등급 이상이 20%로 나온다. / Stronger zombies as days pass. Off: grade 3+ is always 20%.")
+            .define("strongerByDay", true);
+    public static final ForgeConfigSpec.DoubleValue HIGH_FIRST_DAY = high("highGradeFirstDay", "첫날", "the first day", 5);
+    public static final ForgeConfigSpec.DoubleValue HIGH_DAY_30 = high("highGradeDay30", "30일째", "day 30", 20);
+    public static final ForgeConfigSpec.DoubleValue HIGH_DAY_100 = high("highGradeDay100", "100일째부터", "day 100 and later", 50);
+
+    private static ForgeConfigSpec.DoubleValue high(String name, String when, String english, double chance) {
+        return BUILDER.comment(when + " 새로 나오는 좀비가 3등급 이상일 확률(%) / Chance (%) that a new zombie is grade 3+ on " + english + ".").defineInRange(name, chance, 0, 100);
+    }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private MythConfig() {

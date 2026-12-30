@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
+import levelzombies.growth.Deeds;
 import levelzombies.mob.ModMobs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -312,6 +313,7 @@ public final class CircusTent extends SavedData {
         switch (state) {
             case OPEN -> {
                 List<ServerPlayer> guests = guests(level, INSIDE);
+                for (ServerPlayer guest : guests) Deeds.award(guest, "circus_tent");
                 if (!isNight(level)) remove(level);
                 else if (level.getDifficulty() != Difficulty.PEACEFUL && guests.stream().anyMatch(player -> !player.isCreative()) && (waitTicks -= passed) <= 0) open(level);
             }

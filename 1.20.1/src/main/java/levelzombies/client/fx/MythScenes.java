@@ -399,6 +399,11 @@ final class MythScenes {
         }
         add(MythFigures.hammer(hit, true), sheet("hammer_spark").at(top).size(46).time(hit, hit + 0.25), parts("spark_gold", 40).at(top).jitter(80, 40, 80).speed(0, 34, 0).gravity(110).size(8).life(0.9).burst(hit),
                 ring("ring_gold", top, hit, 110, 0.4), pillar("gold", Vec3.ZERO, 40, 110).time(hit, hit + 1.5));
+        if (recipe.isOffering()) {
+            add(sheet("it_snake_offering").size(22).frame(0).time(hit + 0.05, 3.75).at(path(new double[]{hit, 0, 26, 0}, new double[]{hit + 0.9, 0, 44, 0}))
+                    .scale(new double[]{hit, 0.2}, new double[]{hit + 0.35, 1.1}, new double[]{hit + 0.55, 1}, new double[]{3.6, 1}, new double[]{3.75, 0.1}));
+            return;
+        }
         String model = path(recipe.result());
         add(new ModelEffect(model).play(0, "loop", true).time(hit + 0.05, 3.75)
                 .at(path(new double[]{hit, 0, 26, 0}, new double[]{hit + 0.9, 0, 44, 0})).turn(time -> new Vec3(0, (time - hit) * 160, 0))

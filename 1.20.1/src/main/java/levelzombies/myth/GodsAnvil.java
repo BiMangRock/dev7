@@ -76,7 +76,10 @@ public final class GodsAnvil extends BaseEntityBlock {
     /** 일하던 중에 부서지면 만들던 것을 떨어뜨린다. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof GodsAnvilEntity anvil) anvil.finish();
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof GodsAnvilEntity anvil) {
+            anvil.finish();
+            anvil.dropCharms();
+        }
         super.onRemove(state, level, pos, next, moving);
     }
 }

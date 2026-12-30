@@ -9,7 +9,6 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -57,7 +56,7 @@ public final class MedusaSpawner {
             BlockPos column = center.offset(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
             if (!level.isLoaded(column)) continue;
             BlockPos place = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-            if (level.getBiome(place).is(Biomes.SWAMP) && level.getBlockState(place.below()).isFaceSturdy(level, place.below(), net.minecraft.core.Direction.UP)
+            if (Swamps.isAt(level, place) && level.getBlockState(place.below()).isFaceSturdy(level, place.below(), net.minecraft.core.Direction.UP)
                     && level.getBrightness(LightLayer.BLOCK, place) <= 7 && level.noCollision(ModMobs.MEDUSA.get().getAABB(place.getX() + 0.5, place.getY(), place.getZ() + 0.5))) {
                 return place;
             }

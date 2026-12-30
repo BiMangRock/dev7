@@ -1,0 +1,20 @@
+{
+  "parent": "levelzombies:dead_lord",
+  "display": {
+    "icon": {
+      "item": "levelzombies:king_of_dead_spawn_egg"
+    },
+    "title": {
+      "translate": "levelzombies.deed.king_of_dead"
+    },
+    "description": {
+      "translate": "levelzombies.deed.king_of_dead.how"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

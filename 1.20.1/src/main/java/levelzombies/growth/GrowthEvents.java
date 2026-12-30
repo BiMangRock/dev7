@@ -14,6 +14,7 @@ import levelzombies.ability.Nyx;
 import levelzombies.ability.Shots;
 import levelzombies.ability.Sides;
 import levelzombies.ability.SpecialAbilities;
+import levelzombies.bounty.BountyEvents;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
@@ -84,7 +85,9 @@ public final class GrowthEvents {
             Nyx.onSecond(zombie, data);
             if (data.expireBoosts(zombie.level().getGameTime())) ZombieStats.refresh(zombie, data);
             Minions.onSecond(zombie, data);
+            BountyEvents.onSecond(zombie, data);
         }
+        if (zombie.tickCount % 4 == 0) BountyEvents.updateBar(zombie, data);
         Motion.onTick(zombie, data);
         sync(zombie, data);
     }

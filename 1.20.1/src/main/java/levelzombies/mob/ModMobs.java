@@ -143,6 +143,8 @@ public final class ModMobs {
     public static final RegistryObject<Item> STONE_SOLDIER_EGG = ItemTab.MAIN.add(ITEMS.register("stone_soldier_spawn_egg", () -> new ForgeSpawnEggItem(STONE_SOLDIER, 0xFFFFFF, 0xFFFFFF, new Item.Properties())));
     public static final RegistryObject<Item> MEDUSA_TEAR = ItemTab.MAIN.add(ITEMS.register("medusa_tear", () -> new MedusaTear(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC))));
 
+    public static final RegistryObject<Item> SNAKE_OFFERING = ItemTab.MAIN.add(ITEMS.register("snake_offering",
+            () -> new SnakeOffering(new Item.Properties().stacksTo(16).fireResistant().rarity(Rarity.RARE))));
     public static final RegistryObject<Item> OLD_STATUE_ITEM = ItemTab.MAIN.add(ITEMS.register("old_statue", () -> new OldStatueItem(new Item.Properties().stacksTo(16))));
 
     public static final RegistryObject<Item> JACK_EGG = ItemTab.MAIN.add(ITEMS.register("jack_spawn_egg", () -> new ForgeSpawnEggItem(JACK, 0xFFFFFF, 0xFFFFFF, new Item.Properties())));

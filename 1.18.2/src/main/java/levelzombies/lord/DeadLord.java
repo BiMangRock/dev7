@@ -734,7 +734,9 @@ public class DeadLord extends Monster {
             zombie.discard();
             sortMembers();
             reshape();
-            setHealth(Math.min(share * members.size(), getHealth() + share));
+            // 여럿이 싸워 체력이 늘었으면 돌아온 한 마리의 몫도 그만큼 크다.
+            float worth = getMaxHealth() / born;
+            setHealth(Math.min(worth * members.size(), getHealth() + worth));
             sound(ModSounds.LORD_REJOIN, 1.2, 1);
             return;
         }

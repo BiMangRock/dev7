@@ -42,7 +42,7 @@ public final class RewardEvents {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
-        if (data == null || data.isRewardless() || !MythEvents.isKilledByPlayer(event.getSource())) return;
+        if (data == null || data.isRewardless() || !MythEvents.isKilledByPlayer(event.getEntity(), event.getSource())) return;
         roll(event, Items.DIAMOND, DIAMOND[data.grade()]);
         roll(event, Items.NETHERITE_SCRAP, NETHERITE_SCRAP[data.grade()]);
     }

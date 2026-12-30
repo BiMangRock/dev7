@@ -38,6 +38,10 @@ final class ZombieText {
 
     /** 일반 좀비 Lv.7 */
     static Component name(LivingEntity zombie, ZombieSync info) {
+        // 수배된 좀비는 별명으로 부른다.
+        if (info.badge().isWanted() && !zombie.hasCustomName()) {
+            return new TextComponent("").append(info.badge().alias().copy().withStyle(ChatFormatting.GOLD)).append(new TextComponent(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
+        }
         Component name = zombie.hasCustomName() ? zombie.getCustomName()
                 : zombie.getType() == EntityType.ZOMBIE ? info.kind().displayName()
                 : zombie.getType().getDescription();

@@ -2,10 +2,12 @@ package levelzombies.scroll;
 
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
+import levelzombies.myth.AnvilRecipe;
 import levelzombies.myth.MythItems;
 import levelzombies.myth.MythWeapon;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
@@ -30,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** 주문서를 바르고, 2초 두근거린 뒤 성공과 실패를 정한다. 실패해도 무기는 그대로고 재가 남는다. */
+/** 주문서를 바르고, 2초 두근거린 뒤 성공과 실패를 정한다. 실패해도 무기는 그대로지만 칸 하나가 타고 재가 남는다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class Carving {
     /** 결과를 기다리는 주문서. 무기에 적어 두므로 옮기거나 떨어뜨려도 잃지 않는다. */
@@ -94,6 +96,7 @@ public final class Carving {
     /** 결과를 무기에 적는다. */
     public static void settle(Player player, ItemStack weapon, Rune scroll, boolean success) {
         if (!success) {
+            Rune.setBurnt(weapon, Rune.burnt(weapon) + 1);
             player.getInventory().placeItemBackInInventory(new ItemStack(ScrollItems.ASH.get()));
             ScrollCue.FAILED.show(player, ScrollCue.code(scroll));
             sound(player, ModSounds.ANVIL_STAR_FAIL, 0.8F, 1);
@@ -101,12 +104,41 @@ public final class Carving {
             player.displayClientMessage(new TranslatableComponent("levelzombies.scroll.failed").withStyle(ChatFormatting.GRAY), true);
             return;
         }
-        Rune old = Rune.in(weapon), made = old == null ? scroll : old.raised(scroll);
-        made.put(weapon);
+        Rune made = scroll.addTo(weapon);
         ScrollCue.CARVED.show(player, ScrollCue.code(scroll));
         sound(player, ModSounds.ANVIL_STAR_SUCCESS, 1, 1);
         player.displayClientMessage(new TranslatableComponent("levelzombies.scroll.success", made.title()), true);
         if (scroll.isSpecial()) announce(player, scroll);
+    }
+
+    // ---- 지우기와 되살리기 ----
+
+    /** 타 버린 칸 하나를 되살리는 데 드는 큐브 */
+    public static final int CUBES = 3;
+
+    /** index번째 힘을 지운다. 쓴 칸이 돌아오고 그 수만큼 재가 남는다. */
+    public static boolean erase(Player player, ItemStack weapon, int index) {
+        List<Rune> runes = new ArrayList<>(Rune.all(weapon));
+        if (index < 0 || index >= runes.size() || waiting(weapon) != null) return false;
+        Rune gone = runes.remove(index);
+        Rune.putAll(weapon.getOrCreateTag(), runes);
+        // 예전에 끝없이 강화한 무기도 재는 칸 수까지만 준다.
+        int ashes = Math.min(gone.size(), Rune.slots(weapon));
+        player.getInventory().placeItemBackInInventory(new ItemStack(ScrollItems.ASH.get(), ashes));
+        ScrollCue.FAILED.show(player, ScrollCue.code(gone));
+        sound(player, SoundEvents.FIRECHARGE_USE, 0.5F, 1.2F);
+        player.displayClientMessage(new TranslatableComponent("levelzombies.scroll.erased", gone.kind().title().withStyle(style -> style.withColor(gone.kind().color)), ashes), true);
+        return true;
+    }
+
+    /** 큐브로 타 버린 칸 하나를 되살린다. */
+    public static boolean restore(Player player, ItemStack weapon) {
+        int burnt = Rune.burnt(weapon);
+        if (burnt <= 0 || !AnvilRecipe.pay(player.getInventory(), stack -> stack.is(MythItems.CUBE.get()), CUBES)) return false;
+        Rune.setBurnt(weapon, burnt - 1);
+        sound(player, ModSounds.ANVIL_STAR_SUCCESS, 0.8F, 1.2F);
+        player.displayClientMessage(new TranslatableComponent("levelzombies.scroll.restored", Rune.free(weapon), Rune.slots(weapon)), true);
+        return true;
     }
 
     /** 10%에 성공하면 온 서버에 알리고 하늘에 그 보스의 문양을 띄운다. */
@@ -125,16 +157,24 @@ public final class Carving {
     /** 새긴 힘은 어느 무기에서나 이름 바로 아래에 보인다. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onTooltip(ItemTooltipEvent event) {
-        Rune rune = Rune.in(event.getItemStack()), waiting = waiting(event.getItemStack());
-        if (rune == null && waiting == null) return;
+        ItemStack weapon = event.getItemStack();
+        List<Rune> runes = Rune.all(weapon);
+        Rune waiting = waiting(weapon);
+        int burnt = Rune.burnt(weapon);
+        if (runes.isEmpty() && waiting == null && burnt == 0) return;
         List<Component> lines = new ArrayList<>();
-        if (rune != null) {
+        lines.add(new TranslatableComponent("levelzombies.scroll.slots", Rune.free(weapon), Rune.slots(weapon)).withStyle(ChatFormatting.GRAY));
+        // 여럿이면 길어지므로 Shift를 눌러야 숫자까지 보인다.
+        boolean brief = runes.size() > 2 && !Screen.hasShiftDown();
+        for (Rune rune : runes) {
             lines.add(rune.title());
-            rune.describe(lines);
+            if (!brief) rune.describe(lines);
         }
+        if (brief) lines.add(new TranslatableComponent("levelzombies.scroll.more").withStyle(ChatFormatting.DARK_GRAY));
+        if (burnt > 0) lines.add(new TranslatableComponent("levelzombies.scroll.burnt", burnt).withStyle(ChatFormatting.DARK_GRAY));
         if (waiting != null) lines.add(new TranslatableComponent("levelzombies.scroll.waiting", waiting.kind().title(), waiting.chance()).withStyle(style -> style.withColor(waiting.kind().color)));
         List<Component> all = event.getToolTip();
-        if (rune != null && !all.isEmpty()) all.set(0, all.get(0).copy().withStyle(style -> style.withColor(rune.kind().color)));
+        if (!runes.isEmpty() && !all.isEmpty()) all.set(0, all.get(0).copy().withStyle(style -> style.withColor(runes.get(0).kind().color)));
         all.addAll(Math.min(1, all.size()), lines);
     }
 }
