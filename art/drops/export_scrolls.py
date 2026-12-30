@@ -8,7 +8,7 @@ from PIL import Image
 
 SOURCE = sys.argv[1]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ASSETS = f'{ROOT}/src/main/resources/assets/levelzombies'
+ASSETS = f'{ROOT}/1.20.1/src/main/resources/assets/levelzombies'
 BOSSES = ('holy', 'fallen', 'stone', 'bloom', 'jest', 'wraith')
 TIERS = (100, 60, 10)
 SCROLLS = [f'{boss}_{tier}' for boss in BOSSES + ('blood',) for tier in TIERS]
@@ -40,7 +40,7 @@ def item(name, icon):
     Image.open(f'{SOURCE}/가방_그림/{icon}.png').save(f'{ASSETS}/textures/item/{name}.png', optimize=True)
     write(f'{name}_icon', {'parent': 'item/generated', 'textures': {'layer0': f'levelzombies:item/{name}'}})
     flat = {'parent': f'levelzombies:item/{name}_icon'}
-    write(name, {'parent': 'forge:item/default', 'loader': 'forge:separate-perspective', 'gui_light': 'front', 'base': {'parent': 'levelzombies:item/held_model'},
+    write(name, {'parent': 'forge:item/default', 'loader': 'forge:separate_transforms', 'gui_light': 'front', 'base': {'parent': 'levelzombies:item/held_model'},
                  'perspectives': {place: flat for place in ('gui', 'ground', 'fixed')}})
 
 

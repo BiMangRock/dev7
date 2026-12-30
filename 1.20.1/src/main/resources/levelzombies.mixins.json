@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "levelzombies.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "levelzombies.refmap.json",
+  "mixins": [
+    "CreeperAccess",
+    "MeleeAttackGoalMixin",
+    "MobAccess",
+    "ProjectileUtilMixin",
+    "WalkAccess",
+    "ZombieMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "AbstractZombieModelMixin",
+    "EntityRenderDispatcherMixin",
+    "HumanoidArmorLayerMixin",
+    "HumanoidModelMixin",
+    "ItemInHandRendererMixin",
+    "ItemRendererMixin",
+    "LivingEntityRendererMixin",
+    "RenderBuffersAccess",
+    "ZombieVillagerModelMixin"
+  ]
+}

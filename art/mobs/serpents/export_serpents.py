@@ -3,7 +3,7 @@
 import json,math,os,random,shutil,sys
 from PIL import Image
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
-RES=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../src/main/resources'); ASSETS=f'{RES}/assets/levelzombies'
+RES=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../1.20.1/src/main/resources'); ASSETS=f'{RES}/assets/levelzombies'
 def tidy(v):
     if isinstance(v,float): return int(v) if v==int(v) else round(v,3)
     if isinstance(v,(list,tuple)): return [tidy(x) for x in v]

@@ -1,0 +1,1 @@
+{"tw":64,"th":64,"groups":[{"name":"root","parent":null,"pivot":[0,0,0],"rot":[0,0,0]},{"name":"cd","parent":"root","pivot":[0,8,0],"rot":[0,0,0]}],"cubes":[{"name":"cd","group":"cd","org":[-5.5,1,-0.5],"size":[11,15,1],"infl":0,"uv":[0,0]}],"anim":{"idle":{"length":1,"tracks":{}}},"smooth":true}

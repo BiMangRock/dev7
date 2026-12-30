@@ -2,7 +2,7 @@
 먼저 export_chloris.py와 export_ashen.py를 실행해 둔다."""
 import os
 from PIL import Image
-TEX=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/levelzombies/textures/entity')
+TEX=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../1.20.1/src/main/resources/assets/levelzombies/textures/entity')
 SHINE=.14
 LIGHTS={(255,132,32):(236,52,124),(216,72,16):(172,24,88),(255,188,64):(255,150,196)}
 COLORS={

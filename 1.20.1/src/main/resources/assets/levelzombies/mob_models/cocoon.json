@@ -1,0 +1,1 @@
+{"tw":64,"th":64,"groups":[{"name":"root","parent":null,"pivot":[0,0,0],"rot":[0,0,0]}],"cubes":[{"name":"a","group":"root","org":[-6,3,-5],"size":[12,24,10],"infl":0,"uv":[0,0]},{"name":"b","group":"root","org":[-4,0,-4],"size":[8,3,8],"infl":0,"uv":[32,34]},{"name":"c","group":"root","org":[-4,27,-4],"size":[8,4,8],"infl":0,"uv":[0,34]}],"anim":{}}

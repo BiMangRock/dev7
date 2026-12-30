@@ -5,7 +5,7 @@
 import base64, json, math, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
+ASSETS = os.path.join(ROOT, '1.20.1/src/main/resources/assets/levelzombies')
 NAMES = {'killer': 'killer', 'necromancer': 'necromancer', 'commander': 'commander', 'healer': 'healer', 'horseman': 'horseman', 'skeleton_horse': 'skeleton_horse',
          'trident': 'trident', 'storm_trident': 'storm_trident', 'spear_teal': 'trident_projectile', 'spear_storm': 'storm_trident_projectile'}
 TAU = math.tau

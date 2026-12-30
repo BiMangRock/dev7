@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-ASSETS = Path('src/main/resources/assets/levelzombies')
+ASSETS = Path('1.20.1/src/main/resources/assets/levelzombies')
 SIZE, FINE = 32, 10
 FORMS = {'red': 'red', 'yellow': 'gold', 'tree': 'wood', 'wither': 'wither', 'rainbow': 'all', 'rage': 'rage'}
 
@@ -174,7 +174,7 @@ def item(name, image, overrides=None):
     image.save(ASSETS / f'textures/item/{name}.png')
     write(f'{name}_icon', {'parent': 'item/generated', 'textures': {'layer0': f'levelzombies:item/{name}'}})
     flat = {'parent': f'levelzombies:item/{name}_icon'}
-    data = {'parent': 'forge:item/default', 'loader': 'forge:separate-perspective', 'gui_light': 'front', 'base': {'parent': 'levelzombies:item/held_model'},
+    data = {'parent': 'forge:item/default', 'loader': 'forge:separate_transforms', 'gui_light': 'front', 'base': {'parent': 'levelzombies:item/held_model'},
             'perspectives': {place: flat for place in ('gui', 'ground', 'fixed')}}
     write(name, data | ({'overrides': overrides} if overrides else {}))
 

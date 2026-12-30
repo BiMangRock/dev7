@@ -1,0 +1,45 @@
+{
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "levelzombies:item/held_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "levelzombies:item/dawn_wings_1_icon"
+    },
+    "ground": {
+      "parent": "levelzombies:item/dawn_wings_1_icon"
+    },
+    "fixed": {
+      "parent": "levelzombies:item/dawn_wings_1_icon"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "levelzombies:saved": 0.2
+      },
+      "model": "levelzombies:item/dawn_wings_2"
+    },
+    {
+      "predicate": {
+        "levelzombies:saved": 0.3
+      },
+      "model": "levelzombies:item/dawn_wings_3"
+    },
+    {
+      "predicate": {
+        "levelzombies:saved": 0.4
+      },
+      "model": "levelzombies:item/dawn_wings_4"
+    },
+    {
+      "predicate": {
+        "levelzombies:saved": 0.5
+      },
+      "model": "levelzombies:item/dawn_wings_5"
+    }
+  ]
+}

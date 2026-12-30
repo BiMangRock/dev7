@@ -3,7 +3,7 @@
 effects.py를 `<결과 폴더>/fx`로 실행해 두었으면 스킬 이펙트 그림도 넣는다. 새 그림은 sprites.json에 이름을 적어 둔다."""
 import glob,json,os,re,shutil,sys
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
-ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/levelzombies')
+ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../1.20.1/src/main/resources/assets/levelzombies')
 NAMES=('lord3 lord6 lord9 lord12 lord_arm zom0 zom1 zom2 zom3 mound_s mound_l bonehand lord_skull grave_hand soul_bell cocoon bone_rod bone_trident war_banner raider_arrow healing_totem '
        +' '.join('armor_grade%d'%i for i in range(1,6))+' '+' '.join('myth_'+n for n in 'aion aphrodite apollo chronos hades midas nyx poseidon titan zeus'.split())
        +' medusa_hard head_snake statue_hunter statue_bride statue_groom statue_veteran relic stone_soldier stone_golem stone_boar medusa_tear').split()

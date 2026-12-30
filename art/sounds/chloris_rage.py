@@ -6,7 +6,7 @@ import numpy as np
 from scipy.signal import butter, sosfilt
 
 RATE = 44100
-OUT = os.path.join(os.path.dirname(__file__), '../../src/main/resources/assets/levelzombies/sounds')
+OUT = os.path.join(os.path.dirname(__file__), '../../1.20.1/src/main/resources/assets/levelzombies/sounds')
 dice = np.random.default_rng(11)
 
 

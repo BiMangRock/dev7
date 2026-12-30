@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:cobblestone",
+    "minecraft:stone",
+    "minecraft:cobblestone_stairs",
+    "minecraft:cobblestone_slab",
+    "minecraft:cobblestone_wall",
+    "minecraft:stone_stairs",
+    "minecraft:stone_slab",
+    "minecraft:smooth_stone"
+  ]
+}

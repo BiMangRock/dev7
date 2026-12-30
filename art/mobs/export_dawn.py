@@ -3,7 +3,7 @@
 import json,math,os,re,sys
 from PIL import Image
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
-RES=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources')
+RES=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../1.20.1/src/main/resources')
 ASSETS=f'{RES}/assets/levelzombies'; TEX=f'{ASSETS}/textures/entity'
 # 게임은 옆면을 어둡게 그려서 하얀 옷이 잿빛이 된다. 제 색을 이만큼 더해 은은하게 빛나게 한다.
 SHINE=.07

@@ -3,7 +3,7 @@
 import json,os,sys
 from PIL import Image
 OUT=sys.argv[1]
-ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/levelzombies'); TEX=f'{ASSETS}/textures/entity'
+ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../1.20.1/src/main/resources/assets/levelzombies'); TEX=f'{ASSETS}/textures/entity'
 # 빛나는 곳은 바탕과 빛이 더해져 하얗게 날아가지 않게 둘로 나눈다.
 BASE,GLOW=.5,.55
 def model(name):

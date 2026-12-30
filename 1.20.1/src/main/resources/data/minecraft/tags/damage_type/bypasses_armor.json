@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "levelzombies:relic_pierce",
+    "levelzombies:bleed",
+    "levelzombies:venom",
+    "levelzombies:shield",
+    "levelzombies:sacrifice",
+    "levelzombies:dawn_pierce",
+    "levelzombies:petrify"
+  ]
+}

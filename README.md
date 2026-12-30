@@ -1,6 +1,6 @@
 # Level Zombies
 
-마인크래프트 1.18.2 Forge 모드. 좀비가 싸우면서 레벨업하고, 등급과 능력을 얻는다.
+마인크래프트 Forge 모드(1.20.1, 1.18.2). 좀비가 싸우면서 레벨업하고, 등급과 능력을 얻는다.
 설계는 [레벨업_좀비_능력_상세설계.txt](레벨업_좀비_능력_상세설계.txt)에 있다.
 
 ## 지금 들어 있는 것
@@ -167,9 +167,12 @@
 
 ## 설치
 
-**[최신 jar 내려받기](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies.jar)** (0.42.1)
+| 마인크래프트 | 필요한 Forge | 내려받기 (0.42.1) |
+|---|---|---|
+| 1.20.1 | 47.1.0 이상 | **[levelzombies-1.20.1.jar](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies-1.20.1.jar)** |
+| 1.18.2 | 40.2.0 이상 | **[levelzombies-1.18.2.jar](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies-1.18.2.jar)** |
 
-Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. 새 버전은 이전 jar를 덮어쓴다. 다른 모드는 필요 없다.
+자기 마인크래프트 버전에 맞는 Forge를 설치하고, 같은 버전의 jar 하나만 `mods` 폴더에 넣는다. 전에 쓰던 `levelzombies.jar`가 있으면 지운다. 다른 모드는 필요 없다.
 멀티플레이는 서버와 플레이어 모두 설치해야 한다.
 
 ## 시험용 명령어 (치트 필요)
@@ -212,7 +215,14 @@ Forge 40.2.0 이상을 설치하고 jar 파일을 `mods` 폴더에 넣는다. �
 
 ## 빌드
 
-JDK 17로 실행한다.
+버전마다 폴더가 따로 있고, 폴더 하나하나가 혼자서 빌드되는 프로젝트다.
+
+- `1.20.1/` : 마인크래프트 1.20.1 (Forge 47)
+- `1.18.2/` : 마인크래프트 1.18.2 (Forge 40)
+- `art/` : 두 버전이 함께 쓰는 그림과 모델 도구. 결과는 `1.20.1/` 폴더에 들어간다.
+- `download/` : 버전별 완성된 jar
+
+JDK 17로, 만들려는 버전의 폴더 안에서 `./gradlew`를 실행한다(예: `cd 1.20.1`). `art/` 도구는 따로 적어 둔 폴더가 없으면 맨 위 폴더에서 실행한다.
 
 - `./gradlew build` : `build/libs`에 jar가 생긴다.
 - `./gradlew runClient` : 개발용 게임 실행

@@ -1,0 +1,202 @@
+package levelzombies.net;
+
+import levelzombies.LevelZombies;
+import levelzombies.ability.Ability;
+import levelzombies.ability.HighAbilities;
+import levelzombies.ability.MythicAbilities;
+import levelzombies.client.ChlorisView;
+import levelzombies.client.ClientZombies;
+import levelzombies.client.JackView;
+import levelzombies.client.PetrifyView;
+import levelzombies.client.StoneView;
+import levelzombies.client.SleepView;
+import levelzombies.client.StunView;
+import levelzombies.client.relic.ChildScreen;
+import levelzombies.client.dawn.DawnView;
+import levelzombies.client.fx.EffectScreen;
+import levelzombies.data.ZombieData;
+import levelzombies.growth.Gear;
+import levelzombies.mob.Petrify;
+import levelzombies.mob.StonePose;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+public final class Network {
+    private static final String VERSION = "21";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
+
+    private Network() {
+    }
+
+    public static void init() {
+        CHANNEL.registerMessage(0, ZombieSync.class, ZombieSync::write, ZombieSync::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientZombies.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(1, Push.class, Push::write, Push::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientZombies.push(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(2, Stun.class, Stun::write, Stun::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StunView.start(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3, Petrified.class, Petrified::write, Petrified::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> PetrifyView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(4, Struggle.class, Struggle::write, Struggle::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> Petrify.struggle(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(14, Stoned.class, Stoned::write, Stoned::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> StoneView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(10, Charmed.class, Charmed::write, Charmed::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ChlorisView.charm(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(11, Drowsy.class, Drowsy::write, Drowsy::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SleepView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(12, Trick.class, Trick::write, Trick::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> JackView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(13, Vision.class, Vision::write, Vision::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DawnView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(5, Show.class, Show::write, Show::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> EffectScreen.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(6, MythAction.class, MythAction::write, MythAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(20, RelicAction.class, RelicAction::write, RelicAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(30, ChildAction.class, ChildAction::write, ChildAction::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> message.run(player));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(31, ChildSheet.class, ChildSheet::write, ChildSheet::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ChildScreen.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void act(ChildAction action) {
+        CHANNEL.sendToServer(action);
+    }
+
+    public static void sheet(ServerPlayer player, ChildSheet sheet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sheet);
+    }
+
+    public static void act(RelicAction action) {
+        CHANNEL.sendToServer(action);
+    }
+
+    public static void act(MythAction action) {
+        CHANNEL.sendToServer(action);
+    }
+
+    static void show(Entity source, Show show) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> source), show);
+    }
+
+    /** 접속한 모두에게 알린다. */
+    static void showAll(Show show) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), show);
+    }
+
+    public static void stun(ServerPlayer player, int ticks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Stun(ticks));
+    }
+
+    /** 그동안 그 몹 쪽으로 걸어가게 한다. */
+    public static void charm(ServerPlayer player, Entity charmer, int ticks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Charmed(charmer.getId(), ticks));
+    }
+
+    public static void drowsy(ServerPlayer player, int amount, int asleepTicks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Drowsy(amount, asleepTicks));
+    }
+
+    /** 장난에 걸린 모습은 보고 있는 모두에게 알린다. */
+    public static void trick(LivingEntity victim, Trick trick) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> victim), trick);
+    }
+
+    /** 늦게 온 사람에게 알린다. */
+    public static void trick(ServerPlayer watcher, Trick trick) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), trick);
+    }
+
+    /** 여명 교단의 싸움을 보고 있는 모두에게 알린다. */
+    public static void vision(Entity source, Vision vision) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> source), vision);
+    }
+
+    public static void vision(ServerPlayer player, Vision vision) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), vision);
+    }
+
+    public static void petrify(LivingEntity entity, int percent) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), new Petrified(entity.getId(), percent));
+    }
+
+    public static void stoned(LivingEntity entity, int age, StonePose pose) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity), new Stoned(entity.getId(), age, pose));
+    }
+
+    public static void struggle() {
+        CHANNEL.sendToServer(new Struggle());
+    }
+
+    /** 플레이어를 그 방향으로 민다. 플레이어가 움직이던 속도에 더해진다. */
+    public static void push(ServerPlayer player, Vec3 speed) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Push(speed));
+    }
+
+    public static void sendToTracking(Zombie zombie, ZombieData data) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> zombie), message(zombie, data));
+    }
+
+    public static void sendTo(ServerPlayer player, Zombie zombie, ZombieData data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message(zombie, data));
+    }
+
+    private static ZombieSync message(Zombie zombie, ZombieData data) {
+        Map<Ability, Integer> abilities = new HashMap<>(data.abilities());
+        // 중첩은 레벨이 없으므로 대신 마법부여 수를 보여 준다.
+        abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
+        return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
+                data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
+                abilities, data.night().keySet());
+    }
+}

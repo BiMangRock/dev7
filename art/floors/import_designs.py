@@ -5,7 +5,7 @@ import base64, colorsys, io, json, os, sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
+ASSETS = os.path.join(ROOT, '1.20.1/src/main/resources/assets/levelzombies')
 MODELS = ('gfeather eagle storm0 storm1 storm2 volt '  # 제우스
           'curl0 curl1 drop0 drop1 soul boat '  # 하데스
           'dial_out dial_mid dial_in hand_hour hand_min gear_l gear_m gear_s gear_i ame_a ame_b glass '  # 크로노스

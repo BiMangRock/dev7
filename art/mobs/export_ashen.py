@@ -6,7 +6,7 @@ OUT=sys.argv[1]
 sys.argv=[sys.argv[0],OUT]
 import chloris_moves,sprout
 from PIL import Image
-HERE=os.path.dirname(os.path.abspath(__file__)); ASSETS=os.path.join(HERE,'../../src/main/resources/assets/levelzombies'); TEX=f'{ASSETS}/textures/entity'
+HERE=os.path.dirname(os.path.abspath(__file__)); ASSETS=os.path.join(HERE,'../../1.20.1/src/main/resources/assets/levelzombies'); TEX=f'{ASSETS}/textures/entity'
 SHINE=.18
 def slim(m):
     """움직이지 않는 뼈의 키를 하나로 줄이고 숫자를 짧게 한다"""

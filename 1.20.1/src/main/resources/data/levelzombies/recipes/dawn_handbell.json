@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "EBE",
+    " C "
+  ],
+  "key": {
+    "E": {
+      "item": "levelzombies:essence"
+    },
+    "B": {
+      "item": "minecraft:bell"
+    },
+    "C": {
+      "item": "levelzombies:cube"
+    }
+  },
+  "result": {
+    "item": "levelzombies:dawn_handbell"
+  }
+}

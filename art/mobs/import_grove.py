@@ -5,7 +5,7 @@ import base64, io, json, math, os, re, sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
+ASSETS = os.path.join(ROOT, '1.20.1/src/main/resources/assets/levelzombies')
 BEASTS = ['deer', 'butterfly', 'rabbit', 'koi', 'turtle', 'fox', 'owl', 'peacock']
 GEAR = ['staff_spring', 'staff_wilt', 'pouch_sleep', 'pouch_sneeze', 'pouch_spark', 'hammer', 'myroot']
 # 도안의 글자 그림 가운데 게임에서 쓰는 것

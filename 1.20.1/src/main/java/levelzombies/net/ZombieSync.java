@@ -1,0 +1,75 @@
+package levelzombies.net;
+
+import levelzombies.ability.Abilities;
+import levelzombies.ability.Ability;
+import levelzombies.data.Kind;
+import net.minecraft.network.FriendlyByteBuf;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 화면에 보여 줄 좀비 정보. 서버에서 플레이어에게 보낸다.
+ *
+ * @param scenting [피 냄새]로 강해져 있는가
+ * @param hunting  제물에게 뛰어가고 있는가
+ */
+public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, boolean scenting, boolean hunting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
+                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night) {
+
+    public void write(FriendlyByteBuf buffer) {
+        buffer.writeVarInt(entityId);
+        buffer.writeEnum(kind);
+        buffer.writeBoolean(raging);
+        buffer.writeBoolean(feasting);
+        buffer.writeBoolean(scenting);
+        buffer.writeBoolean(hunting);
+        buffer.writeByte(grade);
+        buffer.writeVarInt(level);
+        buffer.writeFloat(healthScale);
+        buffer.writeFloat(bodyScale);
+        buffer.writeFloat(barrier);
+        buffer.writeBoolean(revealed);
+        buffer.writeBoolean(canRevive);
+        buffer.writeByte(State.toBits(states));
+        buffer.writeByte(minions);
+        buffer.writeVarInt(abilities.size());
+        abilities.forEach((ability, lv) -> {
+            buffer.writeUtf(ability.id);
+            buffer.writeVarInt(lv);
+            buffer.writeBoolean(night.contains(ability));
+        });
+    }
+
+    public static ZombieSync read(FriendlyByteBuf buffer) {
+        int entityId = buffer.readVarInt();
+        Kind kind = buffer.readEnum(Kind.class);
+        boolean raging = buffer.readBoolean();
+        boolean feasting = buffer.readBoolean();
+        boolean scenting = buffer.readBoolean();
+        boolean hunting = buffer.readBoolean();
+        int grade = buffer.readByte();
+        int level = buffer.readVarInt();
+        float healthScale = buffer.readFloat();
+        float bodyScale = buffer.readFloat();
+        float barrier = buffer.readFloat();
+        boolean revealed = buffer.readBoolean();
+        boolean canRevive = buffer.readBoolean();
+        Set<State> states = State.fromBits(buffer.readByte());
+        int minions = buffer.readByte();
+        Map<Ability, Integer> abilities = new LinkedHashMap<>();
+        Set<Ability> night = new HashSet<>();
+        int count = buffer.readVarInt();
+        for (int i = 0; i < count; i++) {
+            Ability ability = Abilities.byId(buffer.readUtf());
+            int lv = buffer.readVarInt();
+            boolean nightly = buffer.readBoolean();
+            if (ability == null) continue;
+            abilities.put(ability, lv);
+            if (nightly) night.add(ability);
+        }
+        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night);
+    }
+}

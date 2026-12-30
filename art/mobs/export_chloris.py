@@ -8,7 +8,7 @@ import chloris_moves
 from PIL import Image
 OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
 HERE=os.path.dirname(os.path.abspath(__file__))
-ASSETS=os.path.join(HERE,'../../src/main/resources/assets/levelzombies')
+ASSETS=os.path.join(HERE,'../../1.20.1/src/main/resources/assets/levelzombies')
 TEX=f'{ASSETS}/textures/entity'
 # 게임은 옆면을 어둡게 그려서 얼굴과 꽃잎이 잿빛이 된다. 제 색을 이만큼 더해 은은하게 빛나게 한다.
 SHINE=.18

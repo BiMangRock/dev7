@@ -5,7 +5,7 @@ import base64, io, json, os, random, sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ASSETS = os.path.join(ROOT, 'src/main/resources/assets/levelzombies')
+ASSETS = os.path.join(ROOT, '1.20.1/src/main/resources/assets/levelzombies')
 
 SKILLS, GOWNS, ROOTED, WALKERS = '클로리스_스킬_도안', '클로리스_드레스_나비_도안', '이지_클로리스_식물_도안', '걷는_식물_도안'
 ULTIMATES = '클로리스_궁극기_도안'

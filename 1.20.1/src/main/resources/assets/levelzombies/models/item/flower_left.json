@@ -1,0 +1,57 @@
+{
+  "parent": "forge:item/default",
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "levelzombies:item/held_model"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "levelzombies:item/flower_left_icon"
+    },
+    "ground": {
+      "parent": "levelzombies:item/flower_left_icon"
+    },
+    "fixed": {
+      "parent": "levelzombies:item/flower_left_icon"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "levelzombies:form": 0.0
+      },
+      "model": "levelzombies:item/flower_left_red"
+    },
+    {
+      "predicate": {
+        "levelzombies:form": 0.1
+      },
+      "model": "levelzombies:item/flower_left_yellow"
+    },
+    {
+      "predicate": {
+        "levelzombies:form": 0.2
+      },
+      "model": "levelzombies:item/flower_left_tree"
+    },
+    {
+      "predicate": {
+        "levelzombies:form": 0.3
+      },
+      "model": "levelzombies:item/flower_left_wither"
+    },
+    {
+      "predicate": {
+        "levelzombies:form": 0.4
+      },
+      "model": "levelzombies:item/flower_left_rainbow"
+    },
+    {
+      "predicate": {
+        "levelzombies:form": 0.5
+      },
+      "model": "levelzombies:item/flower_left_rage"
+    }
+  ]
+}

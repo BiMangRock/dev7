@@ -3,7 +3,7 @@
 import json,os,shutil,sys
 from PIL import Image
 ART,PAGE=sys.argv[1:3]
-ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../src/main/resources/assets/levelzombies')
+ASSETS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../1.20.1/src/main/resources/assets/levelzombies')
 # (화면용 JSON, 그림, 넣을 이름)
 MODELS=[(f'wings_{n}',f'dawn_wings_{n}',f'dawn_wings_{n}') for n in range(1,6)]+[('candles','six_candles','six_candles')]+[(f'heart_{n}',f'heart_{n}',f'red_heart_{n}') for n in range(4)]+[(f'sword_{n}',f'sword_{n}',f'cracked_sword_{n}') for n in range(4)]+[('shard','goddess_shard','goddess_shard')]
 # 신의 모델과 같은 까닭으로 옆면이 어두워지는 만큼 제 색을 더하고, 빛나는 곳은 바탕과 빛으로 나눈다.
@@ -29,7 +29,7 @@ def skin(source,name):
 def write(path,value): open(f'{ASSETS}/models/item/{path}.json','w').write(json.dumps(value,indent=2)+'\n')
 def held(icon,**more):
     flat={'parent':f'levelzombies:item/{icon}_icon'}
-    return {'parent':'forge:item/default','loader':'forge:separate-perspective','gui_light':'front','base':{'parent':'levelzombies:item/held_model'},'perspectives':{p:flat for p in('gui','ground','fixed')},**more}
+    return {'parent':'forge:item/default','loader':'forge:separate_transforms','gui_light':'front','base':{'parent':'levelzombies:item/held_model'},'perspectives':{p:flat for p in('gui','ground','fixed')},**more}
 def icon(source,name):
     shutil.copyfile(f'{ART}/icon_{source}.png',f'{ASSETS}/textures/item/{name}.png')
     write(f'{name}_icon',{'parent':'item/generated','textures':{'layer0':f'levelzombies:item/{name}'}})

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).parents[2] / 'src/main/resources/assets/levelzombies/textures/misc'
+OUT = Path(__file__).parents[2] / '1.20.1/src/main/resources/assets/levelzombies/textures/misc'
 # 보스마다 빛줄기 두 가지의 색. 광기는 보라와 빨강이 번갈아 나온다.
 COLORS = {'holy': ('#c89030', '#fff0b0'), 'fallen': ('#a01818', '#ff5038'), 'stone': ('#2e8040', '#90f090'), 'bloom': ('#c04880', '#ffb0d8'),
           'jest': ('#8030d8', '#f03860'), 'wraith': ('#1880b0', '#80f0ff'), 'blood': ('#80081c', '#f02840')}

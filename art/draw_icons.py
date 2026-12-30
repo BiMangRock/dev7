@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-TEXTURES = ROOT / 'src/main/resources/assets/levelzombies/textures'
+TEXTURES = ROOT / '1.20.1/src/main/resources/assets/levelzombies/textures'
 ICONS = {}
 
 RED, PINK, GOLD, YELLOW = '#e8323f', '#ff6fae', '#f2b32a', '#ffd92e'

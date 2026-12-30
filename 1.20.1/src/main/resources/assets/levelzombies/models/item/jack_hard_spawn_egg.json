@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "levelzombies:item/jack_hard_spawn_egg"
+  }
+}

@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(HERE, 'make'))
 import ember
 
 SOURCE = sys.argv[1]
-ASSETS = os.path.join(HERE, '../../src/main/resources/assets/levelzombies')
+ASSETS = os.path.join(HERE, '../../1.20.1/src/main/resources/assets/levelzombies')
 KINDS = ['red', 'yellow', 'tree', 'wither', 'rainbow', 'rage']
 PROPS = ['sunbloom', 'suncore', 'blossom', 'rosesword', 'vinebow', 'seedarrow', 'leafguard', 'petalshell', 'flowercart', 'scroll_memory', 'sign_memory', 'soulhand', 'flower_left']
 # 벗어나도 눈에 띄지 않는 만큼: 도, 1/16블록, 배
