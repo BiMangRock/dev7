@@ -226,8 +226,7 @@ final class MythScenes {
             return mix(start, goal.at(time), k * k * 0.6 + k * 0.4).add(arc * side, arc * (12 + index * 5), 0);
         };
         if (index == 0) add(decal("circle_hades").size(56).time(0, 1.3).spin(70));
-        add(sheet("soul").at(flight).size(14).loop(14).time(0, hit),
-                parts("soul_flame", 22).at(flight).spread(1, 1, 1).size(11).life(0.35).time(leave, hit + 0.3));
+        add(VoxelScenes.soul(flight, leave, hit));
     }
 
     private void soulBurst() {
