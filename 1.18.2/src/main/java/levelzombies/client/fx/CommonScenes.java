@@ -39,6 +39,11 @@ final class CommonScenes {
         return scenes.source == null ? 30 : scenes.source.getBbHeight() * 16;
     }
 
+    /** 세계의 길이를 몸 크기를 따르는 장면의 길이로 */
+    private double own(double length) {
+        return scenes.blocks(length / 16);
+    }
+
     /** 맞은 몹을 따라다니며 몸에서 나는 이펙트. 자기 눈앞을 가리면 안 되므로 1인칭에서는 바닥 그림만 보인다. */
     private void onBody(Effect... effects) {
         Entity body = scenes.source;
@@ -55,10 +60,8 @@ final class CommonScenes {
         double icon = tall + 14;
         switch (scenes.show.scene()) {
             // ---- 때렸을 때 ----
-            case VENOM -> onBody(parts("venom_drop", 12).at(0, middle, 0).jitter(30, 24, 30).speed(0, 22, 0).gravity(130).size(8).life(0.7).burst(0),
-                    parts("poison", 6).at(0, middle, 0).spread(8, tall * 0.3, 8).speed(0, 10, 0).size(12).life(0.8).time(0, 1.4));
-            case BLAZE -> onBody(decal("ring_fire").size(46).time(0, 0.4).grow(0),
-                    parts("sun_flame", 12).at(0, middle * 0.7, 0).spread(8, tall * 0.25, 8).speed(0, 30, 0).size(13).life(0.5).time(0, 0.9));
+            case VENOM -> onBody(VoxelScenes.venom(own(tall)));
+            case BLAZE -> onBody(decal("ring_fire").size(46).time(0, 0.4).grow(0), VoxelScenes.blaze(own(tall)));
             case SLAM -> onBody(decal("ring_dust").size(66).time(0, 0.45).grow(0), decal("crack").solid("slam").size(48).time(0, MARK).grow(0.05), Scenes.impact(middle, 30, 0),
                     parts("dust", 10).at(0, 3, 0).spread(6, 0, 6).jitter(50, 8, 50).size(14).life(0.6).burst(0));
             case INFECT -> onBody(pillar("green", Vec3.ZERO, 34, 100).time(0, 1.1), decal("circle_summon").solid("cage").size(48).time(0, 1.8).spin(-70),
@@ -71,22 +74,13 @@ final class CommonScenes {
                         .add(SkillSculptures.frost(id, EffectScreen.now(), 26)));
                 onBody(parts("snow", 14).at(0, middle, 0).jitter(26, 20, 26).size(7).life(1).burst(0));
             }
-            case CURSE -> onBody(sheet("hex_skull").at(time -> new Vec3(0, tall + 6 + time * 10, 0)).size(13).time(0, 1).loop(5),
-                    parts("spark_purple", 10).path((index, age) -> around(index * 2.4 - age * 4, 14 * (1 - age * 0.6), 4 + age * tall)).size(8).life(0.8).time(0, 1.2),
-                    parts("smoke_dark", 8).at(0, middle, 0).spread(8, tall * 0.3, 8).speed(0, 12, 0).size(10).time(0, 1.3));
+            case CURSE -> onBody(VoxelScenes.curse(own(tall)));
             case WRECK -> onBody(Scenes.impact(middle, 44, 0), decal("crack").solid("slam").size(60).time(0, MARK).grow(0.05),
                     parts("stone_chip", 14).at(0, middle, 0).jitter(60, 36, 60).speed(0, 30, 0).gravity(150).size(8).life(0.8).burst(0));
             case ABSORB -> absorb();
             case COWER -> onBody(parts("arrow_down", 8).at(0, tall, 0).spread(11, 5, 11).speed(0, -26, 0).size(10).life(0.9).time(0, 1.8),
                     decal("ring_purple").size(48).time(0, 0.5).grow(0));
-            case FIREWORK -> {
-                String[] colors = {"gold", "pink", "cyan", "green"};
-                // 개수가 같으면 같은 쪽으로 날아가 겹친다.
-                for (int i = 0; i < colors.length; i++) {
-                    add(parts("spark_" + colors[i], 12 + i).at(0, middle, 0).jitter(110, 80, 110).gravity(40).size(9).life(0.9).burst(0));
-                }
-                add(Scenes.impact(middle, 50, 0), decal("ring_gold").size(110).time(0, 0.5).grow(0));
-            }
+            case FIREWORK -> add(VoxelScenes.firework(middle), decal("ring_gold").size(110).time(0, 0.5).grow(0));
 
             // ---- 맞았을 때 ----
             case THORNS -> {
@@ -244,16 +238,18 @@ final class CommonScenes {
                 }
             }
 
+            // ---- 보스의 폭발 ----
+            case JOKER -> add(VoxelScenes.joker(scenes.show.origin(), number).toArray(Effect[]::new));
+            case PETAL_BLAST -> add(VoxelScenes.petals(scenes.show.origin(), number));
+
             // ---- 과충전의 마법구와 응급 토템 ----
             case ORB -> {
                 Effect.Place goal = scenes.targetPlace(0.5), stop = scenes.target != null ? goal : time -> scenes.place(0);
-                Effect.Place way = time -> stop.at(time).scale(Math.min(1, time / end));
-                add(sheet("orb").at(way).size(17).time(0, end).loop(12), parts("spark_purple", (int) (end * 34) + 2).at(way).jitter(9, 9, 9).size(8).life(0.45).time(0, end + 0.4));
+                add(VoxelScenes.orb(time -> stop.at(time).scale(Math.min(1, time / end)), end));
             }
             case ORB_HIT -> {
                 double size = number > 0 ? number * 32 : 34;
-                add(Scenes.impact(0, size * 0.9, 0), sheet("shield_purple").size(size).time(0, 0.35).frames(new double[]{0, 5}, new double[]{0.35, 7.9}),
-                        parts("spark_purple", 16).jitter(size, size * 0.8, size).size(9).life(0.5).burst(0));
+                add(VoxelScenes.orbHit(size / 2));
             }
             case TOTEM -> {
                 add(SkillFigures.totem(scenes.source == null ? 0 : scenes.source.tickCount / 20.0, end + 0.1),

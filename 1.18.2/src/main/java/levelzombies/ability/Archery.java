@@ -7,6 +7,7 @@ import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
+import levelzombies.net.ShotLook;
 import levelzombies.net.Stage;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -167,6 +168,7 @@ public final class Archery {
                 if (first && finisher) {
                     shot.pierce = 3;
                     shot.lightningChance = 1;
+                    shot.look = ShotLook.FINISHER;
                 }
                 shot.onKill = victim -> firework(zombie, data, victim, 1);
                 shootArrow(zombie, data, target, targetSpeed, shot);
@@ -234,6 +236,7 @@ public final class Archery {
             arrow.shoot(Math.cos(angle), 0.15, Math.sin(angle), 1.2F, 2);
             Shot shot = new Shot(zombie, volley, damage(data, ARROW_DAMAGE, 0.25));
             shot.ignore(victim);
+            shot.look = ShotLook.spark(i);
             if (lv >= 3) shot.fireSeconds = 3;
             shot.onKill = next -> firework(zombie, data, next, chain + 1);
             if (lv >= 5 && i == count - 1) shot.onEnd = place -> HarmlessToAllies.explode(zombie, arrow.position(), 1.5F);
