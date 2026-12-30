@@ -34,6 +34,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -219,7 +220,10 @@ public class SystemTests {
 
     @GameTest(template = FLOOR, batch = "levelzombies_offering")
     public static void offeringNeedsSwamp(GameTestHelper helper) {
-        check("place".equals(SnakeOffering.refusal(helper.getLevel(), helper.absolutePos(MIDDLE))), "늪이 아니면 안 됨");
+        // 시험 세계는 씨앗이 매번 달라서 시험장이 늪일 때도 있다.
+        var biome = helper.getLevel().getBiome(helper.absolutePos(MIDDLE));
+        boolean swamp = biome.is(Biomes.SWAMP) || biome.is(Biomes.MANGROVE_SWAMP);
+        check("place".equals(SnakeOffering.refusal(helper.getLevel(), helper.absolutePos(MIDDLE))) != swamp, "늪이 아니면 안 됨");
         for (String id : List.of("root", "essence", "gods_anvil", "snake_offering", "medusa", "medusa_hard", "dawn_handbell", "dawn_priest", "chloris", "chloris_hard", "circus_tent", "jack", "jack_hard", "necromancer", "dead_lord", "king_of_dead")) {
             check(helper.getLevel().getServer().getAdvancements().getAdvancement(new ResourceLocation(LevelZombies.ID, id)) != null, "발전 과제 " + id);
         }

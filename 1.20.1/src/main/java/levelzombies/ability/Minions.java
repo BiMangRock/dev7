@@ -269,6 +269,8 @@ public final class Minions {
         if (twin == null) return;
         ZombieData twinData = ZombieData.get(twin);
         twinData.makeRewardless();
+        // 보상이 없는 짝에 같은 이름과 현상금이 붙어 있으면 진짜로 보인다.
+        twinData.bounty.clear();
         twinData.setTwin(zombie.getUUID());
         data.setTwin(twin.getUUID());
         zombie.level().addFreshEntity(twin);

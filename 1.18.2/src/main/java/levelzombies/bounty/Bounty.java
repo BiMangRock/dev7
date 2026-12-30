@@ -91,6 +91,11 @@ public final class Bounty {
         return !hunters(now).isEmpty();
     }
 
+    public void clear() {
+        load(new CompoundTag());
+        hunters.clear();
+    }
+
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Rank", rank.ordinal());

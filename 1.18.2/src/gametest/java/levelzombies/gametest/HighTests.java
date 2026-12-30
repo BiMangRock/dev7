@@ -151,6 +151,8 @@ public class HighTests {
         ZombieData data = ZombieData.get(zombie);
         zombie.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.DIAMOND));
         zombie.setGuaranteedDrop(EquipmentSlot.OFFHAND);
+        while (data.level() < 10) data.addLevel();
+        levelzombies.bounty.BountyEvents.onSecond(zombie, data);
         give(zombie, Abilities.SWIFT, 2);
         gain(zombie, HighAbilities.TWIN, 5);
         gain(zombie, HighAbilities.TWIN, 5);
@@ -164,6 +166,7 @@ public class HighTests {
             near(twin.getMaxHealth(), zombie.getMaxHealth(), "짝의 최대 체력");
             check(twin.getItemBySlot(EquipmentSlot.CHEST).is(Items.NETHERITE_CHESTPLATE), "짝의 장비");
             check(!HighAbilities.TWIN.canDraw(twin, twinData), "짝은 쌍둥이를 못 뽑음");
+            check(data.bounty.amount() > 0 && twinData.bounty.amount() == 0, "짝에는 현상금이 안 붙음");
             zombie.setHealth(5);
             double attack = zombie.getAttributeValue(Attributes.ATTACK_DAMAGE);
             twin.hurt(DamageSource.playerAttack(helper.makeMockPlayer()), 10000);
