@@ -38,7 +38,8 @@ public final class NecromancerBar {
     private NecromancerBar() {
     }
 
-    @SubscribeEvent
+    /** 우리 보스의 체력바는 게임의 것을 막고 따로 그리므로 막힌 것도 받는다. */
+    @SubscribeEvent(receiveCanceled = true)
     public static void onBossBar(RenderGameOverlayEvent.BossInfo event) {
         top = Math.max(top, event.getY() + event.getIncrement() - 10);
     }

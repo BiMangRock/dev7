@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import levelzombies.client.mob.Flora;
 import com.mojang.math.Matrix4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -146,6 +147,84 @@ final class Solid {
             }
             boxes.clear();
         }
+    }
+
+    /**
+     * 몸에 두른 이펙트의 상자를 모아 두는 곳. 좀비마다 매 순간 수백 개를 새로 놓으므로 물체를 만들지 않고 숫자로만 적는다.
+     * 공격을 알리는 도안이 쓸 상자의 수는 줄이지 않는다.
+     */
+    static final class Cloud {
+        private static final int STRIDE = 15;
+        private float[] shape = new float[STRIDE * 128];
+        private int[] paint = new int[256];
+        private int count;
+
+        /** top이면 윗면만 그린다. */
+        void add(Kind kind, boolean top, double x, double y, double z, double wide, double high, double deep, Twist twist, int color) {
+            if (Math.min(wide, Math.min(high, deep)) <= 0.02) return;
+            if (shape.length < (count + 1) * STRIDE) {
+                shape = Arrays.copyOf(shape, shape.length * 2);
+                paint = Arrays.copyOf(paint, paint.length * 2);
+            }
+            int i = count * STRIDE;
+            shape[i] = (float) x;
+            shape[i + 1] = (float) y;
+            shape[i + 2] = (float) z;
+            for (int k = 0; k < 9; k++) shape[i + 3 + k] = (float) twist.m[k];
+            shape[i + 12] = (float) wide;
+            shape[i + 13] = (float) high;
+            shape[i + 14] = (float) deep;
+            paint[count * 2] = color;
+            paint[count * 2 + 1] = kind.ordinal() + (top ? TOP_ONLY : 0);
+            count++;
+        }
+
+        void draw(Painter painter) {
+            Solid solid = painter.solids();
+            if (count > 0 && solid.hover()) {
+                int before = solid.used;
+                for (int i = 0; i < count; i++) solid.box(this, i);
+                solid.worn = true;
+                solid.end();
+                solid.worn = false;
+                solid.used = before;
+            }
+            count = 0;
+        }
+    }
+
+    private static final int TOP_ONLY = 100;
+    /** 두른 이펙트에서 눈까지의 거리에 견주어 이보다 작은 상자는 그리지 않는다. */
+    private static final double TINY = 0.004;
+    /** 이보다 멀면 두른 이펙트의 상자마다 번지는 빛을 한 겹만 그린다 (블록) */
+    private static final double HALO = 9;
+    /** 지금 그리는 것이 몸에 두른 이펙트인가 */
+    private boolean worn;
+
+    private void box(Cloud cloud, int index) {
+        float[] c = cloud.shape;
+        int k = index * Cloud.STRIDE;
+        double x = c[k] * unit, y = c[k + 1] * unit, z = c[k + 2] * unit, wide = c[k + 12] * unit, high = c[k + 13] * unit, deep = c[k + 14] * unit;
+        double ax = center.x + right.x * x + back.x * z - painter.camera().x, ay = center.y + y - painter.camera().y, az = center.z + right.z * x + back.z * z - painter.camera().z;
+        double far = ax * ax + ay * ay + az * az, large = Math.max(wide, Math.max(high, deep));
+        if (far < 1.5 && Math.max(wide, deep) < 0.6 || large * large < far * TINY * TINY) return;
+        if (boxes.shape.length < (boxes.count + 1) * Boxes.STRIDE) {
+            boxes.shape = Arrays.copyOf(boxes.shape, boxes.shape.length * 2);
+            boxes.paint = Arrays.copyOf(boxes.paint, boxes.paint.length * 2);
+        }
+        float[] s = boxes.shape;
+        int i = boxes.count * Boxes.STRIDE;
+        s[i] = (float) ax;
+        s[i + 1] = (float) ay;
+        s[i + 2] = (float) az;
+        for (int a = 0; a < 9; a += 3) axis(s, i + 3 + a, c[k + 3 + a], c[k + 4 + a], c[k + 5 + a]);
+        s[i + 12] = (float) (wide / 2);
+        s[i + 13] = (float) (high / 2);
+        s[i + 14] = (float) (deep / 2);
+        s[i + 15] = 4;
+        boxes.paint[boxes.count * 2] = cloud.paint[index * 2];
+        boxes.paint[boxes.count * 2 + 1] = cloud.paint[index * 2 + 1];
+        boxes.count++;
     }
 
     /** 땅이 없어도 되는, 장면의 가운데에 뜬 도안을 시작한다. 한 칸이 장면의 길이 1이다. */
@@ -429,10 +508,12 @@ final class Solid {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         BufferBuilder buffer = painter.buffer();
-        Matrix4f matrix = painter.matrix();
+        float[] m = Flora.store(painter.matrix());
         buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
         for (int i = 0; i < list.count; i++) {
             int color = list.paint[i * 2], kind = list.paint[i * 2 + 1];
+            boolean top = kind >= TOP_ONLY;
+            if (top) kind -= TOP_ONLY;
             if (kind == Kind.WATER.ordinal()) kind = 2;
             else if (kind >= Kind.BEAM.ordinal()) {
                 // 구덩이 안의 흙
@@ -441,19 +522,20 @@ final class Solid {
             }
             float[] s = list.shape;
             int o = i * Boxes.STRIDE;
-            for (int face = 0; face < 6; face++) {
+            for (int face = 0; face < (top ? 1 : 6); face++) {
                 if (isHidden(s, o, face)) continue;
                 double shade = kind == 2 ? GLOW_SHADE[face] : light * shade(s, o, face);
-                int red = tone(color >> 16, shade), green = tone(color >> 8, shade), blue = tone(color, shade);
+                float red = tone(color >> 16, shade) / 255F, green = tone(color >> 8, shade) / 255F, blue = tone(color, shade) / 255F;
                 int u = U[face], v = V[face], n = face / 2 == 0 ? 1 : face / 2 == 1 ? 0 : 2;
                 float sign = (face & 1) == 0 ? 1 : -1, hu = s[o + 12 + u], hv = s[o + 12 + v], hn = s[o + 12 + n] * sign;
+                int overlay = (int) Math.min(32000, hu * 1024) | (int) Math.min(32000, hv * 1024) << 16;
                 for (int corner = 0; corner < 4; corner++) {
                     float a = corner == 0 || corner == 3 ? -hu : hu, b = corner < 2 ? -hv : hv;
                     float y = s[o + 3 + n * 3 + 1] * hn + s[o + 3 + u * 3 + 1] * a + s[o + 3 + v * 3 + 1] * b;
-                    buffer.vertex(matrix, s[o] + s[o + 3 + n * 3] * hn + s[o + 3 + u * 3] * a + s[o + 3 + v * 3] * b, s[o + 1] + y,
-                                    s[o + 2] + s[o + 5 + n * 3] * hn + s[o + 5 + u * 3] * a + s[o + 5 + v * 3] * b)
-                            .color(red, green, blue, 255).uv(a, b).overlayCoords((int) Math.min(32000, hu * 1024), (int) Math.min(32000, hv * 1024))
-                            .uv2(kind | face / 2 << 2, (int) Mth.clamp((s[o + 15] + y) * 1024, -32000, 32000)).normal(0, 1, 0).endVertex();
+                    float px = s[o] + s[o + 3 + n * 3] * hn + s[o + 3 + u * 3] * a + s[o + 3 + v * 3] * b, py = s[o + 1] + y, pz = s[o + 2] + s[o + 5 + n * 3] * hn + s[o + 5 + u * 3] * a + s[o + 5 + v * 3] * b;
+                    // 하나씩 적는 것보다 한꺼번에 적는 것이 몇 배 빠르다.
+                    buffer.vertex(m[0] * px + m[4] * py + m[8] * pz + m[12], m[1] * px + m[5] * py + m[9] * pz + m[13], m[2] * px + m[6] * py + m[10] * pz + m[14],
+                            red, green, blue, 1, a, b, overlay, kind | face / 2 << 2 | (int) Mth.clamp((s[o + 15] + y) * 1024, -32000, 32000) << 16, 0, 1, 0);
                 }
             }
         }
@@ -546,7 +628,9 @@ final class Solid {
         for (int i = 0; i < beams.count; i++) shell(beams, i, 0, 0.17);
         for (int i = 0; i < boxes.count; i++) {
             if (boxes.paint[i * 2 + 1] != Kind.GLOW.ordinal()) continue;
-            shell(boxes, i, 0.05, 0.1);
+            int o = i * Boxes.STRIDE;
+            float[] s = boxes.shape;
+            if (!worn || s[o] * s[o] + s[o + 1] * s[o + 1] + s[o + 2] * s[o + 2] < HALO * HALO) shell(boxes, i, 0.05, 0.1);
             shell(boxes, i, 0.13, 0.06);
         }
         painter.end();

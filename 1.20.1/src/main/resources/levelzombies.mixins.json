@@ -23,6 +23,7 @@
     "ItemInHandRendererMixin",
     "ItemRendererMixin",
     "LevelRendererMixin",
+    "LivingEntityMixin",
     "LivingEntityRendererMixin",
     "RenderBuffersAccess",
     "ZombieVillagerModelMixin"

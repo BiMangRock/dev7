@@ -140,7 +140,7 @@ final class SceneView {
     private record Piece(SceneView body, Effect effect, double away) {
         /** 먼 몸부터, 한 몸에서는 큰 빛부터 그린다. 같은 그림은 이어지게 놓아 한꺼번에 내보낸다. */
         private static final Comparator<Piece> ORDER = Comparator.comparingDouble((Piece piece) -> -piece.away).thenComparingInt(piece -> piece.body.source)
-                .thenComparingDouble(piece -> -piece.effect.size).thenComparing(piece -> piece.effect.sprite.texture());
+                .thenComparingDouble(piece -> -piece.effect.size).thenComparing(piece -> piece.effect.sprite == null ? "" : piece.effect.sprite.texture().toString());
     }
 
     /** 좀비들의 몸 둘레에 늘 나는 빛을 그린다. 화면 밖의 것은 건너뛴다. */
