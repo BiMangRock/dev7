@@ -11,8 +11,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,7 +35,7 @@ final class States {
     private record Key(int entity, String name) {
     }
 
-    private static final Map<Key, SceneView> SHOWN = new HashMap<>();
+    private static final Map<Key, SceneView> SHOWN = new LinkedHashMap<>();
     /** 방어막의 양과 마지막으로 맞은 시각 */
     private static final Map<Integer, double[]> SHIELDS = new HashMap<>();
 
@@ -43,6 +45,13 @@ final class States {
     static void clear() {
         SHOWN.clear();
         SHIELDS.clear();
+    }
+
+    /**
+     * 몸 둘레의 빛은 좀비 수만큼 늘어나므로 재생 중인 장면에 넣지 않고 따로 모아 그린다. 넣으면 좀비가 몰렸을 때 공격 이펙트가 거의 다 밀려난다.
+     */
+    static Collection<SceneView> all() {
+        return SHOWN.values();
     }
 
     static void onTick() {
@@ -60,11 +69,10 @@ final class States {
             if (info.grade() >= 4) wanted.add(new Key(zombie.getId(), "grade" + info.grade()));
         }
         for (Key key : wanted) {
-            if (!SHOWN.containsKey(key)) SHOWN.put(key, EffectScreen.add(create(key, (LivingEntity) game.level.getEntity(key.entity))));
+            if (!SHOWN.containsKey(key)) SHOWN.put(key, create(key, (LivingEntity) game.level.getEntity(key.entity)));
         }
         SHOWN.entrySet().removeIf(entry -> {
             if (wanted.contains(entry.getKey())) return false;
-            EffectScreen.remove(entry.getValue());
             breakShield(entry.getKey());
             return true;
         });

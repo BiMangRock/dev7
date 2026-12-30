@@ -17,6 +17,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.Zombie;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 /** 일반 좀비 위에 덧그리는 등급 갑옷, 신화 장식, 몸을 감싸는 빛 */
@@ -40,13 +42,13 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
                        float age, float headYaw, float headPitch) {
         ZombieSync info = ClientZombies.get(zombie);
         if (info == null) return;
-        boolean armored = false;
+        List<Decoration> armors = new ArrayList<>(ARMOR.length);
         for (EquipmentSlot slot : ARMOR) {
             Decoration armor = Gear.isGear(zombie.getItemBySlot(slot)) ? Looks.armor(Looks.grade(info), slot) : null;
-            if (armor == null) continue;
-            armored = true;
-            armor.render(pose, buffers, light, bone -> attach(bone, pose));
+            if (armor != null) armors.add(armor);
         }
+        boolean armored = !armors.isEmpty();
+        if (armored) Decoration.render(armors, pose, buffers, light, bone -> attach(bone, pose));
         if (zombie.isInvisible()) return;
 
         Decoration mythic = Looks.mythic(info);
