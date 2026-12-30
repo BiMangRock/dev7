@@ -4,17 +4,25 @@ import levelzombies.ability.Ability;
 import levelzombies.ability.BodySize;
 import levelzombies.ability.Tier;
 import levelzombies.client.ClientZombies;
+import levelzombies.client.Quality;
+import levelzombies.client.look.Looks;
+import levelzombies.data.Kind;
 import levelzombies.net.State;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -45,6 +53,7 @@ final class States {
     static void clear() {
         SHOWN.clear();
         SHIELDS.clear();
+        DeathScenes.clear();
     }
 
     /**
@@ -58,15 +67,32 @@ final class States {
         Minecraft game = Minecraft.getInstance();
         Entity viewer = game.getCameraEntity();
         Set<Key> wanted = new HashSet<>();
+        record Near(ZombieSync info, LivingEntity zombie, double away) {
+        }
+        List<Near> shown = new ArrayList<>();
         for (ZombieSync info : ClientZombies.all()) {
-            if (viewer == null || !(game.level.getEntity(info.entityId()) instanceof LivingEntity zombie) || !zombie.isAlive()
-                    || zombie.distanceToSqr(viewer) > RANGE * RANGE || ClientZombies.isHidden(zombie)) continue;
+            if (viewer == null || !(game.level.getEntity(info.entityId()) instanceof LivingEntity zombie)) continue;
+            double away = zombie.distanceToSqr(viewer);
+            if (away > RANGE * RANGE || ClientZombies.isHidden(zombie)) continue;
+            if (zombie.isAlive()) shown.add(new Near(info, zombie, away));
+            else DeathScenes.begin(info, zombie);
+        }
+        shown.sort(Comparator.comparingDouble(Near::away));
+        int dressed = 0;
+        for (Near one : shown) {
+            ZombieSync info = one.info;
+            LivingEntity zombie = one.zombie;
             watchShield(info);
-            for (State state : info.states()) wanted.add(new Key(zombie.getId(), state.name()));
-            for (Map.Entry<Ability, Integer> entry : info.abilities().entrySet()) {
-                if (entry.getKey().tier == Tier.MYTHIC) wanted.add(new Key(zombie.getId(), entry.getKey().id));
+            int fullness = zombie.isInvisible() ? 0 : fullness(info, one.away, dressed);
+            if (fullness > 0) {
+                dressed++;
+                dress(info, fullness).forEach(name -> wanted.add(new Key(zombie.getId(), name)));
             }
-            if (info.grade() >= 4) wanted.add(new Key(zombie.getId(), "grade" + info.grade()));
+            for (State state : info.states()) if (fullness == 0 || state != State.RAGE) wanted.add(new Key(zombie.getId(), state.name()));
+            for (Map.Entry<Ability, Integer> entry : info.abilities().entrySet()) {
+                if (entry.getKey().tier == Tier.MYTHIC && (fullness == 0 || !SOLID.contains(entry.getKey().id))) wanted.add(new Key(zombie.getId(), entry.getKey().id));
+            }
+            if (info.grade() >= 4 && fullness == 0) wanted.add(new Key(zombie.getId(), "grade" + info.grade()));
         }
         for (Key key : wanted) {
             if (!SHOWN.containsKey(key)) SHOWN.put(key, create(key, (LivingEntity) game.level.getEntity(key.entity)));
@@ -78,7 +104,65 @@ final class States {
         });
     }
 
+    // ---- 입체로 두르는 기운 ----
+
+    /** 가까이에서는 납작한 그림 대신 입체로 두르는 신화 능력 */
+    private static final Set<String> SOLID = Set.of("hades", "poseidon");
+    /** 입체로 두르는 거리 (블록) */
+    private static final double DRESS_NEAR = 14, DRESS_FAR = 26;
+    /** 등급마다의 세기 */
+    private static final double[] POWER = {0.65, 0.7, 0.8, 0.9, 1, 1.12};
+
+    /** 가장 가까운 몇 마리만 2(모두)로, 그다음 몇 마리는 1(간단히)로 두른다. 나머지는 0이고 몸의 모습만 보인다. */
+    private static int fullness(ZombieSync info, double awaySquared, int dressed) {
+        boolean worth = Looks.body(info) != null || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
+                || info.abilities().keySet().stream().anyMatch(ability -> SOLID.contains(ability.id));
+        double reach = Quality.get().reach, away = Math.sqrt(awaySquared);
+        if (!worth || dressed >= Quality.get().dressed || away > DRESS_FAR * reach) return 0;
+        return dressed < Quality.get().dressed / 3 && away < DRESS_NEAR * reach ? 2 : 1;
+    }
+
+    /** 이름 끝의 숫자는 얼마나 자세히 두르는지다. 바뀌면 장면을 새로 만들지만, 모두 같은 시각을 보고 그려서 끊기지 않는다. */
+    private static List<String> dress(ZombieSync info, int fullness) {
+        List<String> names = new ArrayList<>();
+        String body = Looks.body(info);
+        if (body != null) names.add("wear:" + body);
+        for (String hint : Looks.hints(info)) names.add("hint:" + hint);
+        if (info.states().contains(State.RAGE)) names.add("solid:rage");
+        for (Ability ability : info.abilities().keySet()) if (SOLID.contains(ability.id)) names.add("solid:" + ability.id);
+        if (info.grade() >= 4 && info.kind() == Kind.NORMAL) names.add("solid:grade" + info.grade());
+        names.replaceAll(name -> name + ":" + fullness);
+        return names;
+    }
+
+    private static SceneView dressed(Key key, LivingEntity zombie) {
+        String[] name = key.name.split(":");
+        Wear.Drawing drawing = switch (name[0]) {
+            case "wear" -> (w, t) -> AbilityLooks.wear(name[1], w, t);
+            case "hint" -> (w, t) -> AbilityLooks.hint(name[1], w, t);
+            default -> switch (name[1]) {
+                case "rage" -> AbilityLooks::rage;
+                case "hades" -> AbilityLooks::hades;
+                case "poseidon" -> AbilityLooks::poseidon;
+                case "grade5" -> (w, t) -> AbilityLooks.grade(5, w, t);
+                default -> (w, t) -> AbilityLooks.grade(4, w, t);
+            };
+        };
+        boolean near = name[2].equals("2");
+        return new SceneView(new Spot(zombie.position(), 0, 1), zombie.position(), key.entity, false, EffectScreen.now()).follow(key.entity).forever()
+                .add(new Wear(0, Double.MAX_VALUE, (w, time) -> {
+                    ZombieSync info = ClientZombies.get(zombie);
+                    if (info == null || zombie.deathTime > 0) return;
+                    w.frame(Vec3.ZERO, Mth.rotLerp(Minecraft.getInstance().getFrameTime(), zombie.yBodyRotO, zombie.yBodyRot), BodySize.scale(zombie) * (zombie.isBaby() ? 0.5 : 1));
+                    w.arm = zombie instanceof Mob mob && mob.isAggressive() ? Math.PI / 1.5 : Math.PI / 2.25;
+                    w.power = POWER[Mth.clamp(Looks.grade(info), 0, POWER.length - 1)];
+                    w.near = near;
+                    drawing.draw(w, EffectScreen.now() + zombie.getId() * 0.37);
+                }));
+    }
+
     private static SceneView create(Key key, LivingEntity zombie) {
+        if (key.name.indexOf(':') > 0) return dressed(key, zombie);
         SceneView view = new SceneView(new Spot(zombie.position(), 0, BodySize.scale(zombie)), zombie.position(), key.entity, false, EffectScreen.now())
                 .follow(key.entity).forever();
         double height = zombie.getBbHeight() * 16;

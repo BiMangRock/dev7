@@ -21,7 +21,9 @@ import net.minecraftforge.common.capabilities.CapabilityManager;
 import net.minecraftforge.common.capabilities.CapabilityToken;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -30,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
 
 /** 좀비 한 마리의 등급, 레벨, 능력. 좀비와 함께 저장된다. */
 public class ZombieData {
@@ -675,6 +678,8 @@ public class ZombieData {
         tag.putLong("FallenUntil", fallenUntil);
         tag.put("Abilities", save(own));
         tag.put("Night", save(night));
+        // 가장 먼저 얻은 능력이 몸의 모습을 정하므로 얻은 차례도 적는다.
+        tag.putString("AbilityOrder", abilities.keySet().stream().map(ability -> ability.id).collect(Collectors.joining(",")));
         return tag;
     }
 
@@ -684,8 +689,11 @@ public class ZombieData {
         return list;
     }
 
-    private static void load(CompoundTag list, BiConsumer<Ability, Integer> action) {
-        for (String id : list.getAllKeys()) {
+    private static void load(CompoundTag list, List<String> order, BiConsumer<Ability, Integer> action) {
+        List<String> ids = new ArrayList<>(list.getAllKeys());
+        // 차례가 적히지 않은 예전 좀비는 이름 순서로 둔다. 다시 불러와도 모습이 바뀌지 않는다.
+        ids.sort(Comparator.comparingInt((String id) -> order.contains(id) ? order.indexOf(id) : order.size()).thenComparing(Comparator.naturalOrder()));
+        for (String id : ids) {
             Ability ability = Abilities.byId(id);
             if (ability != null) action.accept(ability, list.getInt(id));
         }
@@ -728,8 +736,9 @@ public class ZombieData {
         abilities.clear();
         own.clear();
         night.clear();
-        load(tag.getCompound("Abilities"), this::setAbility);
-        load(tag.getCompound("Night"), this::setNight);
+        List<String> order = List.of(tag.getString("AbilityOrder").split(","));
+        load(tag.getCompound("Abilities"), order, this::setAbility);
+        load(tag.getCompound("Night"), order, this::setNight);
         dirty = true;
     }
 }

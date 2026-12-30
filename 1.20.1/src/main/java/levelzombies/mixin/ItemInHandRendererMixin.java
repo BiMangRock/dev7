@@ -1,6 +1,7 @@
 package levelzombies.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import levelzombies.client.look.SwordView;
 import levelzombies.client.myth.Held;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -15,9 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** 아이템을 그리는 곳에서는 누가 들고 있는지 알 수 없으므로 여기서 알려 준다. */
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
-    @Inject(method = "renderItem", at = @At("HEAD"))
+    @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
     private void levelzombies$hold(LivingEntity holder, ItemStack stack, ItemDisplayContext type, boolean left, PoseStack pose,
                                    MultiBufferSource buffers, int light, CallbackInfo info) {
+        if ((type == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || type == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) && SwordView.draw(holder, stack, pose, buffers, light)) {
+            info.cancel();
+            return;
+        }
         Held.holder = holder;
     }
 

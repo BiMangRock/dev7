@@ -53,6 +53,7 @@ public final class EffectScreen {
             return;
         }
         add(Scenes.create(show));
+        Shock.feel(show);
     }
 
     static SceneView add(SceneView scene) {
@@ -83,6 +84,7 @@ public final class EffectScreen {
         if (event.phase != TickEvent.Phase.END || game.level == null || game.isPaused()) return;
         ticks++;
         States.onTick();
+        Shock.onTick();
         MythGlow.onTick();
         RelicLight.onTick();
         BeastLight.onTick();
@@ -128,6 +130,7 @@ public final class EffectScreen {
     private static void clear() {
         SCENES.clear();
         States.clear();
+        Shock.clear();
         MythGlow.clear();
         RelicLight.clear();
         BeastLight.clear();

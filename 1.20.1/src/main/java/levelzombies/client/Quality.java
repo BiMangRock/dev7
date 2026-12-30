@@ -19,7 +19,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public enum Quality {
-    HIGH(160, 45_000, 1, 1, 1), NORMAL(100, 20_000, 0.6, 0.5, 0.75), LOW(50, 9_000, 0.25, 0.15, 0.5);
+    HIGH(160, 45_000, 1, 1, 1, 10), NORMAL(100, 20_000, 0.6, 0.5, 0.75, 6), LOW(50, 9_000, 0.25, 0.15, 0.5, 3);
 
     /** 번호가 이어진 것 가운데 고르게 골라 남긴다. 둘레에 뿌리는 조각은 황금각으로 돌아 놓이므로, 황금비를 쓰면 한쪽만 비어 보인다. */
     private static final double SPREAD = 0.7548776662;
@@ -34,23 +34,34 @@ public enum Quality {
     private final double haze;
     /** 자세한 모델로 그리는 거리의 몫 */
     public final double reach;
+    /** 능력의 기운을 입체로 두르는 좀비의 수. 그 가운데 3분의 1만 자세히 그린다. */
+    public final int dressed;
 
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
     private static final ForgeConfigSpec.EnumValue<Quality> CHOSEN = BUILDER
             .comment("효과 품질: HIGH(높음), NORMAL(보통), LOW(낮음). 게임의 비디오 설정에서도 바꿀 수 있다. / Effect quality, also in Video Settings.")
             .defineEnum("effectQuality", NORMAL);
+    private static final ForgeConfigSpec.BooleanValue SHAKE = BUILDER
+            .comment("큰 공격이 땅을 때릴 때 화면이 흔들리는가. 비디오 설정에서도 바꿀 수 있다. / Screen shake on heavy hits, also in Video Settings.")
+            .define("screenShake", true);
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
-    Quality(int scenes, double faces, double bits, double haze, double reach) {
+    Quality(int scenes, double faces, double bits, double haze, double reach, int dressed) {
         this.scenes = scenes;
         this.faces = faces;
         this.bits = bits;
         this.haze = haze;
         this.reach = reach;
+        this.dressed = dressed;
     }
 
     public static Quality get() {
         return CHOSEN.get();
+    }
+
+    /** 큰 공격이 땅을 때릴 때 화면이 흔들리는가 */
+    public static boolean shakes() {
+        return SHAKE.get();
     }
 
     /** 이 번호의 꽃잎, 흙, 불티를 그리는가 */
@@ -83,6 +94,13 @@ public enum Quality {
                 .create(screen.width / 2 + WIDE, screen.height - 27, WIDE, 20, Component.translatable("levelzombies.quality"), (button, value) -> {
                     CHOSEN.set(value);
                     CHOSEN.save();
+                }));
+        MutableComponent shake = Component.translatable("levelzombies.shake.about");
+        event.addListener(CycleButton.onOffBuilder(shakes())
+                .withTooltip(value -> Tooltip.create(shake))
+                .create(screen.width / 2 - 2 * WIDE, screen.height - 27, WIDE, 20, Component.translatable("levelzombies.shake"), (button, value) -> {
+                    SHAKE.set(value);
+                    SHAKE.save();
                 }));
     }
 }

@@ -2,8 +2,12 @@ package levelzombies.client.look;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.client.ClientZombies;
+import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.mob.Costume;
+import levelzombies.client.mob.Detail;
 import levelzombies.growth.Gear;
 import levelzombies.net.ZombieSync;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.ZombieVillagerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -11,6 +15,8 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -42,6 +48,13 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
                        float age, float headYaw, float headPitch) {
         ZombieSync info = ClientZombies.get(zombie);
         if (info == null) return;
+        String costume = zombie.isInvisible() ? null : Looks.costume(zombie);
+        boolean bare = Looks.takeBare(zombie);
+        if (costume != null && (bare || !Looks.replacesBody(zombie))) {
+            EntityRenderDispatcher views = Minecraft.getInstance().getEntityRenderDispatcher();
+            int step = Detail.crowdStep(zombie, Math.sqrt(views.distanceToSqr(zombie)), Costume.AWAY);
+            Costume.of(costume, !bare).draw(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(zombie, 0), step, EffectScreen.now() + zombie.getId() * 0.37, bone -> attach(bone, pose));
+        }
         List<Decoration> armors = new ArrayList<>(ARMOR.length);
         for (EquipmentSlot slot : ARMOR) {
             Decoration armor = Gear.isGear(zombie.getItemBySlot(slot)) ? Looks.armor(Looks.grade(info), slot) : null;

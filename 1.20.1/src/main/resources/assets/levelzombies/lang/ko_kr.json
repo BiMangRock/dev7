@@ -1127,6 +1127,8 @@
   "levelzombies.quality.normal": "보통",
   "levelzombies.quality.low": "낮음",
   "levelzombies.quality.about": "꽃잎, 연기, 빛의 양과 자세한 모델을 그리는 거리를 정합니다. 공격이 올 자리의 표시는 줄지 않고, 피해와 난이도도 그대로입니다.",
+  "levelzombies.shake": "화면 흔들림",
+  "levelzombies.shake.about": "크게 내려치는 공격이 땅에 닿을 때 화면이 흔들리고 가장자리로 돌이 튑니다. 멀수록 약해집니다. 끄면 둘 다 사라집니다.",
   "item.levelzombies.scroll_ash": "주문서의 재",
   "item.levelzombies.scroll_ash.hint1": "새기지 못하고 타 버린 주문서",
   "item.levelzombies.scroll_ash.hint2": "신들의 모루에서 10개를 원하는 보스의 60% 주문서로 바꾼다",
