@@ -249,7 +249,7 @@ class Strokes extends Effect {
         this.painter = painter;
         batches.clear();
         bands.clear();
-        drawing.draw(this, time);
+        place(time);
         drawPlaced(painter);
         Vec3 eye = painter.cameraAt();
         for (Kind kind : Kind.values()) {
@@ -259,6 +259,11 @@ class Strokes extends Effect {
             });
         }
         painter.tint(0xFFFFFF, 1);
+    }
+
+    /** 이번 순간의 것을 모두 놓는다. */
+    void place(double time) {
+        drawing.draw(this, time);
     }
 
     /** 그림보다 먼저 그려야 하는 것을 그린다. */

@@ -7,6 +7,7 @@ import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.net.Scene;
+import levelzombies.net.ShotLook;
 import levelzombies.net.Stage;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -75,6 +76,7 @@ public final class Shots {
         int fireSeconds;
         /** 게임의 마법부여 "밀어내기" 단계 */
         int punch;
+        ShotLook look = ShotLook.ARROW;
         Consumer<LivingEntity> onKill = victim -> { };
         /** 날아가기를 끝냈을 때. 끝난 자리를 받는다. */
         Consumer<Vec3> onEnd = place -> { };
@@ -100,6 +102,7 @@ public final class Shots {
         if (shot.fireSeconds > 0) arrow.setSecondsOnFire(FLY_TICKS / 20);
         SHOTS.put(arrow, shot);
         shot.owner.level().addFreshEntity(arrow);
+        shot.look.show(arrow);
         TickEndQueue.add(FLY_TICKS, arrow::discard);
     }
 

@@ -54,6 +54,10 @@ public enum Scene {
     // 나타나고 사라지기
     EXPLODE_READY, EXPLODE, SUMMON_READY, SUMMON, SPLIT, TWIN, TWIN_RAGE, VANISH,
     PULL_READY, PULL,
+    /** 보통과 다른 화살. number는 ShotLook의 번호 */
+    SHOT,
+    /** 잭의 조커 카드와 클로리스의 불씨가루가 터진다. number는 반지름 */
+    JOKER, PETAL_BLAST,
     // 과충전의 마법구와 응급 토템
     ORB, ORB_HIT, TOTEM, TOTEM_BREAK,
 

@@ -171,7 +171,7 @@
 
 ## 설치
 
-| 마인크래프트 | 필요한 Forge | 내려받기 (1.18.2는 0.43.0, 1.20.1은 0.42.1) |
+| 마인크래프트 | 필요한 Forge | 내려받기 (0.43.0) |
 |---|---|---|
 | 1.20.1 | 47.1.0 이상 | **[levelzombies-1.20.1.jar](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies-1.20.1.jar)** |
 | 1.18.2 | 40.2.0 이상 | **[levelzombies-1.18.2.jar](https://github.com/BiMangRock/dev7/raw/main/download/levelzombies-1.18.2.jar)** |

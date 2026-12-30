@@ -3,9 +3,10 @@ package levelzombies.mob;
 import levelzombies.Harm;
 import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
+import levelzombies.net.Scene;
+import levelzombies.net.Stage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -192,11 +193,9 @@ public class PollenCloud extends Entity {
 
     /** 땅은 부수지 않고, 옆의 불씨가루까지 이어서 터진다. */
     private void explode() {
+        Stage.showAt(Scene.PETAL_BLAST, this, position().add(0, 0.5, 0), 0, blastRange());
         discard();
         playSound(ModSounds.POLLEN_BLAST, 2, 1);
-        ServerLevel world = (ServerLevel) level();
-        world.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.8, getZ(), Math.round(3 * radius()), radius() / 2, 0.6, radius() / 2, 0);
-        world.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.8, getZ(), Math.round(30 * radius()), radius() * 0.4, 0.6, radius() * 0.4, 0.12);
         Chloris chloris = chloris();
         double range = blastRange();
         for (LivingEntity victim : level().getEntitiesOfClass(LivingEntity.class, body().inflate(BLAST_REACH))) {
