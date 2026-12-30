@@ -56,9 +56,15 @@ public final class EffectScreen {
     }
 
     static SceneView add(SceneView scene) {
-        if (SCENES.size() >= Quality.get().scenes) makeRoom();
+        if (SCENES.size() >= room()) makeRoom();
         SCENES.add(scene);
         return scene;
+    }
+
+    /** 한꺼번에 재생할 장면의 수. 좀비가 몰려 몸 둘레의 빛이 많으면 줄이되, 공격 이펙트가 모두 밀려나지 않게 얼마는 남긴다. */
+    private static int room() {
+        int most = Quality.get().scenes;
+        return Math.max(most / 4, most - States.all().size());
     }
 
     /** 꾸미기만 하는 장면부터, 그다음은 잠깐 나오는 장면을 오래된 것부터 하나 지운다. 공격을 알리는 장면만 남았으면 지우지 않는다. */
@@ -93,7 +99,7 @@ public final class EffectScreen {
             Flora.frame();
             Sculptor.startFrame();
         }
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() && ShotTrails.isEmpty() || game.level == null) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SCENES.isEmpty() && ShotTrails.isEmpty() && States.all().isEmpty() || game.level == null) return;
         Map<BlockPos, Double> floors = Painter.newFloors();
         Sight.look(event.getPoseStack().last().pose());
         Painter painter = new Painter(game.level, event.getPoseStack().last().pose(), event.getCamera(), floors);
@@ -101,7 +107,10 @@ public final class EffectScreen {
         List<SceneView> near = SCENES.stream().filter(scene -> scene.isNear(event.getCamera().getPosition(), RANGE)).toList();
         Painter.setUp();
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), true);
+        painter.flush();
+        SceneView.drawBodies(States.all(), painter, now, event.getPartialTick());
         for (SceneView scene : near) scene.draw(painter, now, event.getPartialTick(), false);
+        painter.flush();
         if (!ShotTrails.isEmpty()) ShotTrails.draw(painter, now);
         Painter.cleanUp();
     }

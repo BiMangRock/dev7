@@ -3,16 +3,11 @@ package levelzombies.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiGraphics;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import org.joml.Matrix4f;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Ability;
 import levelzombies.ability.Tier;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
@@ -60,23 +55,9 @@ final class AbilityIcons {
         if (nightly) gui.drawString(font, "☽", x, y - 1, 0xC0A0FF);
     }
 
-    /** 머리 위에 띄우는 신화와 상위 스킬. x축 가운데에 맞춘다. */
-    static void drawAbove(PoseStack pose, MultiBufferSource buffers, ZombieSync info) {
-        List<Ability> shown = ZombieText.sorted(info).stream().map(Map.Entry::getKey)
-                .filter(ability -> ability.tier == Tier.MYTHIC || ability.tier == Tier.EVOLVED).toList();
-        Matrix4f matrix = pose.last().pose();
-        float x = -shown.size() * (SIZE + 1) / 2F;
-        for (Ability ability : shown) {
-            VertexConsumer buffer = buffers.getBuffer(RenderType.text(texture(ability)));
-            vertex(buffer, matrix, x, -2, 0, 1);
-            vertex(buffer, matrix, x + SIZE, -2, 1, 1);
-            vertex(buffer, matrix, x + SIZE, -2 - SIZE, 1, 0);
-            vertex(buffer, matrix, x, -2 - SIZE, 0, 0);
-            x += SIZE + 1;
-        }
-    }
-
-    private static void vertex(VertexConsumer buffer, Matrix4f matrix, float x, float y, float u, float v) {
-        buffer.vertex(matrix, x, y, 0).color(255, 255, 255, 255).uv(u, v).uv2(LightTexture.FULL_BRIGHT).endVertex();
+    /** 머리 위에 띄우는 신화와 상위 스킬의 그림 */
+    static List<ResourceLocation> above(ZombieSync info) {
+        return ZombieText.sorted(info).stream().map(Map.Entry::getKey)
+                .filter(ability -> ability.tier == Tier.MYTHIC || ability.tier == Tier.EVOLVED).map(AbilityIcons::texture).toList();
     }
 }

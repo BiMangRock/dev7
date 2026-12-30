@@ -40,6 +40,16 @@ abstract class Effect {
 
     abstract void draw(Painter painter, double time);
 
+    /** Painter.gather로만 그려서 앞뒤의 같은 그림과 이어 그릴 수 있는가 */
+    boolean gathers() {
+        return false;
+    }
+
+    /** 바닥에 눕는 그림인가. 다른 것보다 먼저 그린다. */
+    final boolean isFlat() {
+        return this instanceof Decal || this instanceof Lane;
+    }
+
     // ---- 계산 ----
 
     static double clamp(double value) {
@@ -353,18 +363,22 @@ abstract class Effect {
         }
 
         @Override
+        boolean gathers() {
+            return true;
+        }
+
+        @Override
         void draw(Painter painter, double time) {
             double age = time - from;
             double progress = frames != null ? frames.applyAsDouble(time) : loop > 0 ? age * loop % sprite.frames() : age / (to - from) * sprite.frames();
             int frame = Mth.clamp((int) progress, 0, sprite.frames() - 1);
             double shown = size * (scale == null ? 1 : track(scale, time));
-            painter.begin(sprite, false, throughWalls, VertexFormat.Mode.QUADS);
+            painter.gather(sprite, throughWalls);
             switch (face) {
                 case CAMERA -> painter.billboard(sprite, frame, place.at(time), shown, alpha);
                 case STANDING -> painter.standing(sprite, frame, place.at(time), shown, alpha);
                 case FIXED -> painter.fixed(sprite, frame, place.at(time), shown, yaw, alpha);
             }
-            painter.end();
         }
     }
 
@@ -549,12 +563,17 @@ abstract class Effect {
         }
 
         @Override
+        boolean gathers() {
+            return true;
+        }
+
+        @Override
         void draw(Painter painter, double time) {
             double step = rate > 0 ? 1 / rate : Math.max(0.001, (to - from - life) / Math.max(1, count - 1));
             int first = burst ? 0 : Math.max(0, (int) Math.ceil((time - from - life) / step));
             int last = burst ? count - 1 : (int) Math.floor((time - from) / step);
             if (rate == 0) last = Math.min(last, count - 1);
-            painter.begin(sprite, false, false, VertexFormat.Mode.QUADS);
+            painter.gather(sprite, false);
             for (int i = first; i <= last; i++) {
                 if (!Quality.keeps(i)) continue;
                 double born = burst ? from + dice(i, 9) * 0.06 : from + step * i;
@@ -564,7 +583,6 @@ abstract class Effect {
                 int frame = framesPerSecond > 0 ? (int) (age * framesPerSecond) % sprite.frames() : (int) (k * sprite.frames());
                 painter.billboard(sprite, frame, path != null ? path.at(i, k) : fly(i, born, age), size, 1);
             }
-            painter.end();
         }
 
         private Vec3 fly(int index, double born, double age) {

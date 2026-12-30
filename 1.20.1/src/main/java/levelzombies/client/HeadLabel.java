@@ -1,6 +1,5 @@
 package levelzombies.client;
 
-import net.minecraft.client.gui.Font;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -16,11 +15,13 @@ import levelzombies.client.look.Looks;
 import levelzombies.data.Kind;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraftforge.api.distmarker.Dist;
@@ -31,7 +32,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** 머리 위의 등급, 이름, 레벨, 체력바, 신화와 상위 스킬 그림 */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
@@ -62,22 +66,61 @@ public final class HeadLabel {
         pose.mulPose(game.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
 
-        drawBar(pose.last().pose(), entity, info.barrier() / (entity.getMaxHealth() * info.healthScale()), 0xFF5C0F1C, 0xFFC92A35, 0xFFFF7A6A);
-        MultiBufferSource buffers = event.getMultiBufferSource();
-        drawTitle(pose, buffers, entity, info);
-        int stars = drawStars(pose.last().pose(), buffers, info);
-
-        pose.pushPose();
-        pose.translate(0, stars > 0 ? -STAR_ROW : 0, 0);
-        AbilityIcons.drawAbove(pose, buffers, info);
+        LABELS.add(new Label(new Matrix4f(pose.last().pose()), entity, info));
         pose.popPose();
+        // 화면 속 몹처럼 세계 밖에서 그리는 것은 뒤에 모아 그릴 때가 없다.
+        if (!gathering) draw(event.getMultiBufferSource());
+    }
 
-        // 체력바보다 조금 앞에 숫자를 쓴다.
-        pose.translate(0, BAR_TOP + 1, -0.5);
-        pose.scale(0.65F, 0.65F, 1);
-        String health = ZombieText.health(entity, info);
-        game.font.drawInBatch(health, -game.font.width(health) / 2F, 0, 0xFFFFFFFF, true, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-        pose.popPose();
+    // ---- 모아 그리기 ----
+
+    /** 이번 프레임에 그릴 머리 위 표시 하나. pose는 이름 줄의 자리다. */
+    private record Label(Matrix4f pose, LivingEntity entity, ZombieSync info) {
+    }
+
+    private static final List<Label> LABELS = new ArrayList<>();
+    private static boolean gathering;
+
+    /** 세계를 그리기 시작할 때 부른다. 이제부터 머리 위 표시는 모아 두었다가 draw에서 한꺼번에 그린다. */
+    public static void gather() {
+        LABELS.clear();
+        gathering = true;
+    }
+
+    /** 몹을 다 그린 뒤에 부른다. 체력바, 그림, 글자끼리 모아 그려서 좀비가 많아도 그림을 몇 번만 바꾼다. */
+    public static void draw(MultiBufferSource buffers) {
+        gathering = false;
+        if (LABELS.isEmpty()) return;
+        // 가까운 것부터 그려야 겹쳤을 때 뒤의 이름과 그림이 앞의 이름 바탕에 비치지 않는다. 그림을 글자보다 나중에 그리는 것도 그래서다.
+        LABELS.sort(Comparator.comparingDouble(label -> Minecraft.getInstance().getEntityRenderDispatcher().distanceToSqr(label.entity)));
+        beginBars();
+        for (Label label : LABELS) {
+            bar(Tesselator.getInstance().getBuilder(), label.pose, label.entity, label.info.barrier() / (label.entity.getMaxHealth() * label.info.healthScale()), 0xFF5C0F1C, 0xFFC92A35, 0xFFFF7A6A);
+        }
+        endBars();
+
+        Font font = Minecraft.getInstance().font;
+        int background = (int) (Minecraft.getInstance().options.getBackgroundOpacity(0.25F) * 255) << 24;
+        for (Label label : LABELS) {
+            Component name = ZombieText.name(label.entity, label.info);
+            int marks = marks(label.info).size() * (MARK + 2);
+            font.drawInBatch(name, marks - (font.width(name) + marks) / 2F, 0, 0xFFFFFFFF, false, label.pose, buffers, Font.DisplayMode.NORMAL, background, LightTexture.FULL_BRIGHT);
+
+            // 체력바보다 조금 앞에 숫자를 쓴다.
+            Matrix4f pose = new Matrix4f(label.pose).translate(0, BAR_TOP + 1, -0.5F).scale(0.65F, 0.65F, 1);
+            String health = ZombieText.health(label.entity, label.info);
+            font.drawInBatch(health, -font.width(health) / 2F, 0, 0xFFFFFFFF, true, pose, buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+        }
+
+        Map<ResourceLocation, List<Image>> images = new LinkedHashMap<>();
+        for (Label label : LABELS) {
+            for (Image image : images(label)) images.computeIfAbsent(image.texture, texture -> new ArrayList<>()).add(image);
+        }
+        images.forEach((texture, same) -> {
+            VertexConsumer buffer = buffers.getBuffer(RenderType.text(texture));
+            for (Image image : same) image.draw(buffer);
+        });
+        LABELS.clear();
     }
 
     /** 모자, 뿔, 머리 장식에 가리지 않게 더 띄운다. */
@@ -101,50 +144,75 @@ public final class HeadLabel {
     }
 
     /** 되살아날 수 있으면 해골, 밤의 힘이 깨어 있으면 달을 이름 앞에 붙인다. */
-    private static void drawTitle(PoseStack pose, MultiBufferSource buffers, LivingEntity entity, ZombieSync info) {
-        Minecraft game = Minecraft.getInstance();
+    private static List<Sprite> marks(ZombieSync info) {
         List<Sprite> marks = new ArrayList<>();
         if (info.canRevive()) marks.add(Sprite.of("ic_skull"));
         if (!info.night().isEmpty()) marks.add(Sprite.of("ic_moon"));
-        Component name = ZombieText.name(entity, info);
-        float x = -(game.font.width(name) + marks.size() * (MARK + 2)) / 2F;
+        return marks;
+    }
+
+    /** 이름 앞의 표시, 등급의 별, 능력 그림 */
+    private static List<Image> images(Label label) {
+        List<Image> images = new ArrayList<>();
+        List<Sprite> marks = marks(label.info);
+        float x = -(Minecraft.getInstance().font.width(ZombieText.name(label.entity, label.info)) + marks.size() * (MARK + 2)) / 2F;
         for (Sprite mark : marks) {
-            image(pose.last().pose(), buffers, mark, x, -1, MARK);
+            images.add(new Image(mark.texture(), label.pose, x, -1, MARK));
             x += MARK + 2;
         }
-        int background = (int) (game.options.getBackgroundOpacity(0.25F) * 255) << 24;
-        game.font.drawInBatch(name, x, 0, 0xFFFFFFFF, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, background, LightTexture.FULL_BRIGHT);
+        int grade = Looks.grade(label.info);
+        for (int i = 0; i < grade; i++) images.add(new Image(Sprite.of("star_" + grade).texture(), label.pose, i * 10 - grade * 5F, -STAR_ROW, 9));
+        List<ResourceLocation> icons = AbilityIcons.above(label.info);
+        x = -icons.size() * (AbilityIcons.SIZE + 1) / 2F;
+        for (ResourceLocation icon : icons) {
+            images.add(new Image(icon, label.pose, x, (grade > 0 ? -STAR_ROW : 0) - 2 - AbilityIcons.SIZE, AbilityIcons.SIZE));
+            x += AbilityIcons.SIZE + 1;
+        }
+        return images;
     }
 
-    private static int drawStars(Matrix4f matrix, MultiBufferSource buffers, ZombieSync info) {
-        int grade = Looks.grade(info);
-        for (int i = 0; i < grade; i++) image(matrix, buffers, Sprite.of("star_" + grade), i * 10 - grade * 5F, -STAR_ROW, 9);
-        return grade;
-    }
+    private record Image(ResourceLocation texture, Matrix4f matrix, float x, float y, float size) {
+        private void draw(VertexConsumer buffer) {
+            corner(buffer, 0, 1);
+            corner(buffer, 1, 1);
+            corner(buffer, 1, 0);
+            corner(buffer, 0, 0);
+        }
 
-    private static void image(Matrix4f matrix, MultiBufferSource buffers, Sprite sprite, float x, float y, float size) {
-        VertexConsumer buffer = buffers.getBuffer(RenderType.text(sprite.texture()));
-        buffer.vertex(matrix, x, y + size, 0).color(255, 255, 255, 255).uv(0, 1).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(matrix, x + size, y + size, 0).color(255, 255, 255, 255).uv(1, 1).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(matrix, x + size, y, 0).color(255, 255, 255, 255).uv(1, 0).uv2(LightTexture.FULL_BRIGHT).endVertex();
-        buffer.vertex(matrix, x, y, 0).color(255, 255, 255, 255).uv(0, 0).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        private void corner(VertexConsumer buffer, int u, int v) {
+            buffer.vertex(matrix, x + size * u, y + size * v, 0).color(255, 255, 255, 255).uv(u, v).uv2(LightTexture.FULL_BRIGHT).endVertex();
+        }
     }
 
     /** 체력 뒤에 방어막을 잇는다. 둘을 더한 것이 최대 체력을 넘으면 그 길이가 막대를 채운다. */
     public static void drawBar(Matrix4f matrix, LivingEntity entity, float shield, int dark, int middle, int bright) {
+        beginBars();
+        bar(Tesselator.getInstance().getBuilder(), matrix, entity, shield, dark, middle, bright);
+        endBars();
+    }
+
+    private static void beginBars() {
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Tesselator.getInstance().getBuilder().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    private static void endBars() {
+        Tesselator.getInstance().end();
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+    }
+
+    private static void bar(BufferBuilder buffer, Matrix4f matrix, LivingEntity entity, float shield, int dark, int middle, int bright) {
         float health = Math.max(0, entity.getHealth() / entity.getMaxHealth());
         Gauge gauge = Gauge.of(entity.getId(), health);
         float whole = Math.max(1, health + shield);
         float left = -BAR_WIDTH / 2F, right = left + BAR_WIDTH, top = BAR_TOP, bottom = top + BAR_HEIGHT;
         float filled = left + BAR_WIDTH * health / whole;
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         quad(buffer, matrix, left - 2, top - 1, right + 2, bottom + 1, 0, 0xFF140E1E);
         quad(buffer, matrix, left - 1, top - 2, right + 1, bottom + 2, 0, 0xFF140E1E);
         quad(buffer, matrix, left - 1, top - 1, right + 1, top, -0.05F, 0xFF8B8896);
@@ -157,9 +225,6 @@ public final class HeadLabel {
         }
         for (int i = 1; i < 6; i++) quad(buffer, matrix, left + i * 12, top, left + i * 12 + 1, bottom, -0.3F, 0x8C140E1E);
         if (gauge.flashes()) quad(buffer, matrix, left, top, right, bottom, -0.35F, 0xBFFFFFFF);
-        Tesselator.getInstance().end();
-        RenderSystem.disableBlend();
-        RenderSystem.enableCull();
     }
 
     /** 위는 밝고 아래는 어두운 막대 */

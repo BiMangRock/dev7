@@ -6,6 +6,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 
 /** 재생 중인 장면 하나 */
@@ -109,19 +111,56 @@ final class SceneView {
         return origin.distanceToSqr(camera) < range * range || followed >= 0;
     }
 
+    /** 따라다니는 몹이 지금 있는 자리로 옮긴다. */
+    private void move(float partialTick) {
+        if (followed < 0) return;
+        Entity entity = Minecraft.getInstance().level.getEntity(followed);
+        if (entity == null) return;
+        spot.moveTo(position(entity, partialTick));
+        if (turning) spot.turnTo(entity.getViewYRot(partialTick));
+    }
+
     /** 바닥 그림부터 차례로 그려야 겹쳤을 때 자연스럽다. */
     void draw(Painter painter, double now, float partialTick, boolean ground) {
-        if (followed >= 0) {
-            Entity entity = Minecraft.getInstance().level.getEntity(followed);
-            if (entity != null) {
-                spot.moveTo(position(entity, partialTick));
-                if (turning) spot.turnTo(entity.getViewYRot(partialTick));
+        move(partialTick);
+        painter.moveTo(spot);
+        for (Effect effect : effects) if (effect.isFlat() == ground) draw(painter, effect, now);
+    }
+
+    private void draw(Painter painter, Effect effect, double now) {
+        if (!effect.isShown(now - start)) return;
+        if (!effect.gathers()) painter.flush();
+        effect.draw(painter, now - start);
+    }
+
+    /** 몸 가운데에서 가장 멀리 나가는 이펙트까지의 거리 (1/16블록). 분노의 붉은 고리가 가장 크다. */
+    private static final double BODY_REACH = 80;
+
+    /** 몸 둘레에 그릴 것 하나와, 그 몸이 카메라에서 떨어진 거리 */
+    private record Piece(SceneView body, Effect effect, double away) {
+        /** 먼 몸부터, 한 몸에서는 큰 빛부터 그린다. 같은 그림은 이어지게 놓아 한꺼번에 내보낸다. */
+        private static final Comparator<Piece> ORDER = Comparator.comparingDouble((Piece piece) -> -piece.away).thenComparingInt(piece -> piece.body.source)
+                .thenComparingDouble(piece -> -piece.effect.size).thenComparing(piece -> piece.effect.sprite.texture());
+    }
+
+    /** 좀비들의 몸 둘레에 늘 나는 빛을 그린다. 화면 밖의 것은 건너뛴다. */
+    static void drawBodies(Collection<SceneView> bodies, Painter painter, double now, float partialTick) {
+        List<Piece> pieces = new ArrayList<>();
+        for (SceneView body : bodies) {
+            body.move(partialTick);
+            painter.moveTo(body.spot);
+            if (!painter.sees(new Vec3(0, 16, 0), BODY_REACH * 2)) continue;
+            double away = painter.world(Vec3.ZERO).distanceToSqr(painter.camera());
+            for (Effect effect : body.effects) {
+                if (effect.isFlat()) body.draw(painter, effect, now);
+                else pieces.add(new Piece(body, effect, away));
             }
         }
-        painter.moveTo(spot);
-        for (Effect effect : effects) {
-            boolean flat = effect instanceof Effect.Decal || effect instanceof Effect.Lane;
-            if (flat == ground && effect.isShown(now - start)) effect.draw(painter, now - start);
+        pieces.sort(Piece.ORDER);
+        for (Piece piece : pieces) {
+            painter.moveTo(piece.body.spot);
+            piece.body.draw(painter, piece.effect, now);
         }
+        painter.flush();
     }
 }
