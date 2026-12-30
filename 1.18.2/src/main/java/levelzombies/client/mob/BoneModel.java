@@ -814,7 +814,7 @@ public final class BoneModel {
     }
 
     /** 이다음에 그리는 모델은 빛나는 무늬가 있는 상자만 그린다. 다 그린 뒤에는 거짓으로 되돌린다. */
-    static void onlyLit(boolean only) {
+    public static void onlyLit(boolean only) {
         onlyLit = only;
     }
 
