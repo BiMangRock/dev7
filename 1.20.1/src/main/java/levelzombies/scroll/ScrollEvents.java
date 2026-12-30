@@ -28,6 +28,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -53,7 +54,7 @@ public final class ScrollEvents {
         }
     }
 
-    private record Hit(Player player, Rune rune, boolean full) {
+    private record Hit(Player player, List<Rune> runes, boolean full) {
     }
 
     private static final Map<Player, Swing> SWINGS = new WeakHashMap<>();
@@ -76,10 +77,10 @@ public final class ScrollEvents {
     public static void onShoot(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile shot) || !(shot.getOwner() instanceof Player player)) return;
         if (!(shot instanceof AbstractArrow) && !(shot instanceof FireworkRocketEntity)) return;
-        Rune rune = Rune.in(shooter(player, shot));
-        if (rune == null) return;
+        List<Rune> runes = Rune.all(shooter(player, shot));
+        if (runes.isEmpty()) return;
         CompoundTag data = shot.getPersistentData();
-        data.put(Rune.KEY, rune.save(new CompoundTag()));
+        Rune.putAll(data, runes);
         data.putBoolean(FULL, !(shot instanceof AbstractArrow arrow) || shot instanceof ThrownTrident || arrow.isCritArrow());
     }
 
@@ -104,12 +105,12 @@ public final class ScrollEvents {
         Entity direct = source.getDirectEntity();
         if (direct instanceof Player player && "player".equals(source.getMsgId())) {
             Swing swing = SWINGS.get(player);
-            Rune rune = Rune.in(player.getMainHandItem());
-            return rune == null || swing == null || swing.target != victim || swing.at != victim.level().getGameTime() ? null : new Hit(player, rune, swing.full);
+            List<Rune> runes = Rune.all(player.getMainHandItem());
+            return runes.isEmpty() || swing == null || swing.target != victim || swing.at != victim.level().getGameTime() ? null : new Hit(player, runes, swing.full);
         }
         if (direct instanceof Projectile shot && shot.getOwner() instanceof Player player) {
-            Rune rune = Rune.of(shot.getPersistentData(), Rune.KEY);
-            return rune == null ? null : new Hit(player, rune, shot.getPersistentData().getBoolean(FULL));
+            List<Rune> runes = Rune.all(shot.getPersistentData());
+            return runes.isEmpty() ? null : new Hit(player, runes, shot.getPersistentData().getBoolean(FULL));
         }
         return null;
     }
@@ -126,7 +127,7 @@ public final class ScrollEvents {
             if (swing.used) return;
             swing.used = true;
         }
-        ScrollPowers.hit(hit.player, victim, hit.rune, hit.full);
+        for (Rune rune : hit.runes) ScrollPowers.hit(hit.player, victim, rune, hit.full);
     }
 
     /** 되살아나는 능력까지 모두 끝난 뒤에 본다. */
@@ -137,6 +138,6 @@ public final class ScrollEvents {
         ScrollPowers.wither(victim, event.getSource() instanceof ScrollDamage damage && damage.kind.isFlower());
         if (!(victim instanceof Enemy) || victim instanceof Friend || victim instanceof Revenant) return;
         Hit hit = hitOf(event.getSource(), victim);
-        if (hit != null) ScrollPowers.kill(hit.player, victim, hit.rune);
+        if (hit != null) for (Rune rune : hit.runes) ScrollPowers.kill(hit.player, victim, rune);
     }
 }

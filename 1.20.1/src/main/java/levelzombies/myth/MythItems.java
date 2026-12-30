@@ -40,6 +40,8 @@ public final class MythItems {
 
     public static final RegistryObject<Item> ESSENCE = ItemTab.MYTH.add(ITEMS.register("essence", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))));
     public static final RegistryObject<Item> CUBE = ItemTab.MYTH.add(ITEMS.register("cube", () -> new Item(new Item.Properties().rarity(Rarity.RARE))));
+    /** 모루의 부적 칸에 두면 무기가 부서질 때 대신 탄다. */
+    public static final RegistryObject<Item> CHARM = ItemTab.MYTH.add(ITEMS.register("hephaestus_charm", () -> new HintItem(new Item.Properties().rarity(Rarity.EPIC).fireResistant())));
     /** 부서지기 전의 무기를 품고 있어야 해서 크리에이티브 탭에는 없다. */
     public static final RegistryObject<Item> BROKEN_WEAPON = ITEMS.register("broken_weapon", () -> new BrokenWeapon(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     private static final Map<God, RegistryObject<Item>> FRAGMENTS = new EnumMap<>(God.class);

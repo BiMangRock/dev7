@@ -70,7 +70,7 @@ public final class Puppets {
         if (breed == Breed.SKELETON) puppet.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
         if (breed == Breed.WITHER_SKELETON) puppet.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
         Kind kind = breed.kind();
-        if (kind != null) ClientZombies.receive(new ZombieSync(id, kind, false, false, false, false, 0, 1, 1, 1, 0, true, false, Set.of(), 0, Map.of(), Set.of(), ""));
+        if (kind != null) ClientZombies.receive(new ZombieSync(id, kind, false, false, false, false, 0, 1, 1, 1, 0, true, false, Set.of(), 0, Map.of(), Set.of()));
         if (kind == Kind.HORSEMAN) {
             LivingEntity horse = EntityType.SKELETON_HORSE.create(game.level);
             if (horse != null) {

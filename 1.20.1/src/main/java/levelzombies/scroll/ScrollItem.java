@@ -3,6 +3,7 @@ package levelzombies.scroll;
 import levelzombies.client.myth.GearRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
@@ -31,6 +32,11 @@ public final class ScrollItem extends Item {
         // 제작 결과처럼 꺼내기만 하는 칸의 것에는 쓰지 않는다.
         if (action != ClickAction.SECONDARY || !Carving.fits(weapon) || !slot.mayPickup(player) || !slot.mayPlace(weapon)) return false;
         if (Carving.waiting(weapon) != null) return true;
+        if (Rune.free(weapon) <= 0) {
+            if (player.level().isClientSide) player.playSound(SoundEvents.VILLAGER_NO, 0.6F, 1);
+            else player.displayClientMessage(Component.translatable("levelzombies.scroll.full").withStyle(ChatFormatting.RED), true);
+            return true;
+        }
         Carving.begin(player, weapon, rune);
         carried.shrink(1);
         slot.setChanged();

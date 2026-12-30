@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "WEW",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "W": {
+      "item": "minecraft:paper"
+    },
+    "E": {
+      "item": "levelzombies:essence"
+    }
+  },
+  "result": {
+    "item": "levelzombies:wanted_board"
+  }
+}

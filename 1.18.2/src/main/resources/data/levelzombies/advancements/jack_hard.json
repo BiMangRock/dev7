@@ -1,0 +1,20 @@
+{
+  "parent": "levelzombies:jack",
+  "display": {
+    "icon": {
+      "item": "levelzombies:torn_invitation"
+    },
+    "title": {
+      "translate": "levelzombies.deed.jack_hard"
+    },
+    "description": {
+      "translate": "levelzombies.deed.jack_hard.how"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

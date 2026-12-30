@@ -141,7 +141,7 @@ public class RelicTests {
         });
         helper.runAfterDelay(130, () -> {
             check(Crown.captives(crown).size() == 1, "담긴 수: " + Crown.captives(crown).size());
-            check(all(helper, Zombie.class).isEmpty(), "담긴 좀비는 세계에 없다");
+            check(all(helper, Zombie.class).isEmpty(), "담긴 좀비는 세계에 없다: " + all(helper, Zombie.class).stream().map(z -> z + " " + z.tickCount + "틱").toList());
             check(MythGear.experience(crown) > 0, "담으면 왕관도 큰다");
             leave(helper, player);
         });

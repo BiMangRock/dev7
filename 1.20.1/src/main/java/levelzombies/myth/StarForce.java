@@ -10,6 +10,8 @@ public final class StarForce {
     /** 별이 이만큼 있을 때부터 실패하면 별이 내려간다. */
     private static final int DROPS_FROM = 5;
     private static final int BREAKS_FROM = 10;
+    /** 한 번 이만큼 붙이면 실패해도 이 아래로 내려가지 않는다. */
+    public static final int FLOOR = 10;
     private static final int BREAK_CHANCE = 5;
     /** 연달아 이만큼 실패하면 다음은 반드시 성공한다. */
     public static final int FAILS = 2;
@@ -17,7 +19,9 @@ public final class StarForce {
     private static final int[] CHANCE = {95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 41, 37, 34, 30};
 
     public enum Result {
-        SUCCESS, KEPT, DROPPED, BROKEN
+        SUCCESS, KEPT, DROPPED, BROKEN,
+        /** 부서질 것을 부적이 대신 타서 막았다. */
+        SAVED
     }
 
     private StarForce() {
@@ -48,14 +52,19 @@ public final class StarForce {
         return stack.getItem() instanceof MythWeapon && stars(stack) >= BREAKS_FROM && success(stack) < 100 ? BREAK_CHANCE : 0;
     }
 
-    /** 별이 내려갈 확률. 별이 적으면 실패해도 그대로다. */
+    /** 별이 내려갈 확률. 별이 적거나 안전선에 있으면 실패해도 그대로다. */
     public static int dropping(ItemStack stack) {
-        return stars(stack) < DROPS_FROM ? 0 : 100 - success(stack) - breaking(stack);
+        return stars(stack) < DROPS_FROM || stars(stack) == FLOOR ? 0 : 100 - success(stack) - breaking(stack);
     }
 
     /** 별을 하나 붙여 본다. BROKEN이면 부르는 쪽이 부서진 무기로 바꾼다. */
     static Result tryStar(ItemStack stack, RandomSource random) {
         return tryStar(stack, random.nextInt(100));
+    }
+
+    /** 부서졌을 때 부적으로 되돌린다. 별은 그대로 남는다. */
+    static void save(ItemStack stack) {
+        MythGear.edit(stack).putInt("Fails", fails(stack) + 1);
     }
 
     /** dice는 0에서 99 */

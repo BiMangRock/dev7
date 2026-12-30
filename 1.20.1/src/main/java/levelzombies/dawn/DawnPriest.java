@@ -4,6 +4,7 @@ import levelzombies.Shuffle;
 import levelzombies.Harm;
 import levelzombies.ModSounds;
 import levelzombies.ability.Sides;
+import levelzombies.growth.Deeds;
 import levelzombies.hostage.Hostage;
 import levelzombies.hostage.Hostages;
 import levelzombies.mob.Drowsiness;
@@ -1223,6 +1224,7 @@ public class DawnPriest extends Monster {
         level().addFreshEntity(shard);
         Spoils.drop((ServerLevel) level(), place, saved(), fighters);
         ScrollDrops.dawn(level(), place, saved());
+        Deeds.awardNear((ServerLevel) level(), place, "dawn_priest");
         ModSounds.playAt(level(), place, ModSounds.DAWN_SHARD, 2, 1);
         if (inChapel) Chapel.of((ServerLevel) level()).finish();
         remove(RemovalReason.KILLED);

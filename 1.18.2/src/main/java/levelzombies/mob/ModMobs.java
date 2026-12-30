@@ -160,6 +160,9 @@ public final class ModMobs {
     public static final RegistryObject<Item> MEDUSA_TEAR = ITEMS.register("medusa_tear",
             () -> new MedusaTear(new Item.Properties().tab(TAB).stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
+    public static final RegistryObject<Item> SNAKE_OFFERING = ITEMS.register("snake_offering",
+            () -> new SnakeOffering(new Item.Properties().tab(TAB).stacksTo(16).fireResistant().rarity(Rarity.RARE)));
+
     public static final RegistryObject<Item> OLD_STATUE_ITEM = ITEMS.register("old_statue",
             () -> new OldStatueItem(new Item.Properties().tab(TAB).stacksTo(16)));
 

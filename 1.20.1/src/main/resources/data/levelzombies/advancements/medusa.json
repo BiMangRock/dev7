@@ -1,0 +1,20 @@
+{
+  "parent": "levelzombies:snake_offering",
+  "display": {
+    "icon": {
+      "item": "levelzombies:medusa_spawn_egg"
+    },
+    "title": {
+      "translate": "levelzombies.deed.medusa"
+    },
+    "description": {
+      "translate": "levelzombies.deed.medusa.how"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -13,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
@@ -43,7 +42,7 @@ public class MedusaTear extends Item {
 
     /** 늪이어야 하고, 하드 메두사는 한 마리만 있을 수 있다. */
     private static boolean canCall(ServerLevel level, BlockPos pos) {
-        return level.getDifficulty() != Difficulty.PEACEFUL && level.getBiome(pos).is(Biomes.SWAMP)
+        return level.getDifficulty() != Difficulty.PEACEFUL && Swamps.isAt(level, pos)
                 && level.getEntities(ModMobs.HARD_MEDUSA.get(), HardMedusa::isAlive).isEmpty();
     }
 

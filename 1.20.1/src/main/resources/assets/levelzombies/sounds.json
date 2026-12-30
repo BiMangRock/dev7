@@ -2053,5 +2053,14 @@
     "sounds": [
       "levelzombies:chloris_music_box"
     ]
+  },
+  "bounty_legend": {
+    "subtitle": "levelzombies.subtitle.bounty_legend",
+    "sounds": [
+      {
+        "name": "levelzombies:bounty_legend",
+        "stream": true
+      }
+    ]
   }
 }

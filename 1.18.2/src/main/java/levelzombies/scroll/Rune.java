@@ -1,11 +1,20 @@
 package levelzombies.scroll;
 
+import levelzombies.myth.MythGear;
+import levelzombies.reward.DawnRelic;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.TridentItem;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -18,22 +27,59 @@ import javax.annotation.Nullable;
  */
 public record Rune(Engraving kind, int chance, int level) {
     public static final int[] CHANCES = {100, 60, 10};
-    /** 무기, 화살, 기다리는 주문서가 모두 이 이름으로 적는다. */
+    /** 무기와 화살에 맨 먼저 새긴 힘. 겹쳐 새기기 전의 무기도 이 이름으로 적혀 있다. */
     public static final String KEY = "BossScroll";
+    /** 그 뒤에 새긴 다른 보스의 힘들 */
+    private static final String MORE = "BossScrollMore";
+    /** 실패해서 타 버린 칸의 수 */
+    private static final String BURNT = "BossScrollBurnt";
     /** 강화 한 번마다 피해가 느는 몫 */
     private static final float DAMAGE = 0.08F;
 
     // ---- 저장 ----
 
+    /** 맨 먼저 새긴 힘. 무기의 색과 반짝임을 정한다. */
     @Nullable
     public static Rune in(ItemStack weapon) {
         return weapon.hasTag() ? of(weapon.getTag(), KEY) : null;
     }
 
+    /** 새겨진 힘 모두. 새긴 순서대로다. */
+    public static List<Rune> all(ItemStack weapon) {
+        return weapon.hasTag() ? all(weapon.getTag()) : List.of();
+    }
+
+    static List<Rune> all(CompoundTag tag) {
+        Rune first = of(tag, KEY);
+        if (first == null) return List.of();
+        ListTag more = tag.getList(MORE, Tag.TAG_COMPOUND);
+        if (more.isEmpty()) return List.of(first);
+        List<Rune> runes = new ArrayList<>(List.of(first));
+        for (int i = 0; i < more.size(); i++) {
+            Rune rune = read(more.getCompound(i));
+            if (rune != null) runes.add(rune);
+        }
+        return runes;
+    }
+
+    static void putAll(CompoundTag tag, List<Rune> runes) {
+        tag.remove(KEY);
+        tag.remove(MORE);
+        if (runes.isEmpty()) return;
+        tag.put(KEY, runes.get(0).save(new CompoundTag()));
+        if (runes.size() == 1) return;
+        ListTag more = new ListTag();
+        for (Rune rune : runes.subList(1, runes.size())) more.add(rune.save(new CompoundTag()));
+        tag.put(MORE, more);
+    }
+
     @Nullable
     static Rune of(CompoundTag tag, String key) {
-        if (!tag.contains(key)) return null;
-        CompoundTag data = tag.getCompound(key);
+        return tag.contains(key) ? read(tag.getCompound(key)) : null;
+    }
+
+    @Nullable
+    private static Rune read(CompoundTag data) {
         Engraving kind = Engraving.byId(data.getString("Id"));
         return kind == null ? null : new Rune(kind, data.getInt("Chance"), Math.max(0, data.getInt("Level")));
     }
@@ -45,13 +91,69 @@ public record Rune(Engraving kind, int chance, int level) {
         return data;
     }
 
+    /** 이 힘 하나만 새겨진 무기로 만든다. */
     public void put(ItemStack weapon) {
-        weapon.getOrCreateTag().put(KEY, save(new CompoundTag()));
+        putAll(weapon.getOrCreateTag(), List.of(this));
     }
 
-    /** 이 힘이 새겨진 무기에 scroll이 성공하면 되는 힘 */
+    /** 같은 보스의 힘이 있으면 강화하고, 없으면 새 줄로 더한다. 새겨진 힘을 돌려준다. */
+    Rune addTo(ItemStack weapon) {
+        List<Rune> runes = new ArrayList<>(all(weapon));
+        for (int i = 0; i < runes.size(); i++) {
+            if (!runes.get(i).kind.isSameBoss(kind)) continue;
+            Rune made = runes.get(i).raised(this);
+            runes.set(i, made);
+            putAll(weapon.getOrCreateTag(), runes);
+            return made;
+        }
+        runes.add(this);
+        putAll(weapon.getOrCreateTag(), runes);
+        return this;
+    }
+
+    /** 명령어로 넣는 힘. 같은 보스의 줄은 이것으로 바꾼다. */
+    public Rune addLine(ItemStack weapon) {
+        List<Rune> runes = new ArrayList<>(all(weapon));
+        runes.removeIf(rune -> rune.kind.isSameBoss(kind));
+        runes.add(this);
+        putAll(weapon.getOrCreateTag(), runes);
+        return this;
+    }
+
+    // ---- 칸 ----
+
+    /** 주문서를 바를 수 있는 횟수. 실패해도 한 칸을 쓴다. */
+    public static int slots(ItemStack weapon) {
+        Item item = weapon.getItem();
+        if (MythGear.is(weapon) || item instanceof DawnRelic) return 7;
+        if (item instanceof TridentItem) return 4;
+        if (item instanceof TieredItem tiered) return Mth.clamp(tiered.getTier().getLevel() + 1, 2, 5);
+        return 3;
+    }
+
+    /** 이 힘이 차지한 칸 */
+    public int size() {
+        return level == Integer.MAX_VALUE ? level : level + 1;
+    }
+
+    public static int burnt(ItemStack weapon) {
+        return weapon.hasTag() ? Math.max(0, weapon.getTag().getInt(BURNT)) : 0;
+    }
+
+    static void setBurnt(ItemStack weapon, int count) {
+        if (count > 0) weapon.getOrCreateTag().putInt(BURNT, count);
+        else if (weapon.hasTag()) weapon.getTag().remove(BURNT);
+    }
+
+    /** 남은 칸. 예전에 칸보다 많이 강화한 무기는 0이다. */
+    public static int free(ItemStack weapon) {
+        long left = slots(weapon) - (long) burnt(weapon);
+        for (Rune rune : all(weapon)) left -= rune.size();
+        return (int) Math.max(0, left);
+    }
+
+    /** 이 힘이 새겨진 무기에 같은 보스의 scroll이 성공하면 되는 힘 */
     public Rune raised(Rune scroll) {
-        if (!kind.isSameBoss(scroll.kind)) return scroll;
         Engraving next = kind == Engraving.BLOOD ? kind : scroll.kind;
         return new Rune(next, Math.min(chance, scroll.chance), level == Integer.MAX_VALUE ? level : level + 1);
     }
@@ -142,6 +244,13 @@ public record Rune(Engraving kind, int chance, int level) {
             case JEST -> new TranslatableComponent(key, seconds(fireTicks()), seconds(iceTicks()), number(firework()));
             case WRAITH -> new TranslatableComponent(key, seconds(ghostTicks()), ghosts());
         };
+    }
+
+    /** 이름과 설명 */
+    public List<Component> lines() {
+        List<Component> lines = new ArrayList<>(List.of(title()));
+        describe(lines);
+        return lines;
     }
 
     void describe(List<Component> lines) {

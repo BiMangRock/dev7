@@ -743,6 +743,11 @@ public final class ModSounds {
     /** 마지막 성가가 흐름 */
     public static final SoundEvent DAWN_MUSIC_END = add("dawn_music_end");
 
+    // ---- 현상수배 ----
+
+    /** 전설의 좀비가 가까이 있을 때 도는 곡 */
+    public static final SoundEvent BOUNTY_LEGEND = add("bounty_legend");
+
     private ModSounds() {
     }
 

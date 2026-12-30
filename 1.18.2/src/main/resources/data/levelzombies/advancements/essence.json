@@ -1,0 +1,29 @@
+{
+  "parent": "levelzombies:root",
+  "display": {
+    "icon": {
+      "item": "levelzombies:essence"
+    },
+    "title": {
+      "translate": "levelzombies.deed.essence"
+    },
+    "description": {
+      "translate": "levelzombies.deed.essence.how"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "levelzombies:essence"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

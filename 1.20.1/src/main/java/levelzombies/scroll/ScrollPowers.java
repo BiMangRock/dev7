@@ -20,6 +20,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -55,7 +56,8 @@ public final class ScrollPowers {
     private record Flower(Player owner, Rune rune, long until) {
     }
 
-    private static final Map<LivingEntity, Light> LIGHTS = new WeakHashMap<>();
+    /** 신성과 타락한 신성은 따로 센다. */
+    private static final Map<LivingEntity, Map<Engraving, Light>> LIGHTS = new WeakHashMap<>();
     private static final Map<LivingEntity, Flower> FLOWERS = new WeakHashMap<>();
 
     private ScrollPowers() {
@@ -103,7 +105,7 @@ public final class ScrollPowers {
     // ---- 신성과 타락한 신성 ----
 
     private static void light(Player player, LivingEntity victim, Rune rune) {
-        Light light = LIGHTS.computeIfAbsent(victim, key -> new Light());
+        Light light = LIGHTS.computeIfAbsent(victim, key -> new EnumMap<>(Engraving.class)).computeIfAbsent(rune.kind(), key -> new Light());
         long now = victim.level().getGameTime();
         if (now - light.at > LIGHT_TICKS) light.count = 0;
         light.at = now;

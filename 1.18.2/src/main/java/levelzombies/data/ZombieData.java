@@ -1,6 +1,7 @@
 package levelzombies.data;
 
 import levelzombies.LevelZombies;
+import levelzombies.bounty.Bounty;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.ability.Boost;
@@ -39,6 +40,9 @@ public class ZombieData {
     public static final Capability<ZombieData> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {
     });
     public static final int MAX_GRADE = 5;
+
+    /** 저지른 일과 걸린 현상금 */
+    public final Bounty bounty = new Bounty();
 
     private boolean ready;
     private int grade;
@@ -685,6 +689,7 @@ public class ZombieData {
         tag.putLong("FallenUntil", fallenUntil);
         tag.put("Abilities", save(own));
         tag.put("Night", save(night));
+        tag.put("Bounty", bounty.save());
         // 가장 먼저 얻은 능력이 몸의 모습을 정하므로 얻은 차례도 적는다.
         tag.putString("AbilityOrder", abilities.keySet().stream().map(ability -> ability.id).collect(Collectors.joining(",")));
         return tag;
@@ -741,6 +746,7 @@ public class ZombieData {
         bladeAttack = tag.getFloat("BladeAttack");
         decoy = tag.getInt("Decoy");
         fallenUntil = tag.getLong("FallenUntil");
+        bounty.load(tag.getCompound("Bounty"));
         abilities.clear();
         own.clear();
         night.clear();

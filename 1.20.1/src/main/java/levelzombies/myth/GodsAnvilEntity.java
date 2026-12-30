@@ -14,12 +14,17 @@ import levelzombies.reward.Rewards;
 import levelzombies.scroll.Engraving;
 import levelzombies.scroll.ScrollCue;
 import levelzombies.scroll.ScrollItems;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -74,6 +79,10 @@ public final class GodsAnvilEntity extends BlockEntity {
     private ItemStack result = ItemStack.EMPTY;
     @Nullable
     private UUID worker;
+    /** 부적 칸에 올려 둔 [헤파이스토스의 부적] */
+    private ItemStack charms = ItemStack.EMPTY;
+    /** 부적이 대신 탔다. 저장하지 않는다. */
+    private boolean saved;
 
     public GodsAnvilEntity(BlockPos pos, BlockState state) {
         super(MythItems.GODS_ANVIL_ENTITY.get(), pos, state);
@@ -89,6 +98,46 @@ public final class GodsAnvilEntity extends BlockEntity {
 
     public ItemStack result() {
         return result;
+    }
+
+    public int charms() {
+        return charms.getCount();
+    }
+
+    /** 가방의 부적을 모두 올려 둔다. */
+    public void putCharms(Player player) {
+        if (!isNear(player)) return;
+        Inventory bag = player.getInventory();
+        int before = charms();
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack stack = bag.getItem(i);
+            if (!stack.is(MythItems.CHARM.get())) continue;
+            int moved = Math.min(stack.getCount(), stack.getMaxStackSize() - charms());
+            if (moved <= 0) break;
+            charms = new ItemStack(MythItems.CHARM.get(), charms() + moved);
+            stack.shrink(moved);
+        }
+        if (charms() == before) return;
+        bag.setChanged();
+        play(SoundEvents.ITEM_FRAME_ADD_ITEM, 1, 0.8F);
+        changed();
+    }
+
+    /** 올려 둔 부적을 모두 가져간다. */
+    public void takeCharms(Player player) {
+        if (!isNear(player) || charms.isEmpty()) return;
+        ItemStack taken = charms;
+        charms = ItemStack.EMPTY;
+        player.getInventory().placeItemBackInInventory(taken);
+        play(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1, 0.8F);
+        changed();
+    }
+
+    /** 모루가 부서졌다. */
+    void dropCharms() {
+        if (level == null || level.isClientSide || charms.isEmpty()) return;
+        level.addFreshEntity(new ItemEntity(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, charms));
+        charms = ItemStack.EMPTY;
     }
 
     public boolean isNear(Player player) {
@@ -110,10 +159,17 @@ public final class GodsAnvilEntity extends BlockEntity {
         int before = StarForce.stars(gear);
         ItemStack made = gear.copy();
         StarForce.Result result = StarForce.tryStar(made, level.random);
+        if (result == StarForce.Result.BROKEN && !charms.isEmpty()) {
+            // 파괴가 나왔을 때만 탄다.
+            charms.shrink(1);
+            result = StarForce.Result.SAVED;
+            StarForce.save(made);
+            saved = true;
+        }
         if (result == StarForce.Result.BROKEN) made = BrokenWeapon.of(made);
         begin(Work.STAR, player, slot, made);
         ending = result == StarForce.Result.SUCCESS ? ModSounds.ANVIL_STAR_SUCCESS : result == StarForce.Result.BROKEN ? ModSounds.ANVIL_STAR_BREAK : ModSounds.ANVIL_STAR_FAIL;
-        show(Scene.ANVIL_STAR, player, before * 4 + result.ordinal(), gear);
+        show(Scene.ANVIL_STAR, player, before * 4 + (result == StarForce.Result.SAVED ? StarForce.Result.KEPT : result).ordinal(), gear);
     }
 
     /** 큐브 하나로 잠재능력을 다시 뽑는다. */
@@ -208,7 +264,22 @@ public final class GodsAnvilEntity extends BlockEntity {
         }
         // 큐브 소리는 0.6초 돌다가 울리므로 그만큼 먼저 낸다.
         if (ending != null && age == (work == Work.STAR ? 57 : work == Work.CUBE ? 38 : 50)) play(ending, 1, 1);
+        if (saved && age == 57) burnCharm();
         if (age >= work.end || age < 0) finish();
+    }
+
+    /** 부적이 무기 대신 타오른다. */
+    private void burnCharm() {
+        saved = false;
+        Vec3 at = top().add(0, 1.3, 0);
+        ServerLevel world = (ServerLevel) level;
+        world.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 40, 0.25, 0.3, 0.25, 0.04);
+        world.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 8, 0.2, 0.1, 0.2, 0);
+        world.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.3, at.z, 12, 0.2, 0.3, 0.2, 0.01);
+        play(SoundEvents.TOTEM_USE, 0.7F, 1.3F);
+        play(SoundEvents.FIRECHARGE_USE, 1, 0.8F);
+        Player player = worker == null ? null : level.getPlayerByUUID(worker);
+        if (player != null) player.displayClientMessage(Component.translatable("levelzombies.anvil.charm_burned", charms()).withStyle(ChatFormatting.GOLD), true);
     }
 
     private void play(SoundEvent sound, float volume, float pitch) {
@@ -242,6 +313,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         tag.putInt("Slot", slot);
         if (!result.isEmpty()) tag.put("Result", result.save(new CompoundTag()));
         if (worker != null) tag.putUUID("Worker", worker);
+        if (!charms.isEmpty()) tag.put("Charms", charms.save(new CompoundTag()));
     }
 
     @Override
@@ -252,6 +324,7 @@ public final class GodsAnvilEntity extends BlockEntity {
         slot = tag.contains("Slot") ? tag.getInt("Slot") : -1;
         result = ItemStack.of(tag.getCompound("Result"));
         worker = tag.hasUUID("Worker") ? tag.getUUID("Worker") : null;
+        charms = ItemStack.of(tag.getCompound("Charms"));
     }
 
     @Override

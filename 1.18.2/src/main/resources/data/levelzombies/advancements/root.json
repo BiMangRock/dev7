@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "levelzombies:zombie_grade_3_spawn_egg"
+    },
+    "title": {
+      "translate": "levelzombies.deed.tab"
+    },
+    "description": {
+      "translate": "levelzombies.deed.root.how"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/mossy_stone_bricks.png",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,8 +1,10 @@
 package levelzombies.myth;
 
+import levelzombies.mob.ModMobs;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.RegistryObject;
 
 import javax.annotation.Nullable;
@@ -16,9 +18,13 @@ public enum AnvilRecipe {
     PAN_SICKLE(MythItems.PAN_SICKLE, null),
     PERSEPHONE_STAFF(MythItems.PERSEPHONE_STAFF, null),
     DEMETER_STAFF(MythItems.DEMETER_STAFF, null),
-    DIONYSUS_CUP(MythItems.DIONYSUS_CUP, null);
+    DIONYSUS_CUP(MythItems.DIONYSUS_CUP, null),
+    /** 메두사를 부르는 제물. 조각 대신 거미 눈과 에메랄드가 든다. */
+    SNAKE_OFFERING(ModMobs.SNAKE_OFFERING, null);
 
-    public static final int ESSENCE = 5;
+    private static final int EYES = 3;
+    /** 제물에 더 드는 에메랄드 */
+    public static final int EMERALDS = 1;
 
     private final RegistryObject<Item> result;
     /** null이면 무기가 없는 신의 조각을 섞어 쓴다. */
@@ -34,17 +40,31 @@ public enum AnvilRecipe {
         return new ItemStack(result.get());
     }
 
+    public int essence() {
+        return isOffering() ? 10 : 5;
+    }
+
+    public boolean isOffering() {
+        return this == SNAKE_OFFERING;
+    }
+
+    public static int emeraldsIn(Inventory inventory) {
+        return count(inventory, stack -> stack.is(Items.EMERALD));
+    }
+
     public int fragments() {
+        if (isOffering()) return EYES;
         return god == null ? 5 : 10;
     }
 
     public boolean isMixed() {
-        return god == null;
+        return god == null && !isOffering();
     }
 
     /** 재료 칸에 보여 줄 조각. 섞어 쓰는 것은 차례로 바뀐다. */
     public ItemStack fragmentIcon(int turn) {
         if (god != null) return new ItemStack(MythItems.fragment(god));
+        if (isOffering()) return new ItemStack(Items.SPIDER_EYE);
         int others = 0;
         for (God other : God.values()) if (!other.hasWeapon()) others++;
         int wanted = turn % others;
@@ -54,6 +74,7 @@ public enum AnvilRecipe {
 
     private boolean isFragment(ItemStack stack) {
         if (god != null) return stack.is(MythItems.fragment(god));
+        if (isOffering()) return stack.is(Items.SPIDER_EYE);
         for (God other : God.values()) if (!other.hasWeapon() && stack.is(MythItems.fragment(other))) return true;
         return false;
     }
@@ -77,7 +98,7 @@ public enum AnvilRecipe {
     }
 
     public boolean canMake(Inventory inventory) {
-        return inventory.player.isCreative() || fragmentsIn(inventory) >= fragments() && essenceIn(inventory) >= ESSENCE;
+        return inventory.player.isCreative() || fragmentsIn(inventory) >= fragments() && essenceIn(inventory) >= essence() && (!isOffering() || emeraldsIn(inventory) >= EMERALDS);
     }
 
     /** 그 무기를 만드는 법. 무기도 도구도 아니면 null */
@@ -92,7 +113,8 @@ public enum AnvilRecipe {
         if (!canMake(inventory)) return false;
         if (inventory.player.isCreative()) return true;
         take(inventory, this::isFragment, fragments());
-        take(inventory, stack -> stack.is(MythItems.ESSENCE.get()), ESSENCE);
+        take(inventory, stack -> stack.is(MythItems.ESSENCE.get()), essence());
+        if (isOffering()) take(inventory, stack -> stack.is(Items.EMERALD), EMERALDS);
         return true;
     }
 

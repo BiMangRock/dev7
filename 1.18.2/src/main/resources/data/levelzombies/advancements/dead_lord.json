@@ -1,0 +1,20 @@
+{
+  "parent": "levelzombies:necromancer",
+  "display": {
+    "icon": {
+      "item": "levelzombies:three_headed_zombie_spawn_egg"
+    },
+    "title": {
+      "translate": "levelzombies.deed.dead_lord"
+    },
+    "description": {
+      "translate": "levelzombies.deed.dead_lord.how"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

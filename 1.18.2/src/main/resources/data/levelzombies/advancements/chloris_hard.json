@@ -1,0 +1,20 @@
+{
+  "parent": "levelzombies:chloris",
+  "display": {
+    "icon": {
+      "item": "levelzombies:black_flower_seed"
+    },
+    "title": {
+      "translate": "levelzombies.deed.chloris_hard"
+    },
+    "description": {
+      "translate": "levelzombies.deed.chloris_hard.how"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
