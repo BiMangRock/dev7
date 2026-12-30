@@ -215,6 +215,12 @@ public final class Devouring {
         TickEndQueue.add(() -> spill(level, entity.position(), stomach));
     }
 
+    /** 살아 있는 채로 토하게 한다. */
+    public static void spill(Zombie zombie) {
+        ZombieData data = ZombieData.ready(zombie);
+        if (data != null && zombie.level instanceof ServerLevel level) spill(level, zombie.position(), data.stomach());
+    }
+
     private static void spill(ServerLevel level, Vec3 place, Stomach stomach) {
         if (stomach.isEmpty()) return;
         for (ItemStack stack : stomach.items()) {

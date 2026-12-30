@@ -147,6 +147,35 @@ public class RelicTests {
         });
     }
 
+    private static int diamonds(GameTestHelper helper) {
+        return all(helper, ItemEntity.class).stream().map(ItemEntity::getItem).filter(stack -> stack.is(net.minecraft.world.item.Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    /** 놓친 좀비가 [흡수]로 삼킨 것을 땅에도 흘리고 그대로 갖고 있으면 두 배가 된다. */
+    @GameTest(template = FLOOR, batch = "levelzombies_relic_catch_devourer", timeoutTicks = 200)
+    public static void escapedDevourerKeepsItsLootOnce(GameTestHelper helper) {
+        EvolvedTests.clean(helper);
+        MythGearTests.Tester player = join(helper, RelicItems.CROWN.get(), 1);
+        Zombie zombie = plain(helper, 0);
+        zombie.setNoAi(true);
+        ZombieData.get(zombie).stomach().keep(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+        Vec3 place = Vec3.atBottomCenterOf(helper.absolutePos(THERE));
+        zombie.moveTo(place.x, place.y, place.z, 180, 0);
+        player.getRandom().setSeed(SEED);
+        sneakUse(player);
+        check(zombie.isRemoved(), "담는 동안에는 사라진다");
+        helper.runAfterDelay(65, () -> {
+            check(diamonds(helper) == 0, "땅에 흘리지 않는다: " + diamonds(helper));
+            Zombie back = all(helper, Zombie.class).get(0);
+            check(ZombieData.get(back).stomach().items().size() == 1, "되돌아온 좀비가 갖고 있다");
+            back.discard();
+            helper.runAfterDelay(3, () -> {
+                check(diamonds(helper) == 5, "한 번만 나온다: " + diamonds(helper));
+                leave(helper, player);
+            });
+        });
+    }
+
     @GameTest(template = FLOOR, batch = "levelzombies_relic_call", timeoutTicks = 260)
     public static void minionAndCrownGrowTogether(GameTestHelper helper) {
         MythGearTests.Tester player = join(helper, RelicItems.CROWN.get(), 1);

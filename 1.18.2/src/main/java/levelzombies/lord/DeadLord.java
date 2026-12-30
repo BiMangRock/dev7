@@ -749,6 +749,8 @@ public class DeadLord extends Monster {
         tag.remove(Entity.UUID_TAG);
         tag.remove("Leash");
         ZombieData data = ZombieData.get(zombie);
+        // 떨어져 나올 때 저장한 몸이 그대로 나온다.
+        if (data != null) data.stomach().empty();
         Kind kind = data == null || data.kind() == Kind.NECROMANCER ? Kind.NORMAL : data.kind();
         return new Member(kind, tag);
     }

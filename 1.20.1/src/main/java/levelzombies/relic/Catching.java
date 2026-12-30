@@ -1,5 +1,8 @@
 package levelzombies.relic;
 
+import net.minecraft.world.entity.monster.Zombie;
+import levelzombies.growth.Devouring;
+import levelzombies.data.ZombieData;
 import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.ability.Mount;
@@ -59,7 +62,10 @@ final class Catching {
         // 기마병은 말과 함께 담긴다.
         Entity root = mob.getVehicle() != null && Mount.isMount(mob.getVehicle()) ? mob.getVehicle() : mob;
         if (root == mob) mob.stopRiding();
+        // 저장한 몸은 놓치면 되돌아온다. 삼킨 것이 두 번 나오지 않게, 담기면 먼저 토하고 놓치면 저장한 몸만 갖는다.
+        if (caught && mob instanceof Zombie zombie) Devouring.spill(zombie);
         if (!root.save(one.body)) return;
+        if (ZombieData.ready(mob) != null) ZombieData.ready(mob).stomach().empty();
         RUNNING.add(one);
         int end = caught ? TICKS : WOBBLES[player.getRandom().nextInt(WOBBLES.length)] + 10;
         RelicCue.CATCH.show(player, null, end / 20.0, List.of(one.place.add(0, mob.getBbHeight() / 2, 0)));
