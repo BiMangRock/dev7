@@ -84,6 +84,8 @@ public final class EffectScreen {
         if (event.phase != TickEvent.Phase.END || game.level == null || game.isPaused()) return;
         ticks++;
         States.onTick();
+        Domes.onTick();
+        GrimScenes.onTick();
         Shock.onTick();
         MythGlow.onTick();
         RelicLight.onTick();
@@ -130,6 +132,9 @@ public final class EffectScreen {
     private static void clear() {
         SCENES.clear();
         States.clear();
+        Domes.clear();
+        GrimScenes.clear();
+        Grims.clear();
         Shock.clear();
         MythGlow.clear();
         RelicLight.clear();

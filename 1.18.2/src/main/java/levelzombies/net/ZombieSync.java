@@ -19,13 +19,14 @@ import java.util.Set;
  * @param badge    수배됐으면 별명과 현상금
  * @param swallowed [흡수]로 마지막에 삼킨 플레이어의 이름. 없으면 빈 글
  * @param captain 붉은 달의 핏빛 대장인가
+ * @param grim    적응, 영역 전개, 복사, 사망 선고의 상태
  */
 public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, boolean scenting, boolean hunting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
-                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night, Badge badge, String swallowed, boolean captain) {
+                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night, Badge badge, String swallowed, boolean captain, Grim grim) {
 
     public ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, boolean scenting, boolean hunting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
                       boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night) {
-        this(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.NONE, "", false);
+        this(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.NONE, "", false, Grim.NONE);
     }
 
 
@@ -54,6 +55,7 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
         badge.write(buffer);
         buffer.writeUtf(swallowed);
         buffer.writeBoolean(captain);
+        grim.write(buffer);
     }
 
     public static ZombieSync read(FriendlyByteBuf buffer) {
@@ -83,6 +85,6 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
             abilities.put(ability, lv);
             if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.read(buffer), buffer.readUtf(), buffer.readBoolean());
+        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.read(buffer), buffer.readUtf(), buffer.readBoolean(), Grim.read(buffer));
     }
 }

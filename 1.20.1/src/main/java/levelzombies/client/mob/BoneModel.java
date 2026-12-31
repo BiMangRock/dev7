@@ -93,6 +93,15 @@ public final class BoneModel {
         private int[] uv;
         /** 몸을 감싸는 빛을 입히지 않는 상자 */
         private boolean bare;
+        /** 이 단계부터 돋는다. 0이면 늘 있다. */
+        private int need;
+        /** 그림에서 차지하는 점의 수. 크기보다 촘촘하게 그린 상자에만 있다. */
+        @Nullable
+        private int[] px;
+
+        private float skin(int axis) {
+            return px == null ? size[axis] : px[axis];
+        }
     }
 
     // ---- 뼈 ----
@@ -334,6 +343,11 @@ public final class BoneModel {
 
     /** boxes가 고른 이름의 상자만 그린다. */
     public BoneModel(ResourceManager resources, String name, Predicate<String> boxes) {
+        this(resources, name, boxes, Integer.MAX_VALUE);
+    }
+
+    /** stage보다 높은 단계에서야 돋는 상자는 뺀다. */
+    BoneModel(ResourceManager resources, String name, Predicate<String> boxes, int stage) {
         READ.add(name);
         Data data;
         try (InputStream file = resources.open(LevelZombies.id("mob_models/" + name + ".json"));
@@ -366,13 +380,13 @@ public final class BoneModel {
             List<Integer> shellOf = new ArrayList<>();
             List<Float> heights = new ArrayList<>(), chances = new ArrayList<>();
             for (BoxData box : data.cubes) {
-                if (!box.group.equals(group.name) || !boxes.test(box.name)) continue;
+                if (!box.group.equals(group.name) || box.need > stage || !boxes.test(box.name)) continue;
                 bone.tall = Math.max(bone.tall, box.size[1]);
                 float left = -(box.org[0] + box.size[0] - group.pivot[0]), above = -(box.org[1] + box.size[1] - group.pivot[1]), front = box.org[2] - group.pivot[2];
                 bone.boxes.add(new float[]{left, above, front, left + box.size[0], above + box.size[1], front + box.size[2]});
                 for (int axis = 0; axis < 3; axis++) reach = Math.max(reach, Math.max(Math.abs(box.org[axis]), Math.abs(box.org[axis] + box.size[axis])));
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
-                bone.skins.add(new int[]{box.uv[0], box.uv[1], (int) Math.ceil(2 * (box.size[0] + box.size[2])), (int) Math.ceil(box.size[1] + box.size[2])});
+                bone.skins.add(new int[]{box.uv[0], box.uv[1], (int) Math.ceil(2 * (box.skin(0) + box.skin(2))), (int) Math.ceil(box.skin(1) + box.skin(2))});
                 bone.thinner.add(() -> thin(box, group.pivot, data.tw, data.th));
                 Vec3 middle = new Vec3(box.org[0] + box.size[0] / 2, box.org[1] + box.size[1] / 2, box.org[2] + box.size[2] / 2);
                 middles.add(middle);
@@ -532,6 +546,16 @@ public final class BoneModel {
     private static final Set<Direction> SIDES = Set.of(Direction.values());
 
     private static ModelPart.Cube cube(BoxData box, float[] pivot, int u, int v, float grow, int width, int height) {
+        // 그림의 자리는 크기로 정해지므로, 촘촘한 상자는 그림만 한 상자를 만들어 제 크기로 줄인다.
+        if (box.px != null) {
+            float[] more = new float[3], corner = new float[3];
+            for (int i = 0; i < 3; i++) {
+                more[i] = (box.size[i] - box.px[i]) / 2;
+                corner[i] = i < 2 ? -(box.org[i] + box.size[i] - pivot[i]) : box.org[i] - pivot[i];
+            }
+            return new ModelPart.Cube(u, v, corner[0] + more[0], corner[1] + more[1], corner[2] + more[2], box.px[0], box.px[1], box.px[2],
+                    more[0] + grow, more[1] + grow, more[2] + grow, false, width, height, SIDES);
+        }
         return new ModelPart.Cube(u, v, -(box.org[0] + box.size[0] - pivot[0]), -(box.org[1] + box.size[1] - pivot[1]), box.org[2] - pivot[2],
                 box.size[0], box.size[1], box.size[2], thicken(box.size[0], grow), thicken(box.size[1], grow), thicken(box.size[2], grow), false, width, height, SIDES);
     }

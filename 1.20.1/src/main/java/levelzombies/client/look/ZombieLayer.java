@@ -1,8 +1,10 @@
 package levelzombies.client.look;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import levelzombies.ability.Ability;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.fx.GrimLooks;
 import levelzombies.client.mob.Costume;
 import levelzombies.client.mob.Detail;
 import levelzombies.growth.Gear;
@@ -53,6 +55,12 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
         boolean bare = Looks.takeBare(zombie);
         if (costume != null && (bare || !Looks.replacesBody(zombie))) {
             draw(costume, !bare, zombie, pose, buffers, light, bone -> attach(bone, pose));
+            if (costume.equals("zombie_copy")) {
+                for (Ability ability : info.grim().copied()) {
+                    String limb = GrimLooks.limb(ability);
+                    if (limb != null) draw(limb, false, zombie, pose, buffers, light, bone -> attach(bone, pose));
+                }
+            }
         }
         List<Decoration> armors = new ArrayList<>(ARMOR.length);
         for (EquipmentSlot slot : ARMOR) {
@@ -91,9 +99,13 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
         EntityRenderDispatcher views = Minecraft.getInstance().getEntityRenderDispatcher();
         boolean busy = Gulps.isBusy(zombie.getId()) && costume.equals(Looks.isGlutton(zombie) ? "zombie_absorption" : "zombie_maw");
         int step = busy ? 0 : Detail.crowdStep(zombie, Math.sqrt(views.distanceToSqr(zombie)), Costume.AWAY);
-        Costume.of(costume, extras).draw(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(zombie, 0), step, EffectScreen.now() + zombie.getId() * 0.37, attach,
+        String body = costume.startsWith("zombie_") ? costume.substring(7) : "";
+        boolean grim = GrimLooks.ALL.contains(body);
+        int lv = grim ? Looks.level(ClientZombies.get(zombie), body) : 0;
+        Costume.of(costume, extras, grim ? GrimLooks.stage(body, zombie.getId(), lv, step == 0) : Costume.WHOLE).draw(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(zombie, 0), step, EffectScreen.now() + zombie.getId() * 0.37, attach,
                 bones -> {
                     if (busy) Gulps.pose(bones, zombie.getId());
+                    if (grim) GrimLooks.pose(body, bones, zombie.getId(), lv, getParentModel());
                 });
     }
 
