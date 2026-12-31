@@ -7,6 +7,7 @@ import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Detail;
 import levelzombies.client.mob.MobModels;
 import levelzombies.client.mob.LordRenderer;
+import levelzombies.client.nemesis.NemesisLook;
 import levelzombies.data.Kind;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Skill;
@@ -231,6 +232,7 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
             BoneModel body = getParentModel().bones;
             Decoration mythic = Looks.mythic(info);
             if (mythic != null) mythic.render(pose, buffers, light, bone -> body.follow(bone.equals("body") && body.hasBone("chest") ? "chest" : bone, pose));
+            NemesisLook.draw(zombie, pose, buffers, light, bone -> body.follow(bone.equals("body") && body.hasBone("chest") ? "chest" : bone, pose));
             int boxes = BoneModel.simplified();
             BoneModel.simplify(Math.min(boxes, AURA_BOXES));
             for (Aura aura : Aura.of(info)) {

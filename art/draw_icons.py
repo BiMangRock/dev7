@@ -265,6 +265,10 @@ i = icon('gluttony', '#3a1a0c')
 i.line(BONE, (9, 9), (13, 13), width=2, flat=False).dots(BONE, (14, 12), (12, 14), (14, 14)).disc('#c4622e', 1, 1, 10, 10).dots('#f2b07a', (3, 4), (4, 3), (3, 5))
 i = icon('soul_siphon', '#0c3440')
 i.poly(SOUL, (7, 1), (10, 5), (13, 6), (13, 11), (10, 14), (5, 14), (2, 11), (2, 7), (5, 7)).dots('#0c3440', (5, 9), (6, 9), (9, 9), (10, 9), (7, 11), (8, 11), (7, 12), (8, 12))
+i = icon('fellowship', '#22303c')
+i.rect('#5a9a4a', 2, 1, 6, 6).rect('#5a9a4a', 1, 8, 6, 13).rect('#7ab8f0', 9, 1, 13, 6).rect('#7ab8f0', 9, 8, 14, 13)
+i.dots('#ff3a24', (3, 3), (5, 3)).dots('#ffffff', (10, 3), (12, 3)).dots('#22303c', (3, 5), (4, 5), (5, 5), (10, 5), (11, 5), (12, 5))
+i.poly('#e8323f', (5, 8), (6, 7), (7, 8), (8, 8), (9, 7), (10, 8), (10, 10), (8, 12), (7, 12), (5, 10)).dots('#ffb0b8', (6, 8))
 i = icon('splitting', '#173a14')
 i.rect('#78cc55', 0, 5, 6, 11).rect('#78cc55', 9, 5, 15, 11)
 i.dots('#173a14', (1, 7), (2, 7), (4, 7), (5, 7), (3, 9), (10, 7), (11, 7), (13, 7), (14, 7), (12, 9)).line('#ffffff', (7, 2), (7, 4)).line('#ffffff', (8, 6), (8, 8)).line('#ffffff', (7, 10), (7, 13))
@@ -493,6 +497,49 @@ ITEMS = {
     'innocence_shard': Icon().poly('#fffdf4', (9, 1), (12, 6), (9, 14), (6, 12), (4, 7)).line('#d8e6f4', (9, 2), (8, 13)).line('#f0c040', (4, 7), (9, 1)).dots('#f8c838', (6, 8), (7, 9), (7, 10), (10, 5), (10, 6)),
 }
 
+# 숙적에게 이기고 얻는 것. 칸마다 색을 하나씩 정했다.
+PALETTE = {'r': '#c62c26', 'R': '#7c1418', 'g': '#e0ac3c', 'G': '#a87820', 'd': '#3a2028', 'x': '#ff6a48', 'w': '#ffd8a0', 'b': '#94785e', 'B': '#d8bc94', 'i': '#54505a'}
+SPOILS = {
+    # 흉터가 새겨진 훈장
+    'nemesis_token': [
+        '...rr......RR...',
+        '...rrr....RRR...',
+        '....rrr..RRR....',
+        '.....rrrRRR.....',
+        '......gggg......',
+        '....gggggggg....',
+        '...ggddddddgg...',
+        '..ggdxddddxdgG..',
+        '..ggddxddxddgG..',
+        '..ggdddwwdddgG..',
+        '..ggdddwwdddgG..',
+        '..ggddxddxddgG..',
+        '...gdxddddxdG...',
+        '....ggddddGG....',
+        '.....gGGGGG.....',
+        '................',
+    ],
+    # 뿔 왕관
+    'nemesis_crown': [
+        '................',
+        '.B............B.',
+        '.B............B.',
+        '.bb..........bb.',
+        '.bbb...gg...bbb.',
+        '..bb.g.gg.g.bb..',
+        '..bbbg.gg.gbbb..',
+        '...biggggggib...',
+        '...iiggxxggii...',
+        '...iiiixxiiii...',
+        '...ii......ii...',
+        '...ii......ii...',
+        '...ii......ii...',
+        '................',
+        '................',
+        '................',
+    ],
+}
+
 VENOM = Icon().poly('#7bd63a', (8, 1), (12, 8), (11, 13), (5, 13), (4, 8))
 VENOM.dots('#14301c', (6, 8), (10, 8), (6, 9), (10, 9)).dots('#f4ffd0', (7, 11), (9, 11), (7, 12), (9, 12)).dots('#d8ff9a', (7, 4), (6, 6))
 
@@ -506,6 +553,13 @@ def main():
         made.image('#14181c').save(TEXTURES / 'item' / f'{name}.png')
     for name, made in ITEMS.items():
         made.image('#2a1420').save(TEXTURES / 'item' / f'{name}.png')
+    for name, rows in SPOILS.items():
+        image = Image.new('RGBA', (16, 16))
+        for y, row in enumerate(rows):
+            for x, key in enumerate(row):
+                if key in PALETTE:
+                    image.putpixel((x, y), (*rgb(PALETTE[key]), 255))
+        image.save(TEXTURES / 'item' / f'{name}.png')
     VENOM.image('#14301c').save(TEXTURES / 'mob_effect/snake_venom.png')
     if len(sys.argv) > 1:
         sheet = Image.new('RGB', (12 * 76, 10 * 76), '#34373d')

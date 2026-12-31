@@ -10,6 +10,7 @@ import levelzombies.client.mob.OfferingRenderer;
 import levelzombies.data.Kind;
 import levelzombies.lord.Skill;
 import levelzombies.mob.SnakeCue;
+import levelzombies.nemesis.Moment;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import levelzombies.net.ZombieSync;
@@ -76,6 +77,8 @@ final class Scenes {
         if (scene == Scene.LORD) return show.number() < Skill.values().length;
         if (scene == Scene.RELIC) return RelicCue.of(show.number()) == RelicCue.GAZE;
         if (scene == Scene.SERPENT) return show.number() == SnakeCue.ROCK.ordinal() || show.number() == SnakeCue.COIL.ordinal();
+        // 붉은 줄은 숙적이 멈추면 함께 사라진다.
+        if (scene == Scene.NEMESIS) return Moment.at(show.number()) == Moment.SLAM_READY;
         return switch (scene) {
             // 모이던 것이 끊기면 장면이 스스로 무너지며 끝난다.
             case ZEUS_READY, CHARM_READY, EXPLODE_READY, OVERLORD_READY -> false;
@@ -165,6 +168,9 @@ final class Scenes {
             case GROVE -> new GroveScenes(view, show, source, target).fill();
             case SCROLL -> new ScrollScenes(view, show, source, target).fill();
             case CHILD -> ChildScenes.fill(view, show, source);
+            case FELLOW -> new NemesisScenes(view, show, source, target).fellow();
+            case FELLOW_GAIN -> new NemesisScenes(view, show, source, target).gain();
+            case NEMESIS -> new NemesisScenes(view, show, source, target).nemesis();
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", 1.25, end);

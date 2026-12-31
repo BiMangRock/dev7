@@ -78,6 +78,7 @@ public final class Corpses {
         ZombieData data = ZombieData.get(zombie);
         data.setResurrected();
         data.setTwin(null);
+        data.grudge.clear();
         ZombieStats.refresh(zombie, data);
         zombie.setHealth(zombie.getMaxHealth() / 2);
         healer.level().addFreshEntity(zombie);

@@ -19,6 +19,8 @@ import levelzombies.client.StunView;
 import levelzombies.client.relic.ChildScreen;
 import levelzombies.client.dawn.DawnView;
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.nemesis.Marks;
+import levelzombies.client.nemesis.NemesisHud;
 import levelzombies.data.ZombieData;
 import levelzombies.dex.DexEvents;
 import levelzombies.growth.Gear;
@@ -41,7 +43,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "25";
+    private static final String VERSION = "26";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -147,6 +149,27 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MoonView.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(60, NemesisSync.class, NemesisSync::write, NemesisSync::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Marks.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(61, NemesisNote.class, NemesisNote::write, NemesisNote::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> NemesisHud.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void note(ServerPlayer player, NemesisNote note) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), note);
+    }
+
+    /** 숙적이나 동료애의 모습이 바뀌었다. */
+    public static void nemesis(Zombie zombie, ZombieData data) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> zombie), NemesisSync.of(zombie, data));
+    }
+
+    public static void nemesis(ServerPlayer player, NemesisSync sync) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sync);
     }
 
     /** 받으면 도감이 펼쳐진다. */

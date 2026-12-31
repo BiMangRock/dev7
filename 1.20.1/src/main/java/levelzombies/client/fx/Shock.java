@@ -94,6 +94,11 @@ final class Shock {
         if (show.scene() == Scene.TITAN) for (int i = 1; i <= 2; i++) LATER.add(new Later(EffectScreen.now() + i * 0.5, show.origin(), power));
     }
 
+    /** 다른 장면이 한자리를 흔든다. */
+    static void jolt(Vec3 place, double power) {
+        strike(place, power);
+    }
+
     private static void strike(Vec3 place, double power) {
         if (!Quality.shakes()) return;
         double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(place), now = EffectScreen.now();

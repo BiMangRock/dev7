@@ -43,7 +43,7 @@ public final class Bounty {
     }
 
     /** 처음 수배될 때 이름을 정한다. */
-    void raise(Rank next, RandomSource random) {
+    public void raise(Rank next, RandomSource random) {
         if (rank == Rank.NONE) name = random.nextInt(NAMES);
         rank = next;
     }
@@ -81,7 +81,7 @@ public final class Bounty {
     }
 
     /** 함께 싸운 사람 모두 */
-    Set<UUID> hunters(long now) {
+    public Set<UUID> hunters(long now) {
         hunters.values().removeIf(time -> now - time > REMEMBER);
         return Set.copyOf(hunters.keySet());
     }

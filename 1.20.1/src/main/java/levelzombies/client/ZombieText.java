@@ -2,6 +2,8 @@ package levelzombies.client;
 
 import levelzombies.ability.Ability;
 import levelzombies.ability.Tier;
+import levelzombies.client.nemesis.Marks;
+import levelzombies.net.NemesisSync;
 import levelzombies.net.ZombieSync;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
@@ -38,7 +40,10 @@ final class ZombieText {
     static Component name(LivingEntity zombie, ZombieSync info) {
         // 수배된 좀비는 별명으로 부른다.
         if (info.badge().isWanted() && !zombie.hasCustomName()) {
-            return Component.literal("").append(info.badge().alias().copy().withStyle(ChatFormatting.GOLD)).append(Component.literal(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
+            NemesisSync mark = Marks.get(zombie);
+            Component alias = mark == null || mark.owner() == null ? info.badge().alias().copy().withStyle(ChatFormatting.GOLD)
+                    : Component.translatable("levelzombies.nemesis.bar", info.badge().alias(), mark.name()).withStyle(Marks.isMine(mark) ? ChatFormatting.RED : ChatFormatting.GOLD);
+            return Component.literal("").append(alias).append(Component.literal(" Lv." + info.level()).withStyle(ChatFormatting.YELLOW));
         }
         Component name = zombie.hasCustomName() ? zombie.getCustomName()
                 : zombie.getType() == EntityType.ZOMBIE ? info.kind().displayName()

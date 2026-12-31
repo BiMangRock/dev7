@@ -26,7 +26,7 @@ public abstract class ZombieMixin extends Monster {
     @Inject(method = "isSunSensitive", at = @At("HEAD"), cancellable = true)
     private void levelzombies$ignoreSun(CallbackInfoReturnable<Boolean> info) {
         ZombieData data = ZombieData.ready(this);
-        if (data != null && data.level() >= 5) info.setReturnValue(false);
+        if (data != null && (data.level() >= 5 || data.grudge.isNemesis() || data.grudge.gang() != null)) info.setReturnValue(false);
     }
 
     /** [은신] 3레벨부터 울음소리와 발소리가 없다. */

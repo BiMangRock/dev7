@@ -242,6 +242,10 @@ public final class MidAbilities {
         }
     });
 
+    /** 곁에서 다른 좀비가 죽으면 능력을 얻는다. {@link levelzombies.nemesis.Fellows}가 한다. */
+    public static final Ability FELLOWSHIP = add(new Ability("fellowship", Tier.MID, 5) {
+    });
+
     private MidAbilities() {
     }
 

@@ -96,6 +96,15 @@ public final class MythConfig {
     public static final ForgeConfigSpec.IntValue RED_MOON_MOST = BUILDER
             .comment("붉은 달의 좀비가 한꺼번에 있을 수 있는 수. 느리면 줄인다. / Most red moon zombies alive at once. Lower it if the game lags.").defineInRange("mostAtOnce", 48, 1, 200);
 
+    // ---- 숙적 ----
+
+    static {
+        BUILDER.pop().push("nemesis");
+    }
+
+    public static final ForgeConfigSpec.BooleanValue NEMESIS = BUILDER
+            .comment("나를 죽인 좀비가 숙적이 되어 다시 찾아오는가 / Whether the zombie that kills you becomes your nemesis and comes back.").define("enabled", true);
+
     static {
         BUILDER.pop();
     }

@@ -25,6 +25,7 @@ import levelzombies.scroll.Carving;
 import levelzombies.scroll.Engraving;
 import levelzombies.scroll.Rune;
 import levelzombies.scroll.ScrollCue;
+import levelzombies.nemesis.NemesisCommand;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -54,6 +55,7 @@ import java.util.Arrays;
  * /levelzombies child begin|grow|form|points|learn|ready|cast|merchant: 아기 클로리스
  * /levelzombies moon rise|wave 번호|dawn: 붉은 달
  * /levelzombies dex fill 퍼센트|clear: 좀비 도감
+ * /levelzombies nemesis make [단계]|letter|raid|flag 모양|token 힘|fellow 횟수|clear: 숙적과 동료애
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ZombieCommand {
@@ -82,7 +84,7 @@ public final class ZombieCommand {
                                                         Arrays.stream(Kind.values()).map(Kind::id), builder))
                                                 .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"),
                                                         Kind.byId(StringArgumentType.getString(context, "kind"))))))))
-                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree()).then(ChildCommand.tree()).then(BountyCommand.tree()).then(MoonCommand.moon()).then(MoonCommand.dex())
+                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree()).then(ChildCommand.tree()).then(BountyCommand.tree()).then(MoonCommand.moon()).then(MoonCommand.dex()).then(NemesisCommand.tree())
                 .then(Commands.literal("levelup")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))

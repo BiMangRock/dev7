@@ -3,6 +3,7 @@ package levelzombies.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.client.look.SwordView;
 import levelzombies.client.myth.Held;
+import levelzombies.client.nemesis.NemesisLook;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -19,7 +20,7 @@ public class ItemInHandRendererMixin {
     @Inject(method = "renderItem", at = @At("HEAD"), cancellable = true)
     private void levelzombies$hold(LivingEntity holder, ItemStack stack, ItemDisplayContext type, boolean left, PoseStack pose,
                                    MultiBufferSource buffers, int light, CallbackInfo info) {
-        if ((type == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || type == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) && SwordView.draw(holder, stack, pose, buffers, light)) {
+        if (NemesisLook.hidesItem(holder, stack) || (type == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || type == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) && SwordView.draw(holder, stack, pose, buffers, light)) {
             info.cancel();
             return;
         }

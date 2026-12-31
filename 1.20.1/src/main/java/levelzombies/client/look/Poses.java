@@ -1,6 +1,8 @@
 package levelzombies.client.look;
 
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.nemesis.Marks;
+import levelzombies.net.NemesisSync;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -13,7 +15,21 @@ public final class Poses {
     private Poses() {
     }
 
+    /** 숙적은 검을 앞으로 겨누고, 부하는 횃불을 든다. */
+    private static void stance(HumanoidModel<?> model, Entity entity) {
+        NemesisSync mark = Marks.get(entity);
+        if (mark == null || mark.stage() == 0 && !mark.gang()) return;
+        float t = (float) (EffectScreen.now() % 3600), swing = model.attackTime > 0 ? Mth.sin(model.attackTime * Mth.PI) : 0;
+        if (mark.gang()) {
+            turn(model.rightArm, -2.1F + 0.06F * Mth.sin(t * 3 + entity.getId()), 0, 0.15F, 1 - swing);
+            return;
+        }
+        turn(model.rightArm, -0.95F + 0.05F * Mth.sin(t * Mth.PI) - 1.5F * swing, 0.15F, 0.12F, 1);
+        turn(model.leftArm, -0.5F - 0.06F * Mth.sin(t * Mth.PI), 0, -0.22F, 1);
+    }
+
     public static void apply(HumanoidModel<?> model, Entity entity) {
+        stance(model, entity);
         Acts.Act act = Acts.get(entity);
         if (act == null || act.ready() <= 0) return;
         double age = EffectScreen.now() - act.start(), left = act.ready() + BLEND - age;
@@ -40,6 +56,18 @@ public final class Poses {
                 turn(model.rightArm, -1.95F + swing, 0, 0.14F, weight);
                 turn(model.leftArm, -1.95F - swing, 0, -0.14F, weight);
                 turn(model.head, model.head.xRot + 0.2F * weight, model.head.yRot, swing * 0.3F, weight);
+            }
+            // 숙적이 붉은 검을 머리 위로 치켜든다
+            case "sword_ready" -> {
+                turn(model.rightArm, -2.9F + shake, 0, 0.1F, weight);
+                turn(model.leftArm, -2.3F - shake, 0, -0.15F, weight);
+                turn(model.head, -0.2F, model.head.yRot, 0, weight);
+            }
+            // 땅에 박힌 검을 뽑으려고 애쓴다
+            case "stuck_ready" -> {
+                turn(model.rightArm, -0.55F + shake * 2, 0, 0.1F, weight);
+                turn(model.leftArm, -0.6F + shake * 2, 0.3F, 0, weight);
+                turn(model.head, 0.35F, model.head.yRot, 0, weight);
             }
             // 한 팔로 겨눈다
             case "aim_ready" -> {

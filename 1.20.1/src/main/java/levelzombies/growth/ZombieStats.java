@@ -48,6 +48,8 @@ public final class ZombieStats {
             stats.bodyScale = Math.max(1, stats.bodyScale) * CAPTAIN_SIZE;
         }
 
+        stats.bodyScale *= data.grudge.size() * data.fellows.size();
+
         if (data.isRaging()) stats.speedPercent += Math.min(0.5, 0.05 * data.rageStage());
         data.attackBonus = stats.attack;
         data.attackPercent = Math.min(stats.attackPercent, ATTACK_LIMIT);
@@ -64,7 +66,7 @@ public final class ZombieStats {
 
     /** 게임 상한과 상관없이 원래 되어야 할 최대 체력 */
     static double maxHealth(ZombieData data, Stats stats) {
-        double health = data.birthHealth() * (1 + stats.healthPercent) + (data.level() - 1) + stats.health + data.absorbedHealth();
+        double health = data.birthHealth() * (1 + stats.healthPercent) + (data.level() - 1) + stats.health + data.fellows.health() + data.absorbedHealth();
         return Math.min(HEALTH_LIMIT, health * Math.pow(1.5, data.promotions()) * stats.healthMultiplier + stats.copiedHealth);
     }
 

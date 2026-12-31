@@ -6,6 +6,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -61,7 +62,7 @@ public final class BountyBoard extends SavedData {
     }
 
     /** 물에 빠져 다른 몹으로 변했다. */
-    void move(UUID from, UUID to) {
+    public void move(UUID from, UUID to) {
         Notice notice = notices.remove(from);
         if (notice == null) return;
         notices.put(to, notice.moved(to));
@@ -69,6 +70,22 @@ public final class BountyBoard extends SavedData {
             Boolean shown = thieves.remove(from);
             if (shown != null) thieves.put(to, shown);
         }
+        setDirty();
+    }
+
+    /** 불러오지 못하는 곳에 있을 때의 자리를 적는다. */
+    public void place(UUID zombie, ResourceLocation world, BlockPos place) {
+        Notice notice = notices.get(zombie);
+        if (notice == null) return;
+        notices.put(zombie, notice.at(world, place));
+        setDirty();
+    }
+
+    /** 포졸이 없어도 게시판에 붙인다. */
+    public void post(UUID zombie) {
+        Notice notice = notices.get(zombie);
+        if (notice == null || notice.posted()) return;
+        notices.put(zombie, notice.post());
         setDirty();
     }
 

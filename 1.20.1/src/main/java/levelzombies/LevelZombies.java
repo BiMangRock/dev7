@@ -14,6 +14,7 @@ import levelzombies.mob.ModMobs;
 import levelzombies.mob.StoneBlocks;
 import levelzombies.myth.MythConfig;
 import levelzombies.myth.MythItems;
+import levelzombies.nemesis.NemesisItems;
 import levelzombies.net.Network;
 import levelzombies.relic.RelicItems;
 import levelzombies.reward.Rewards;
@@ -55,6 +56,7 @@ public class LevelZombies {
         ChildItems.register(bus);
         BountyItems.register(bus);
         DexItems.register(bus);
+        NemesisItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         ItemTab.register(bus);

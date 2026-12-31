@@ -5,6 +5,7 @@ import levelzombies.client.ClientZombies;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.client.mob.Costume;
 import levelzombies.client.mob.Detail;
+import levelzombies.client.nemesis.NemesisLook;
 import levelzombies.growth.Gear;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
@@ -75,6 +76,8 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
         if (mythic != null) mythic.render(pose, buffers, light, bone -> attach(bone, pose));
 
         if (info.captain()) Looks.bloodCrown().render(pose, buffers, light, bone -> attach(bone, pose));
+
+        NemesisLook.draw(zombie, pose, buffers, light, bone -> attach(bone, pose));
 
         Set<Aura> auras = Aura.of(info);
         if (armored && Looks.grade(info) >= 5) auras.add(Aura.ENCHANT);
