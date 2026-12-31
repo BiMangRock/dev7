@@ -76,6 +76,9 @@ final class LordLife {
         /** 좀비가 떨어져 나간 뒤의 시각. 없으면 음수 */
         double flinch = -1;
         double flinchSide = 1;
+        /** 한 대 맞아 움찔한 정도와 기우는 쪽 */
+        double jolt;
+        double joltSide = 1;
         /** 몇 초 전에 상대가 있던 자리 */
         DoubleFunction<Vec3> look = ago -> AHEAD;
         /** 작아진 몸이 부풀어 오르는 시각 */
@@ -262,7 +265,8 @@ final class LordLife {
         double act = m.clip == null ? 0 : m.acting, calm = 1 - 0.75 * act, w = m.walking, wild = 1 + m.wild, scream = m.scream;
         boolean spider = is(Form.SPIDER), three = is(Form.THREE), giant = is(Form.GIANT), king = is(Form.KING);
         if (act > 0) model.play(m.clip, (float) m.clipTime, m.clipLoops, (float) act, name -> m.kicks || !LEG.matcher(name).matches() || spider && name.startsWith("leg0"));
-        double kick = m.flinch > 0 && m.flinch < 1.4 ? Math.exp(-3.6 * m.flinch) * Math.sin(m.flinch * 13) : 0, tilt = kick * m.flinchSide;
+        double shed = m.flinch > 0 && m.flinch < 1.4 ? Math.exp(-3.6 * m.flinch) * Math.sin(m.flinch * 13) : 0;
+        double kick = shed + m.jolt, tilt = shed * m.flinchSide + m.jolt * m.joltSide;
         double ph = m.walked / body.step, step = Math.sin(ph * TAU * 2), sway = Math.sin(ph * TAU) * w;
         Bone trunk = trunk();
         if (three) {

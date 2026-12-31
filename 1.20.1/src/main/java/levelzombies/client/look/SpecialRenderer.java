@@ -5,6 +5,7 @@ import levelzombies.ability.BodySize;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Detail;
+import levelzombies.client.mob.Flinch;
 import levelzombies.client.mob.MobModels;
 import levelzombies.client.mob.LordRenderer;
 import levelzombies.data.Kind;
@@ -178,6 +179,8 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
             bones.bone("head").rotation[1] -= turn * 0.62F;
             bones.bone("chest").rotation[1] -= turn * 0.24F;
             bones.bone("body").rotation[1] -= turn * 0.14F;
+            Flinch.Jolt jolt = Flinch.of(zombie, partial);
+            Flinch.bend(bones, acting > 0 ? jolt.times(Mth.lerp(acting, 1, Flinch.BUSY)) : jolt);
             Grips.fill(zombie.getId(), bones);
         }
 

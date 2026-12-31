@@ -58,6 +58,8 @@ class StoneSoldierRenderer extends FineRenderer<StoneSoldier> {
                 if (soldier.action() == StoneSoldier.Action.THROW) bones.play("throw", time, false, Mth.clamp(Math.min(time * 8, (bones.length("throw") - time) * 6), 0, 1));
                 if (fresh) MedusaRenderer.turn(bones.bone("chest"), 0.3F, headYaw, headPitch);
                 MedusaRenderer.turn(bones.bone("head"), fresh ? 0.65F : 1, headYaw, headPitch);
+                Flinch.Jolt jolt = Flinch.of(soldier, partial);
+                Flinch.bend(bones, soldier.action() == StoneSoldier.Action.ATTACK || soldier.action() == StoneSoldier.Action.THROW ? jolt.times(Flinch.BUSY) : jolt);
             }
         }
     }
