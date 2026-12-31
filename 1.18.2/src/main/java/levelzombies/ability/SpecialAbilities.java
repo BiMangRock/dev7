@@ -294,6 +294,8 @@ public final class SpecialAbilities {
             case HEALER -> new Ability[]{HEAL, OVERHEAL, SHARING, LAST_PRAYER};
             case COMMANDER -> new Ability[]{BANNER, ESCORT, AVENGE_ORDER};
             case HORSEMAN -> new Ability[]{KindAbilities.PRECISE_SHOT, KindAbilities.RAPID_VOLLEY};
+            case FISHER -> new Ability[]{Fishing.FISHING};
+            case TREASURE -> new Ability[]{Treasure.TREASURE};
             default -> new Ability[0];
         };
     }

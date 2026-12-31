@@ -147,6 +147,8 @@ public final class Abilities {
         HighAbilities.init();
         MythicAbilities.init();
         KindAbilities.init();
+        Fishing.init();
+        Treasure.init();
         SpecialAbilities.init();
         EvolvedAbilities.init();
     }

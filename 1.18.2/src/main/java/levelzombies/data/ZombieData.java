@@ -123,6 +123,11 @@ public class ZombieData {
     /** 붉은 달의 핏빛 대장이면 함께 버티는 사람의 수, 아니면 0 */
     private int captain;
 
+    /** 보물 좀비가 달아나기까지 남은 시간(틱). 아직 들키지 않았으면 -1 */
+    public int clock = -1;
+    /** 보물 좀비가 맞아서 정수를 흘린 횟수 */
+    public int spilled;
+
     // ---- 아래는 저장하지 않는다 ----
 
     /** 다른 좀비에게서 받고 있는 강화 */
@@ -689,6 +694,8 @@ public class ZombieData {
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
         if (captain > 0) tag.putInt("Captain", captain);
+        tag.putInt("Clock", clock);
+        tag.putInt("Spilled", spilled);
         tag.putString("Kind", kind.id());
         if (forcedKind != null) tag.putString("ForcedKind", forcedKind.id());
         tag.putInt("HorseState", horseState);
@@ -749,6 +756,8 @@ public class ZombieData {
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");
         captain = tag.getInt("Captain");
+        clock = tag.contains("Clock") ? tag.getInt("Clock") : -1;
+        spilled = tag.getInt("Spilled");
         kind = Kind.byId(tag.getString("Kind"));
         forcedKind = tag.contains("ForcedKind") ? Kind.byId(tag.getString("ForcedKind")) : null;
         horseState = tag.getInt("HorseState");

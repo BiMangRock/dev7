@@ -107,7 +107,7 @@ final class DeathScenes {
                 })));
     }
 
-    private static int[] shape(String name) {
+    static int[] shape(String name) {
         return SHAPES.computeIfAbsent(name, key -> {
             try (InputStream file = Minecraft.getInstance().getResourceManager().open(LevelZombies.id("voxels/" + key + ".json"));
                  InputStreamReader reader = new InputStreamReader(file, StandardCharsets.UTF_8)) {

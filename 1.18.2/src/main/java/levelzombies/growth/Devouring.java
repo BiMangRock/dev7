@@ -234,7 +234,7 @@ public final class Devouring {
     }
 
     private static void showSpill(Entity zombie, Stomach stomach) {
-        if (!stomach.isEmpty()) Stage.show(Scene.SPILL, zombie, 0, Math.min(stomach.items().size(), 99) * 2 + (stomach.experience() > 0 ? 1 : 0));
+        if (!stomach.isEmpty() && !stomach.victims().isEmpty()) Stage.show(Scene.SPILL, zombie, 0, Math.min(stomach.items().size(), 99) * 2 + (stomach.experience() > 0 ? 1 : 0));
     }
 
     private static void spill(ServerLevel level, Vec3 place, Stomach stomach) {

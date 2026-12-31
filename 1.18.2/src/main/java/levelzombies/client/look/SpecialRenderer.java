@@ -1,7 +1,10 @@
 package levelzombies.client.look;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Vector3f;
 import levelzombies.ability.BodySize;
+import levelzombies.ability.Fishing;
+import levelzombies.ability.Treasure;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.mob.BoneModel;
 import levelzombies.client.mob.Detail;
@@ -12,6 +15,7 @@ import levelzombies.data.Kind;
 import levelzombies.lord.DeadLord;
 import levelzombies.lord.Skill;
 import levelzombies.net.ZombieSync;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -24,6 +28,10 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -41,13 +49,31 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
 
     private final Kind kind;
     private final HorseRenderer horses;
+    /** 능력의 레벨에 따라 모습이 다른 종류는 셋, 나머지는 하나 */
+    private final Model[] tiers;
 
     SpecialRenderer(EntityRendererProvider.Context context, Kind kind, HorseRenderer horses) {
-        super(context, new Model(context.getResourceManager(), kind), 0.5F);
+        super(context, new Model(context.getResourceManager(), kind, kind.id()), 0.5F);
         this.kind = kind;
         this.horses = horses;
+        tiers = kind == Kind.FISHER || kind == Kind.TREASURE ? new Model[]{model, tier(context, kind, 3), tier(context, kind, 5)} : new Model[]{model};
         addLayer(new MobModels.Glow<>(this, kind.id() + "_glow"));
         addLayer(new Wear(this));
+        if (kind == Kind.FISHER) addLayer(new Loot(this));
+    }
+
+    private static Model tier(EntityRendererProvider.Context context, Kind kind, int lv) {
+        Model made = new Model(context.getResourceManager(), kind, kind.id() + "_" + lv);
+        made.bones.light(context.getResourceManager(), MobModels.texture(kind.id() + "_glow"));
+        return made;
+    }
+
+    /** 1~2, 3~4, 5레벨의 모습. 도감처럼 능력을 모르는 곳에는 가장 좋은 것을 보여 준다. */
+    private Model modelOf(Zombie zombie) {
+        if (tiers.length == 1) return model;
+        ZombieSync info = ClientZombies.get(zombie);
+        int lv = info == null ? 5 : info.abilities().getOrDefault(kind == Kind.FISHER ? Fishing.FISHING : Treasure.TREASURE, 5);
+        return tiers[lv >= 5 ? 2 : lv >= 3 ? 1 : 0];
     }
 
     @Override
@@ -58,6 +84,7 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
     @Override
     public void render(Zombie zombie, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         if (Looks.isGone(zombie.getId())) return;
+        model = modelOf(zombie);
         BoneModel.simplify(BOXES[Detail.crowdStep(zombie, Math.sqrt(entityRenderDispatcher.distanceToSqr(zombie)), FAR)]);
         try {
             super.render(zombie, yaw, partial, pose, buffers, light);
@@ -77,6 +104,8 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
                 case HEALER -> 30;
                 case TRIDENT -> 33.9F;
                 case HORSEMAN -> 70.6F;
+                case FISHER -> 26;
+                case TREASURE -> 46;
                 default -> 40;
             };
         };
@@ -128,8 +157,8 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
         /** 스킬을 하기 전의 걷는 자세 */
         private float[] stance;
 
-        private Model(ResourceManager resources, Kind kind) {
-            super(resources, kind.id());
+        private Model(ResourceManager resources, Kind kind, String name) {
+            super(resources, name);
             this.kind = kind;
         }
 
@@ -217,6 +246,31 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
             float time = (lord.skillAge() + partial) / 20;
             if (skill == Skill.POINT) bones.play("sit_point", time, false, 1);
             else if (skill == Skill.CANNON || skill == Skill.TOLL) bones.play("sit_cast", time, true, Math.min(1, time * 6));
+        }
+    }
+
+    /** 낚시꾼이 빼앗아 등의 바구니에 꽂은 무기 */
+    private static final class Loot extends RenderLayer<Zombie, Model> {
+        /** 바구니 입구에서 무기의 가운데가 오는 자리와, 가슴 뼈가 도는 자리 */
+        private static final Vec3 PLACE = new Vec3(3.4, 27.5, 7), CHEST = new Vec3(0, 12.5, 0);
+
+        private Loot(RenderLayerParent<Zombie, Model> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, Zombie zombie, float walk, float walkAmount, float partial,
+                           float age, float headYaw, float headPitch) {
+            ZombieSync info = ClientZombies.get(zombie);
+            if (info == null || info.loot() == Items.AIR || zombie.isInvisible()) return;
+            pose.pushPose();
+            getParentModel().bones.follow("chest", pose);
+            pose.translate((CHEST.x - PLACE.x) / 16, (CHEST.y - PLACE.y) / 16, (PLACE.z - CHEST.z) / 16);
+            // 날이 위로 오게 세우고 조금 기울인다.
+            pose.mulPose(Vector3f.ZP.rotationDegrees(180 + 45 + 14));
+            pose.scale(1.05F, 1.05F, 1.05F);
+            Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(info.loot()), TransformType.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, zombie.getId());
+            pose.popPose();
         }
     }
 

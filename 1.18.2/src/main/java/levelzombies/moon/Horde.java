@@ -73,7 +73,7 @@ public final class Horde {
     @Nullable
     public static Zombie send(ServerLevel level, ServerPlayer player, long night, int grade) {
         BlockPos place = findPlace(level, player);
-        return place == null ? null : raise(level, Vec3.atBottomCenterOf(place), player, night, grade, Kind.roll(grade, level.getRandom()));
+        return place == null ? null : raise(level, Vec3.atBottomCenterOf(place), player, night, grade, Kind.roll(grade, level.getRandom()).inCrew());
     }
 
     @Nullable

@@ -89,8 +89,20 @@ public final class BoneModel {
         private float[] size;
         private float infl;
         private int[] uv;
+        /** 그림에서 차지하는 칸 수. 상자보다 촘촘하거나 성기게 칠했을 때만 있다. */
+        private int[] px;
         /** 몸을 감싸는 빛을 입히지 않는 상자 */
         private boolean bare;
+
+        /** 그림을 펼친 크기 */
+        private float drawn(int axis) {
+            return px == null ? size[axis] : px[axis];
+        }
+
+        /** 그림의 크기로 만든 상자를 본래 크기로 되돌리는 두께 */
+        private float fit(int axis) {
+            return (size[axis] - drawn(axis)) / 2;
+        }
     }
 
     // ---- 뼈 ----
@@ -370,7 +382,7 @@ public final class BoneModel {
                 bone.boxes.add(new float[]{left, above, front, left + box.size[0], above + box.size[1], front + box.size[2]});
                 for (int axis = 0; axis < 3; axis++) reach = Math.max(reach, Math.max(Math.abs(box.org[axis]), Math.abs(box.org[axis] + box.size[axis])));
                 cubes.add(cube(box, group.pivot, box.uv[0], box.uv[1], box.infl, data.tw, data.th));
-                bone.skins.add(new int[]{box.uv[0], box.uv[1], (int) Math.ceil(2 * (box.size[0] + box.size[2])), (int) Math.ceil(box.size[1] + box.size[2])});
+                bone.skins.add(new int[]{box.uv[0], box.uv[1], (int) Math.ceil(2 * (box.drawn(0) + box.drawn(2))), (int) Math.ceil(box.drawn(1) + box.drawn(2))});
                 bone.thinner.add(() -> thin(box, group.pivot, data.tw, data.th));
                 Vec3 middle = new Vec3(box.org[0] + box.size[0] / 2, box.org[1] + box.size[1] / 2, box.org[2] + box.size[2] / 2);
                 middles.add(middle);
@@ -528,8 +540,12 @@ public final class BoneModel {
     }
 
     private static ModelPart.Cube cube(BoxData box, float[] pivot, int u, int v, float grow, int width, int height) {
-        return new ModelPart.Cube(u, v, -(box.org[0] + box.size[0] - pivot[0]), -(box.org[1] + box.size[1] - pivot[1]), box.org[2] - pivot[2],
-                box.size[0], box.size[1], box.size[2], thicken(box.size[0], grow), thicken(box.size[1], grow), thicken(box.size[2], grow), false, width, height);
+        return cube(box, pivot, u, v, thicken(box.size[0], grow), thicken(box.size[1], grow), thicken(box.size[2], grow), width, height);
+    }
+
+    private static ModelPart.Cube cube(BoxData box, float[] pivot, int u, int v, float x, float y, float z, int width, int height) {
+        return new ModelPart.Cube(u, v, -(box.org[0] + box.size[0] - pivot[0]) + box.fit(0), -(box.org[1] + box.size[1] - pivot[1]) + box.fit(1), box.org[2] - pivot[2] + box.fit(2),
+                box.drawn(0), box.drawn(1), box.drawn(2), x + box.fit(0), y + box.fit(1), z + box.fit(2), false, width, height);
     }
 
     /** 가장 긴 쪽은 두고 나머지를 뼈의 굵기까지 줄인 상자 */
@@ -537,8 +553,7 @@ public final class BoneModel {
         float longest = Math.max(box.size[0], Math.max(box.size[1], box.size[2]));
         float[] less = new float[3];
         for (int i = 0; i < 3; i++) less[i] = -box.size[i] / 2 * (box.size[i] == longest ? 0.06F : box.size[i] > 3 ? 0.52F : 0.2F);
-        return new ModelPart.Cube(box.uv[0], box.uv[1], -(box.org[0] + box.size[0] - pivot[0]), -(box.org[1] + box.size[1] - pivot[1]), box.org[2] - pivot[2],
-                box.size[0], box.size[1], box.size[2], less[0], less[1], less[2], false, width, height);
+        return cube(box, pivot, box.uv[0], box.uv[1], less[0], less[1], less[2], width, height);
     }
 
     private static float thicken(float size, float grow) {

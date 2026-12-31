@@ -10,6 +10,8 @@ import levelzombies.client.mob.OfferingRenderer;
 import levelzombies.data.Kind;
 import levelzombies.lord.Skill;
 import levelzombies.mob.SnakeCue;
+import levelzombies.net.FisherCue;
+import levelzombies.net.TreasureCue;
 import levelzombies.net.Scene;
 import levelzombies.net.Show;
 import levelzombies.net.ZombieSync;
@@ -76,6 +78,8 @@ final class Scenes {
         if (scene == Scene.LORD) return show.number() < Skill.values().length;
         if (scene == Scene.RELIC) return RelicCue.of(show.number()) == RelicCue.GAZE;
         if (scene == Scene.SERPENT) return show.number() == SnakeCue.ROCK.ordinal() || show.number() == SnakeCue.COIL.ordinal();
+        if (scene == Scene.FISHER) return show.number() <= FisherCue.CAST.ordinal();
+        if (scene == Scene.TREASURE) return show.number() == TreasureCue.ESCAPE.ordinal();
         return switch (scene) {
             // 모이던 것이 끊기면 장면이 스스로 무너지며 끝난다.
             case ZEUS_READY, CHARM_READY, EXPLODE_READY, OVERLORD_READY -> false;
@@ -157,6 +161,8 @@ final class Scenes {
         int id = show.source();
         switch (show.scene()) {
             case STOP -> { }
+            case FISHER -> FisherScenes.fill(view, show, source, target);
+            case TREASURE -> TreasureScenes.fill(view, show, source);
             case LORD -> new LordScenes(view, show, source).fill();
             case SERPENT -> new SnakeScenes(view, show, source).fill();
             case MEDUSA -> new MedusaScenes(view, show, source).fill();
