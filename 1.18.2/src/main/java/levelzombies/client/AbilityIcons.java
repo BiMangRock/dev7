@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /** 능력마다 하나씩 있는 16x16 그림. 테두리 색이 단계를 나타낸다. */
-final class AbilityIcons {
+public final class AbilityIcons {
     static final int SIZE = 16;
     /** 테두리와 사이 간격까지 더한 한 칸 */
     static final int CELL = SIZE + 4;
@@ -23,7 +23,7 @@ final class AbilityIcons {
     private AbilityIcons() {
     }
 
-    private static ResourceLocation texture(Ability ability) {
+    public static ResourceLocation texture(Ability ability) {
         return LevelZombies.id("textures/ability/" + ability.id + ".png");
     }
 

@@ -57,7 +57,7 @@ public final class Guide {
     }
 
     /** 물에 빠져 다른 몹으로 변해도 계속 쫓는다. */
-    static void move(UUID from, UUID to) {
+    public static void move(UUID from, UUID to) {
         CHOSEN.replaceAll((player, zombie) -> zombie.equals(from) ? to : zombie);
     }
 

@@ -14,7 +14,7 @@ import java.util.Set;
  */
 public abstract class Ability {
     /** 소환수까지 좀비를 부르면 끝없이 늘어난다. 곧 사라지는 소환수는 플레이어를 삼키지 않는다. */
-    private static final Set<String> NOT_FOR_MINIONS = Set.of("raise_dead", "summoner", "twin", "offering", "absorption");
+    private static final Set<String> NOT_FOR_MINIONS = Set.of("raise_dead", "summoner", "twin", "offering", "absorption", "fellowship");
 
     public final String id;
     public final Tier tier;

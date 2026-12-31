@@ -31,6 +31,10 @@ public record Notice(UUID id, Badge badge, Kind kind, int grade, int level, Reso
         return new Notice(id, badge, kind, grade, level, world, place, now, posted, by, now);
     }
 
+    Notice at(ResourceLocation world, BlockPos place) {
+        return new Notice(id, badge, kind, grade, level, world, place, seenAt, posted, caughtBy, caughtAt);
+    }
+
     Notice moved(UUID to) {
         return new Notice(to, badge, kind, grade, level, world, place, seenAt, posted, caughtBy, caughtAt);
     }

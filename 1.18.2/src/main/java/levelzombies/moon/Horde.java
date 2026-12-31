@@ -56,6 +56,11 @@ public final class Horde {
         return entity instanceof Zombie ? entity.getPersistentData().getLong(KEY) : 0;
     }
 
+    /** 새벽에 흩어지지 않게 무리에서 뺀다. */
+    public static void leave(Zombie zombie) {
+        zombie.getPersistentData().remove(KEY);
+    }
+
     static List<? extends Zombie> all(ServerLevel level) {
         return level.getEntities(EntityType.ZOMBIE, zombie -> zombie.isAlive() && nightOf(zombie) > 0);
     }
@@ -107,7 +112,7 @@ public final class Horde {
 
     /** 땅 위의 트인 곳. 플레이어가 땅속에 있으면 같은 높이의 굴을 먼저 찾는다. */
     @Nullable
-    static BlockPos findPlace(ServerLevel level, ServerPlayer player) {
+    public static BlockPos findPlace(ServerLevel level, ServerPlayer player) {
         BlockPos center = player.blockPosition();
         boolean inside = !level.canSeeSky(center);
         for (int i = 0; i < 24; i++) {
@@ -136,7 +141,7 @@ public final class Horde {
     }
 
     /** 멀리서도 플레이어를 쫓아온다. */
-    static void chase(Zombie zombie, List<ServerPlayer> players) {
+    public static void chase(Zombie zombie, List<ServerPlayer> players) {
         AttributeInstance sight = zombie.getAttribute(Attributes.FOLLOW_RANGE);
         if (sight != null && sight.getModifier(SIGHT) == null) sight.addTransientModifier(new AttributeModifier(SIGHT, "levelzombies.moon", 30, AttributeModifier.Operation.ADDITION));
         if (zombie.getTarget() != null && zombie.getTarget().isAlive()) return;

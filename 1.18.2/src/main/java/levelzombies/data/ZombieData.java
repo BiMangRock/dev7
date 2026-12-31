@@ -8,6 +8,8 @@ import levelzombies.ability.Boost;
 import levelzombies.ability.Corpses;
 import levelzombies.ability.SpecialAbilities;
 import levelzombies.lord.Gathering;
+import levelzombies.nemesis.Fellows;
+import levelzombies.nemesis.Grudge;
 import levelzombies.net.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -43,6 +45,10 @@ public class ZombieData {
 
     /** 저지른 일과 걸린 현상금 */
     public final Bounty bounty = new Bounty();
+    /** 죽인 사람의 이름을 기억하는 숙적이나 그 부하인가 */
+    public final Grudge grudge = new Grudge();
+    /** [동료애]로 쓰러진 동료에게서 얻은 것 */
+    public final Fellows fellows = new Fellows();
 
     private boolean ready;
     private int grade;
@@ -702,6 +708,8 @@ public class ZombieData {
         tag.put("Abilities", save(own));
         tag.put("Night", save(night));
         tag.put("Bounty", bounty.save());
+        tag.put("Grudge", grudge.save());
+        if (fellows.count() > 0) tag.put("Fellows", fellows.save());
         // 가장 먼저 얻은 능력이 몸의 모습을 정하므로 얻은 차례도 적는다.
         tag.putString("AbilityOrder", abilities.keySet().stream().map(ability -> ability.id).collect(Collectors.joining(",")));
         return tag;
@@ -760,6 +768,8 @@ public class ZombieData {
         decoy = tag.getInt("Decoy");
         fallenUntil = tag.getLong("FallenUntil");
         bounty.load(tag.getCompound("Bounty"));
+        grudge.load(tag.getCompound("Grudge"));
+        fellows.load(Fellows.of(tag, "Fellows"));
         abilities.clear();
         own.clear();
         night.clear();

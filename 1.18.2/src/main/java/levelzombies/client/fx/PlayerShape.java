@@ -1,12 +1,8 @@
 package levelzombies.client.fx;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,22 +28,12 @@ final class PlayerShape {
     }
 
     static List<Bit> of(LivingEntity body) {
-        try (NativeImage skin = body instanceof AbstractClientPlayer player ? read(player) : null) {
+        try (NativeImage skin = body instanceof AbstractClientPlayer player ? SkinPixels.read(player.getSkinTextureLocation()) : null) {
             boolean slim = body instanceof AbstractClientPlayer player && player.getModelName().equals("slim");
             List<Bit> bits = new ArrayList<>();
             for (int i = 0; i < PARTS.length; i++) cut(PARTS[i], skin, slim, PLAIN[i], bits);
             return bits;
         }
-    }
-
-    /** 스킨은 그래픽 카드에만 있으므로 되읽는다. 죽을 때 한 번만 한다. */
-    private static NativeImage read(AbstractClientPlayer player) {
-        RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(player.getSkinTextureLocation()).getId());
-        int wide = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH), high = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-        if (wide < 64 || high != wide) return null;
-        NativeImage image = new NativeImage(wide, high, false);
-        image.downloadTexture(0, false);
-        return image;
     }
 
     private static void cut(Part part, NativeImage skin, boolean slim, int plain, List<Bit> bits) {

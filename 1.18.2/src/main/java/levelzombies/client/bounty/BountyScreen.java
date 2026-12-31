@@ -67,7 +67,7 @@ public final class BountyScreen extends Screen {
 
     private List<Notice> notices() {
         if (!nearest) return sheet.notices();
-        return sheet.notices().stream().sorted(Comparator.comparing(Notice::isCaught).thenComparingDouble(GuideView::distance)).toList();
+        return sheet.notices().stream().sorted(Comparator.comparing((Notice notice) -> !notice.id().equals(sheet.nemesis())).thenComparing(Notice::isCaught).thenComparingDouble(GuideView::distance)).toList();
     }
 
     @Nullable
@@ -117,6 +117,7 @@ public final class BountyScreen extends Screen {
         for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < all.size(); i++) {
             Notice notice = all.get(page * PER_PAGE + i);
             Spot spot = poster(i);
+            if (notice.id().equals(sheet.nemesis())) ink.box(spot.x - 4, spot.y - 3, spot.wide + 8, spot.high + 7, 0xFFFF3A24);
             Poster.draw(ink, spot.x, spot.y, notice.badge(), notice.kind(), notice.grade(), notice.level(), spot.has(mouseX, mouseY), notice == chosen, notice.isCaught());
         }
         ink.push(0, 0, 1);
@@ -130,7 +131,8 @@ public final class BountyScreen extends Screen {
 
     private void detail(Ink ink, Notice notice, int mouseX, int mouseY) {
         int x = left + 10, y = top + HIGH - 29, most = WIDE - 104;
-        ink.left(notice.badge().alias(), x, y, 1, most, 0xFFFFE07A, true);
+        boolean mine = notice.id().equals(sheet.nemesis());
+        ink.left(mine ? new TranslatableComponent("levelzombies.nemesis.mine", notice.badge().alias()) : notice.badge().alias(), x, y, 1, most, mine ? 0xFFFF8A78 : 0xFFFFE07A, true);
         Component where = notice.isCaught() ? new TranslatableComponent("levelzombies.bounty.caught_by", notice.caughtBy()) : where(notice);
         ink.left(where, x, y + 12, 0.85F, most, 0xFFE8DCC0, true);
         boolean on = notice.id().equals(sheet.chosen());
@@ -208,7 +210,7 @@ public final class BountyScreen extends Screen {
     private void guide(Notice notice) {
         boolean on = notice.id().equals(sheet.chosen());
         Network.act(new BountyAction(notice.id()));
-        sheet = new BountySheet(sheet.notices(), on ? null : notice.id(), sheet.constable(), sheet.now());
+        sheet = new BountySheet(sheet.notices(), on ? null : notice.id(), sheet.nemesis(), sheet.constable(), sheet.now());
         play(on ? 0.8F : 1.4F);
     }
 

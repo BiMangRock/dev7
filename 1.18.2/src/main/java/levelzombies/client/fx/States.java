@@ -9,6 +9,8 @@ import levelzombies.client.Quality;
 import levelzombies.client.look.Gulps;
 import levelzombies.client.look.Looks;
 import levelzombies.data.Kind;
+import levelzombies.client.nemesis.Marks;
+import levelzombies.net.NemesisSync;
 import levelzombies.net.State;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
@@ -91,6 +93,8 @@ final class States {
                 dressed++;
                 dress(info, fullness).forEach(name -> wanted.add(new Key(zombie.getId(), name)));
             }
+            NemesisSync mark = Marks.get(zombie);
+            if (mark != null && mark.ring() != null) wanted.add(new Key(zombie.getId(), "ring"));
             for (State state : info.states()) if (fullness == 0 || state != State.RAGE) wanted.add(new Key(zombie.getId(), state.name()));
             for (Map.Entry<Ability, Integer> entry : info.abilities().entrySet()) {
                 if (entry.getKey().tier == Tier.MYTHIC && (fullness == 0 || !SOLID.contains(entry.getKey().id))) wanted.add(new Key(zombie.getId(), entry.getKey().id));
@@ -169,8 +173,21 @@ final class States {
                 }));
     }
 
+    /** 결투하는 자리를 두른 불. 몸이 아니라 땅에 놓인다. */
+    private static SceneView ring(Key key, LivingEntity zombie) {
+        return new SceneView(new Spot(zombie.position(), 0, 1), zombie.position(), key.entity, false, EffectScreen.now()).follow(key.entity).forever()
+                .add(new Wear(0, Double.MAX_VALUE, (w, time) -> {
+                    NemesisSync mark = Marks.get(zombie);
+                    if (mark == null || mark.ring() == null) return;
+                    w.frame(Vec3.ZERO, 0, 1);
+                    Vec3 center = mark.ring().subtract(SceneView.position(zombie, Minecraft.getInstance().getFrameTime())).scale(16);
+                    NemesisScenes.ring(w, EffectScreen.now(), center);
+                }));
+    }
+
     private static SceneView create(Key key, LivingEntity zombie) {
         if (key.name.indexOf(':') > 0) return dressed(key, zombie);
+        if (key.name.equals("ring")) return ring(key, zombie);
         SceneView view = new SceneView(new Spot(zombie.position(), 0, BodySize.scale(zombie)), zombie.position(), key.entity, false, EffectScreen.now())
                 .follow(key.entity).forever();
         double height = zombie.getBbHeight() * 16;

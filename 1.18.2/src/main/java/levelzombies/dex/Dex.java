@@ -22,7 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 좀비 도감에 적히는 것 모두. 좀비 18종과 능력 93개 */
+/** 좀비 도감에 적히는 것 모두. 좀비 18종과 능력 94개 */
 public final class Dex {
     /** 능력의 이름과 겹치지 않게 좀비 앞에 붙인다. */
     private static final String FOE = "foe_";
@@ -75,7 +75,7 @@ public final class Dex {
             new Chapter("boss", List.of("medusa", "chloris", "jack", "dawn_priest", "king_of_dead").stream().map(id -> new Entry(FOE + id, null, null, -1)).toList()));
     public static final List<Chapter> ABILITIES = List.of(
             chapter("low", "max_health,attack,hunter,swift,tough,heavy,persistent,light,venom,blazing,slam,infectious"),
-            chapter("mid", "giant,berserk,vampiric,frost,cursed,wrecker,thorns,explosive,last_stand,leaper,guardian,mending_aura,terror,barrier,trident_revenge,gluttony,soul_siphon"),
+            chapter("mid", "giant,berserk,vampiric,frost,cursed,wrecker,thorns,explosive,last_stand,leaper,guardian,mending_aura,terror,barrier,trident_revenge,gluttony,soul_siphon,fellowship"),
             chapter("high", "splitting,twin,summoner,commander,invisible,stealth,blink,flying,digger,arrow_proof,magic_proof,magnet_pull,absorption,stacking,cruelty"),
             chapter("myth", "zeus,hades,poseidon,midas,chronos,nyx,aphrodite,aion,apollo,titan"),
             chapter("weapon", "trident_volley,throw_damage,range,quick_aim,lightning,pierce,precise_shot,rapid_volley,war_horse"),

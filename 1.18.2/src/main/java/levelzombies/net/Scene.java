@@ -88,5 +88,13 @@ public enum Scene {
     GROVE,
 
     /** 아기 클로리스. number가 어떤 장면인지 정하고, seconds에 아이의 겉모습이 담긴다. */
-    CHILD
+    CHILD,
+
+    /** 쓰러진 좀비의 넋이 [동료애] 좀비에게 날아간다. seconds는 날아가는 시간 */
+    FELLOW,
+    /** 넋을 받아 강해진다. seconds는 알아채는 거리, number는 몇 번째인지 */
+    FELLOW_GAIN,
+
+    /** 숙적. number가 어떤 장면인지 정한다. */
+    NEMESIS
 }

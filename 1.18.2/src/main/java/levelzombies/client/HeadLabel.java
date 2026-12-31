@@ -14,6 +14,8 @@ import levelzombies.client.fx.Sprite;
 import levelzombies.client.look.Looks;
 import levelzombies.bounty.Rank;
 import levelzombies.data.Kind;
+import levelzombies.client.nemesis.Marks;
+import levelzombies.net.NemesisSync;
 import levelzombies.net.ZombieSync;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -66,7 +68,7 @@ public final class HeadLabel {
 
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        pose.translate(0, (entity.getBbHeight() + 0.65 + extraHeight(info)) * info.bodyScale(), 0);
+        pose.translate(0, (entity.getBbHeight() + 0.65 + extraHeight(entity, info)) * info.bodyScale(), 0);
         pose.mulPose(game.getEntityRenderDispatcher().cameraOrientation());
         pose.scale(-0.025F, -0.025F, 0.025F);
 
@@ -139,10 +141,13 @@ public final class HeadLabel {
     }
 
     /** 모자, 뿔, 머리 장식에 가리지 않게 더 띄운다. */
-    private static double extraHeight(ZombieSync info) {
+    private static double extraHeight(LivingEntity entity, ZombieSync info) {
         // 현상금 줄과 전설의 왕관이 들어갈 자리
         double wanted = info.badge().rank() == Rank.LEGEND ? 0.55 : info.badge().isWanted() ? 0.25 : 0;
-        return wanted + decoration(info);
+        NemesisSync mark = Marks.get(entity);
+        // 뿔 왕관과 동료의 투구보다 위에 쓴다.
+        double worn = mark == null ? 0 : mark.stage() == 3 ? 0.55 : mark.fellows().size() > 3 ? 0.3 : 0;
+        return wanted + Math.max(worn, decoration(info));
     }
 
     private static double decoration(ZombieSync info) {

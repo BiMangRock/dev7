@@ -1,6 +1,7 @@
 package levelzombies.bounty;
 
 import levelzombies.net.BountySheet;
+import levelzombies.nemesis.Nemeses;
 import levelzombies.net.Network;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,6 +33,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
 /** 두 칸 높이의 현상수배 게시판. 포졸의 일터이기도 하다. */
@@ -122,6 +126,16 @@ public final class WantedBoard extends BaseEntityBlock {
     public static void open(ServerPlayer player) {
         BountyBoard board = BountyBoard.get(player.getServer());
         long now = player.getServer().overworld().getGameTime();
-        Network.sheet(player, new BountySheet(board.posted(now), Guide.chosen(player), board.hasConstable(), now));
+        // 내 숙적은 포졸이 없어도 맨 앞에 붙는다.
+        Nemeses.Feud feud = Nemeses.get(player.getServer()).of(player.getUUID());
+        UUID nemesis = feud == null ? null : feud.zombie();
+        if (nemesis != null) board.post(nemesis);
+        List<Notice> notices = new ArrayList<>(board.posted(now));
+        Notice mine = nemesis == null ? null : board.find(nemesis);
+        if (mine != null) {
+            notices.remove(mine);
+            notices.add(0, mine);
+        }
+        Network.sheet(player, new BountySheet(notices, Guide.chosen(player), nemesis, board.hasConstable(), now));
     }
 }
