@@ -28,6 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -224,6 +225,42 @@ public class FisherTreasureTests {
         helper.onEachTick(() -> check(zombie.getTarget() == null, "표적을 고르지 않음"));
         helper.runAfterDelay(100, () -> {
             near(prey.getHealth(), prey.getMaxHealth(), "때리지 않음");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_fisher_block", timeoutTicks = 200)
+    public static void shieldStopsTheHook(GameTestHelper helper) {
+        LivingEntity prey = dummy(helper, EntityType.VILLAGER, FAR);
+        prey.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        prey.startUsingItem(InteractionHand.OFF_HAND);
+        Zombie zombie = fisher(helper, 1, prey);
+        double before = zombie.distanceTo(prey);
+        helper.runAfterDelay(100, () -> {
+            check(prey.isBlocking(), "방패를 들고 있음");
+            check(ZombieData.get(zombie).isOnCooldown(Fishing.FISHING, helper.getLevel().getGameTime()), "바늘을 던짐");
+            near(prey.getHealth(), prey.getMaxHealth(), "막으면 안 다침");
+            near(zombie.distanceTo(prey), before, "막으면 안 끌려감");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_treasure_flee", timeoutTicks = 200)
+    public static void treasureRunsAway(GameTestHelper helper) {
+        BlockPos middle = helper.absolutePos(new BlockPos(3, 1, 3));
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-24, 0, -24), middle.offset(24, 0, 24))) helper.getLevel().setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-24, 1, -24), middle.offset(24, 3, 24))) helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        FakePlayer player = join(helper);
+        helper.getLevel().setDayTime(18000);
+        Zombie zombie = treasure(helper, 3);
+        zombie.setNoAi(false);
+        double before = zombie.distanceTo(player);
+        helper.runAfterDelay(120, () -> {
+            double after = zombie.distanceTo(player);
+            int left = Treasure.seconds(ZombieData.get(zombie));
+            leave(player);
+            check(before < 4 && after > 8, "사람에게서 달아남 " + before + " " + after);
+            check(left > 0 && left < 30, "눈에 띄어 초를 셈 " + left);
             helper.succeed();
         });
     }
