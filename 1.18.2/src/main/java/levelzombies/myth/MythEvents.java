@@ -1,6 +1,7 @@
 package levelzombies.myth;
 
 import levelzombies.LevelZombies;
+import levelzombies.ability.Treasure;
 import levelzombies.data.ZombieData;
 import levelzombies.jack.HardJack;
 import levelzombies.jack.Jack;
@@ -195,6 +196,7 @@ public final class MythEvents {
         }
         ZombieData data = ZombieData.ready(victim);
         if (data == null || data.isRewardless()) return;
+        Treasure.burst(victim, data, drops);
         double grown = levelBonus(data.level());
         drop(victim, drops, MythItems.ESSENCE.get(), roll(random, ESSENCE[data.grade()] * grown * (1 + 0.15 * looting)));
         drop(victim, drops, MythItems.CUBE.get(), roll(random, CUBE[data.grade()] * grown * (1 + 0.15 * looting)));

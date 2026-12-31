@@ -6,13 +6,15 @@ import levelzombies.client.nemesis.Marks;
 import levelzombies.net.NemesisSync;
 import levelzombies.client.fx.GrimLooks;
 import levelzombies.net.ZombieSync;
+import levelzombies.client.mob.Flinch;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 
-/** 게임의 모습 그대로인 일반 좀비가 스킬을 쓸 때의 팔 자세 */
+/** 게임의 모습 그대로인 일반 좀비가 스킬을 쓰거나 맞을 때의 자세 */
 public final class Poses {
     private static final double BLEND = 0.15;
 
@@ -32,18 +34,28 @@ public final class Poses {
         turn(model.leftArm, -0.5F - 0.06F * Mth.sin(t * Mth.PI), 0, -0.22F, 1);
     }
 
-    public static void apply(HumanoidModel<?> model, Entity entity) {
+    /** age는 게임이 모델에 넘기는, 틱 사이까지 센 나이다. */
+    public static void apply(HumanoidModel<?> model, LivingEntity entity, float age) {
+        // 게임이 매번 되돌리지 않는 각도
+        model.head.zRot = 0;
+        float weight = skill(model, entity);
+        Flinch.bend(model, Flinch.of(entity, age - entity.tickCount).times(Mth.lerp(weight, 1, Flinch.BUSY)));
+        model.hat.copyFrom(model.head);
+    }
+
+    /** 스킬의 자세를 취하고, 얼마나 취했는지(0~1) 돌려준다. */
+    private static float skill(HumanoidModel<?> model, Entity entity) {
+        stance(model, entity);
         if (entity instanceof Zombie zombie && Looks.replacesBody(zombie)) {
             ZombieSync info = ClientZombies.get(zombie);
             String body = info == null ? null : Looks.body(info);
             if (body != null) GrimLooks.arms(body, model);
         }
-        stance(model, entity);
         Acts.Act act = Acts.get(entity);
-        if (act == null || act.ready() <= 0) return;
+        if (act == null || act.ready() <= 0) return 0;
         double age = EffectScreen.now() - act.start(), left = act.ready() + BLEND - age;
         float weight = (float) Mth.clamp(Math.min(age, left) / BLEND, 0, 1);
-        if (weight <= 0) return;
+        if (weight <= 0) return 0;
         // 힘을 모으는 동안 조금씩 떤다.
         float shake = 0.04F * Mth.sin((float) age * 50);
         switch (act.clip()) {
@@ -84,10 +96,10 @@ public final class Poses {
                 turn(model.leftArm, -0.4F, 0, -0.5F, weight);
             }
             default -> {
-                return;
+                return 0;
             }
         }
-        model.hat.copyFrom(model.head);
+        return weight;
     }
 
     private static void turn(ModelPart part, float x, float y, float z, float weight) {

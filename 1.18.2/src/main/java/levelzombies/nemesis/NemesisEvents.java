@@ -211,7 +211,7 @@ public final class NemesisEvents {
             });
             return;
         }
-        if (data == null || !MythConfig.NEMESIS.get() || data.isRewardless() || data.decoy() > 0 || data.captain() > 0 || data.grudge.isNemesis() || data.grudge.gang() != null || !ZombieData.isTarget(killer)) return;
+        if (data == null || !MythConfig.NEMESIS.get() || data.isRewardless() || data.decoy() > 0 || data.captain() > 0 || data.kind() != data.kind().inCrew() || data.grudge.isNemesis() || data.grudge.gang() != null || !ZombieData.isTarget(killer)) return;
         Nemeses.Feud made = nemeses.remember(player, killer, data);
         Nemeses.tell(player, new TranslatableComponent("levelzombies.nemesis.remember", made.foe()), ChatFormatting.RED);
         Network.note(player, NemesisNote.plate(new TranslatableComponent("levelzombies.nemesis.remember", made.foe())));

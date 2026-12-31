@@ -62,8 +62,17 @@ public final class Growth {
         Gear.giveWeapon(zombie, kind);
         for (Ability ability : SpecialAbilities.innate(kind)) {
             // 불려 나온 살인자는 제물을 부르지 않는다.
-            if (ability != SpecialAbilities.OFFERING || !data.isMinion()) data.setAbility(ability, 1);
+            if (ability != SpecialAbilities.OFFERING || !data.isMinion()) data.setAbility(ability, startLevel(kind, grade, zombie.getRandom()));
         }
+    }
+
+    /** 낚시꾼은 등급이 높을수록 좋은 낚싯대를 들고, 보물 좀비는 레벨이 오르지 않아서 태어날 때 보물의 크기를 정한다. */
+    private static int startLevel(Kind kind, int grade, RandomSource random) {
+        return switch (kind) {
+            case FISHER -> Mth.clamp(grade - 2, 1, 5);
+            case TREASURE -> Mth.clamp(grade - 2 + random.nextInt(3), 1, 5);
+            default -> 1;
+        };
     }
 
     /** 그 세계의 날짜로 뽑는다. */

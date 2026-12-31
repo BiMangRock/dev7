@@ -41,11 +41,25 @@ public final class KindGoals {
                 zombie.goalSelector.addGoal(1, new HookGoal(zombie, data));
                 yield null;
             }
+            case FISHER -> {
+                zombie.goalSelector.addGoal(1, new Fishing.CastGoal(zombie, data));
+                yield null;
+            }
+            case TREASURE -> {
+                calm(zombie);
+                yield new Treasure.FleeGoal(zombie, data);
+            }
             default -> null;
         };
         if (goal == null) return;
         removeMelee(zombie);
         zombie.goalSelector.addGoal(GOAL_PRIORITY, goal);
+    }
+
+    /** 아무도 노리지 않게 한다. */
+    private static void calm(Zombie zombie) {
+        List<Goal> targets = zombie.targetSelector.getAvailableGoals().stream().map(WrappedGoal::getGoal).toList();
+        targets.forEach(zombie.targetSelector::removeGoal);
     }
 
     private static void removeMelee(Zombie zombie) {

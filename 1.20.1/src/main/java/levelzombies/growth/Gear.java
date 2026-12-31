@@ -96,7 +96,7 @@ public final class Gear {
 
     /** 힐러의 사과처럼 무기가 아니라서 마법부여가 붙지 않는 것 */
     private static boolean isKeepsake(ItemStack stack) {
-        return isGear(stack) && (stack.is(Items.GOLDEN_APPLE) || stack.is(Items.BONE) || stack.is(Items.RED_BANNER));
+        return isGear(stack) && (stack.is(Items.GOLDEN_APPLE) || stack.is(Items.BONE) || stack.is(Items.RED_BANNER) || stack.is(Items.FISHING_ROD));
     }
 
     public static boolean isGear(ItemStack stack) {

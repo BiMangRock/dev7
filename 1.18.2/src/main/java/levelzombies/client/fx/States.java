@@ -122,7 +122,7 @@ final class States {
 
     /** 가장 가까운 몇 마리만 2(모두)로, 그다음 몇 마리는 1(간단히)로 두른다. 나머지는 0이고 몸의 모습만 보인다. */
     private static int fullness(ZombieSync info, double awaySquared, int dressed) {
-        boolean worth = info.kind() == Kind.GAMBLER || Looks.body(info) != null || Looks.absorbs(info) || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
+        boolean worth = info.kind() == Kind.GAMBLER || info.kind() == Kind.FISHER || info.kind() == Kind.TREASURE || Looks.body(info) != null || Looks.absorbs(info) || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
                 || info.abilities().keySet().stream().anyMatch(ability -> SOLID.contains(ability.id));
         double reach = Quality.get().reach, away = Math.sqrt(awaySquared);
         if (!worth || dressed >= Quality.get().dressed || away > DRESS_FAR * reach) return 0;
@@ -134,6 +134,7 @@ final class States {
         List<String> names = new ArrayList<>();
         String body = Looks.body(info);
         if (body != null && !body.equals("absorption")) names.add("wear:" + body);
+        if (info.kind() == Kind.FISHER || info.kind() == Kind.TREASURE) names.add("kind:" + info.kind().id());
         if (Looks.absorbs(info)) names.add("solid:absorption");
         for (String hint : Looks.hints(info)) names.add("hint:" + hint);
         if (info.kind() == Kind.GAMBLER) names.add("solid:chips");
@@ -149,6 +150,11 @@ final class States {
         Wear.Drawing drawing = switch (name[0]) {
             case "wear" -> GrimLooks.ALL.contains(name[1]) ? (w, t) -> GrimLooks.wear(name[1], w, t, key.entity, Looks.level(ClientZombies.get(zombie), name[1])) : (w, t) -> AbilityLooks.wear(name[1], w, t);
             case "hint" -> GrimLooks.ALL.contains(name[1]) ? (w, t) -> GrimLooks.hint(name[1], w, t, key.entity) : (w, t) -> AbilityLooks.hint(name[1], w, t);
+            case "kind" -> (w, t) -> {
+                ZombieSync now = ClientZombies.get(zombie);
+                if (now.kind() == Kind.FISHER) FisherScenes.wear(w, t, zombie, now);
+                else if (now.kind() == Kind.TREASURE) TreasureScenes.wear(w, t, zombie, now);
+            };
             default -> switch (name[1]) {
                 case "chips" -> (w, t) -> DiceScenes.rack(w, zombie, ClientZombies.get(zombie).dice());
                 case "rage" -> AbilityLooks::rage;

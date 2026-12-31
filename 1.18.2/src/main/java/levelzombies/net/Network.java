@@ -1,6 +1,8 @@
 package levelzombies.net;
 
 import levelzombies.LevelZombies;
+import levelzombies.ability.Fishing;
+import levelzombies.ability.Treasure;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
@@ -45,7 +47,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "28";
+    private static final String VERSION = "29";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -305,6 +307,7 @@ public final class Network {
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
                 data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
-                abilities, data.night().keySet(), data.bounty.badge(data.kind()), data.stomach().last(), data.captain() > 0, Grim.of(data, zombie.level.getGameTime()), List.copyOf(data.dice()));
+                abilities, data.night().keySet(), data.bounty.badge(data.kind()), data.stomach().last(), data.captain() > 0, Grim.of(data, zombie.level.getGameTime()), List.copyOf(data.dice()),
+                Treasure.seconds(data), Fishing.loot(data));
     }
 }

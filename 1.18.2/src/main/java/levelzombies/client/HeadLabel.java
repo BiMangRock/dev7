@@ -50,6 +50,7 @@ public final class HeadLabel {
     private static final int STAR_ROW = 12;
     private static final int MARK = 10;
     private static final int BOUNTY = 10;
+    private static final float CLOCK = 2.6F, CLOCK_TOP = -26;
     private static final int BOUNTY_TOP = BAR_TOP + BAR_HEIGHT + 4;
     private static final ResourceLocation ESSENCE = LevelZombies.id("textures/item/essence.png");
 
@@ -118,6 +119,7 @@ public final class HeadLabel {
             pose.multiply(Matrix4f.createScaleMatrix(0.65F, 0.65F, 1));
             String health = ZombieText.health(label.entity, label.info);
             font.drawInBatch(health, -font.width(health) / 2F, 0, 0xFFFFFFFF, true, pose, buffers, false, 0, LightTexture.FULL_BRIGHT);
+            if (label.info.clock() >= 0) clock(label, font, buffers);
             // 걸린 현상금은 체력바 아래에 정수 그림과 함께 쓴다.
             if (label.info.badge().isWanted()) {
                 String amount = String.valueOf(label.info.badge().amount());
@@ -134,6 +136,17 @@ public final class HeadLabel {
             for (Image image : same) image.draw(buffer);
         });
         LABELS.clear();
+    }
+
+    /** 보물 좀비가 달아나기까지 남은 초. 이름과 그림 위에 크게 쓰고, 시간이 없을수록 붉다. */
+    private static void clock(Label label, Font font, MultiBufferSource buffers) {
+        int left = label.info.clock();
+        String text = String.valueOf(left);
+        float beat = left <= 10 ? 0.35F * Math.max(0, 1 - Math.floorMod(System.currentTimeMillis(), 1000) / 300F) : 0;
+        Matrix4f pose = label.pose.copy();
+        pose.multiply(Matrix4f.createTranslateMatrix(0, CLOCK_TOP, -0.5F));
+        pose.multiply(Matrix4f.createScaleMatrix(CLOCK + beat, CLOCK + beat, 1));
+        font.drawInBatch(text, -font.width(text) / 2F, -font.lineHeight, left <= 3 ? 0xFFFF3A30 : left <= 10 ? 0xFFFF9040 : 0xFFFFE080, true, pose, buffers, false, 0, LightTexture.FULL_BRIGHT);
     }
 
     private static float bountyLeft(ZombieSync info) {

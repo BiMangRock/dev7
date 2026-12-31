@@ -148,6 +148,8 @@ public final class Abilities {
         GrimAbilities.init();
         MythicAbilities.init();
         KindAbilities.init();
+        Fishing.init();
+        Treasure.init();
         SpecialAbilities.init();
         EvolvedAbilities.init();
     }
