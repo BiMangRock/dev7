@@ -25,6 +25,10 @@ public enum Scene {
     TRIDENT_LANDED, BOLT, STORM_EYE,
     // 기마병
     VOLLEY_READY, VOLLEY, CHARGE_READY, CHARGE, TRAMPLE, BERSERK, CAVALRY_READY,
+    // 도박사
+    DICE_READY,
+    /** number는 나온 눈, places의 X는 얻을 능력의 번호 */
+    DICE,
 
     // 신화
     ZEUS_HIT, ZEUS_READY, ZEUS, HADES_DOWN, HADES_UP, WAVE, MIDAS, CLOCK, NYX, APOLLO_READY, APOLLO_LOCKED, APOLLO, TITAN, AION,

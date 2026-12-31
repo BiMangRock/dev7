@@ -34,12 +34,16 @@ public abstract class Ability {
         return Component.translatable("levelzombies.ability." + id);
     }
 
+    /** 한 좀비에게 함께 붙지 않는가 */
+    final boolean clashes(Ability other) {
+        return conflicts.contains(other.id) || other.conflicts.contains(id);
+    }
+
     /** 지금 이 좀비가 뽑을 수 있는가 */
     public boolean canDraw(Zombie zombie, ZombieData data) {
         if (data.isMinion() && (tier == Tier.MYTHIC || NOT_FOR_MINIONS.contains(id))) return false;
         if (!data.kind().allows(this) || data.ownLevel(this) >= maxLevel || data.level(this) >= maxLevel) return false;
-        return data.abilities().keySet().stream()
-                .noneMatch(other -> conflicts.contains(other.id) || other.conflicts.contains(id));
+        return data.abilities().keySet().stream().noneMatch(this::clashes);
     }
 
     /** 수치가 바뀌는 상황이 있으면 ZombieStats.refresh를 다시 불러야 한다. */

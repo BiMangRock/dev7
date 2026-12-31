@@ -25,6 +25,10 @@ public final class SpecialAbilities {
     private static final int LORD_BONUS = 4;
     private static final double HEAL_SEARCH_RANGE = 16;
 
+    // ---- 도박사 ----
+
+    public static final Ability DICE_ROLL = add(new Dice("dice_roll"));
+
     // ---- 네크로맨서 ----
 
     public static final Ability RAISE_DEAD = add(new Active("raise_dead", Tier.CROSS, Scene.RAISE_READY, "summoner") {
@@ -293,6 +297,7 @@ public final class SpecialAbilities {
             case KILLER -> new Ability[]{OFFERING, KILLING_INSTINCT, BLOOD_SCENT};
             case HEALER -> new Ability[]{HEAL, OVERHEAL, SHARING, LAST_PRAYER};
             case COMMANDER -> new Ability[]{BANNER, ESCORT, AVENGE_ORDER};
+            case GAMBLER -> new Ability[]{DICE_ROLL};
             case HORSEMAN -> new Ability[]{KindAbilities.PRECISE_SHOT, KindAbilities.RAPID_VOLLEY};
             default -> new Ability[0];
         };

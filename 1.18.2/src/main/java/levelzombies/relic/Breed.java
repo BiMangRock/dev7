@@ -80,7 +80,7 @@ public enum Breed {
                 case HEALER -> HEALER;
                 case KILLER -> KILLER;
                 case COMMANDER -> COMMANDER;
-                case NECROMANCER -> null;
+                case NECROMANCER, GAMBLER -> null;
             };
         }
         EntityType<?> type = entity.getType();

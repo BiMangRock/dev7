@@ -101,7 +101,7 @@ public class KindTests {
                 continue;
             }
             int trident = counts.get(Kind.TRIDENT);
-            double wanted = 20000 * 0.4 * (grade == 3 ? 0.2 : 0.17);
+            double wanted = 20000 * 0.4 * (grade == 3 ? 0.17 : 0.15);
             check(Math.abs(trident - wanted) < wanted * 0.12, grade + "등급 삼지창 " + trident);
         }
         helper.succeed();
