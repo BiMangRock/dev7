@@ -21,6 +21,11 @@ abstract class Active extends Ability {
         this.ready = ready;
     }
 
+    Active(String id, Tier tier, @Nullable Scene ready, int maxLevel) {
+        super(id, tier, maxLevel);
+        this.ready = ready;
+    }
+
     @Override
     public boolean canDraw(Zombie zombie, ZombieData data) {
         return data.kind().isSpecial() && super.canDraw(zombie, data);

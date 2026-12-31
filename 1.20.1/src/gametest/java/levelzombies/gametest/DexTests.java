@@ -76,8 +76,8 @@ public class DexTests {
 
     @GameTest(template = FLOOR)
     public static void dexHoldsEverything(GameTestHelper helper) {
-        near(Dex.FOES.stream().mapToInt(chapter -> chapter.entries().size()).sum(), 18, "좀비 수");
-        near(Dex.size(), 18 + Abilities.all().size(), "좀비와 능력 수");
+        near(Dex.FOES.stream().mapToInt(chapter -> chapter.entries().size()).sum(), 19, "좀비 수");
+        near(Dex.size(), 19 + Abilities.all().size(), "좀비와 능력 수");
         for (Ability ability : Abilities.all()) check(Dex.all().containsKey(ability.id), "도감에 없는 능력 " + ability.id);
         for (Dex.Entry entry : Dex.all().values()) {
             check(Language.getInstance().has("levelzombies.dex." + entry.id()), "설명이 없음: " + entry.id());

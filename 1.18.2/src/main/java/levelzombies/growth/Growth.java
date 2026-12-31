@@ -164,7 +164,11 @@ public final class Growth {
 
     public static void drawAbility(Zombie zombie, ZombieData data, boolean atLevelUp) {
         Ability ability = AbilityDraw.draw(zombie, data, atLevelUp);
-        if (ability == null) return;
+        if (ability != null) gain(zombie, data, ability);
+    }
+
+    /** 능력 하나를 얻거나 한 레벨 올린다. */
+    public static void gain(Zombie zombie, ZombieData data, Ability ability) {
         data.setAbility(ability, data.ownLevel(ability) + 1);
         ability.onGain(zombie, data, data.ownLevel(ability));
         if (data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) {

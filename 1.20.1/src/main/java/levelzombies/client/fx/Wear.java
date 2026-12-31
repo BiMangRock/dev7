@@ -74,6 +74,28 @@ class Wear extends Strokes {
         return new Vec3(gap.x * cos - gap.z * sin, -gap.y, gap.x * sin + gap.z * cos);
     }
 
+    /** 몸에서 잰 자리를 장면의 좌표로 */
+    Vec3 scene(Vec3 at) {
+        return framed(at.x, at.y, at.z);
+    }
+
+    double zoom() {
+        return zoom;
+    }
+
+    /** 몸에서 잰 자리에서 눈을 보는 회전 */
+    Twist toEye(Vec3 at) {
+        Vec3 way = inside(painter.camera()).subtract(at);
+        return Twist.turn(Math.atan2(way.x, way.z)).then(q(-Math.atan2(way.y, Math.sqrt(way.x * way.x + way.z * way.z)), 0, 0));
+    }
+
+    /** 그 자리의 바닥이 발밑보다 얼마나 높은가. 한 블록 넘게 차이 나면 0으로 본다. */
+    double floor(double x, double z) {
+        Vec3 world = painter.world(framed(x, 0, z));
+        double floor = painter.floorAt(world), gap = (floor - world.y) * 16 / zoom;
+        return Double.isNaN(floor) || Math.abs(floor - world.y) > 1.01 ? 0 : gap;
+    }
+
     /** 몸이 보는 쪽에서 잰, 바닥 한 칸의 옆쪽과 앞쪽 거리 */
     double sideOf(Cell cell) {
         return (cell.x - base.x) * cos - (cell.z - base.z) * sin;
