@@ -73,11 +73,12 @@ public final class Costume {
         return made;
     }
 
-    /** attach는 뼈 이름을 받아 pose를 게임의 그 뼈로 옮긴다. */
-    public void draw(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int step, double time, Consumer<String> attach) {
+    /** attach는 뼈 이름을 받아 pose를 게임의 그 뼈로 옮긴다. act는 늘 하는 동작 위에 덮는 자세다. */
+    public void draw(PoseStack pose, MultiBufferSource buffers, int light, int overlay, int step, double time, Consumer<String> attach, Consumer<BoneModel> act) {
         if (lumps[step] == null) lumps[step] = bake(step);
         bones.reset();
         if (step == 0 && bones.has("loop")) bones.play("loop", (float) (time % 3600), true, 1);
+        if (step == 0) act.accept(bones);
         List<Placed> placed = new ArrayList<>(lumps[step].size());
         for (String part : BODY) {
             pose.pushPose();

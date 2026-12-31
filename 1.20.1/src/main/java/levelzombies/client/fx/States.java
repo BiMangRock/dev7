@@ -2,9 +2,11 @@ package levelzombies.client.fx;
 
 import levelzombies.ability.Ability;
 import levelzombies.ability.BodySize;
+import levelzombies.ability.HighAbilities;
 import levelzombies.ability.Tier;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.Quality;
+import levelzombies.client.look.Gulps;
 import levelzombies.client.look.Looks;
 import levelzombies.data.Kind;
 import levelzombies.net.State;
@@ -64,6 +66,7 @@ final class States {
     }
 
     static void onTick() {
+        Gulps.onTick();
         Minecraft game = Minecraft.getInstance();
         Entity viewer = game.getCameraEntity();
         Set<Key> wanted = new HashSet<>();
@@ -115,7 +118,7 @@ final class States {
 
     /** 가장 가까운 몇 마리만 2(모두)로, 그다음 몇 마리는 1(간단히)로 두른다. 나머지는 0이고 몸의 모습만 보인다. */
     private static int fullness(ZombieSync info, double awaySquared, int dressed) {
-        boolean worth = Looks.body(info) != null || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
+        boolean worth = Looks.body(info) != null || Looks.absorbs(info) || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
                 || info.abilities().keySet().stream().anyMatch(ability -> SOLID.contains(ability.id));
         double reach = Quality.get().reach, away = Math.sqrt(awaySquared);
         if (!worth || dressed >= Quality.get().dressed || away > DRESS_FAR * reach) return 0;
@@ -126,7 +129,8 @@ final class States {
     private static List<String> dress(ZombieSync info, int fullness) {
         List<String> names = new ArrayList<>();
         String body = Looks.body(info);
-        if (body != null) names.add("wear:" + body);
+        if (body != null && !body.equals("absorption")) names.add("wear:" + body);
+        if (Looks.absorbs(info)) names.add("solid:absorption");
         for (String hint : Looks.hints(info)) names.add("hint:" + hint);
         if (info.states().contains(State.RAGE)) names.add("solid:rage");
         for (Ability ability : info.abilities().keySet()) if (SOLID.contains(ability.id)) names.add("solid:" + ability.id);
@@ -145,6 +149,10 @@ final class States {
                 case "hades" -> AbilityLooks::hades;
                 case "poseidon" -> AbilityLooks::poseidon;
                 case "grade5" -> (w, t) -> AbilityLooks.grade(5, w, t);
+                case "absorption" -> (w, t) -> {
+                    int lv = ClientZombies.get(zombie).abilities().getOrDefault(HighAbilities.ABSORPTION, 0);
+                    DevourLooks.wear(w, t, Gulps.stage(key.entity, lv), Looks.mouth(zombie), Looks.isGlutton(zombie), Gulps.age(key.entity));
+                };
                 default -> (w, t) -> AbilityLooks.grade(4, w, t);
             };
         };

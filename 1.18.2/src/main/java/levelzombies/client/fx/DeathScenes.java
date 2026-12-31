@@ -80,6 +80,7 @@ final class DeathScenes {
             case "blazing" -> DeathScenes::burn;
             case "venom" -> DeathScenes::melt;
             case "cursed" -> DeathScenes::drag;
+            case "absorption" -> DevourScenes::burst;
             default -> null;
         };
         int grade = Math.min(5, info.grade());
@@ -124,11 +125,11 @@ final class DeathScenes {
         return all;
     }
 
-    private interface Piece {
+    interface Piece {
         void put(double x, double y, double z, int color, int index);
     }
 
-    private static void pieces(int[] shape, int from, int to, int skip, Piece piece) {
+    static void pieces(int[] shape, int from, int to, int skip, Piece piece) {
         for (int i = from; i < to; i += 4 * skip) piece.put(shape[i] / 10.0, shape[i + 1] / 10.0, shape[i + 2] / 10.0, shape[i + 3], i / 4);
     }
 
@@ -137,13 +138,13 @@ final class DeathScenes {
         return Math.sqrt(skip);
     }
 
-    private static double fade(double t) {
+    static double fade(double t) {
         return 1 - ramp(1.95, 2.3, t);
     }
 
     /** 튀어 나가 땅에 멈추는 조각 */
-    private record Thrown(double x, double y, double z, double time, boolean down) {
-        private static Thrown of(double x, double y, double z, int i, double age, double wide, double up) {
+    record Thrown(double x, double y, double z, double time, boolean down) {
+        static Thrown of(double x, double y, double z, int i, double age, double wide, double up) {
             double vx = x * wide + (dice(i, 1) - 0.5) * 30, vz = z * wide + (dice(i, 2) - 0.5) * 30, vy = up * (0.4 + dice(i, 3)), g = 90;
             double lands = (vy + Math.sqrt(vy * vy + 4 * g * Math.max(0, y - 0.8))) / (2 * g), k = Math.min(age, lands);
             return new Thrown(x + vx * k, y + vy * k - g * k * k, z + vz * k, k, age >= lands);

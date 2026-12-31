@@ -47,6 +47,10 @@ public enum Scene {
 
     // 때렸을 때
     VENOM, BLAZE, SLAM, INFECT, DRAIN, FROST, CURSE, WRECK, ABSORB, COWER, FIREWORK,
+    /** 플레이어를 삼킨다. number는 삼키기 전의 단계, seconds가 1이면 아이템과 경험치는 빼앗지 않는다. */
+    SWALLOW,
+    /** 삼킨 것을 쏟아 낸다. number는 아이템의 수 * 2에, 경험치가 있으면 1을 더한 것 */
+    SPILL,
     // 맞았을 때
     THORNS, GUARDED, RESISTED, COUNTER, POTION, BLINK, DECOY,
     // 움직임과 둘레

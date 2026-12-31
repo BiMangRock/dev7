@@ -264,4 +264,39 @@ def build(Z,H,BASE,FACES,rect,BONE):
         for a in('right_arm','left_arm','right_leg','body'):
             for i in range(9):z.px(a,f,int(vn(i*3.1,1,len(a)+len(f))*7),2+int(vn(i*5.3,2,len(a)*2+len(f))*9),['d8a070','b87848','e8c898'][i%3])
     out.append(z)
+    # ============ 흡수: 배에 세로로 찢어진 입. maw는 다른 몸에도 얹는다
+    LIP='4a0c1c 741428 a41e38 cc3450 ec6474';GUM='3a0c18 5c1624 82243a';TO='7c1c38 a82c4c d04a68 f07c90';IVO='b8b094 d8d2b8 f0ecd8 ffffff'
+    def maw(z,zf,hw,y0,y1,n=6,w=2,tl=2.5):
+        h=y1-y0;ym=(y0+y1)/2;z.block('body',(-hw,y0+.8,zf),(2*hw,h-1.6,1.5),'020807 04110f 081c19',fade=0);z.block('body',(-hw*.7,y0-.1,zf),(hw*1.4,1.2,1.5),GUM);z.block('body',(-hw*.7,y1-1.1,zf),(hw*1.4,1.2,1.5),GUM)
+        for s_,nm in((1,'lipR'),(-1,'lipL')):
+            b=z.bone('body',(s_*(hw+.9),ym,zf+.6),(0,0,0),nm)
+            for i in range(n):
+                y=y0+h*i/n;k=math.sin(math.pi*(i+.5)/n)**.55;x=s_*(.5+hw*k);W=w*(.8+.35*k)
+                z.block(b,(x-W/2+s_*.3,y-.1,zf-1.5),(W,h/n+.25,3),LIP,dark=.3*(i%2));z.block(b,(x-W*.3-s_*.8,y+.1,zf-1.1),(W*.5,h/n-.1,2),GUM)
+            for i in range(n):
+                y=y0+h*(i+.5)/n;k=math.sin(math.pi*(i+.5)/n)**.55;x=s_*(hw*k-.3)
+                if k>.55:z.spike(b,(x,y+.2*s_,zf-1.1),(-10 if s_>0 else 10,0,s_*(90+(i-n/2)*5)),hw*(.62+.3*(i%2)),1.25,IVO,n=2,taper=.5)
+        p='body'
+        for i in range(5):
+            q=tl*(1-.07*i);zz=zf+.6-i*tl;p=z.bone(p,(0,y0+h*.3,zz),(0,0,0),'tong%d'%i);wd=2.7-.32*i;z.block(p,(-wd/2,y0+h*.3-.6,zz-tl-.15),(wd,1.25-.08*i,tl+.3),TO);z.block(p,(-.25,y0+h*.3+.35-.05*i,zz-tl-.1),(.5,.4,tl+.2),'7c1c38 5a1228')
+    FL='5c343c 7c4a50 9c6466 b87f7c d09c94 e6bcb0';CLO='1a1a24 262632 343442 444454'
+    z=A('absorb','4c2a34 6c3e46 8c565a aa7070 c48c88 daaaa2 ecc8bc','1a1a24 22222e 2c2c3a 383848 464658','17161c 211f28 2c2a36 393644 474454',31,sleeve=2,hem=5)
+    z.face(['........','.v....v.','.nv..vn.','nnn..nnn','needdeen','.nn..nn.','.kkkkkk.','.wkwkwk.'],dict(v='a85a64',n='4c2a34',d='3a1c26',e='5affd8',k='240810',w='f0ecd8'),'e');z.pat('head','front',1,4,['ee..ee'],dict(e='8affe4'),'e')
+    z.block('head',(-3.6,22.4,-5),(7.2,2.6,4.6),FL);z.block('head',(-4.5,22.6,-3.4),(9,1.8,7.6),FL,dark=.6)
+    for x in(-2.4,-.8,.8,2.4):z.spike('head',(x,24.6,-4.7),(0,0,0),1.7 if abs(x)>1 else 1.2,.9,IVO,n=1)
+    for x,y,q,r in((3.7,29,-1,-50),(-3.7,29,-1,50),(3.6,30.6,2,-40),(-3.6,30.6,2,40)):z.spike('head',(x,y,q),(18,0,r),3.4,1.5,FL,tip='5a1c28 7c2c38')
+    for o,q in(((-4.9,11.4,-4.4),(9.8,10.4,8)),((-4.3,12.4,-5.4),(8.6,8,2)),((-5.5,12.6,-3.2),(11,7.2,6)),((-4,12.6,2.6),(8,7,2.4)),((-4.5,21,-3),(9,2.4,6))):z.block('body',o,q,FL)
+    for x,y,q,w in((-5,20.8,-4.7,2.4),(3.4,21,-4.7,1.8),(-5,10.8,-4.6,3),(2.6,10.6,-4.6,2.6)):z.block('body',(x,y,q),(w,2.4,1),CLO)
+    z.block('body',(-5.2,10.9,-3.6),(10.4,1.5,7.6),'2a1c12 402c1c 5a4028')
+    # 살갗 밑에서 밀고 나오는 얼굴들
+    F1={(0,1):'3a1c26',(1,1):'3a1c26',(3,1):'3a1c26',(4,1):'3a1c26',(2,3):'240810',(1,3):'240810',(3,3):'240810',(2,4):'240810'}
+    for g,x,y,q,r in(('body',-3,14.4,4.6,180),('right_arm',6.4,20.6,-3,0),('left_arm',-6.6,17,-2.9,0)):
+        b=z.bone(g,(x+(3 if g=='body' else 0),y,q),(0,r,0));px=x+(3 if g=='body' else 0);z.block(b,(px-2.5,y-2.6,q-.9),(5,5.4,1.6),FL,mark=F1,dark=-.6)
+    for g,x in(('right_arm',3.6),('left_arm',-8.4)):
+        z.block(g,(x-.2,19.4,-2.6),(5.2,5.2,5.2),FL);z.block(g,(x+.1,13.4,-2.4),(4.6,5,4.8),FL,dark=.4);z.block(g,(x-.1,17.8,-2.7),(5,1.2,5.4),CLO)
+        for i in range(3):z.spike(g,(x+1+i*1.4,13.2,-1.4),(182,0,(i-1)*7),3.8,1.3,IVO,n=2)
+    for g,x in(('right_leg',-.5),('left_leg',-4.5)):z.block(g,(x,6.6,-2.6),(5,5,5.2),CLO);z.block(g,(x-.1,0,-2.9),(5.2,2.8,5.6),FL);[z.block(g,(x+.3+i*1.6,0,-3.9),(1.3,1.2,1.4),IVO) for i in range(3)]
+    maw(z,-5.7,3.5,10.4,22.4,7,2.3,2.7);out.append(z)
+    z=A('maw','4c2a34 6c3e46 8c565a aa7070 c48c88','1a1a24 22222e 2c2c3a 383848 464658','17161c 211f28 2c2a36',37);z.cubes=[]
+    z.block('body',(-3.9,12,-3.4),(7.8,10.6,1.4),FL);maw(z,-3.9,3,11.6,23,7,2,2.3);out.append(z)
     return out

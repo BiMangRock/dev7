@@ -67,6 +67,22 @@ class Wear extends Strokes {
         return new Vec3(base.x + (x * cos + z * sin) * zoom, base.y + y * zoom, base.z + (z * cos - x * sin) * zoom);
     }
 
+    /** 세계의 한 자리가 몸에서 어디인가 */
+    Vec3 inside(Vec3 world) {
+        // 장면은 돌지 않으므로 앞과 옆만 뒤집혀 있다.
+        Vec3 gap = painter.world(base).subtract(world).scale(16 / zoom);
+        return new Vec3(gap.x * cos - gap.z * sin, -gap.y, gap.x * sin + gap.z * cos);
+    }
+
+    /** 몸이 보는 쪽에서 잰, 바닥 한 칸의 옆쪽과 앞쪽 거리 */
+    double sideOf(Cell cell) {
+        return (cell.x - base.x) * cos - (cell.z - base.z) * sin;
+    }
+
+    double frontOf(Cell cell) {
+        return (cell.x - base.x) * sin + (cell.z - base.z) * cos;
+    }
+
     // ---- 계산 ----
 
     static double wrap(double value) {

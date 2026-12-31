@@ -78,6 +78,8 @@ final class CommonScenes {
             case WRECK -> onBody(Scenes.impact(middle, 44, 0), decal("crack").solid("slam").size(60).time(0, MARK).grow(0.05),
                     parts("stone_chip", 14).at(0, middle, 0).jitter(60, 36, 60).speed(0, 30, 0).gravity(150).size(8).life(0.8).burst(0));
             case ABSORB -> absorb();
+            case SWALLOW -> DevourScenes.swallow(scenes.show);
+            case SPILL -> DevourScenes.spill(scenes.show);
             case COWER -> onBody(parts("arrow_down", 8).at(0, tall, 0).spread(11, 5, 11).speed(0, -26, 0).size(10).life(0.9).time(0, 1.8),
                     decal("ring_purple").size(48).time(0, 0.5).grow(0));
             case FIREWORK -> add(VoxelScenes.firework(middle), decal("ring_gold").size(110).time(0, 0.5).grow(0));

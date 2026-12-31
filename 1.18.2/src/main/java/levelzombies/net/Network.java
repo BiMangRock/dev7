@@ -33,12 +33,12 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "23";
+    private static final String VERSION = "24";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -237,7 +237,7 @@ public final class Network {
     }
 
     private static ZombieSync message(Zombie zombie, ZombieData data) {
-        Map<Ability, Integer> abilities = new HashMap<>(data.abilities());
+        Map<Ability, Integer> abilities = new LinkedHashMap<>(data.abilities());
         // 중첩은 레벨이 없으므로 대신 마법부여 수를 보여 준다.
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),

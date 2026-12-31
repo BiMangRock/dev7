@@ -26,6 +26,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** 일반 좀비 위에 덧그리는 등급 갑옷, 신화 장식, 몸을 감싸는 빛 */
 final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
@@ -51,9 +52,7 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
         String costume = zombie.isInvisible() ? null : Looks.costume(zombie);
         boolean bare = Looks.takeBare(zombie);
         if (costume != null && (bare || !Looks.replacesBody(zombie))) {
-            EntityRenderDispatcher views = Minecraft.getInstance().getEntityRenderDispatcher();
-            int step = Detail.crowdStep(zombie, Math.sqrt(views.distanceToSqr(zombie)), Costume.AWAY);
-            Costume.of(costume, !bare).draw(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(zombie, 0), step, EffectScreen.now() + zombie.getId() * 0.37, bone -> attach(bone, pose));
+            draw(costume, !bare, zombie, pose, buffers, light, bone -> attach(bone, pose));
         }
         List<Decoration> armors = new ArrayList<>(ARMOR.length);
         for (EquipmentSlot slot : ARMOR) {
@@ -61,6 +60,14 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
             if (armor != null) armors.add(armor);
         }
         boolean armored = !armors.isEmpty();
+        // 나중에 [흡수]를 얻었으면 몸은 그대로 두고 배에 입만 연다.
+        if (!zombie.isInvisible() && Looks.showsMaw(zombie)) {
+            float wide = armored ? 1.09F : 1;
+            draw("zombie_maw", false, zombie, pose, buffers, light, bone -> {
+                attach(bone, pose);
+                pose.scale(wide, 1, wide);
+            });
+        }
         if (armored) Decoration.render(armors, pose, buffers, light, bone -> attach(bone, pose));
         if (zombie.isInvisible()) return;
 
@@ -76,6 +83,16 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
             float brightness = aura.brightness();
             model.renderToBuffer(pose, aura.buffer(buffers), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, brightness, brightness, brightness, 1);
         }
+    }
+
+    private void draw(String costume, boolean extras, T zombie, PoseStack pose, MultiBufferSource buffers, int light, Consumer<String> attach) {
+        EntityRenderDispatcher views = Minecraft.getInstance().getEntityRenderDispatcher();
+        boolean busy = Gulps.isBusy(zombie.getId()) && costume.equals(Looks.isGlutton(zombie) ? "zombie_absorption" : "zombie_maw");
+        int step = busy ? 0 : Detail.crowdStep(zombie, Math.sqrt(views.distanceToSqr(zombie)), Costume.AWAY);
+        Costume.of(costume, extras).draw(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(zombie, 0), step, EffectScreen.now() + zombie.getId() * 0.37, attach,
+                bones -> {
+                    if (busy) Gulps.pose(bones, zombie.getId());
+                });
     }
 
     private void attach(String bone, PoseStack pose) {

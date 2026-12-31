@@ -102,7 +102,7 @@ public final class Devouring {
         ZombieStats.refresh(eater, data);
         eater.setPersistenceRequired();
         KeptZombies.get(eater.getServer()).update(eater, data);
-        Stage.show(Scene.ABSORB, player, eater, 0, 0, List.of());
+        Stage.show(Scene.SWALLOW, player, eater, keeps ? 1 : 0, stage, List.of());
         eater.playSound(ModSounds.ABSORB, 1.2F, 0.7F);
         if (stage == COPY_EXPERIENCE || keeps && stage > COPY_EXPERIENCE) Growth.addExperience(eater, data, Math.min(player.experienceLevel * 7, 100));
         if (!keeps && stage >= TAKE_EXPERIENCE && player instanceof ServerPlayer victim) {
@@ -199,7 +199,10 @@ public final class Devouring {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onZombieDeath(LivingDeathEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
-        if (data != null && event.getEntity().level() instanceof ServerLevel level) spill(level, event.getEntity().position(), data.stomach());
+        if (data != null && event.getEntity().level() instanceof ServerLevel level) {
+            showSpill(event.getEntity(), data.stomach());
+            spill(level, event.getEntity().position(), data.stomach());
+        }
     }
 
     /** 평화로움, 석상, 영혼 담기처럼 죽지 않고 사라질 때도 돌려준다. 드라운드로 변할 때는 새 몸이 먼저 넘겨받는다. */
@@ -217,7 +220,14 @@ public final class Devouring {
     /** 살아 있는 채로 토하게 한다. */
     public static void spill(Zombie zombie) {
         ZombieData data = ZombieData.ready(zombie);
-        if (data != null && zombie.level() instanceof ServerLevel level) spill(level, zombie.position(), data.stomach());
+        if (data != null && zombie.level() instanceof ServerLevel level) {
+            showSpill(zombie, data.stomach());
+            spill(level, zombie.position(), data.stomach());
+        }
+    }
+
+    private static void showSpill(Entity zombie, Stomach stomach) {
+        if (!stomach.isEmpty()) Stage.show(Scene.SPILL, zombie, 0, Math.min(stomach.items().size(), 99) * 2 + (stomach.experience() > 0 ? 1 : 0));
     }
 
     private static void spill(ServerLevel level, Vec3 place, Stomach stomach) {

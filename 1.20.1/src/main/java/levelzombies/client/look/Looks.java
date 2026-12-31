@@ -4,6 +4,7 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HealingTotem;
+import levelzombies.ability.HighAbilities;
 import levelzombies.ability.Tier;
 import levelzombies.client.ClientZombies;
 import levelzombies.client.PetrifyView;
@@ -11,6 +12,7 @@ import levelzombies.client.StoneView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
+import levelzombies.growth.Gear;
 import levelzombies.net.ZombieSync;
 import levelzombies.client.mob.OfferingRenderer;
 import levelzombies.ability.Offerings;
@@ -24,6 +26,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
@@ -159,7 +162,7 @@ public final class Looks {
     // ---- 능력과 등급이 드러나는 몸 ----
 
     /** 몸의 모습이 따로 있는 능력 */
-    private static final Set<String> SHOWN = Set.of("venom", "blazing", "frost", "thorns", "cursed", "vampiric", "explosive", "infectious");
+    private static final Set<String> SHOWN = Set.of("venom", "blazing", "frost", "thorns", "cursed", "vampiric", "explosive", "infectious", "absorption");
     /** 게임의 몸을 그리지 않고 건너뛴 좀비. 바로 이어서 그리는 ZombieLayer가 새 몸을 그린다. */
     @Nullable
     private static Entity bare;
@@ -175,7 +178,7 @@ public final class Looks {
     /** 작은 조각으로만 보이는 능력. 가장 나중에 얻은 둘까지다. */
     public static List<String> hints(ZombieSync info) {
         String body = body(info);
-        List<String> all = info.abilities().keySet().stream().map(ability -> ability.id).filter(id -> SHOWN.contains(id) && !id.equals(body)).toList();
+        List<String> all = info.abilities().keySet().stream().map(ability -> ability.id).filter(id -> SHOWN.contains(id) && !id.equals(body) && !id.equals("absorption")).toList();
         return all.subList(Math.max(0, all.size() - 2), all.size());
     }
 
@@ -186,9 +189,35 @@ public final class Looks {
         // 돌이 번지는 몸은 게임의 모델 위에 덮어 그린다.
         if (info == null || info.kind() != Kind.NORMAL || StoneView.isStill(zombie) || PetrifyView.overlay(zombie) != null) return null;
         String ability = body(info);
-        if (ability != null) return "zombie_" + ability;
+        if (ability != null && (replacesBody(zombie) || !ability.equals("absorption"))) return "zombie_" + ability;
         int grade = Math.min(grade(info), MAX_GRADE);
         return grade > 0 && zombie.getType() == EntityType.ZOMBIE ? "zombie_grade" + grade : null;
+    }
+
+    // ---- 배에 열린 입 ----
+
+    /** 배의 입이 튀어나온 거리: 흡수의 몸, 다른 몸, 갑옷 위 */
+    private static final double GLUTTON = 7.4, MAW = 5.3, ARMORED = 5.9;
+
+    /** [흡수]를 얻어서 배에 입이 있는가 */
+    public static boolean absorbs(ZombieSync info) {
+        return info.kind() == Kind.NORMAL && info.abilities().getOrDefault(HighAbilities.ABSORPTION, 0) > 0;
+    }
+
+    /** [흡수]가 첫 능력이라서 몸 전체가 그 모습인가 */
+    public static boolean isGlutton(LivingEntity zombie) {
+        ZombieSync info = ClientZombies.get(zombie);
+        return info != null && zombie instanceof Zombie body && replacesBody(body) && "absorption".equals(body(info));
+    }
+
+    static boolean showsMaw(Zombie zombie) {
+        ZombieSync info = ClientZombies.get(zombie);
+        return info != null && absorbs(info) && !isGlutton(zombie) && !StoneView.isStill(zombie) && PetrifyView.overlay(zombie) == null;
+    }
+
+    /** 몸 가운데에서 배의 입까지의 거리 (1/16블록) */
+    public static double mouth(LivingEntity zombie) {
+        return isGlutton(zombie) ? GLUTTON : Gear.isGear(zombie.getItemBySlot(EquipmentSlot.CHEST)) ? ARMORED : MAW;
     }
 
     /** 드라운드와 주민 좀비는 제 몸을 그대로 두고 장식만 걸친다. */
@@ -227,6 +256,10 @@ public final class Looks {
         GONE.add(entity);
     }
 
+    static void unhide(int entity) {
+        GONE.remove(entity);
+    }
+
     public static boolean isGone(int entity) {
         return GONE.contains(entity);
     }
@@ -258,6 +291,7 @@ public final class Looks {
         GRADES.remove(entity);
         Acts.forget(entity);
         Grips.forget(entity);
+        Gulps.forget(entity);
         GONE.remove(entity);
     }
 
@@ -266,6 +300,7 @@ public final class Looks {
         GRADES.clear();
         Acts.clear();
         Grips.clear();
+        Gulps.clear();
         GONE.clear();
     }
 }

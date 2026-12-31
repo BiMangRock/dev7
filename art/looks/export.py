@@ -19,7 +19,14 @@ def pose(k,t):
     if k=='infectious':
         p={f'ten{i}':(.14*sin(t*PI+i),0,.1*sin(t*PI+i*1.7),1) for i in range(4)};p.update({f'pu{i}':(0,0,0,1+.14*sin(t*TAU+i*1.4)) for i in range(5)})
         p.update({f'sh{i}':(.03*sin(t*PI+i),0,.03*cos(t*PI+i),1+.03*sin(t*PI+i*2)) for i in range(14)});return p
+    if k=='absorption':
+        a=.2*sin(t*PI);p=dict(lipR=(0,-a,0,1),lipL=(0,a,0,1));p.update({f'tong{i}':(.12*sin(t*PI-i*.7),.16*sin(t*PI-i*.6),0,1) for i in range(5)});return p
     return {}
+# 배의 입은 반쯤 벌리고 혀를 늘어뜨린 채로 굳힌다. 멀어서 움직이지 않을 때도 이 모습이다.
+REST=dict(lipR=(0,-41,0),lipL=(0,41,0),**{f'tong{i}':(round(math.degrees(v),1),0,0) for i,v in enumerate((-.25,-.62,-.5,.1,.45))})
+for m in('a_absorb','a_maw'):
+    for g in M[m]['groups']:
+        if g['name'] in REST:g['rot']=list(REST[g['name']])
 def clip(k,names):
     tracks={};n=LOOP*8
     for i in range(n+1):
@@ -56,5 +63,7 @@ def pieces(src,name):
     print('voxels',name,len(flat)//4)
 for g in range(1,6):body(f'g{g}',f'zombie_grade{g}');pieces(f'armor_grade{g}',f'armor_grade{g}')
 for k in ABILITIES:body('a_'+k,'zombie_'+k,k)
+body('a_absorb','zombie_absorption','absorption');body('a_maw','zombie_maw','absorption')
 pieces('g5','grade5')
 for k in('frost','blazing','venom','cursed'):pieces('a_'+k,k)
+pieces('a_absorb','absorption')
