@@ -4,11 +4,14 @@ import levelzombies.LevelZombies;
 import levelzombies.ModSounds;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.Minions;
+import levelzombies.bounty.BountyEvents;
 import levelzombies.data.KeptZombies;
 import levelzombies.data.Stomach;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +26,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
@@ -99,6 +103,8 @@ public final class Devouring {
                 !keeps && stage >= TAKE_EXPERIENCE));
         // 다음 사람부터 한 단계 더 가져간다.
         data.setAbility(HighAbilities.ABSORPTION, data.ownLevel(HighAbilities.ABSORPTION) + 1);
+        remember(eater, data);
+        BountyEvents.onSwallow(eater, player);
         ZombieStats.refresh(eater, data);
         eater.setPersistenceRequired();
         KeptZombies.get(eater.getServer()).update(eater, data);
@@ -232,23 +238,57 @@ public final class Devouring {
 
     private static void spill(ServerLevel level, Vec3 place, Stomach stomach) {
         if (stomach.isEmpty()) return;
+        boolean moved = isBottomless(level, place);
+        if (moved) {
+            GlobalPos ground = stomach.ground();
+            ServerLevel there = ground == null ? null : level.getServer().getLevel(ground.dimension());
+            if (there == null || isBottomless(there, Vec3.atBottomCenterOf(ground.pos()))) {
+                level = level.getServer().overworld();
+                place = Vec3.atBottomCenterOf(level.getSharedSpawnPos());
+            } else {
+                level = there;
+                place = Vec3.atBottomCenterOf(ground.pos());
+            }
+        }
         for (ItemStack stack : stomach.items()) {
             ItemEntity item = new ItemEntity(level, place.x, place.y + 0.5, place.z, stack);
             // 햇빛에 멀리서 죽거나 용암에 빠져 죽어도 잃지 않는다.
             item.setUnlimitedLifetime();
             item.setInvulnerable(true);
             item.setDefaultPickUpDelay();
+            // 옮겨 온 자리는 벼랑 끝일 수 있다.
+            if (moved) item.setDeltaMovement(Vec3.ZERO);
             level.addFreshEntity(item);
         }
         ExperienceOrb.award(level, place, stomach.experience());
         stomach.empty();
     }
 
+    /** 밑에 아무것도 없어서 떨어뜨린 것이 공허로 사라지는 자리인가 */
+    private static boolean isBottomless(ServerLevel level, Vec3 place) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(place.x, place.y + 0.5, place.z);
+        for (; pos.getY() >= level.getMinBuildHeight(); pos.move(0, -1, 0)) {
+            BlockState state = level.getBlockState(pos);
+            if (!state.getFluidState().isEmpty() || !state.getCollisionShape(level, pos).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /** 디디고 선 단단한 땅을 기억한다. */
+    private static void remember(Zombie zombie, ZombieData data) {
+        if (!zombie.onGround()) return;
+        BlockPos below = zombie.getOnPos();
+        if (zombie.level().getBlockState(below).getCollisionShape(zombie.level(), below).isEmpty()) return;
+        data.stomach().stand(GlobalPos.of(zombie.level().dimension(), below.above()));
+    }
+
     // ---- 찾기 ----
 
     /** 빼앗긴 사람에게 어느 쪽에 있는지 알려 준다. 2초마다 */
     public static void guide(Zombie zombie, ZombieData data) {
-        if (data.stomach().isEmpty() || zombie.tickCount % 40 != 0) return;
+        if (data.stomach().isEmpty()) return;
+        remember(zombie, data);
+        if (zombie.tickCount % 40 != 0) return;
         data.stomach().victims().forEach((id, victim) -> {
             ServerPlayer player = victim.robbed() ? zombie.getServer().getPlayerList().getPlayer(id) : null;
             if (player == null || !player.isAlive() || player.level() != zombie.level()) return;

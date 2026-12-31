@@ -6,6 +6,7 @@ import levelzombies.ability.GhostHorse;
 import levelzombies.bounty.BountyItems;
 import levelzombies.child.ChildItems;
 import levelzombies.data.ZombieData;
+import levelzombies.dex.DexItems;
 import levelzombies.dawn.DawnItems;
 import levelzombies.enchant.GearEnchantments;
 import levelzombies.grove.Grove;
@@ -53,6 +54,7 @@ public class LevelZombies {
         ScrollItems.register(bus);
         ChildItems.register(bus);
         BountyItems.register(bus);
+        DexItems.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, MythConfig.SPEC);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, levelzombies.client.Quality.SPEC));
         ItemTab.register(bus);

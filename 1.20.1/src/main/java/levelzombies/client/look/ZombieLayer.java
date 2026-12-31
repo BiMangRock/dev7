@@ -74,6 +74,8 @@ final class ZombieLayer<T extends Zombie, M extends HumanoidModel<T>> extends Re
         Decoration mythic = Looks.mythic(info);
         if (mythic != null) mythic.render(pose, buffers, light, bone -> attach(bone, pose));
 
+        if (info.captain()) Looks.bloodCrown().render(pose, buffers, light, bone -> attach(bone, pose));
+
         Set<Aura> auras = Aura.of(info);
         if (armored && Looks.grade(info) >= 5) auras.add(Aura.ENCHANT);
         HumanoidModel<T> model = armored ? armoredShell : shell;

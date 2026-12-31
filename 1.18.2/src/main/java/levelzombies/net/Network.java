@@ -4,6 +4,8 @@ import levelzombies.LevelZombies;
 import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
+import levelzombies.client.DexScreen;
+import levelzombies.client.MoonView;
 import levelzombies.client.bounty.BountyHud;
 import levelzombies.client.bounty.BountyScreen;
 import levelzombies.client.bounty.GuideView;
@@ -18,6 +20,7 @@ import levelzombies.client.relic.ChildScreen;
 import levelzombies.client.dawn.DawnView;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.data.ZombieData;
+import levelzombies.dex.DexEvents;
 import levelzombies.growth.Gear;
 import levelzombies.mob.Petrify;
 import levelzombies.mob.StonePose;
@@ -38,7 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "24";
+    private static final String VERSION = "25";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -131,6 +134,32 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> message.run(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(50, DexSheet.class, DexSheet::write, DexSheet::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DexScreen.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(51, DexGift.class, DexGift::write, DexGift::read, (message, context) -> {
+            ServerPlayer player = context.get().getSender();
+            if (player != null) context.get().enqueueWork(() -> DexEvents.claim(player, message.goal()));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(52, MoonGlow.class, MoonGlow::write, MoonGlow::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MoonView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** 받으면 도감이 펼쳐진다. */
+    public static void dex(ServerPlayer player, DexSheet sheet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sheet);
+    }
+
+    public static void act(DexGift gift) {
+        CHANNEL.sendToServer(gift);
+    }
+
+    public static void glow(ServerPlayer player, float strength) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new MoonGlow(strength));
     }
 
     public static void act(BountyAction action) {
@@ -242,6 +271,6 @@ public final class Network {
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
                 data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
-                abilities, data.night().keySet(), data.bounty.badge(data.kind()), data.stomach().last());
+                abilities, data.night().keySet(), data.bounty.badge(data.kind()), data.stomach().last(), data.captain() > 0);
     }
 }

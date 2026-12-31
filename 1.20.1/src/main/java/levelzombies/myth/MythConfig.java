@@ -79,6 +79,23 @@ public final class MythConfig {
     public static final ForgeConfigSpec.DoubleValue CUBE = times("cube", "좀비와 보스가 주는 큐브의 배율", "Cube multiplier for zombies and bosses.", 0, 20);
     public static final ForgeConfigSpec.DoubleValue FRAGMENT = times("fragment", "좀비와 보스가 주는 신화 조각의 배율", "Myth fragment multiplier for zombies and bosses.", 0, 20);
 
+    // ---- 붉은 달 ----
+
+    static {
+        BUILDER.pop().push("redMoon");
+    }
+
+    public static final ForgeConfigSpec.BooleanValue RED_MOON = BUILDER
+            .comment("붉은 달이 뜨는가 / Whether the red moon rises.").define("enabled", true);
+    public static final ForgeConfigSpec.IntValue RED_MOON_FIRST = BUILDER
+            .comment("처음 붉은 달이 뜨는 날 / The day of the first red moon.").defineInRange("firstDay", 10, 1, 100_000);
+    public static final ForgeConfigSpec.IntValue RED_MOON_EVERY = BUILDER
+            .comment("그 뒤로 며칠마다 뜨는가 / Days between red moons.").defineInRange("everyDays", 7, 1, 100_000);
+    public static final ForgeConfigSpec.DoubleValue RED_MOON_HORDE = times("horde", "붉은 달에 몰려오는 좀비 수의 배율. 사람마다 물결은 12, 16, 20마리다.",
+            "Red moon horde size multiplier. Waves are 12, 16 and 20 zombies per player.", 0, 5);
+    public static final ForgeConfigSpec.IntValue RED_MOON_MOST = BUILDER
+            .comment("붉은 달의 좀비가 한꺼번에 있을 수 있는 수. 느리면 줄인다. / Most red moon zombies alive at once. Lower it if the game lags.").defineInRange("mostAtOnce", 48, 1, 200);
+
     static {
         BUILDER.pop();
     }

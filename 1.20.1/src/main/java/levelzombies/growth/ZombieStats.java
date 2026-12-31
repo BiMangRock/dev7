@@ -18,6 +18,8 @@ public final class ZombieStats {
     public static final double HEALTH_LIMIT = 4096;
     private static final double SPEED_LIMIT = 1;
     private static final double ATTACK_LIMIT = 2;
+    private static final double CAPTAIN_HEALTH = 6;
+    private static final double CAPTAIN_SIZE = 1.6;
 
     private static final UUID ID = UUID.fromString("6f1a9d0e-6a0c-4f0e-9d53-2f0f2f6f7a11");
     private static final UUID PERCENT_ID = UUID.fromString("0f2f0a43-3b1f-4c55-8a5e-9a3a4d2c7b22");
@@ -37,6 +39,13 @@ public final class ZombieStats {
         if (data.command > 0) {
             stats.attack += data.command;
             stats.speedPercent += 0.05 + 0.05 * data.command;
+        }
+
+        if (data.captain() > 0) {
+            stats.healthMultiplier *= CAPTAIN_HEALTH * (1 + 0.5 * (data.captain() - 1));
+            stats.attackPercent += 0.3;
+            stats.knockbackResistance += 1;
+            stats.bodyScale = Math.max(1, stats.bodyScale) * CAPTAIN_SIZE;
         }
 
         if (data.isRaging()) stats.speedPercent += Math.min(0.5, 0.05 * data.rageStage());

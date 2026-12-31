@@ -46,6 +46,8 @@ public enum Quality {
             .define("screenShake", true);
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
+    private static int eased;
+
     Quality(int scenes, double faces, double bits, double haze, double reach, int dressed) {
         this.scenes = scenes;
         this.faces = faces;
@@ -55,8 +57,19 @@ public enum Quality {
         this.dressed = dressed;
     }
 
+    /** 지금 쓰는 품질. 붉은 달 밤에 화면이 버거우면 고른 것보다 낮다. */
     public static Quality get() {
-        return CHOSEN.get();
+        Quality chosen = CHOSEN.get();
+        return chosen.ordinal() + eased < values().length ? values()[chosen.ordinal() + eased] : LOW;
+    }
+
+    /** 고른 품질에서 몇 단계 낮춰 쓴다. 0이면 고른 그대로다. */
+    static void ease(int steps) {
+        eased = steps;
+    }
+
+    static int eased() {
+        return eased;
     }
 
     /** 큰 공격이 땅을 때릴 때 화면이 흔들리는가 */
@@ -89,7 +102,7 @@ public enum Quality {
         Screen screen = event.getScreen();
         if (!(screen instanceof VideoSettingsScreen)) return;
         MutableComponent about = Component.translatable("levelzombies.quality.about");
-        event.addListener(CycleButton.builder(Quality::text).withValues(values()).withInitialValue(get())
+        event.addListener(CycleButton.builder(Quality::text).withValues(values()).withInitialValue(CHOSEN.get())
                 .withTooltip(value -> Tooltip.create(about))
                 .create(screen.width / 2 + WIDE, screen.height - 27, WIDE, 20, Component.translatable("levelzombies.quality"), (button, value) -> {
                     CHOSEN.set(value);

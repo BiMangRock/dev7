@@ -26,7 +26,7 @@ final class AbilityIcons {
         return LevelZombies.id("textures/ability/" + ability.id + ".png");
     }
 
-    private static int border(Tier tier) {
+    static int border(Tier tier) {
         return switch (tier) {
             case BASIC -> 0xFF63686F;
             case LOW -> 0xFF9AA3AD;

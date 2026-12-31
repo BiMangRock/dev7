@@ -120,6 +120,8 @@ public class ZombieData {
     @Nullable
     private UUID twin;
     private boolean twinRage;
+    /** 붉은 달의 핏빛 대장이면 함께 버티는 사람의 수, 아니면 0 */
+    private int captain;
 
     // ---- 아래는 저장하지 않는다 ----
 
@@ -447,6 +449,15 @@ public class ZombieData {
         absorbedHealth = Math.min(3 * birthHealth, absorbedHealth + amount);
     }
 
+    public int captain() {
+        return captain;
+    }
+
+    public void crown(int players) {
+        captain = Math.max(1, players);
+        dirty = true;
+    }
+
     public Stomach stomach() {
         return stomach;
     }
@@ -677,6 +688,7 @@ public class ZombieData {
         if (owner != null) tag.putUUID("Owner", owner);
         if (twin != null) tag.putUUID("Twin", twin);
         tag.putBoolean("TwinRage", twinRage);
+        if (captain > 0) tag.putInt("Captain", captain);
         tag.putString("Kind", kind.id());
         if (forcedKind != null) tag.putString("ForcedKind", forcedKind.id());
         tag.putInt("HorseState", horseState);
@@ -736,6 +748,7 @@ public class ZombieData {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinRage = tag.getBoolean("TwinRage");
+        captain = tag.getInt("Captain");
         kind = Kind.byId(tag.getString("Kind"));
         forcedKind = tag.contains("ForcedKind") ? Kind.byId(tag.getString("ForcedKind")) : null;
         horseState = tag.getInt("HorseState");

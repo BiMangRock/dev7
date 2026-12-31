@@ -16,6 +16,7 @@
   },
   "client": [
     "AbstractZombieModelMixin",
+    "ClientLevelMixin",
     "EntityRenderDispatcherMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelMixin",

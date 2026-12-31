@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +29,8 @@ public final class BountyBoard extends SavedData {
     private final Map<UUID, Notice> notices = new HashMap<>();
     /** 멀리 있어도 살아 있는 것으로 친다. */
     private final Set<UUID> constables = new HashSet<>();
+    /** 빼앗긴 사람마다 짐을 가진 좀비들. 값은 길을 알려 줄지. 좀비가 멀리 있거나 껐다 켜도 남는다. */
+    private final Map<UUID, Map<UUID, Boolean>> robbed = new HashMap<>();
     /** 게시판을 둘지 이미 정한 마을의 종 */
     private final Set<Long> villages = new HashSet<>();
 
@@ -42,10 +45,10 @@ public final class BountyBoard extends SavedData {
         return notices.get(zombie);
     }
 
-    /** 살아 있는 좀비의 지금 모습을 적는다. 이미 붙은 전단은 그대로 붙어 있다. */
+    /** 살아 있는 좀비의 지금 모습을 적는다. 이미 붙은 전단은 그대로 붙어 있다. 짐을 빼앗은 좀비는 포졸이 없어도 붙는다. */
     public void put(Notice notice) {
         Notice old = notices.get(notice.id());
-        notices.put(notice.id(), hasConstable() || old != null && old.posted() ? notice.post() : notice);
+        notices.put(notice.id(), notice.posted() || hasConstable() || old != null && old.posted() ? notice.post() : notice);
         setDirty();
     }
 
@@ -53,6 +56,7 @@ public final class BountyBoard extends SavedData {
         Notice notice = notices.get(zombie);
         if (notice == null || notice.isCaught()) return;
         notices.remove(zombie);
+        forget(zombie);
         setDirty();
     }
 
@@ -61,6 +65,10 @@ public final class BountyBoard extends SavedData {
         Notice notice = notices.remove(from);
         if (notice == null) return;
         notices.put(to, notice.moved(to));
+        for (Map<UUID, Boolean> thieves : robbed.values()) {
+            Boolean shown = thieves.remove(from);
+            if (shown != null) thieves.put(to, shown);
+        }
         setDirty();
     }
 
@@ -68,6 +76,7 @@ public final class BountyBoard extends SavedData {
         Notice notice = notices.get(zombie);
         if (notice == null) return;
         notices.put(zombie, notice.caught(by, now));
+        forget(zombie);
         setDirty();
     }
 
@@ -77,6 +86,40 @@ public final class BountyBoard extends SavedData {
         return notices.values().stream().filter(Notice::posted)
                 .sorted(Comparator.comparing(Notice::isCaught).thenComparing(Comparator.comparingInt((Notice notice) -> notice.badge().amount()).reversed()).thenComparing(Notice::id))
                 .limit(MOST).toList();
+    }
+
+    // ---- 빼앗긴 사람 ----
+
+    /** 처음 적는 것이면 true */
+    boolean rob(UUID player, UUID zombie) {
+        if (robbed.computeIfAbsent(player, id -> new LinkedHashMap<>()).putIfAbsent(zombie, true) != null) return false;
+        setDirty();
+        return true;
+    }
+
+    /** 길을 알려 줄 좀비. 여럿이면 마지막에 빼앗은 좀비, 없으면 null */
+    @Nullable
+    UUID thief(UUID player) {
+        UUID found = null;
+        for (Map.Entry<UUID, Boolean> one : robbed.getOrDefault(player, Map.of()).entrySet()) if (one.getValue()) found = one.getKey();
+        return found;
+    }
+
+    /** 안내를 직접 껐으면 다시 켜지 않는다. */
+    void hush(UUID player, UUID zombie) {
+        if (robbed.getOrDefault(player, Map.of()).containsKey(zombie) && robbed.get(player).put(zombie, false)) setDirty();
+    }
+
+    void forget(UUID player, UUID zombie) {
+        Map<UUID, Boolean> thieves = robbed.get(player);
+        if (thieves == null || thieves.remove(zombie) == null) return;
+        if (thieves.isEmpty()) robbed.remove(player);
+        setDirty();
+    }
+
+    /** 잡혔거나 짐을 모두 토했다. */
+    void forget(UUID zombie) {
+        for (UUID player : List.copyOf(robbed.keySet())) forget(player, zombie);
     }
 
     // ---- 포졸 ----
@@ -110,6 +153,10 @@ public final class BountyBoard extends SavedData {
             Notice notice = Notice.load((CompoundTag) one);
             board.notices.put(notice.id(), notice);
         }
+        for (Tag element : tag.getList("Robbed", Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) element;
+            board.robbed.computeIfAbsent(one.getUUID("Player"), id -> new LinkedHashMap<>()).put(one.getUUID("Zombie"), one.getBoolean("Shown"));
+        }
         for (Tag one : tag.getList("Constables", Tag.TAG_INT_ARRAY)) board.constables.add(NbtUtils.loadUUID(one));
         for (long bell : tag.getLongArray("Villages")) board.villages.add(bell);
         return board;
@@ -120,6 +167,15 @@ public final class BountyBoard extends SavedData {
         ListTag list = new ListTag();
         for (Notice notice : notices.values()) list.add(notice.save());
         tag.put("Notices", list);
+        ListTag debts = new ListTag();
+        robbed.forEach((player, thieves) -> thieves.forEach((zombie, shown) -> {
+            CompoundTag one = new CompoundTag();
+            one.putUUID("Player", player);
+            one.putUUID("Zombie", zombie);
+            one.putBoolean("Shown", shown);
+            debts.add(one);
+        }));
+        tag.put("Robbed", debts);
         ListTag guards = new ListTag();
         for (UUID villager : constables) guards.add(NbtUtils.createUUID(villager));
         tag.put("Constables", guards);

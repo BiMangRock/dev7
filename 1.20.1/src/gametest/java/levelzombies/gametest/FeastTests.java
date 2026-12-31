@@ -3,6 +3,14 @@ package levelzombies.gametest;
 import com.mojang.authlib.GameProfile;
 import levelzombies.LevelZombies;
 import levelzombies.ability.HighAbilities;
+import levelzombies.bounty.BountyBoard;
+import levelzombies.bounty.BountyEvents;
+import levelzombies.bounty.Guide;
+import levelzombies.bounty.Rank;
+import levelzombies.myth.MythGear;
+import levelzombies.myth.MythItems;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import levelzombies.data.ZombieData;
 import levelzombies.growth.Devouring;
 import net.minecraft.core.BlockPos;
@@ -298,5 +306,67 @@ public class FeastTests {
             near(ZombieData.get(zombie).stomach().health(), 20, "같은 사람은 한 번만 더함");
             finish(helper);
         });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_11")
+    public static void savedByTheScytheIsNotSwallowed(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 6);
+        ZombieData data = ZombieData.get(zombie);
+        Player player = victim(helper);
+        ItemStack scythe = new ItemStack(MythItems.HADES_SCYTHE.get());
+        MythGear.edit(scythe).putInt("Souls", 5);
+        player.getInventory().setItem(0, scythe);
+        player.setLastHurtByMob(zombie);
+        check(ForgeHooks.onLivingDeath(player, player.damageSources().mobAttack(zombie)), "죽음을 막음");
+        near(MythGear.data(scythe).getInt("Souls"), 0, "영혼을 씀");
+        check(data.stomach().victims().isEmpty() && !data.bounty.hasKilled(player.getUUID()), "살아난 사람은 삼키지 않음");
+        check(!ForgeHooks.onLivingDeath(player, player.damageSources().mobAttack(zombie)), "두 번째는 못 막음");
+        check(data.stomach().victims().size() == 1 && data.bounty.hasKilled(player.getUUID()), "정말 죽으면 삼킴");
+        finish(helper);
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_12")
+    public static void lootComesBackFromTheVoid(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 6);
+        zombie.setOnGround(true);
+        kill(victim(helper), zombie);
+        items(helper, 0, 0, "모두 가져감");
+        // 껐다 켜도 땅을 기억한다.
+        ZombieData loaded = new ZombieData();
+        loaded.load(ZombieData.get(zombie).save());
+        check(loaded.stomach().ground() != null && loaded.stomach().ground().equals(ZombieData.get(zombie).stomach().ground()), "디딘 땅을 저장");
+        zombie.setOnGround(false);
+        zombie.setPos(zombie.getX(), helper.getLevel().getMinBuildHeight() - 70, zombie.getZ());
+        zombie.hurt(zombie.damageSources().fellOutOfWorld(), 10000);
+        items(helper, 1, 1, "공허에서 죽어도 되찾음");
+        helper.runAfterDelay(5, () -> {
+            items(helper, 1, 1, "그 자리에 남음");
+            finish(helper);
+        });
+    }
+
+    @GameTest(template = FLOOR, batch = "levelzombies_feast_13", timeoutTicks = 100)
+    public static void weakThiefIsWantedAndTracked(GameTestHelper helper) {
+        Zombie zombie = eater(helper, 6);
+        zombie.setCustomName(zombie.getType().getDescription());
+        ZombieData data = ZombieData.get(zombie);
+        BountyBoard board = BountyBoard.get(helper.getLevel().getServer());
+        BountyEvents.onSecond(zombie, data);
+        check(data.level() < 10 && board.find(zombie.getUUID()) == null, "아직은 수배되지 않음");
+        ServerPlayer player = (ServerPlayer) victim(helper);
+        kill(player, zombie);
+        BountyEvents.onSecond(zombie, data);
+        check(data.bounty.rank() == Rank.WANTED && board.find(zombie.getUUID()).posted(), "레벨이 낮아도 게시판에 붙음");
+        check(Guide.chosen(player) == null, "죽어 있는 동안은 안내하지 않음");
+        Guide.onRespawn(new PlayerEvent.PlayerRespawnEvent(player, false));
+        check(zombie.getUUID().equals(Guide.chosen(player)), "되살아나면 길을 안내");
+        Guide.choose(player, zombie.getUUID());
+        BountyEvents.onSecond(zombie, data);
+        Guide.onRespawn(new PlayerEvent.PlayerRespawnEvent(player, false));
+        check(Guide.chosen(player) == null, "직접 끄면 다시 켜지 않음");
+        zombie.hurt(zombie.damageSources().fellOutOfWorld(), 10000);
+        items(helper, 1, 1, "잡으면 되찾음");
+        check(board.find(zombie.getUUID()) == null, "죽으면 전단이 내려감");
+        finish(helper);
     }
 }

@@ -130,7 +130,7 @@ public final class BountyScreen extends Screen {
         int x = left + 10, y = top + HIGH - 29, most = WIDE - 104;
         ink.left(notice.badge().alias(), x, y, 1, most, 0xFFFFE07A, true);
         Component where = notice.isCaught() ? Component.translatable("levelzombies.bounty.caught_by", notice.caughtBy()) : where(notice);
-        ink.left(sheet.constable() ? where : Component.translatable("levelzombies.bounty.no_constable"), x, y + 12, 0.85F, most, sheet.constable() ? 0xFFE8DCC0 : 0xFFFFB08A, true);
+        ink.left(where, x, y + 12, 0.85F, most, 0xFFE8DCC0, true);
         boolean on = notice.id().equals(sheet.chosen());
         button(ink, go(), Component.translatable(on ? "levelzombies.bounty.guide_off" : "levelzombies.bounty.guide_on"), !notice.isCaught(), mouseX, mouseY);
     }

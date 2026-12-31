@@ -4,10 +4,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import com.mojang.blaze3d.vertex.PoseStack;
 import levelzombies.LevelZombies;
 import levelzombies.ability.Ability;
+import levelzombies.dex.DexBook;
 import levelzombies.net.ZombieSync;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -25,12 +28,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 바라보는 좀비의 능력을 화면 왼쪽에 그림으로 보여 준다. 웅크리면 이름이 나온다. */
+/** 바라보는 좀비의 능력을 화면 왼쪽에 그림으로 보여 준다. 웅크리면 이름이, 도감을 들면 설명이 나온다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID, value = Dist.CLIENT)
 public final class LookPanel {
     private static final int MARGIN = 6;
     private static final int PER_ROW = 6;
     private static final int MAX_ICONS = 18;
+    private static final int LINE = 10;
 
     @Nullable
     private static Zombie target;
@@ -79,6 +83,11 @@ public final class LookPanel {
         boolean names = game.player != null && game.player.isShiftKeyDown();
         if (names) lines.addAll(ZombieText.abilities(info, font, maxWidth));
 
+        if (game.player != null && DexBook.isHeld(game.player)) {
+            drawNotes(gui, font, lines.get(0), info, maxWidth, event.getWindow().getGuiScaledHeight());
+            return;
+        }
+
         List<Map.Entry<Ability, Integer>> icons = names ? List.of() : ZombieText.sorted(info);
         int shown = Math.min(MAX_ICONS, icons.size());
         int hidden = icons.size() - shown;
@@ -99,5 +108,24 @@ public final class LookPanel {
                     MARGIN + i % PER_ROW * AbilityIcons.CELL, iconTop + i / PER_ROW * AbilityIcons.CELL);
         }
         if (hidden > 0) gui.drawString(font, "+" + hidden, MARGIN, bottom - font.lineHeight, 0xAAAAAA);
+    }
+
+    /** 도감을 들고 있으면 능력마다 무엇을 하는지 적어 준다. */
+    private static void drawNotes(GuiGraphics gui, Font font, Component title, ZombieSync info, int maxWidth, int height) {
+        List<FormattedCharSequence> lines = new ArrayList<>(font.split(title, maxWidth));
+        List<Map.Entry<Ability, Integer>> all = ZombieText.sorted(info);
+        int most = height * 2 / 3 / LINE, left = all.size();
+        for (Map.Entry<Ability, Integer> one : all) {
+            Ability ability = one.getKey();
+            List<FormattedCharSequence> more = new ArrayList<>(font.split(Component.literal("").append(ability.name()).append(" " + one.getValue()).withStyle(ChatFormatting.GOLD), maxWidth));
+            more.addAll(font.split(Component.translatable("levelzombies.dex." + ability.id).withStyle(ChatFormatting.GRAY), maxWidth));
+            if (lines.size() + more.size() > most) break;
+            lines.addAll(more);
+            left--;
+        }
+        if (left > 0) lines.addAll(font.split(Component.literal("+" + left).withStyle(ChatFormatting.DARK_GRAY), maxWidth));
+        int width = lines.stream().mapToInt(font::width).max().orElse(0), top = Math.max(8, (height - lines.size() * LINE) / 2);
+        gui.fill(MARGIN - 4, top - 4, MARGIN + width + 4, top + lines.size() * LINE + 2, 0xA0000000);
+        for (int i = 0; i < lines.size(); i++) gui.drawString(font, lines.get(i), MARGIN, top + i * LINE, 0xFFFFFF);
     }
 }

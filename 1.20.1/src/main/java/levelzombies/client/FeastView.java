@@ -1,7 +1,7 @@
 package levelzombies.client;
 
-import net.minecraft.client.gui.GuiGraphics;
 import levelzombies.LevelZombies;
+import levelzombies.client.bounty.Ink;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -38,8 +38,12 @@ public final class FeastView {
 
     @SubscribeEvent
     public static void onOverlay(RenderGuiEvent.Pre event) {
-        GuiGraphics gui = event.getGuiGraphics();
         if (strength <= 0 || Minecraft.getInstance().options.hideGui) return;
-        gui.fill(0, 0, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight(), (int) (45 * strength) << 24 | 0xA00010);
+        Ink ink = new Ink(event.getGuiGraphics());
+        ink.push(0, 0, 1);
+        // 같은 깊이에 깔면 보스 체력바의 이름이 가려진다.
+        ink.forward(-500);
+        ink.box(0, 0, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight(), (int) (45 * strength) << 24 | 0xA00010);
+        ink.pop();
     }
 }

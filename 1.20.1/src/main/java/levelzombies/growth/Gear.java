@@ -59,6 +59,15 @@ public final class Gear {
         GearEnchantments.update(zombie, ZombieData.get(zombie));
     }
 
+    /** 화면에 그릴 때만 쓰는 좀비에게 그 등급의 갑옷을 입힌다. 0이면 벗긴다. */
+    public static void dress(Zombie zombie, int grade) {
+        Item[] set = SETS[Math.min(grade, SETS.length - 1)];
+        for (int i = 1; i < SLOTS.length; i++) {
+            Item wanted = set.length == 0 ? Items.AIR : set[i];
+            if (!zombie.getItemBySlot(SLOTS[i]).is(wanted)) zombie.setItemSlot(SLOTS[i], wanted == Items.AIR ? ItemStack.EMPTY : mark(new ItemStack(wanted)));
+        }
+    }
+
     /** 장비마다 50% 확률로 모드 마법부여를 하나 더. 한 마리에 최소 하나는 붙는다. */
     private static void addModEnchantments(Zombie zombie) {
         RandomSource random = zombie.getRandom();

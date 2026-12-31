@@ -52,9 +52,14 @@ public final class BountyEvents {
 
     // ---- 수배 ----
 
-    /** 소환수, 분신, 쌍둥이의 짝은 수배되지 않는다. */
+    /** 소환수, 분신, 쌍둥이의 짝은 수배되지 않는다. 짝이라도 짐을 빼앗으면 수배된다. */
     private static boolean isWanted(ZombieData data) {
-        return !data.isMinion() && !data.isRewardless() && data.decoy() == 0;
+        return !data.isMinion() && data.decoy() == 0 && (!data.isRewardless() || data.bounty.rank() != Rank.NONE || isRobber(data));
+    }
+
+    /** 뱃속에 누군가의 짐이 있는가 */
+    private static boolean isRobber(ZombieData data) {
+        return !data.stomach().isEmpty();
     }
 
     /** 1초마다 부른다. 이름표를 단 좀비는 현상금이 멈춘다. */
@@ -71,13 +76,32 @@ public final class BountyEvents {
             }
             if (bounty.amount() != before) data.dirty = true;
         }
+        // 짐을 빼앗은 좀비는 레벨이 낮아도, 이름표를 달았어도 수배한다.
+        if (bounty.rank() == Rank.NONE && isRobber(data)) {
+            bounty.raise(Rank.WANTED, zombie.getRandom());
+            data.dirty = true;
+            announce(zombie, data);
+        }
         if (bounty.rank() == Rank.NONE) return;
-        BountyBoard.get(zombie.getServer()).put(notice(zombie, data));
+        BountyBoard board = BountyBoard.get(zombie.getServer());
+        board.put(notice(zombie, data));
+        if (!isRobber(data)) {
+            board.forget(zombie.getUUID());
+            return;
+        }
+        data.stomach().victims().forEach((id, victim) -> {
+            if (victim.robbed() && board.rob(id, zombie.getUUID())) Guide.chase(zombie.getServer(), id);
+        });
+    }
+
+    /** 끄고 있던 안내도 또 빼앗기면 다시 켠다. */
+    public static void onSwallow(Zombie zombie, Player player) {
+        BountyBoard.get(zombie.getServer()).forget(player.getUUID(), zombie.getUUID());
     }
 
     private static Notice notice(Zombie zombie, ZombieData data) {
         return new Notice(zombie.getUUID(), data.bounty.badge(data.kind()), data.kind(), data.grade(), data.level(), zombie.level().dimension().location(), zombie.blockPosition(),
-                zombie.getServer().overworld().getGameTime(), false, "", 0);
+                zombie.getServer().overworld().getGameTime(), isRobber(data), "", 0);
     }
 
     private static void announce(Zombie zombie, ZombieData data) {
@@ -130,7 +154,7 @@ public final class BountyEvents {
         ZombieData data = ZombieData.ready(zombie);
         if (data == null) return;
         closeBar(zombie.getUUID());
-        if (data.bounty.rank() == Rank.NONE || data.isRewardless()) return;
+        if (data.bounty.rank() == Rank.NONE || !isWanted(data)) return;
         long now = level.getGameTime();
         List<ServerPlayer> hunters = new ArrayList<>();
         for (UUID id : data.bounty.hunters(now)) {
@@ -187,7 +211,9 @@ public final class BountyEvents {
 
     @SubscribeEvent
     public static void onConvert(LivingConversionEvent.Post event) {
-        if (event.getEntity() instanceof Zombie && !event.getEntity().level().isClientSide) BountyBoard.get(event.getEntity().getServer()).move(event.getEntity().getUUID(), event.getOutcome().getUUID());
+        if (!(event.getEntity() instanceof Zombie) || event.getEntity().level().isClientSide) return;
+        BountyBoard.get(event.getEntity().getServer()).move(event.getEntity().getUUID(), event.getOutcome().getUUID());
+        Guide.move(event.getEntity().getUUID(), event.getOutcome().getUUID());
     }
 
     @SubscribeEvent

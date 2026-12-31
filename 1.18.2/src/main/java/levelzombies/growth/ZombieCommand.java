@@ -18,6 +18,7 @@ import levelzombies.dawn.DawnCommand;
 import levelzombies.hostage.HostageCommand;
 import levelzombies.jack.JackCommand;
 import levelzombies.lord.LordCommand;
+import levelzombies.moon.MoonCommand;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.MythWeapon;
 import levelzombies.scroll.Carving;
@@ -51,6 +52,8 @@ import java.util.Arrays;
  * /levelzombies scroll carve 보스 확률 [강화], /levelzombies scroll sign 보스: 보스 주문서
  * /levelzombies bounty board|pay 등급 배수|village: 현상수배
  * /levelzombies child begin|grow|form|points|learn|ready|cast|merchant: 아기 클로리스
+ * /levelzombies moon rise|wave 번호|dawn: 붉은 달
+ * /levelzombies dex fill 퍼센트|clear: 좀비 도감
  */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class ZombieCommand {
@@ -79,7 +82,7 @@ public final class ZombieCommand {
                                                         Arrays.stream(Kind.values()).map(Kind::id), builder))
                                                 .executes(context -> summon(context, IntegerArgumentType.getInteger(context, "level"),
                                                         Kind.byId(StringArgumentType.getString(context, "kind"))))))))
-                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree()).then(ChildCommand.tree()).then(BountyCommand.tree())
+                .then(LordCommand.tree()).then(JackCommand.tent()).then(JackCommand.tree()).then(DawnCommand.tree()).then(HostageCommand.tree()).then(ChildCommand.tree()).then(BountyCommand.tree()).then(MoonCommand.moon()).then(MoonCommand.dex())
                 .then(Commands.literal("levelup")
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("times", IntegerArgumentType.integer(1, MAX_LEVELS))

@@ -1,0 +1,29 @@
+{
+  "parent": "levelzombies:root",
+  "display": {
+    "icon": {
+      "item": "levelzombies:zombie_dex"
+    },
+    "title": {
+      "translate": "levelzombies.deed.zombie_dex"
+    },
+    "description": {
+      "translate": "levelzombies.deed.zombie_dex.how"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "levelzombies:zombie_dex"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

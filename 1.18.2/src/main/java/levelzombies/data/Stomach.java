@@ -1,10 +1,12 @@
 package levelzombies.data;
 
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +23,9 @@ public final class Stomach {
     private final List<ItemStack> items = new ArrayList<>();
     private int experience;
     private String last = "";
+    /** 마지막으로 딛고 선 땅. 공허에 떨어져 죽으면 여기에 토한다. */
+    @Nullable
+    private GlobalPos ground;
 
     /** 같은 사람을 또 삼키면 더 높은 값만 남는다. */
     public void swallow(UUID id, Victim one) {
@@ -36,6 +41,15 @@ public final class Stomach {
     /** 마지막으로 삼킨 사람. 없으면 빈 글 */
     public String last() {
         return last;
+    }
+
+    public void stand(GlobalPos place) {
+        ground = place;
+    }
+
+    @Nullable
+    public GlobalPos ground() {
+        return ground;
     }
 
     public double health() {
@@ -96,6 +110,7 @@ public final class Stomach {
         tag.put("Items", stacks);
         tag.putInt("Experience", experience);
         tag.putString("Last", last);
+        if (ground != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, ground).result().ifPresent(place -> tag.put("Ground", place));
         return tag;
     }
 
@@ -112,5 +127,6 @@ public final class Stomach {
         }
         experience = tag.getInt("Experience");
         last = tag.getString("Last");
+        ground = tag.contains("Ground") ? GlobalPos.CODEC.parse(NbtOps.INSTANCE, tag.get("Ground")).result().orElse(null) : null;
     }
 }

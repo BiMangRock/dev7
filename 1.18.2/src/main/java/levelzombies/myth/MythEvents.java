@@ -110,10 +110,6 @@ public final class MythEvents {
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntityLiving();
         if (victim.level.isClientSide) return;
-        if (victim instanceof Player player && !event.getSource().isBypassInvul() && HadesScythe.endure(player)) {
-            event.setCanceled(true);
-            return;
-        }
         if (!(event.getSource().getEntity() instanceof Player player) || !(victim instanceof Enemy)) return;
         ItemStack weapon = weaponOf(event.getSource());
         if (weapon.is(MythItems.HADES_SCYTHE.get())) HadesScythe.onKill(player, weapon, victim);

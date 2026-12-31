@@ -169,7 +169,7 @@ public final class HadesScythe extends MythWeapon.Blade {
     // ---- 죽음 버티기 ----
 
     /** 영혼 다섯 개가 죽을 피해를 한 번 막는다. */
-    static boolean endure(Player player) {
+    public static boolean endure(Player player) {
         ItemStack stack = MythGear.held(player, MythItems.HADES_SCYTHE.get());
         if (stack.isEmpty() || souls(stack) < MAX_SOULS) return false;
         setSouls(stack, 0);

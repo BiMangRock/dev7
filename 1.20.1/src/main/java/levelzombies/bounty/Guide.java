@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 
-/** 전단을 고른 사람에게만 보이는 길 안내. 한 번에 한 마리만 쫓는다. */
+/** 전단을 고른 사람과 짐을 빼앗긴 사람에게만 보이는 길 안내. 한 번에 한 마리만 쫓는다. */
 @Mod.EventBusSubscriber(modid = LevelZombies.ID)
 public final class Guide {
     private static final Map<UUID, UUID> CHOSEN = new HashMap<>();
@@ -35,11 +35,30 @@ public final class Guide {
     public static void choose(ServerPlayer player, UUID zombie) {
         Notice notice = BountyBoard.get(player.getServer()).find(zombie);
         if (zombie.equals(CHOSEN.get(player.getUUID())) || notice == null || notice.isCaught() || !notice.posted()) {
+            if (zombie.equals(CHOSEN.get(player.getUUID()))) BountyBoard.get(player.getServer()).hush(player.getUUID(), zombie);
             stop(player);
             return;
         }
         CHOSEN.put(player.getUUID(), zombie);
         update(player);
+    }
+
+    /** 짐을 빼앗은 좀비를 쫓게 한다. 죽어 있거나 나가 있으면 돌아왔을 때 켜진다. */
+    static void chase(MinecraftServer server, UUID id) {
+        ServerPlayer player = server.getPlayerList().getPlayer(id);
+        if (player != null && player.isAlive()) chase(player);
+    }
+
+    private static void chase(ServerPlayer player) {
+        UUID thief = BountyBoard.get(player.getServer()).thief(player.getUUID());
+        if (thief == null) return;
+        CHOSEN.put(player.getUUID(), thief);
+        update(player);
+    }
+
+    /** 물에 빠져 다른 몹으로 변해도 계속 쫓는다. */
+    static void move(UUID from, UUID to) {
+        CHOSEN.replaceAll((player, zombie) -> zombie.equals(from) ? to : zombie);
     }
 
     private static void stop(ServerPlayer player) {
@@ -87,6 +106,16 @@ public final class Guide {
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.tickCount % 20 == 0 && CHOSEN.containsKey(player.getUUID())) update(player);
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.isAlive()) chase(player);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) chase(player);
     }
 
     @SubscribeEvent

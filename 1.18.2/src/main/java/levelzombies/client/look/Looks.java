@@ -65,6 +65,7 @@ public final class Looks {
     private static ShotRenderer arrow;
     private static TotemRenderer totem;
     private static OfferingRenderer offering;
+    private static Decoration bloodCrown;
 
     /** 주인이 죽어도 말과 날아가던 화살의 모습은 바뀌지 않는다. */
     private static final Map<Entity, EntityRenderer<?>> CHOSEN = new WeakHashMap<>();
@@ -96,6 +97,7 @@ public final class Looks {
         offering = new OfferingRenderer(context);
         Abilities.all().stream().filter(ability -> ability.tier == Tier.MYTHIC)
                 .forEach(ability -> MYTHICS.put(ability.id, new Decoration(resources, "myth_" + ability.id, box -> true)));
+        bloodCrown = new Decoration(resources, "blood_crown", box -> true);
         ARMORS.clear();
         for (int grade = 1; grade <= MAX_GRADE; grade++) {
             Map<EquipmentSlot, Decoration> set = new EnumMap<>(EquipmentSlot.class);
@@ -267,6 +269,11 @@ public final class Looks {
     @Nullable
     static Decoration armor(int grade, EquipmentSlot slot) {
         return grade < 1 ? null : ARMORS.get(Math.min(grade, MAX_GRADE) - 1).get(slot);
+    }
+
+    /** 핏빛 대장의 왕관 */
+    static Decoration bloodCrown() {
+        return bloodCrown;
     }
 
     @Nullable

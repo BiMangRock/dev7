@@ -2,6 +2,7 @@ package levelzombies.relic;
 
 import levelzombies.LevelZombies;
 import levelzombies.data.ZombieData;
+import levelzombies.myth.HadesScythe;
 import levelzombies.myth.MythEvents;
 import levelzombies.myth.MythGear;
 import levelzombies.myth.Revenant;
@@ -99,11 +100,11 @@ public final class RelicEvents {
 
     // ---- 죽음 ----
 
-    /** [하데스의 낫]보다 먼저 막는다. */
-    @SubscribeEvent(priority = EventPriority.LOW)
+    /** 죽음을 막는 것은 모두 여기에서 차례로 본다. 죽음을 세는 곳(LOW, LOWEST)보다 먼저여야 살아난 사람을 죽은 것으로 치지 않는다. */
+    @SubscribeEvent
     public static void onPlayerDeath(LivingDeathEvent event) {
         if (!(event.getEntityLiving() instanceof Player player) || player.level.isClientSide || event.getSource().isBypassInvul()) return;
-        if (FollowerSkills.pray(player) || JackMask.encore(player)) event.setCanceled(true);
+        if (FollowerSkills.pray(player) || JackMask.encore(player) || HadesScythe.endure(player)) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
