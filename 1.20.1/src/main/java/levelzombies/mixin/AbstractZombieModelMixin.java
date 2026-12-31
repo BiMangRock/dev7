@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class AbstractZombieModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/monster/Monster;FFFFF)V", at = @At("TAIL"))
     private void levelzombies$pose(Monster zombie, float walk, float walkAmount, float age, float headYaw, float headPitch, CallbackInfo info) {
-        Poses.apply((HumanoidModel<?>) (Object) this, zombie);
+        Poses.apply((HumanoidModel<?>) (Object) this, zombie, age);
     }
 }

@@ -79,6 +79,11 @@ public enum Scene {
     /** 하드 메두사와 돌 병사. number는 MedusaCue의 번호 */
     MEDUSA,
 
+    /** 낚시꾼. number는 FisherCue의 번호 */
+    FISHER,
+    /** 보물 좀비. number는 TreasureCue의 번호 */
+    TREASURE,
+
     /** 유물과 좀비 영혼. number가 어떤 장면인지 정한다. */
     RELIC,
 

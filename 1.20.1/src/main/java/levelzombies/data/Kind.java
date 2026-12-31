@@ -23,14 +23,20 @@ public enum Kind {
     NECROMANCER(13, 11, Kind.HARMLESS, "twin"),
     COMMANDER(0, 13, Kind.HARMLESS, "twin"),
     /** 싸우는 동안 주사위를 굴려 능력을 얻는다. */
-    GAMBLER(14, 13);
+    GAMBLER(14, 13),
+    /** 낚싯대로 끌어온다. 배에 삼키는 능력과 빼앗은 무기가 같은 자리를 쓴다. */
+    FISHER(12, 12, "magnet_pull", "absorption", "leaper", "flying", "digger", "blink"),
+    /** 싸우지 않고 도망만 다닌다. 늘어나거나 숨거나 되살아나면 보물이 너무 많아지거나 잡을 수 없다. */
+    TREASURE(4, 4, Kind.HARMLESS, "twin", "splitting", "summoner", "absorption", "invisible", "stealth", "digger", "flying", "blink", "explosive",
+            "commander", "giant", "terror", "thorns", "cruelty", "leaper", "trident_revenge", "hades", "aion", "nyx", "chronos", "titan",
+            "copy", "domain", "doom", "seal");
 
     /** 직접 때리지 않는 종류가 뽑지 않는 능력. 순서 때문에 문자열 하나로 둔다. */
     private static final String HARMLESS = "attack,hunter,venom,blazing,slam,infectious,berserk,vampiric,frost,cursed,wrecker,"
             + "last_stand,gluttony,soul_siphon,offering,blood_scent,magnet_pull,zeus,poseidon,midas,aphrodite,apollo";
 
 
-    /** 특수한 종류끼리의 비율 % (3등급, 4등급 이상) */
+    /** 특수한 종류끼리의 비율 (3등급, 4등급 이상) */
     private final int weight3;
     private final int weight4;
     /** 이 종류가 뽑지 않는 능력 */
@@ -56,6 +62,11 @@ public enum Kind {
         return this == NORMAL ? 0 : weight3 > 0 ? 3 : 4;
     }
 
+    /** 다른 좀비와 함께 싸우는가. 도망만 다니는 좀비는 소환수, 붉은 달의 무리, 망자의 군주에 끼지 않는다. */
+    public Kind inCrew() {
+        return this == TREASURE ? NORMAL : this;
+    }
+
     /** 직접 때리지 않는가 */
     public boolean isPassive() {
         return this == HEALER || this == NECROMANCER || this == COMMANDER;
@@ -70,6 +81,7 @@ public enum Kind {
             case HEALER -> Items.GOLDEN_APPLE;
             case NECROMANCER -> Items.BONE;
             case COMMANDER -> Items.RED_BANNER;
+            case FISHER -> Items.FISHING_ROD;
             default -> null;
         };
     }
@@ -84,7 +96,9 @@ public enum Kind {
 
     public static Kind roll(int grade, RandomSource random) {
         if (grade < 3 || random.nextDouble() * 100 >= MythConfig.SPECIAL_CHANCE.get()) return NORMAL;
-        int roll = random.nextInt(100);
+        int all = 0;
+        for (Kind kind : values()) all += grade == 3 ? kind.weight3 : kind.weight4;
+        int roll = random.nextInt(all);
         for (Kind kind : values()) {
             roll -= grade == 3 ? kind.weight3 : kind.weight4;
             if (roll < 0) return kind;

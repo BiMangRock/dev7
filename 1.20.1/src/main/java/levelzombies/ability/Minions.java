@@ -116,7 +116,7 @@ public final class Minions {
         Zombie zombie = EntityType.ZOMBIE.create(owner.level());
         if (zombie == null) return;
         int grade = Growth.rollGradeBelow(ownerData.grade(), owner.getRandom());
-        Kind kind = Kind.roll(grade, owner.getRandom());
+        Kind kind = Kind.roll(grade, owner.getRandom()).inCrew();
         zombie.moveTo(place.x, place.y, place.z, owner.getYRot(), 0);
         ZombieData data = ZombieData.get(zombie);
         data.forceGrade(grade);

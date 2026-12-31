@@ -103,6 +103,7 @@ public final class AbilityEvents {
     public static void onAttack(LivingAttackEvent event) {
         ZombieData data = ZombieData.ready(event.getEntity());
         if (data != null && data.fallenUntil() > 0 && !Harm.isAbsolute(event.getSource())) event.setCanceled(true);
+        if (data != null && Treasure.isInside(data) && !Harm.isAbsolute(event.getSource())) event.setCanceled(true);
         // 4단계까지의 분신은 때리는 시늉만 한다.
         ZombieData attacker = ZombieData.ready(event.getSource().getEntity());
         if (attacker != null && attacker.decoy() > 0 && attacker.decoy() < 5) event.setCanceled(true);

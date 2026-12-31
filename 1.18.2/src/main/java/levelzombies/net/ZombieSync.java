@@ -5,6 +5,8 @@ import levelzombies.ability.Ability;
 import levelzombies.bounty.Badge;
 import levelzombies.data.Kind;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -22,13 +24,15 @@ import java.util.Set;
  * @param captain 붉은 달의 핏빛 대장인가
  * @param grim    적응, 영역 전개, 복사, 사망 선고의 상태
  * @param dice    등에 꽂힌 칩마다 주사위에서 나온 눈
+ * @param clock 보물 좀비가 달아나기까지 남은 초. 아직 들키지 않았으면 -1
+ * @param loot  낚시꾼이 빼앗아 바구니에 꽂은 것. 없으면 공기
  */
 public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, boolean scenting, boolean hunting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
-                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night, Badge badge, String swallowed, boolean captain, Grim grim, List<Integer> dice) {
+                         boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night, Badge badge, String swallowed, boolean captain, Grim grim, List<Integer> dice, int clock, Item loot) {
 
     public ZombieSync(int entityId, Kind kind, boolean raging, boolean feasting, boolean scenting, boolean hunting, int grade, int level, float healthScale, float bodyScale, float barrier, boolean revealed,
                       boolean canRevive, Set<State> states, int minions, Map<Ability, Integer> abilities, Set<Ability> night) {
-        this(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.NONE, "", false, Grim.NONE, List.of());
+        this(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.NONE, "", false, Grim.NONE, List.of(), -1, Items.AIR);
     }
 
 
@@ -59,6 +63,8 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
         buffer.writeBoolean(captain);
         grim.write(buffer);
         buffer.writeCollection(dice, FriendlyByteBuf::writeVarInt);
+        buffer.writeByte(clock);
+        buffer.writeVarInt(Item.getId(loot));
     }
 
     public static ZombieSync read(FriendlyByteBuf buffer) {
@@ -88,6 +94,6 @@ public record ZombieSync(int entityId, Kind kind, boolean raging, boolean feasti
             abilities.put(ability, lv);
             if (nightly) night.add(ability);
         }
-        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.read(buffer), buffer.readUtf(), buffer.readBoolean(), Grim.read(buffer), buffer.readList(FriendlyByteBuf::readVarInt));
+        return new ZombieSync(entityId, kind, raging, feasting, scenting, hunting, grade, level, healthScale, bodyScale, barrier, revealed, canRevive, states, minions, abilities, night, Badge.read(buffer), buffer.readUtf(), buffer.readBoolean(), Grim.read(buffer), buffer.readList(FriendlyByteBuf::readVarInt), buffer.readByte(), Item.byId(buffer.readVarInt()));
     }
 }

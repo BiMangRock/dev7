@@ -46,7 +46,7 @@ public record Badge(Rank rank, int name, Deed deed, int amount) {
         /** 오래 살아남았다. */
         NIGHTS,
         // 아직 큰일은 없다. 종류마다 다르다.
-        HUNGRY, NECROMANCER, HEALER, KILLER, COMMANDER, TRIDENT, HORSEMAN, GAMBLER;
+        HUNGRY, NECROMANCER, HEALER, KILLER, COMMANDER, TRIDENT, HORSEMAN, GAMBLER, FISHER, TREASURE;
 
         public String key() {
             return "levelzombies.bounty.deed." + name().toLowerCase(java.util.Locale.ROOT);
@@ -62,6 +62,8 @@ public record Badge(Rank rank, int name, Deed deed, int amount) {
                 case NECROMANCER -> NECROMANCER;
                 case COMMANDER -> COMMANDER;
                 case GAMBLER -> GAMBLER;
+                case FISHER -> FISHER;
+                case TREASURE -> TREASURE;
             };
         }
     }

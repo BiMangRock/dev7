@@ -36,6 +36,8 @@ final class LordModel extends MobModels.Animated<DeadLord> {
     /** 발이 땅에 붙은 채로 하는 스킬의 동작. 나머지는 발도 동작을 따른다. */
     private static final Set<String> PLANTED = Set.of("bite", "slam", "pin", "command", "spit", "breath", "mend", "roar", "toll", "cannon");
     private static final float STEPS_PER_BLOCK = 4;
+    /** 몸이 커서 한 대 맞았을 때는 좀비가 떨어져 나갈 때보다 작게 움찔한다. */
+    private static final float JOLT = 0.4F;
     /** 새 몸이 옛 몸보다 늦게 부풀기 시작하는 시간 */
     static final float GROW_DELAY = 0.3F;
     private static final float GROW_TIME = 3;
@@ -133,6 +135,9 @@ final class LordModel extends MobModels.Animated<DeadLord> {
         };
         mood.flinch = lord.sinceShed(partial) / 20;
         mood.flinchSide = lord.mix().total() % 2 == 0 ? 1 : -1;
+        Flinch.Jolt jolt = Flinch.of(lord, partial);
+        mood.jolt = JOLT * jolt.amount();
+        mood.joltSide = jolt.side();
         return mood;
     }
 
