@@ -162,7 +162,7 @@ public class DiceTests {
         check(again.dice().equals(List.of(1, 2, 3, 4, 5, 6)), "칩 " + again.dice());
 
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
-        new ZombieSync(7, Kind.GAMBLER, false, false, false, false, 4, 3, 1, 1, 0, true, false, Set.of(), 0, new LinkedHashMap<>(data.abilities()), Set.of(), Badge.NONE, "", false, data.dice()).write(buffer);
+        new ZombieSync(7, Kind.GAMBLER, false, false, false, false, 4, 3, 1, 1, 0, true, false, Set.of(), 0, new LinkedHashMap<>(data.abilities()), Set.of(), Badge.NONE, "", false, levelzombies.net.Grim.NONE, data.dice()).write(buffer);
         ZombieSync sent = ZombieSync.read(buffer);
         check(sent.kind() == Kind.GAMBLER && sent.dice().equals(data.dice()), "화면에 보낸 칩 " + sent.dice());
         helper.succeed();

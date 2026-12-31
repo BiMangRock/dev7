@@ -143,8 +143,8 @@ final class States {
     private static SceneView dressed(Key key, LivingEntity zombie) {
         String[] name = key.name.split(":");
         Wear.Drawing drawing = switch (name[0]) {
-            case "wear" -> (w, t) -> AbilityLooks.wear(name[1], w, t);
-            case "hint" -> (w, t) -> AbilityLooks.hint(name[1], w, t);
+            case "wear" -> GrimLooks.ALL.contains(name[1]) ? (w, t) -> GrimLooks.wear(name[1], w, t, key.entity, Looks.level(ClientZombies.get(zombie), name[1])) : (w, t) -> AbilityLooks.wear(name[1], w, t);
+            case "hint" -> GrimLooks.ALL.contains(name[1]) ? (w, t) -> GrimLooks.hint(name[1], w, t, key.entity) : (w, t) -> AbilityLooks.hint(name[1], w, t);
             default -> switch (name[1]) {
                 case "chips" -> (w, t) -> DiceScenes.rack(w, zombie, ClientZombies.get(zombie).dice());
                 case "rage" -> AbilityLooks::rage;

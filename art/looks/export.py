@@ -8,6 +8,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[2]
 OUT=[ROOT/v/'src/main/resources/assets/levelzombies' for v in('1.18.2','1.20.1')]
 sin,cos,PI,TAU=math.sin,math.cos,math.pi,math.tau
 ABILITIES='venom blazing frost thorns cursed vampiric explosive infectious'.split()
+GRIM='adapt domain copy doom seal'.split()
 LOOP=4
 def pose(k,t):
     """딸린 뼈가 시각 t에 더 도는 각도(라디안)와 크기. 팔과 머리는 게임이 움직인다."""
@@ -19,6 +20,17 @@ def pose(k,t):
     if k=='infectious':
         p={f'ten{i}':(.14*sin(t*PI+i),0,.1*sin(t*PI+i*1.7),1) for i in range(4)};p.update({f'pu{i}':(0,0,0,1+.14*sin(t*TAU+i*1.4)) for i in range(5)})
         p.update({f'sh{i}':(.03*sin(t*PI+i),0,.03*cos(t*PI+i),1+.03*sin(t*PI+i*2)) for i in range(14)});return p
+    if k=='domain':return {f'hem{i}':(.08*sin(t*PI+i),0,.08*cos(t*PI+i*1.3),1) for i in range(8)}
+    if k=='doom':
+        p={'jaw':(.1+.07*sin(t*PI),0,0,1)};p.update({f'rib{i}':(.16*sin(t*PI+i),0,.1*cos(t*PI+i),1) for i in range(2)})
+        for i in range(10):p[f'hem{i}']=(.06*sin(t*PI+i*1.3),0,.06*cos(t*PI+i),1);p[f'in{i}']=(.04*sin(t*PI+i),0,.04*cos(t*PI+i*1.4),1)
+        p.update({f'm5{s}{i}':(.05*sin(t*PI+i),0,(-1 if s=='r' else 1)*.06*sin(t*PI+i*.6),1) for s in 'rl' for i in range(3)});return p
+    if k=='seal':
+        p={'tag0':(-.05+.07*sin(t*PI),0,.03*sin(t*PI/2),1)};p.update({f'tag{i}':((-1 if i<3 else 1)*.07*(1+sin(t*PI+i)),0,.05*sin(t*PI+i*1.2),1) for i in range(1,5)})
+        for i in range(10):p[f'hem{i}']=(.04*sin(t*PI+i*1.3),0,.04*cos(t*PI+i),1);p[f'in{i}']=(.03*sin(t*PI+i),0,.03*cos(t*PI+i),1)
+        for i in range(2):p[f'hang{i}']=(.12*sin(t*PI+i*2),0,.1*cos(t*PI+i),1);p[f'tas{i}']=(.08*sin(t*PI+i),0,.1*sin(t*PI+i*2),1)
+        for i in range(4):p[f'f{i}']=(.03*sin(t*PI+i),0,.03*sin(t*PI+i*2),1);p[f'fl{i}']=(.14*sin(t*PI+i*1.4),0,0,1)
+        return p
     if k=='absorption':
         a=.2*sin(t*PI);p=dict(lipR=(0,-a,0,1),lipL=(0,a,0,1));p.update({f'tong{i}':(.12*sin(t*PI-i*.7),.16*sin(t*PI-i*.6),0,1) for i in range(5)});return p
     return {}
@@ -39,13 +51,33 @@ def clip(k,names):
         if all(not any(r[1:]) for r in a['rotation']):del a['rotation']
         if all(r[1]==1 for r in a['scale']):del a['scale']
     return dict(loop=dict(length=LOOP,linear=True,tracks=tracks)) if tracks else {}
+def top(m,g,stop=None):
+    par={x['name']:x['parent'] for x in m['groups']}
+    while par[g] and g!=stop:g=par[g]
+    return g
+def need(k,m,g):
+    """이 뼈가 보이기 시작하는 단계. 적응은 굳은 정도, 사망 선고와 봉인은 레벨이다."""
+    par={x['name']:x['parent'] for x in m['groups']}
+    while g:
+        if k=='adapt' and g[:2]=='pl':return int(g[2:])//2+1
+        if k=='doom' and g[:2] in('m3','m5'):return int(g[1])
+        if k=='seal' and g in('f0','f1','f2','f3'):return 3 if g<'f2' else 5
+        g=par[g]
+    return 0
+def limb(k,roots):
+    """복사 좀비가 두르는 다른 능력의 팔다리. 제 몸 위에 덧입도록 조금 부풀린다."""
+    m=M['a_'+k];n='c_'+k;M[n]=dict(m,groups=[g for g in m['groups'] if top(m,g['name']) in roots],cubes=[dict(c,infl=c['infl']+(.35 if c.get('name') in BASE else .12)) for c in m['cubes'] if top(m,c['group']) in roots])
+    IM[n]=IM['a_'+k];T[n+'_glow']=T.get('a_'+k+'_glow');body(n,'copy_'+k,k)
 def body(src,name,k=None):
     m=M[src];used={c['group'] for c in m['cubes']};par={g['name']:g['parent'] for g in m['groups']}
     for g in list(used):
         while par[g]:g=par[g];used.add(g)
     d=dict(tw=m['tw'],th=m['th'],groups=[g for g in m['groups'] if g['name'] in used],cubes=[dict(c) for c in m['cubes']])
+    for c in d['cubes']:
+        n=need(k,m,c['group'])
+        if n:c['need']=n
     # 밑그림의 빈 아래쪽은 잘라 낸다.
-    low=max(c['uv'][1]+math.ceil(c['size'][1]-.01)+math.ceil(c['size'][2]-.01) for c in d['cubes']);th=next(h for h in(64,128,192,256,320,384,448,512) if h>=low);d['th']=th
+    low=max(c['uv'][1]+sum(c['px'][1:] if 'px' in c else [math.ceil(v-.01) for v in c['size'][1:]]) for c in d['cubes']);th=next(h for h in(64,128,192,256,320,384,448,512) if h>=low);d['th']=th
     d['anim']=clip(k,used) if k else {}
     skin=IM[src].crop((0,0,d['tw'],th));g=T.get(src+'_glow');glow=Image.open(io.BytesIO(base64.b64decode(g.split(',')[1]))).convert('RGBA').crop((0,0,d['tw'],th)) if g else Image.new('RGBA',skin.size)
     for o in OUT:
@@ -63,6 +95,8 @@ def pieces(src,name):
     print('voxels',name,len(flat)//4)
 for g in range(1,6):body(f'g{g}',f'zombie_grade{g}');pieces(f'armor_grade{g}',f'armor_grade{g}')
 for k in ABILITIES:body('a_'+k,'zombie_'+k,k)
+for k in GRIM:body('a_'+k,'zombie_'+k,k);pieces('a_'+k,k)
+for k,r in dict(frost=['right_arm'],blazing=['left_arm'],cursed=['head'],vampiric=['body'],infectious=['right_leg','left_leg']).items():limb(k,r)
 body('a_absorb','zombie_absorption','absorption');body('a_maw','zombie_maw','absorption')
 pieces('g5','grade5')
 for k in('frost','blazing','venom','cursed'):pieces('a_'+k,k)

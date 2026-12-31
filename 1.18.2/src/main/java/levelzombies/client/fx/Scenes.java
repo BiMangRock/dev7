@@ -165,6 +165,7 @@ final class Scenes {
             case GROVE -> new GroveScenes(view, show, source, target).fill();
             case SCROLL -> new ScrollScenes(view, show, source, target).fill();
             case CHILD -> ChildScenes.fill(view, show, source);
+            case GRIM -> GrimScenes.play(show);
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", 1.25, end);
