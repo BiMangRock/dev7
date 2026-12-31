@@ -1,5 +1,6 @@
 package levelzombies.relic;
 
+import levelzombies.ability.Seals;
 import levelzombies.ModSounds;
 import levelzombies.growth.TickEndQueue;
 import levelzombies.myth.Foes;
@@ -50,7 +51,7 @@ public final class SoulPowers {
     /** 영혼을 끼운 무기로 적을 다치게 했을 때 */
     static void onHit(Player player, ItemStack weapon, LivingEntity victim) {
         Soul soul = Soul.in(weapon);
-        if (soul == null || chaining) return;
+        if (soul == null || chaining || Seals.isSealed(weapon)) return;
         switch (soul) {
             case HEALER -> {
                 if (player.getHealth() >= player.getMaxHealth() || !use(player, soul, HEAL_COOLDOWN)) return;
@@ -105,7 +106,7 @@ public final class SoulPowers {
 
     /** 웅크리고 우클릭. 기마병의 영혼이 없으면 false */
     public static boolean ride(Player player, ItemStack weapon) {
-        if (!player.isShiftKeyDown() || Soul.in(weapon) != Soul.HORSE) return false;
+        if (!player.isShiftKeyDown() || Soul.in(weapon) != Soul.HORSE || Seals.isSealed(weapon)) return false;
         if (player.level().isClientSide) return true;
         if (!use(player, Soul.HORSE, RIDE_COOLDOWN)) {
             JackMask.wait(player, (int) (READY.get(player)[Soul.HORSE.ordinal()] - player.level().getGameTime()));

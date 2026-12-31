@@ -299,4 +299,4 @@ def build(Z,H,BASE,FACES,rect,BONE):
     maw(z,-5.7,3.5,10.4,22.4,7,2.3,2.7);out.append(z)
     z=A('maw','4c2a34 6c3e46 8c565a aa7070 c48c88','1a1a24 22222e 2c2c3a 383848 464658','17161c 211f28 2c2a36',37);z.cubes=[]
     z.block('body',(-3.9,12,-3.4),(7.8,10.6,1.4),FL);maw(z,-3.9,3,11.6,23,7,2,2.3);out.append(z)
-    return out
+    build.kit=(A,wrapbox,vn);return out

@@ -25,7 +25,8 @@ public enum Kind {
     FISHER(12, 12, "magnet_pull", "absorption", "leaper", "flying", "digger", "blink"),
     /** 싸우지 않고 도망만 다닌다. 늘어나거나 숨거나 되살아나면 보물이 너무 많아지거나 잡을 수 없다. */
     TREASURE(4, 4, Kind.HARMLESS, "twin", "splitting", "summoner", "absorption", "invisible", "stealth", "digger", "flying", "blink", "explosive",
-            "commander", "giant", "terror", "thorns", "cruelty", "leaper", "trident_revenge", "hades", "aion", "nyx", "chronos", "titan");
+            "commander", "giant", "terror", "thorns", "cruelty", "leaper", "trident_revenge", "hades", "aion", "nyx", "chronos", "titan",
+            "copy", "domain", "doom", "seal");
 
     /** 직접 때리지 않는 종류가 뽑지 않는 능력. 순서 때문에 문자열 하나로 둔다. */
     private static final String HARMLESS = "attack,hunter,venom,blazing,slam,infectious,berserk,vampiric,frost,cursed,wrecker,"

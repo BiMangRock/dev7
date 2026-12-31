@@ -30,6 +30,15 @@ public enum Boost {
             stats.attackPercent += 0.1 * lv;
             stats.speedPercent += 0.05 * lv;
         }
+    },
+    /** [영역 전개]의 돔 안. 표의 비율은 공격력이고 속도는 그 절반만 오른다. */
+    DOMAIN {
+        @Override
+        public void addStats(Stats stats, int lv) {
+            double power = Ability.at(lv, 0.2, 0.28, 0.35, 0.42, 0.5);
+            stats.attackPercent += power;
+            stats.speedPercent += power / 2;
+        }
     };
 
     public abstract void addStats(Stats stats, int lv);

@@ -18,7 +18,7 @@ import javax.annotation.Nullable;
 public final class Harm {
     public static final ResourceKey<DamageType> POWER = key("power"), LIGHTNING = key("lightning"), TRAMPLE = key("trample"), MYTH = key("myth"), SCROLL = key("scroll"),
             RELIC = key("relic"), RELIC_PIERCE = key("relic_pierce"), BLEED = key("bleed"), VENOM = key("venom"), SHIELD = key("shield"), SACRIFICE = key("sacrifice"),
-            LORD = key("lord"), DAWN = key("dawn"), DAWN_PIERCE = key("dawn_pierce"), PETRIFY = key("petrify"), MOB_BLAST = key("mob_blast"), MOB_MAGIC = key("mob_magic");
+            LORD = key("lord"), DAWN = key("dawn"), DAWN_PIERCE = key("dawn_pierce"), DOOM = key("doom"), PETRIFY = key("petrify"), MOB_BLAST = key("mob_blast"), MOB_MAGIC = key("mob_magic");
     private static final TagKey<DamageType> MAGIC = TagKey.create(Registries.DAMAGE_TYPE, LevelZombies.id("magic"));
 
     private Harm() {

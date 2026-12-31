@@ -20,6 +20,7 @@ import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.data.ZombieDataProvider;
 import levelzombies.enchant.GearEnchantments;
+import levelzombies.net.GrimCue;
 import levelzombies.net.Network;
 import levelzombies.net.State;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,6 +84,10 @@ public final class GrowthEvents {
             Healing.onSecond(zombie, data);
             HighAbilities.updateCommand(zombie, data);
             Nyx.onSecond(zombie, data);
+            if (data.expireCopied(zombie.level().getGameTime())) {
+                GrimCue.COPY_END.show(zombie, null, 0, 0);
+                ZombieStats.refresh(zombie, data);
+            }
             if (data.expireBoosts(zombie.level().getGameTime())) ZombieStats.refresh(zombie, data);
             Devouring.guide(zombie, data);
             Minions.onSecond(zombie, data);

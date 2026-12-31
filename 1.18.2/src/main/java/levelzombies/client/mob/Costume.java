@@ -25,6 +25,10 @@ public final class Costume {
     private static final int[] BOXES = {BoneModel.EVERY, 84, 26};
     /** 간단해지는 거리 (블록) */
     public static final double[] AWAY = {9, 18};
+    /** 모든 단계의 상자를 그린다. */
+    public static final int WHOLE = Integer.MAX_VALUE;
+    /** 크기가 게임의 상태를 따르는 뼈의 이름 앞부분: 적응의 판, 사망 선고의 모래와 낫 */
+    private static final String[] LIVELY = {"pl", "sand", "scythe"};
     private static final float LIFT = 0.25F;
     private static final Map<String, Costume> ALL = new HashMap<>();
 
@@ -41,17 +45,27 @@ public final class Costume {
     private final RenderType skin;
     private final RenderType glow;
 
-    private Costume(String name, boolean extras) {
+    private Costume(String name, boolean extras, int stage) {
         this.name = name;
         // 드라운드와 주민 좀비는 제 몸 위에 장식만 걸친다.
-        bones = new BoneModel(Minecraft.getInstance().getResourceManager(), name, box -> !extras || !BODY.contains(box));
+        bones = new BoneModel(Minecraft.getInstance().getResourceManager(), name, box -> !extras || !BODY.contains(box), stage);
         skin = RenderType.entityCutoutNoCull(MobModels.texture(name));
         glow = RenderType.eyes(MobModels.texture(name + "_glow"));
     }
 
     /** extras면 몸은 빼고 달린 장식만 */
     public static Costume of(String name, boolean extras) {
-        return ALL.computeIfAbsent(extras ? name + "+" : name, key -> new Costume(name, extras));
+        return of(name, extras, WHOLE);
+    }
+
+    /** stage보다 높은 단계에서야 돋는 상자는 뺀다. */
+    public static Costume of(String name, boolean extras, int stage) {
+        return ALL.computeIfAbsent((extras ? name + "+" : name) + (stage == WHOLE ? "" : ":" + stage), key -> new Costume(name, extras, stage));
+    }
+
+    private static boolean isLively(String bone) {
+        for (String start : LIVELY) if (bone.startsWith(start)) return true;
+        return false;
     }
 
     static void clear() {
@@ -61,7 +75,7 @@ public final class Costume {
     /** 가까이에서만 장식이 움직이므로, 먼 모습은 팔다리마다 한 덩어리로 굳힌다. */
     private List<Lump> bake(int step) {
         List<Lump> made = new ArrayList<>();
-        Set<BoneModel.Bone> moving = step == 0 ? bones.moving(bone -> false) : bones.roots();
+        Set<BoneModel.Bone> moving = step == 0 ? bones.moving(Costume::isLively) : bones.roots();
         bones.keepingPose(() -> {
             for (BoneModel.Bone bone : moving) {
                 BoneModel.Bone root = bone;

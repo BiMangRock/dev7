@@ -93,5 +93,8 @@ public enum Scene {
     GROVE,
 
     /** 아기 클로리스. number가 어떤 장면인지 정하고, seconds에 아이의 겉모습이 담긴다. */
-    CHILD
+    CHILD,
+
+    /** 적응, 영역 전개, 복사, 사망 선고, 봉인. number의 아래 두 자리가 GrimCue의 번호 */
+    GRIM
 }

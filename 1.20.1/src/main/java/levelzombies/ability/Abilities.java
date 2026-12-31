@@ -145,6 +145,7 @@ public final class Abilities {
     public static void init() {
         MidAbilities.init();
         HighAbilities.init();
+        GrimAbilities.init();
         MythicAbilities.init();
         KindAbilities.init();
         Fishing.init();

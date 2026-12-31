@@ -103,6 +103,9 @@ public final class BoneModel {
         private float fit(int axis) {
             return (size[axis] - drawn(axis)) / 2;
         }
+
+        /** 이 단계부터 돋는다. 0이면 늘 있다. */
+        private int need;
     }
 
     // ---- 뼈 ----
@@ -344,6 +347,11 @@ public final class BoneModel {
 
     /** boxes가 고른 이름의 상자만 그린다. */
     public BoneModel(ResourceManager resources, String name, Predicate<String> boxes) {
+        this(resources, name, boxes, Integer.MAX_VALUE);
+    }
+
+    /** stage보다 높은 단계에서야 돋는 상자는 뺀다. */
+    BoneModel(ResourceManager resources, String name, Predicate<String> boxes, int stage) {
         READ.add(name);
         Data data;
         try (Resource file = resources.getResource(LevelZombies.id("mob_models/" + name + ".json"));
@@ -376,7 +384,7 @@ public final class BoneModel {
             List<Integer> shellOf = new ArrayList<>();
             List<Float> heights = new ArrayList<>(), chances = new ArrayList<>();
             for (BoxData box : data.cubes) {
-                if (!box.group.equals(group.name) || !boxes.test(box.name)) continue;
+                if (!box.group.equals(group.name) || box.need > stage || !boxes.test(box.name)) continue;
                 bone.tall = Math.max(bone.tall, box.size[1]);
                 float left = -(box.org[0] + box.size[0] - group.pivot[0]), above = -(box.org[1] + box.size[1] - group.pivot[1]), front = box.org[2] - group.pivot[2];
                 bone.boxes.add(new float[]{left, above, front, left + box.size[0], above + box.size[1], front + box.size[2]});

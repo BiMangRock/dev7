@@ -1,12 +1,16 @@
 package levelzombies.client.look;
 
+import levelzombies.client.ClientZombies;
 import levelzombies.client.fx.EffectScreen;
+import levelzombies.client.fx.GrimLooks;
+import levelzombies.net.ZombieSync;
 import levelzombies.client.mob.Flinch;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Zombie;
 
 /** 게임의 모습 그대로인 일반 좀비가 스킬을 쓰거나 맞을 때의 자세 */
 public final class Poses {
@@ -26,6 +30,11 @@ public final class Poses {
 
     /** 스킬의 자세를 취하고, 얼마나 취했는지(0~1) 돌려준다. */
     private static float skill(HumanoidModel<?> model, Entity entity) {
+        if (entity instanceof Zombie zombie && Looks.replacesBody(zombie)) {
+            ZombieSync info = ClientZombies.get(zombie);
+            String body = info == null ? null : Looks.body(info);
+            if (body != null) GrimLooks.arms(body, model);
+        }
         Acts.Act act = Acts.get(entity);
         if (act == null || act.ready() <= 0) return 0;
         double age = EffectScreen.now() - act.start(), left = act.ready() + BLEND - age;

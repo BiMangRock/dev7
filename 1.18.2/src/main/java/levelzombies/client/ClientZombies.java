@@ -2,6 +2,7 @@ package levelzombies.client;
 
 import levelzombies.LevelZombies;
 import levelzombies.ability.HighAbilities;
+import levelzombies.client.fx.Grims;
 import levelzombies.client.look.Looks;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Push;
@@ -36,6 +37,7 @@ public final class ClientZombies {
 
     public static void receive(ZombieSync message) {
         KNOWN.put(message.entityId(), message);
+        Grims.receive(message);
     }
 
     @Nullable
@@ -104,6 +106,7 @@ public final class ClientZombies {
     private static void forget(int entity) {
         KNOWN.remove(entity);
         Looks.forget(entity);
+        Grims.forget(entity);
         Gauge.forget(entity);
     }
 

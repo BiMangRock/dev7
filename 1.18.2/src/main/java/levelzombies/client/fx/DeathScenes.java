@@ -50,7 +50,7 @@ final class DeathScenes {
     /** 나오고 있는 장면이 끝나는 시각 */
     private static final List<Double> PLAYING = new ArrayList<>();
 
-    private interface Ending {
+    interface Ending {
         void draw(Wear w, double t, int[] shape, int skip);
     }
 
@@ -81,6 +81,7 @@ final class DeathScenes {
             case "venom" -> DeathScenes::melt;
             case "cursed" -> DeathScenes::drag;
             case "absorption" -> DevourScenes::burst;
+            case "adapt", "domain", "copy", "doom", "seal" -> GrimScenes.ending(body);
             default -> null;
         };
         int grade = Math.min(5, info.grade());
