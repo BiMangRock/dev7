@@ -118,7 +118,7 @@ final class States {
 
     /** 가장 가까운 몇 마리만 2(모두)로, 그다음 몇 마리는 1(간단히)로 두른다. 나머지는 0이고 몸의 모습만 보인다. */
     private static int fullness(ZombieSync info, double awaySquared, int dressed) {
-        boolean worth = Looks.body(info) != null || info.kind() == Kind.FISHER || info.kind() == Kind.TREASURE || Looks.absorbs(info) || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
+        boolean worth = info.kind() == Kind.GAMBLER || info.kind() == Kind.FISHER || info.kind() == Kind.TREASURE || Looks.body(info) != null || Looks.absorbs(info) || !Looks.hints(info).isEmpty() || info.grade() >= 4 || info.states().contains(State.RAGE)
                 || info.abilities().keySet().stream().anyMatch(ability -> SOLID.contains(ability.id));
         double reach = Quality.get().reach, away = Math.sqrt(awaySquared);
         if (!worth || dressed >= Quality.get().dressed || away > DRESS_FAR * reach) return 0;
@@ -133,6 +133,7 @@ final class States {
         if (info.kind() == Kind.FISHER || info.kind() == Kind.TREASURE) names.add("kind:" + info.kind().id());
         if (Looks.absorbs(info)) names.add("solid:absorption");
         for (String hint : Looks.hints(info)) names.add("hint:" + hint);
+        if (info.kind() == Kind.GAMBLER) names.add("solid:chips");
         if (info.states().contains(State.RAGE)) names.add("solid:rage");
         for (Ability ability : info.abilities().keySet()) if (SOLID.contains(ability.id)) names.add("solid:" + ability.id);
         if (info.grade() >= 4 && info.kind() == Kind.NORMAL) names.add("solid:grade" + info.grade());
@@ -151,6 +152,7 @@ final class States {
                 else if (now.kind() == Kind.TREASURE) TreasureScenes.wear(w, t, zombie, now);
             };
             default -> switch (name[1]) {
+                case "chips" -> (w, t) -> DiceScenes.rack(w, zombie, ClientZombies.get(zombie).dice());
                 case "rage" -> AbilityLooks::rage;
                 case "hades" -> AbilityLooks::hades;
                 case "poseidon" -> AbilityLooks::poseidon;

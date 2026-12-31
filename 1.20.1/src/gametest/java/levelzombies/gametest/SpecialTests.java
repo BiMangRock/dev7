@@ -76,7 +76,9 @@ public class SpecialTests {
             for (int i = 0; i < 50000; i++) counts.merge(Kind.roll(grade, random), 1, Integer::sum);
             check(Math.abs(counts.get(Kind.NORMAL) - 30000) < 700, "일반 60%: " + counts);
             int commander = counts.getOrDefault(Kind.COMMANDER, 0);
-            check(grade == 3 ? commander == 0 : Math.abs(commander - 20000 * 15 / 116) < 300, grade + "등급 지휘관 " + commander);
+            int gambler = counts.getOrDefault(Kind.GAMBLER, 0);
+            check(Math.abs(gambler - 20000 * (grade == 3 ? 14 : 13) / 116) < 300, grade + "등급 도박사 " + gambler);
+            check(grade == 3 ? commander == 0 : Math.abs(commander - 20000 * 13 / 116) < 300, grade + "등급 지휘관 " + commander);
         }
         helper.succeed();
     }

@@ -286,7 +286,7 @@ public class MedusaTests {
         clean(helper);
         Tester player = new Tester(helper.getLevel());
         List<Item> eggs = ForgeRegistries.ITEMS.getValues().stream().filter(item -> ForgeRegistries.ITEMS.getKey(item).toString().matches(LevelZombies.ID + ":.*_spawn_egg")).toList();
-        near(eggs.size(), 6 + 7 + 8 + 7, "알의 수");
+        near(eggs.size(), 6 + 10 + 8 + 7, "알의 수");
         for (Item egg : eggs) {
             String id = ForgeRegistries.ITEMS.getKey(egg).getPath().replace("_spawn_egg", "");
             check(LevelZombies.class.getClassLoader().getResource("assets/levelzombies/textures/item/" + id + "_spawn_egg.png") != null, "그림 " + id);

@@ -102,7 +102,7 @@ public class KindTests {
             }
             int trident = counts.get(Kind.TRIDENT), treasure = counts.get(Kind.TREASURE);
             // 낚시꾼 12와 보물 좀비 4가 더해져 비율의 합은 116이다.
-            double wanted = 20000 * 0.4 * (grade == 3 ? 20 : 17) / 116;
+            double wanted = 20000 * 0.4 * (grade == 3 ? 17 : 15) / 116;
             check(treasure > 210 && treasure < 345, grade + "등급 보물 좀비 " + treasure);
             check(Math.abs(trident - wanted) < wanted * 0.12, grade + "등급 삼지창 " + trident);
         }

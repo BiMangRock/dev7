@@ -5,6 +5,7 @@ import levelzombies.bounty.Bounty;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
 import levelzombies.ability.Adapting;
+import levelzombies.ability.Dice;
 import levelzombies.ability.Boost;
 import levelzombies.ability.Corpses;
 import levelzombies.ability.Domains;
@@ -97,6 +98,13 @@ public class ZombieData {
 
     /** 포식과 영혼 흡수로 얻은 최대 체력 */
     private double absorbedHealth;
+    /** [주사위]를 굴린 횟수와 등에 꽂힌 칩 */
+    public static final int CHIPS = 30;
+    private int diceRolls;
+    private final List<Integer> dice = new ArrayList<>();
+    /** 지금 굴러가고 있는 주사위. 굴리지 않으면 null */
+    @Nullable
+    public Dice.Throw thrown;
     /** [흡수]로 삼킨 것 */
     private final Stomach stomach = new Stomach();
     private float bodyScale = 1;
@@ -460,6 +468,24 @@ public class ZombieData {
         twinRage = true;
     }
 
+    /** 지금까지 주사위를 굴린 횟수 */
+    public int diceRolls() {
+        return diceRolls;
+    }
+
+    /** 등에 꽂힌 칩마다 나온 눈 */
+    public List<Integer> dice() {
+        return dice;
+    }
+
+    /** 자리가 다 차면 가장 오래된 칩부터 바꿔 꽂는다. */
+    public void addRoll(int face) {
+        if (dice.size() < CHIPS) dice.add(face);
+        else dice.set(diceRolls % CHIPS, face);
+        diceRolls++;
+        dirty = true;
+    }
+
     public double absorbedHealth() {
         return absorbedHealth;
     }
@@ -719,6 +745,10 @@ public class ZombieData {
         tag.putFloat("HealthScale", healthScale);
         tag.putInt("ForcedGrade", forcedGrade);
         tag.putDouble("AbsorbedHealth", absorbedHealth);
+        if (diceRolls > 0) {
+            tag.putInt("DiceRolls", diceRolls);
+            tag.putIntArray("Dice", dice);
+        }
         tag.put("Stomach", stomach.save());
         tag.putFloat("BodyScale", bodyScale);
         tag.putFloat("Barrier", barrier);
@@ -781,6 +811,9 @@ public class ZombieData {
         healthScale = Math.max(1, tag.getFloat("HealthScale"));
         forcedGrade = tag.contains("ForcedGrade") ? tag.getInt("ForcedGrade") : -1;
         absorbedHealth = tag.getDouble("AbsorbedHealth");
+        diceRolls = tag.getInt("DiceRolls");
+        dice.clear();
+        for (int face : tag.getIntArray("Dice")) if (face >= 1 && face <= Dice.FACES && dice.size() < CHIPS) dice.add(face);
         stomach.load(tag.getCompound("Stomach"));
         bodyScale = Math.max(1, tag.getFloat("BodyScale"));
         barrier = tag.getFloat("Barrier");

@@ -1,6 +1,7 @@
 package levelzombies.ability;
 
 import levelzombies.ModSounds;
+import levelzombies.data.Kind;
 import levelzombies.data.ZombieData;
 import levelzombies.net.Scene;
 import levelzombies.net.Stage;
@@ -30,7 +31,7 @@ public final class KindGoals {
 
     /** 월드에 나오거나 불러올 때마다 한 번 */
     public static void install(Zombie zombie, ZombieData data) {
-        if (data.kind().isSpecial()) SpecialGoals.install(zombie, data);
+        if (data.kind().isSpecial() || data.kind() == Kind.GAMBLER) SpecialGoals.install(zombie, data);
         if (data.kind().isPassive()) removeMelee(zombie);
         Goal goal = switch (data.kind()) {
             case TRIDENT, STORM_TRIDENT -> new ThrowGoal(zombie, data);

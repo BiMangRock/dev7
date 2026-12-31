@@ -30,7 +30,7 @@ final class Twist {
     }
 
     /** from 쪽을 to 쪽으로 돌린다. 둘 다 길이가 1이다. */
-    private static Twist between(Vec3 from, Vec3 to) {
+    static Twist between(Vec3 from, Vec3 to) {
         Vec3 v = from.cross(to);
         double c = from.dot(to);
         if (c < -0.9999) return of(Math.PI, 0, 0);
@@ -47,6 +47,19 @@ final class Twist {
     /** +Y를 그쪽으로 */
     static Twist up(Vec3 way) {
         return between(new Vec3(0, 1, 0), way.normalize());
+    }
+
+    /** X축과 Y축이 가는 방향으로. 서로 조금 비뚤어도 곧게 고친다. */
+    static Twist axes(Vec3 x, Vec3 y) {
+        Vec3 side = x.normalize(), front = side.cross(y).normalize(), up = front.cross(side);
+        return new Twist(side.x, side.y, side.z, up.x, up.y, up.z, front.x, front.y, front.z);
+    }
+
+    /** o 쪽으로 k(0~1)만큼 간 회전 */
+    Twist toward(Twist o, double k) {
+        if (k >= 1) return o;
+        Vec3 x = at(1, 0, 0).lerp(o.at(1, 0, 0), k), y = at(0, 1, 0).lerp(o.at(0, 1, 0), k);
+        return x.cross(y).lengthSqr() < 1e-6 ? k < 0.5 ? this : o : axes(x, y);
     }
 
     /** next로 돌린 다음 이것으로 돌린다. */

@@ -14,13 +14,15 @@ import java.util.Set;
 /** 좀비의 종류. 모두 게임의 좀비이고 무기, 행동, 뽑는 능력만 다르다. */
 public enum Kind {
     NORMAL(0, 0),
-    TRIDENT(20, 17),
-    STORM_TRIDENT(10, 8),
-    HORSEMAN(15, 13, "leaper", "flying", "digger", "blink"),
-    HEALER(20, 17, Kind.HARMLESS),
-    KILLER(20, 17),
-    NECROMANCER(15, 13, Kind.HARMLESS, "twin"),
-    COMMANDER(0, 15, Kind.HARMLESS, "twin"),
+    TRIDENT(17, 15),
+    STORM_TRIDENT(9, 7),
+    HORSEMAN(13, 11, "leaper", "flying", "digger", "blink"),
+    HEALER(17, 15, Kind.HARMLESS),
+    KILLER(17, 15),
+    NECROMANCER(13, 11, Kind.HARMLESS, "twin"),
+    COMMANDER(0, 13, Kind.HARMLESS, "twin"),
+    /** 싸우는 동안 주사위를 굴려 능력을 얻는다. */
+    GAMBLER(14, 13),
     /** 낚싯대로 끌어온다. 배에 삼키는 능력과 빼앗은 무기가 같은 자리를 쓴다. */
     FISHER(12, 12, "magnet_pull", "absorption", "leaper", "flying", "digger", "blink"),
     /** 싸우지 않고 도망만 다닌다. 늘어나거나 숨거나 되살아나면 보물이 너무 많아지거나 잡을 수 없다. */

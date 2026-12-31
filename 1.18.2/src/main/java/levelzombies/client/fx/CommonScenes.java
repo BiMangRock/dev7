@@ -3,6 +3,7 @@ package levelzombies.client.fx;
 import levelzombies.client.look.Acts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import static levelzombies.client.fx.Effect.beam;
@@ -78,6 +79,12 @@ final class CommonScenes {
             case WRECK -> onBody(Scenes.impact(middle, 44, 0), decal("crack").solid("slam").size(60).time(0, MARK).grow(0.05),
                     parts("stone_chip", 14).at(0, middle, 0).jitter(60, 36, 60).speed(0, 30, 0).gravity(150).size(8).life(0.8).burst(0));
             case ABSORB -> absorb();
+            case DICE_READY -> {
+                if (scenes.source instanceof LivingEntity zombie) DiceScenes.shake(scenes.show, zombie);
+            }
+            case DICE -> {
+                if (scenes.source instanceof LivingEntity zombie) DiceScenes.roll(scenes.show, zombie);
+            }
             case SWALLOW -> DevourScenes.swallow(scenes.show);
             case SPILL -> DevourScenes.spill(scenes.show);
             case COWER -> onBody(parts("arrow_down", 8).at(0, tall, 0).spread(11, 5, 11).speed(0, -26, 0).size(10).life(0.9).time(0, 1.8),

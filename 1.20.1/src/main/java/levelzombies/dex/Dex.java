@@ -21,7 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 좀비 도감에 적히는 것 모두. 좀비 20종과 능력 100개 */
+/** 좀비 도감에 적히는 것 모두. 좀비 21종과 능력 101개 */
 public final class Dex {
     /** 능력의 이름과 겹치지 않게 좀비 앞에 붙인다. */
     private static final String FOE = "foe_";
@@ -78,7 +78,7 @@ public final class Dex {
             chapter("high", "splitting,twin,summoner,commander,invisible,stealth,blink,flying,digger,arrow_proof,magic_proof,magnet_pull,absorption,stacking,cruelty,adapt,domain,copy,doom,seal"),
             chapter("myth", "zeus,hades,poseidon,midas,chronos,nyx,aphrodite,aion,apollo,titan"),
             chapter("weapon", "trident_volley,throw_damage,range,quick_aim,lightning,pierce,precise_shot,rapid_volley,war_horse"),
-            chapter("active", "raise_dead,sacrifice,soul_harvest,offering,killing_instinct,blood_scent,heal,overheal,sharing,last_prayer,banner,escort,avenge_order,fishing,treasure,"
+            chapter("active", "raise_dead,sacrifice,soul_harvest,offering,killing_instinct,blood_scent,heal,overheal,sharing,last_prayer,banner,escort,avenge_order,dice_roll,fishing,treasure,"
                     + "heal_range,fast_heal,mass_heal,purify,fast_raise,hard_bone,sharp_claw,command_range,battle_cry,iron_formation"),
             chapter("evolved", "dead_lord,blood_feast,revival_light,all_out_attack,ghost_cavalry,storm_eye,mass_charm"));
     private static final Map<String, Entry> ALL = new LinkedHashMap<>();

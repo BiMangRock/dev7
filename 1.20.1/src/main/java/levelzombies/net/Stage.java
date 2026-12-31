@@ -1,5 +1,7 @@
 package levelzombies.net;
 
+import levelzombies.ability.Abilities;
+import levelzombies.ability.Ability;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +48,12 @@ public final class Stage {
     /** 좀비들이 place로 모여 합쳐지는 장면. places에는 자리 대신 모이는 좀비의 번호를 X에 적는다. */
     public static void gather(Entity source, @Nullable Entity owner, Vec3 place, double seconds, int rise, List<? extends Entity> crew) {
         send(Scene.OVERLORD_READY, source, owner, place, 180, seconds, rise, crew.stream().map(one -> new Vec3(one.getId(), 0, 0)).toList());
+    }
+
+    /** 던진 주사위가 굴러가 얻을 능력을 보여 주는 장면. places에는 자리 대신 능력의 번호를 X에 적는다. */
+    public static void dice(LivingEntity source, int face, List<Ability> won) {
+        List<Ability> all = List.copyOf(Abilities.all());
+        send(Scene.DICE, source, null, source.position(), source.yBodyRot, 0, face, won.stream().map(ability -> new Vec3(all.indexOf(ability), 0, 0)).toList());
     }
 
     /** 자리와 상관없이 온 서버의 모두에게 보이는 장면 */
