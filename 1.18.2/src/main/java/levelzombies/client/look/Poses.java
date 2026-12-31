@@ -1,12 +1,16 @@
 package levelzombies.client.look;
 
+import levelzombies.client.ClientZombies;
 import levelzombies.client.fx.EffectScreen;
 import levelzombies.client.nemesis.Marks;
 import levelzombies.net.NemesisSync;
+import levelzombies.client.fx.GrimLooks;
+import levelzombies.net.ZombieSync;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Zombie;
 
 /** 게임의 모습 그대로인 일반 좀비가 스킬을 쓸 때의 팔 자세 */
 public final class Poses {
@@ -29,6 +33,11 @@ public final class Poses {
     }
 
     public static void apply(HumanoidModel<?> model, Entity entity) {
+        if (entity instanceof Zombie zombie && Looks.replacesBody(zombie)) {
+            ZombieSync info = ClientZombies.get(zombie);
+            String body = info == null ? null : Looks.body(info);
+            if (body != null) GrimLooks.arms(body, model);
+        }
         stance(model, entity);
         Acts.Act act = Acts.get(entity);
         if (act == null || act.ready() <= 0) return;

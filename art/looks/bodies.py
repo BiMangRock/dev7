@@ -114,6 +114,8 @@ add(z)
 # ---- 능력 ----
 from abilities import build
 for z in build(Z,H,BASE,FACES,rect,BONE):add(z)
+from grim import make
+for z in make(H,BASE,FACES,rect):add(z)
 # ---- 모드 파일 그대로 ----
 def mod(n):
     d=json.load(open(A+f'mob_models/{n}.json'));M[n]={k:d[k] for k in('tw','th','groups')};M[n]['cubes']=[{k:c[k] for k in('name','group','org','size','infl','uv')} for c in d['cubes']]
@@ -132,7 +134,7 @@ def turn(d,g,p):
 def vox(n,only=None):
     out={};d=M[n];im=IM[n]
     for c in (d['cubes'][::-1] if n=='a_blazing' else d['cubes']):
-        if min(c['size'])<(.3 if n=='a_blazing' else 1.2):continue
+        if 'px' in c or min(c['size'])<(.3 if n=='a_blazing' else 1.2):continue
         G={x['name']:x['parent'] for x in d['groups']};root=c['group']
         while G[root]:root=G[root]
         w,h,dd=[max(1,round(v)) for v in c['size']];o=c['org'];e=c['infl'];ow,oh,od=c['size']

@@ -166,7 +166,12 @@ public final class Growth {
     @Nullable
     public static Ability drawAbility(Zombie zombie, ZombieData data, boolean atLevelUp) {
         Ability ability = AbilityDraw.draw(zombie, data, atLevelUp);
-        if (ability == null) return null;
+        if (ability != null) gain(zombie, data, ability);
+        return ability;
+    }
+
+    /** 능력 하나를 얻거나 한 레벨 올린다. */
+    public static void gain(Zombie zombie, ZombieData data, Ability ability) {
         data.setAbility(ability, data.ownLevel(ability) + 1);
         ability.onGain(zombie, data, data.ownLevel(ability));
         if (data.ownLevel(ability) == 1 && zombie.isAddedToWorld()) {
@@ -179,7 +184,6 @@ public final class Growth {
         }
         // 다음 뽑기가 새 수치(넉백 저항 등)를 보고 고르게 한다.
         ZombieStats.refresh(zombie, data);
-        return ability;
     }
 
     /** 한 틱에 여러 일이 겹치면 가장 특별한 소리 하나만 낸다. 뒤로 갈수록 특별하다. */

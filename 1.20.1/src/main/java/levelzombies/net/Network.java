@@ -5,6 +5,7 @@ import levelzombies.ability.Ability;
 import levelzombies.ability.HighAbilities;
 import levelzombies.ability.MythicAbilities;
 import levelzombies.client.DexScreen;
+import levelzombies.client.HexView;
 import levelzombies.client.MoonView;
 import levelzombies.client.bounty.BountyHud;
 import levelzombies.client.bounty.BountyScreen;
@@ -39,11 +40,12 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public final class Network {
-    private static final String VERSION = "26";
+    private static final String VERSION = "28";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             LevelZombies.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -136,6 +138,10 @@ public final class Network {
             if (player != null) context.get().enqueueWork(() -> message.run(player));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(60, Hex.class, Hex::write, Hex::read, (message, context) -> {
+            context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> HexView.receive(message)));
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(50, DexSheet.class, DexSheet::write, DexSheet::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DexScreen.receive(message)));
             context.get().setPacketHandled(true);
@@ -149,11 +155,11 @@ public final class Network {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MoonView.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(60, NemesisSync.class, NemesisSync::write, NemesisSync::read, (message, context) -> {
+        CHANNEL.registerMessage(70, NemesisSync.class, NemesisSync::write, NemesisSync::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> Marks.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(61, NemesisNote.class, NemesisNote::write, NemesisNote::read, (message, context) -> {
+        CHANNEL.registerMessage(71, NemesisNote.class, NemesisNote::write, NemesisNote::read, (message, context) -> {
             context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> NemesisHud.receive(message)));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -170,6 +176,11 @@ public final class Network {
 
     public static void nemesis(ServerPlayer player, NemesisSync sync) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sync);
+    }
+
+    /** 걸린 봉인과 사망 선고를 화면에 보여 준다. */
+    public static void hex(ServerPlayer player, Hex hex) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), hex);
     }
 
     /** 받으면 도감이 펼쳐진다. */
@@ -294,6 +305,6 @@ public final class Network {
         abilities.computeIfPresent(HighAbilities.STACKING, (ability, lv) -> Gear.countEnchantments(zombie));
         return new ZombieSync(zombie.getId(), data.kind(), data.isRaging(), data.feastUntil > 0, data.smellsBlood, data.huntsOffering, data.grade(), data.level(), data.healthScale(),
                 data.bodyScale(), data.barrier(), data.revealed, data.level(MythicAbilities.HADES) > 0 && !data.revived(), data.states, data.minionCount,
-                abilities, data.night().keySet(), data.bounty.badge(data.kind()), data.stomach().last(), data.captain() > 0);
+                abilities, data.night().keySet(), data.bounty.badge(data.kind()), data.stomach().last(), data.captain() > 0, Grim.of(data, zombie.level().getGameTime()), List.copyOf(data.dice()));
     }
 }

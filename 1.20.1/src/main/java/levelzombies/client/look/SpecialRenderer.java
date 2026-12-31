@@ -77,6 +77,7 @@ final class SpecialRenderer extends MobRenderer<Zombie, SpecialRenderer.Model> {
                 case HEALER -> 30;
                 case TRIDENT -> 33.9F;
                 case HORSEMAN -> 70.6F;
+                case GAMBLER -> 24.1F;
                 default -> 40;
             };
         };

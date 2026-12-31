@@ -86,6 +86,18 @@ public final class AbilityDraw {
         return pool.isEmpty() ? null : pool.get(zombie.getRandom().nextInt(pool.size()));
     }
 
+    /** 정해진 단계에서 하나. 그 단계에 뽑을 것이 없으면 한 단계씩 아래에서 뽑는다. taken은 함께 얻는 것이라서 겹치거나 부딪치지 않게 뺀다. */
+    @Nullable
+    static Ability drawFrom(Zombie zombie, ZombieData data, Tier most, List<Ability> taken) {
+        for (int tier = most.ordinal(); tier >= 0; tier--) {
+            Tier now = Tier.values()[tier];
+            List<Ability> pool = Abilities.all().stream().filter(ability -> ability.tier == now && !taken.contains(ability)
+                    && taken.stream().noneMatch(ability::clashes) && ability.canDraw(zombie, data)).toList();
+            if (!pool.isEmpty()) return pool.get(zombie.getRandom().nextInt(pool.size()));
+        }
+        return null;
+    }
+
     /** 표에서 신화를 뺀 나머지의 비율대로 */
     static Tier rollCommonTier(int grade, RandomSource random) {
         int[] chances = CHANCES[grade];

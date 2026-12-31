@@ -1,5 +1,6 @@
 package levelzombies.scroll;
 
+import levelzombies.ability.Seals;
 import levelzombies.LevelZombies;
 import levelzombies.myth.Foes;
 import levelzombies.myth.Revenant;
@@ -77,11 +78,16 @@ public final class ScrollEvents {
     public static void onShoot(EntityJoinWorldEvent event) {
         if (event.getWorld().isClientSide || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile shot) || !(shot.getOwner() instanceof Player player)) return;
         if (!(shot instanceof AbstractArrow) && !(shot instanceof FireworkRocketEntity)) return;
-        List<Rune> runes = Rune.all(shooter(player, shot));
+        List<Rune> runes = runes(shooter(player, shot));
         if (runes.isEmpty()) return;
         CompoundTag data = shot.getPersistentData();
         Rune.putAll(data, runes);
         data.putBoolean(FULL, !(shot instanceof AbstractArrow arrow) || shot instanceof ThrownTrident || arrow.isCritArrow());
+    }
+
+    /** [봉인]에 걸린 무기에서는 힘이 나오지 않는다. */
+    private static List<Rune> runes(ItemStack weapon) {
+        return Seals.isSealed(weapon) ? List.of() : Rune.all(weapon);
     }
 
     /** 활과 삼지창은 놓는 순간까지 쓰고 있고, 쇠뇌는 쏘고 난 뒤에 비워진다. */
@@ -105,7 +111,7 @@ public final class ScrollEvents {
         Entity direct = source.getDirectEntity();
         if (direct instanceof Player player && "player".equals(source.getMsgId())) {
             Swing swing = SWINGS.get(player);
-            List<Rune> runes = Rune.all(player.getMainHandItem());
+            List<Rune> runes = runes(player.getMainHandItem());
             return runes.isEmpty() || swing == null || swing.target != victim || swing.at != victim.level.getGameTime() ? null : new Hit(player, runes, swing.full);
         }
         if (direct instanceof Projectile shot && shot.getOwner() instanceof Player player) {

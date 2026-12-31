@@ -150,7 +150,10 @@ public final class HeadLabel {
 
     private static double decoration(ZombieSync info) {
         if (info.kind() != Kind.NORMAL) return 0.4;
-        return info.abilities().keySet().stream().anyMatch(ability -> ability.tier == Tier.MYTHIC) ? 0.25 : 0;
+        String body = Looks.body(info);
+        // 갓과 두건, 가시관이 높이 솟은 몸
+        double tall = "doom".equals(body) || "seal".equals(body) ? 0.7 : "domain".equals(body) || "copy".equals(body) ? 0.35 : 0;
+        return Math.max(tall, info.abilities().keySet().stream().anyMatch(ability -> ability.tier == Tier.MYTHIC) ? 0.25 : 0);
     }
 
     /** 이름표를 단 좀비는 위 글에 이름이 들어가므로 게임의 이름표는 숨긴다. */

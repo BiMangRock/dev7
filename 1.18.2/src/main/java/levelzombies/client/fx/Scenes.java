@@ -171,6 +171,7 @@ final class Scenes {
             case FELLOW -> new NemesisScenes(view, show, source, target).fellow();
             case FELLOW_GAIN -> new NemesisScenes(view, show, source, target).gain();
             case NEMESIS -> new NemesisScenes(view, show, source, target).nemesis();
+            case GRIM -> GrimScenes.play(show);
 
             case RAISE_READY -> {
                 Acts.ready(id, "summon", 1.25, end);

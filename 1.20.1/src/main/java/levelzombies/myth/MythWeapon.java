@@ -2,6 +2,7 @@ package levelzombies.myth;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import levelzombies.ability.Seals;
 import levelzombies.myth.Potential.Option;
 import levelzombies.relic.SoulPowers;
 import net.minecraft.core.BlockPos;
@@ -51,7 +52,7 @@ public interface MythWeapon extends MythGear {
     }
 
     static boolean isCharged(ItemStack stack) {
-        return MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) >= MAX_GAUGE;
+        return MythGear.level(stack) >= ULTIMATE_LEVEL && gauge(stack) >= MAX_GAUGE && !Seals.isSealed(stack);
     }
 
     /** 준 피해가 경험치다. 10레벨까지 약 2100, 25레벨까지 약 10600 */
@@ -119,7 +120,7 @@ public interface MythWeapon extends MythGear {
         abstract void ultimate(Player player, ItemStack stack);
 
         boolean canUseSkill(ItemStack stack) {
-            return MythGear.level(stack) >= SKILL_LEVEL;
+            return MythGear.level(stack) >= SKILL_LEVEL && !Seals.isSealed(stack);
         }
 
         @Override

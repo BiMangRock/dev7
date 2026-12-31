@@ -21,7 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 좀비 도감에 적히는 것 모두. 좀비 18종과 능력 94개 */
+/** 좀비 도감에 적히는 것 모두. 좀비 19종과 능력 100개 */
 public final class Dex {
     /** 능력의 이름과 겹치지 않게 좀비 앞에 붙인다. */
     private static final String FOE = "foe_";
@@ -75,10 +75,10 @@ public final class Dex {
     public static final List<Chapter> ABILITIES = List.of(
             chapter("low", "max_health,attack,hunter,swift,tough,heavy,persistent,light,venom,blazing,slam,infectious"),
             chapter("mid", "giant,berserk,vampiric,frost,cursed,wrecker,thorns,explosive,last_stand,leaper,guardian,mending_aura,terror,barrier,trident_revenge,gluttony,soul_siphon,fellowship"),
-            chapter("high", "splitting,twin,summoner,commander,invisible,stealth,blink,flying,digger,arrow_proof,magic_proof,magnet_pull,absorption,stacking,cruelty"),
+            chapter("high", "splitting,twin,summoner,commander,invisible,stealth,blink,flying,digger,arrow_proof,magic_proof,magnet_pull,absorption,stacking,cruelty,adapt,domain,copy,doom,seal"),
             chapter("myth", "zeus,hades,poseidon,midas,chronos,nyx,aphrodite,aion,apollo,titan"),
             chapter("weapon", "trident_volley,throw_damage,range,quick_aim,lightning,pierce,precise_shot,rapid_volley,war_horse"),
-            chapter("active", "raise_dead,sacrifice,soul_harvest,offering,killing_instinct,blood_scent,heal,overheal,sharing,last_prayer,banner,escort,avenge_order,"
+            chapter("active", "raise_dead,sacrifice,soul_harvest,offering,killing_instinct,blood_scent,heal,overheal,sharing,last_prayer,banner,escort,avenge_order,dice_roll,"
                     + "heal_range,fast_heal,mass_heal,purify,fast_raise,hard_bone,sharp_claw,command_range,battle_cry,iron_formation"),
             chapter("evolved", "dead_lord,blood_feast,revival_light,all_out_attack,ghost_cavalry,storm_eye,mass_charm"));
     private static final Map<String, Entry> ALL = new LinkedHashMap<>();

@@ -164,7 +164,8 @@ public final class Looks {
     // ---- 능력과 등급이 드러나는 몸 ----
 
     /** 몸의 모습이 따로 있는 능력 */
-    private static final Set<String> SHOWN = Set.of("venom", "blazing", "frost", "thorns", "cursed", "vampiric", "explosive", "infectious", "absorption");
+    private static final Set<String> SHOWN = Set.of("venom", "blazing", "frost", "thorns", "cursed", "vampiric", "explosive", "infectious", "absorption",
+            "adapt", "domain", "copy", "doom", "seal");
     /** 게임의 몸을 그리지 않고 건너뛴 좀비. 바로 이어서 그리는 ZombieLayer가 새 몸을 그린다. */
     @Nullable
     private static Entity bare;
@@ -173,14 +174,24 @@ public final class Looks {
     @Nullable
     public static String body(ZombieSync info) {
         if (info.kind() != Kind.NORMAL) return null;
-        for (Ability ability : info.abilities().keySet()) if (SHOWN.contains(ability.id)) return ability.id;
+        for (Ability ability : info.abilities().keySet()) if (SHOWN.contains(ability.id) && !isBorrowed(info, ability)) return ability.id;
         return null;
+    }
+
+    /** [복사]로 잠깐 얻은 능력은 복사 좀비의 모습을 바꾸지 않는다. */
+    private static boolean isBorrowed(ZombieSync info, Ability ability) {
+        return info.grim().copied().contains(ability);
+    }
+
+    public static int level(@Nullable ZombieSync info, String ability) {
+        if (info != null) for (Map.Entry<Ability, Integer> one : info.abilities().entrySet()) if (one.getKey().id.equals(ability)) return one.getValue();
+        return 1;
     }
 
     /** 작은 조각으로만 보이는 능력. 가장 나중에 얻은 둘까지다. */
     public static List<String> hints(ZombieSync info) {
         String body = body(info);
-        List<String> all = info.abilities().keySet().stream().map(ability -> ability.id).filter(id -> SHOWN.contains(id) && !id.equals(body) && !id.equals("absorption")).toList();
+        List<String> all = info.abilities().keySet().stream().filter(ability -> !isBorrowed(info, ability)).map(ability -> ability.id).filter(id -> SHOWN.contains(id) && !id.equals(body) && !id.equals("absorption")).toList();
         return all.subList(Math.max(0, all.size() - 2), all.size());
     }
 

@@ -25,6 +25,10 @@ public enum Scene {
     TRIDENT_LANDED, BOLT, STORM_EYE,
     // 기마병
     VOLLEY_READY, VOLLEY, CHARGE_READY, CHARGE, TRAMPLE, BERSERK, CAVALRY_READY,
+    // 도박사
+    DICE_READY,
+    /** number는 나온 눈, places의 X는 얻을 능력의 번호 */
+    DICE,
 
     // 신화
     ZEUS_HIT, ZEUS_READY, ZEUS, HADES_DOWN, HADES_UP, WAVE, MIDAS, CLOCK, NYX, APOLLO_READY, APOLLO_LOCKED, APOLLO, TITAN, AION,
@@ -89,6 +93,9 @@ public enum Scene {
 
     /** 아기 클로리스. number가 어떤 장면인지 정하고, seconds에 아이의 겉모습이 담긴다. */
     CHILD,
+
+    /** 적응, 영역 전개, 복사, 사망 선고, 봉인. number의 아래 두 자리가 GrimCue의 번호 */
+    GRIM,
 
     /** 쓰러진 좀비의 넋이 [동료애] 좀비에게 날아간다. seconds는 날아가는 시간 */
     FELLOW,

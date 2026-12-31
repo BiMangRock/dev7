@@ -4,8 +4,12 @@ import levelzombies.LevelZombies;
 import levelzombies.bounty.Bounty;
 import levelzombies.ability.Abilities;
 import levelzombies.ability.Ability;
+import levelzombies.ability.Adapting;
+import levelzombies.ability.Dice;
 import levelzombies.ability.Boost;
 import levelzombies.ability.Corpses;
+import levelzombies.ability.Domains;
+import levelzombies.ability.Dooms;
 import levelzombies.ability.SpecialAbilities;
 import levelzombies.lord.Gathering;
 import levelzombies.nemesis.Fellows;
@@ -82,7 +86,10 @@ public class ZombieData {
     private final Map<Ability, Integer> own = new LinkedHashMap<>();
     /** [닉스의 힘]으로 밤에만 더해지는 레벨 */
     private final Map<Ability, Integer> night = new LinkedHashMap<>();
-    /** 위 둘을 합친 것. 실제로 쓰는 레벨이다. */
+    /** [복사]로 잠깐 얻은 레벨. 저장하지 않는다. */
+    private final Map<Ability, Integer> copied = new LinkedHashMap<>();
+    private long copiedUntil;
+    /** 위 셋을 합친 것. 실제로 쓰는 레벨이다. */
     private final Map<Ability, Integer> abilities = new LinkedHashMap<>();
     /** 장비의 모드 마법부여. 장비가 저장되므로 따로 저장하지 않는다. */
     private Map<Ability, Integer> gear = Map.of();
@@ -97,6 +104,13 @@ public class ZombieData {
 
     /** 포식과 영혼 흡수로 얻은 최대 체력 */
     private double absorbedHealth;
+    /** [주사위]를 굴린 횟수와 등에 꽂힌 칩 */
+    public static final int CHIPS = 30;
+    private int diceRolls;
+    private final List<Integer> dice = new ArrayList<>();
+    /** 지금 굴러가고 있는 주사위. 굴리지 않으면 null */
+    @Nullable
+    public Dice.Throw thrown;
     /** [흡수]로 삼킨 것 */
     private final Stomach stomach = new Stomach();
     private float bodyScale = 1;
@@ -130,6 +144,15 @@ public class ZombieData {
     private int captain;
 
     // ---- 아래는 저장하지 않는다 ----
+
+    /** [적응]으로 기억하는 무기 */
+    public final Adapting adapting = new Adapting();
+    /** [영역 전개]로 세운 돔 */
+    @Nullable
+    public Domains.Domain domain;
+    /** [사망 선고]를 내린 상대 */
+    @Nullable
+    public Dooms.Doom doom;
 
     /** 다른 좀비에게서 받고 있는 강화 */
     private final Map<Boost, Boosted> boosts = new EnumMap<>(Boost.class);
@@ -446,6 +469,24 @@ public class ZombieData {
         twinRage = true;
     }
 
+    /** 지금까지 주사위를 굴린 횟수 */
+    public int diceRolls() {
+        return diceRolls;
+    }
+
+    /** 등에 꽂힌 칩마다 나온 눈 */
+    public List<Integer> dice() {
+        return dice;
+    }
+
+    /** 자리가 다 차면 가장 오래된 칩부터 바꿔 꽂는다. */
+    public void addRoll(int face) {
+        if (dice.size() < CHIPS) dice.add(face);
+        else dice.set(diceRolls % CHIPS, face);
+        diceRolls++;
+        dirty = true;
+    }
+
     public double absorbedHealth() {
         return absorbedHealth;
     }
@@ -631,8 +672,34 @@ public class ZombieData {
     }
 
     private void merge(Ability ability) {
-        put(abilities, ability, Math.min(ability.maxLevel, ownLevel(ability) + night.getOrDefault(ability, 0)));
+        put(abilities, ability, Math.max(copied.getOrDefault(ability, 0), Math.min(ability.maxLevel, ownLevel(ability) + night.getOrDefault(ability, 0))));
         dirty = true;
+    }
+
+    /** [복사]로 얻은 능력. 붙은 차례대로 */
+    public Map<Ability, Integer> copied() {
+        return Collections.unmodifiableMap(copied);
+    }
+
+    public int copyLeft(long now) {
+        return copied.isEmpty() ? 0 : (int) Math.max(0, copiedUntil - now);
+    }
+
+    /** 수치가 바뀌므로 ZombieStats.refresh를 불러야 한다. */
+    public void setCopied(Map<Ability, Integer> levels, long until) {
+        List<Ability> old = List.copyOf(copied.keySet());
+        copied.clear();
+        old.forEach(this::merge);
+        copied.putAll(levels);
+        copiedUntil = until;
+        levels.keySet().forEach(this::merge);
+    }
+
+    /** 복사한 시간이 다 됐으면 지우고 true */
+    public boolean expireCopied(long now) {
+        if (copied.isEmpty() || now < copiedUntil) return false;
+        setCopied(Map.of(), 0);
+        return true;
     }
 
     private static void put(Map<Ability, Integer> map, Ability ability, int lv) {
@@ -679,6 +746,10 @@ public class ZombieData {
         tag.putFloat("HealthScale", healthScale);
         tag.putInt("ForcedGrade", forcedGrade);
         tag.putDouble("AbsorbedHealth", absorbedHealth);
+        if (diceRolls > 0) {
+            tag.putInt("DiceRolls", diceRolls);
+            tag.putIntArray("Dice", dice);
+        }
         tag.put("Stomach", stomach.save());
         tag.putFloat("BodyScale", bodyScale);
         tag.putFloat("Barrier", barrier);
@@ -741,6 +812,9 @@ public class ZombieData {
         healthScale = Math.max(1, tag.getFloat("HealthScale"));
         forcedGrade = tag.contains("ForcedGrade") ? tag.getInt("ForcedGrade") : -1;
         absorbedHealth = tag.getDouble("AbsorbedHealth");
+        diceRolls = tag.getInt("DiceRolls");
+        dice.clear();
+        for (int face : tag.getIntArray("Dice")) if (face >= 1 && face <= Dice.FACES && dice.size() < CHIPS) dice.add(face);
         stomach.load(tag.getCompound("Stomach"));
         bodyScale = Math.max(1, tag.getFloat("BodyScale"));
         barrier = tag.getFloat("Barrier");
