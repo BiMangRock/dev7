@@ -63,7 +63,18 @@ public class FisherTreasureTests {
     }
 
     private static FakePlayer join(GameTestHelper helper) {
-        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "angler"));
+        FakePlayer player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "angler")) {
+            // 1.18.2의 가짜 플레이어는 늘 0, 0, 0에 있다고 답한다.
+            @Override
+            public Vec3 position() {
+                return new Vec3(getX(), getY(), getZ());
+            }
+
+            @Override
+            public BlockPos blockPosition() {
+                return new BlockPos(getBlockX(), getBlockY(), getBlockZ());
+            }
+        };
         player.setGameMode(GameType.SURVIVAL);
         player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(FAR)));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
